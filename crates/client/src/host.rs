@@ -27,7 +27,7 @@ pub use me::{ChatStyleState, Me};
 pub use modifiers::Modifiers;
 pub use net::{Link, Net, NetCommand};
 pub use permissions::WiredPermissions;
-pub use placement::{Insert, Placement, PlacingUnit};
+pub use placement::{CarriedLook, Insert, Placement, PlacingUnit};
 pub use screen::{MAX_ROOM_LEVEL, NORMAL_ROOM_LEVEL, ROOM_ZOOM_SCALES, Screen, Span};
 pub use settings::Settings;
 pub use state::{Boot, Exit, FurniFilters, State};

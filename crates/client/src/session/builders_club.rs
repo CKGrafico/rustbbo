@@ -1,6 +1,7 @@
-use proto::messages::{BuildersClubSubscriptionStatus, UnitKind};
+use proto::messages::{BuildersClubSubscriptionStatus, StuffValues, UnitKind};
 
-use crate::host::{Placement, State};
+use crate::host::{CarriedLook, Placement, State};
+use crate::imaging::recolor_palette::{channels, recoloured};
 
 pub const ENABLED: &str = "builders.club.enabled";
 pub const GROUP_ROOM_PLACEMENT: &str = "builders.club.furniture.placement.group.room.enabled";
@@ -176,21 +177,35 @@ pub fn enabled(state: &State) -> bool {
     state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR) || switched_on(state)
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Sample {
+    extra: String,
+    look: CarriedLook,
+}
+
+impl Sample {
+    pub fn of_colour(colour: u32, values: &StuffValues) -> Self {
+        Self { extra: channels(colour), look: CarriedLook { state: 0, values: Some(recoloured(values, colour)) } }
+    }
+}
+
 fn insert_of(offer_id: i32) -> BuilderInsert {
     BuilderInsert { source: InsertSource::Infostand, page_id: ANY_PAGE, offer_id, extra: String::new(), keep: false }
 }
 
-fn take(state: &mut State, insert: BuilderInsert, (type_id, wall): (i32, bool)) {
+fn take(state: &mut State, insert: BuilderInsert, look: CarriedLook, (type_id, wall): (i32, bool)) {
+    state.placing_look = look;
     state.placing = Some(Placement::Builder { offer_id: insert.offer_id, type_id, wall });
     state.builders_club.insert = Some(insert);
 }
 
 pub fn take_one(state: &mut State, offer_id: i32, kind: (i32, bool)) {
-    take(state, insert_of(offer_id), kind);
+    take(state, insert_of(offer_id), CarriedLook::default(), kind);
 }
 
-pub fn take_series(state: &mut State, offer_id: i32, kind: (i32, bool)) {
-    take(state, BuilderInsert { keep: true, ..insert_of(offer_id) }, kind);
+pub fn take_series(state: &mut State, offer_id: i32, kind: (i32, bool), sample: Sample) {
+    let Sample { extra, look } = sample;
+    take(state, BuilderInsert { keep: true, extra, ..insert_of(offer_id) }, look, kind);
 }
 
 pub fn room_facts(state: &State) -> RoomFacts {

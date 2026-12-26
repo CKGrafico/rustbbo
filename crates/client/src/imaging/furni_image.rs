@@ -5,7 +5,7 @@ use assets::library::Library;
 use assets::gamedata::{Furnidata, Gamedata, base_class};
 use proto::messages::StuffValues;
 use render::{Blend, Quad, TexRect};
-use room::furni::{FurniState, GuildData, Layer, StillExtras, Visualizer};
+use room::furni::{FurniState, GuildData, IconDye, Layer, StillExtras, Visualizer, recolor_of};
 
 use crate::engine::assets::AssetStore;
 
@@ -58,6 +58,7 @@ pub struct IconLook<'a> {
     pub class: &'a str,
     pub color: u16,
     pub guild: Option<&'a GuildData>,
+    pub values: Option<&'a StuffValues>,
     pub wrapping: Option<(i32, i32)>,
 }
 
@@ -203,7 +204,7 @@ impl FurniImages {
     }
 
     pub fn icon(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, class: &str, color: u16, center: [f32; 2], out: &mut Vec<Quad>) {
-        self.icon_of(assets, gamedata, IconLook { class, color, guild: None, wrapping: None }, center, out);
+        self.icon_of(assets, gamedata, IconLook { class, color, guild: None, values: None, wrapping: None }, center, out);
     }
 
     pub fn icon_of(
@@ -214,7 +215,7 @@ impl FurniImages {
         center: [f32; 2],
         out: &mut Vec<Quad>,
     ) -> Option<IconSource> {
-        let IconLook { class, color, guild, wrapping } = furni;
+        let IconLook { class, color, guild, values, wrapping } = furni;
         let content = assets.furni(class, gamedata)?;
         let Some(sheet) = content.loaded.sheet else { return loose_icon(assets, gamedata, class, center, out) };
         let origin = match wrapping.filter(|_| is_gift(&content.loaded.library)) {
@@ -224,7 +225,8 @@ impl FurniImages {
                 self.box_centered(center)
             }
             None => {
-                self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers);
+                let dye = IconDye { guild, recolor: values.map(recolor_of) };
+                self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, dye, &mut self.layers);
                 self.centered(center)
             }
         };

@@ -20,7 +20,7 @@ mod visualization;
 
 use std::fmt::Write;
 
-use assets::furni::Ink;
+use assets::furni::{Ink, Visualization};
 use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
@@ -116,6 +116,12 @@ pub struct StillExtras<'a> {
     pub image: Option<(u32, u32)>,
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct IconDye<'a> {
+    pub guild: Option<&'a GuildData>,
+    pub recolor: Option<u32>,
+}
+
 pub struct Visualizer {
     name: String,
     still: FurniVisualization,
@@ -129,7 +135,7 @@ impl Default for Visualizer {
 
 impl Visualizer {
     pub fn icon_layers(&mut self, kind: &str, library: &Library, color_id: u16, out: &mut Vec<Layer>) {
-        self.icon_layers_with(kind, library, color_id, None, out);
+        self.icon_layers_with(kind, library, color_id, IconDye::default(), out);
     }
 
     pub fn icon_layers_with(
@@ -137,7 +143,7 @@ impl Visualizer {
         kind: &str,
         library: &Library,
         color_id: u16,
-        requested: Option<&GuildData>,
+        dye: IconDye,
         out: &mut Vec<Layer>,
     ) {
         out.clear();
@@ -145,7 +151,8 @@ impl Visualizer {
         let size = model.and_then(|m| m.icon());
         let guild = model
             .filter(|m| visualization::wears_guild(m.visualization))
-            .map(|_| requested.cloned().unwrap_or_default());
+            .map(|_| dye.guild.cloned().unwrap_or_default());
+        let recolor = dye.recolor.filter(|_| model.is_some_and(|m| m.visualization == Visualization::Recolorable));
         let direction = size.map_or(0, |s| s.direction(0));
         let count = size.map_or(1, |s| s.layer_count().max(1));
         for index in 0..count {
@@ -162,6 +169,7 @@ impl Visualizer {
             };
             let (ax, ay) = frame.draw_offset();
             let color = match (&guild, tag) {
+                (_, behaviour::RECOLORABLE_TAG) if recolor.is_some() => recolor.unwrap_or(0xFFFFFF),
                 (Some(guild), "COLOR1") => guild.color1,
                 (Some(guild), "COLOR2") => guild.color2,
                 _ => size.map_or(0xFFFFFF, |s| s.color(color_id, index)),

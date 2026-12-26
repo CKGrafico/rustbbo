@@ -21,7 +21,7 @@ const HIDE_COUNTER_SCORE: i32 = -1;
 const RESULT_HIDDEN: i32 = -1;
 const HIDE_RESULTS_STATES: [i32; 2] = [-1, 1];
 const FRAME_INCREASE: i32 = 1;
-const RECOLORABLE_TAG: &str = "recolorable";
+pub(super) const RECOLORABLE_TAG: &str = "recolorable";
 const WIRED_EMBLEM_TAG: &str = "wired_emblem";
 
 #[derive(Debug, Clone, Copy, Default)]

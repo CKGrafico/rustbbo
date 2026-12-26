@@ -27,7 +27,7 @@ fn picked_by_me(state: &State, id: i32, picker_id: i32) -> bool {
 fn fly(ctx: &mut Ctx, images: &mut FurniImages, class: &str, wrapping: Option<(i32, i32)>, (x, y): (f64, f64)) {
     let Some(boot) = ctx.state.boot.as_ref() else { return };
     let mut image = Vec::new();
-    let look = IconLook { class, color: color_index(class), guild: None, wrapping };
+    let look = IconLook { class, color: color_index(class), guild: None, values: None, wrapping };
     images.icon_of(&mut ctx.state.assets, &boot.gamedata, look, [0.0, 0.0], &mut image);
     top_left(&mut image);
     let (x, y) = ctx.state.screen.on_screen((x, y));

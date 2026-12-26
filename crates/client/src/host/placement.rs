@@ -5,6 +5,12 @@ pub struct PlacingUnit {
     pub posture: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CarriedLook {
+    pub state: i32,
+    pub values: Option<proto::messages::StuffValues>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Placement {
     Move(i32),

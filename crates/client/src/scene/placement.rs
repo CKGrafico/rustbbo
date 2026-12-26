@@ -2,7 +2,7 @@ use glam::DVec3;
 use room::furni::Layer;
 use room::scene::WallSpot;
 
-use crate::host::{Placement, State};
+use crate::host::{CarriedLook, Placement, State};
 
 const GHOST_ALPHA: f32 = 0.5;
 const LOOK_THROUGH_ALPHA: f32 = 0.2;
@@ -31,6 +31,7 @@ pub enum PurchaseSpot {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PurchaseGhost {
     pub class: String,
+    pub look: CarriedLook,
     pub spot: PurchaseSpot,
 }
 

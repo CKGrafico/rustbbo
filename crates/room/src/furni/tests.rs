@@ -244,9 +244,25 @@ fn guild_icons_take_their_colors_from_the_group() {
         "FFD601".into(),
         "E8E8E8".into(),
     ]));
-    visualizer.icon_layers_with("flag", &lib, 0, Some(&guild), &mut layers);
+    visualizer.icon_layers_with("flag", &lib, 0, super::IconDye { guild: Some(&guild), recolor: None }, &mut layers);
     assert_eq!(layers.len(), 2);
     assert_eq!((layers[0].color, layers[1].color), (0xFFD601, 0xE8E8E8));
+}
+
+const BLOCK_ICON: &str = r#"{"logicType":"furniture_recolorable","visualizationType":"furniture_recolorable","visualizations":[{"size":1,"layerCount":2,"angle":45,
+    "directions":{"0":{}},"layers":{"0":{"tag":"recolorable"}}}]}"#;
+
+#[test]
+fn icons_of_blocks_take_the_colour_of_the_block() {
+    let lib = library(BLOCK_ICON, &["block_icon_a", "block_icon_b"]);
+    let mut visualizer = super::Visualizer::default();
+    let mut colors = |recolor: Option<u32>| {
+        let mut layers = Vec::new();
+        visualizer.icon_layers_with("block", &lib, 0, super::IconDye { guild: None, recolor }, &mut layers);
+        layers.iter().map(|layer| layer.color).collect::<Vec<_>>()
+    };
+    assert_eq!(colors(Some(0x5EAAF8)), [0x5EAAF8, 0xFFFFFF]);
+    assert_eq!(colors(None), [0xFFFFFF, 0xFFFFFF]);
 }
 
 #[test]

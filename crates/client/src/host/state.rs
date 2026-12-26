@@ -67,6 +67,7 @@ pub struct State {
     pub placing: Option<Placement>,
     pub placing_unit: Option<PlacingUnit>,
     pub placing_class: String,
+    pub placing_look: super::CarriedLook,
     pub purchase_ghost: Option<crate::scene::placement::PurchaseGhost>,
     pub menus_minimized: bool,
     pub social: crate::session::social::Social,

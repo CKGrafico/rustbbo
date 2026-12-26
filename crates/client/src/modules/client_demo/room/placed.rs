@@ -1,6 +1,7 @@
 use proto::messages::{MovePoint, WiredFurniMove, WiredMovements};
 use proto::wire::{Reader, Writer};
 
+use super::super::special::Stuff;
 use super::super::wired_menu::{STATE, X, Y};
 use super::{DemoRoom, Sink};
 use crate::modules::game_wired::variables::TARGET_FURNI;
@@ -129,8 +130,8 @@ impl DemoRoom {
         })
     }
 
-    pub fn place_lent(&mut self, out: &mut impl Sink, kind: &assets::gamedata::FurniType, (x, y, dir): (i32, i32, i32)) -> Result<(), String> {
-        let furni = Furni { is_lent: true, ..Furni::of(kind, x, y, self.top(x, y), dir, "0") };
+    pub fn place_lent(&mut self, out: &mut impl Sink, kind: &assets::gamedata::FurniType, stuff: Stuff, (x, y, dir): (i32, i32, i32)) -> Result<(), String> {
+        let furni = Furni { is_lent: true, stuff, ..Furni::of(kind, x, y, self.top(x, y), dir, "0") };
         self.furni.push(furni);
         let index = self.furni.len() - 1;
         let f = &self.furni[index];

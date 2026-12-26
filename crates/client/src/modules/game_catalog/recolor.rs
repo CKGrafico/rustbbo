@@ -1,17 +1,14 @@
 use proto::messages::StuffValues;
 
+use crate::imaging::recolor_palette::{channels, recoloured};
+
 pub const WIDGET: &str = "recolorableFurnitureWidget";
 pub const CELL_ASSETS: [(&str, &str); 3] = [("border", "ctlg_clr_27x22_1"), ("color", "ctlg_clr_27x22_2"), ("chosen", "ctlg_clr_27x22_3")];
 pub const CELL_SIZE: (i32, i32) = (27, 22);
 const WHITE: u32 = 0xFFFFFF;
 
-pub fn channels(colour: u32) -> String {
-    format!("{},{},{}", (colour >> 16) & 255, (colour >> 8) & 255, colour & 255)
-}
-
 pub fn stuff(colour: u32) -> StuffValues {
-    let [r, g, b] = [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255].map(|c| c.to_string());
-    StuffValues::Map(vec![("state".into(), "0".into()), ("r".into(), r), ("g".into(), g), ("b".into(), b)])
+    recoloured(&StuffValues::Map(vec![("state".into(), "0".into())]), colour)
 }
 
 #[derive(Debug, Clone, PartialEq)]

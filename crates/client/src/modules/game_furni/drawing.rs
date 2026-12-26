@@ -1,12 +1,12 @@
 use assets::furni::{FurniModel, Visualization};
 use assets::gamedata::{base_class, color_index};
 use render::{Caster, Shape, Surface};
-use room::furni::{FurniState, cuboid, gift, pushable};
+use room::furni::{FurniState, StillExtras, cuboid, gift, pushable};
 
 use super::furni_labels::LabelLogic;
 use super::{FurniLayer, SHOW_HIGH_SCORE_IN_STATE, branding, chest_icons, composed, halved, step_on};
 use crate::engine::pick::Target;
-use crate::host::{Ctx, Event, Frame, Placement};
+use crate::host::{CarriedLook, Ctx, Event, Frame, Placement};
 use crate::imaging::furni_image::IconLook;
 use crate::imaging::mannequin_image;
 use crate::scene::dressing::{Place, Visibility};
@@ -275,7 +275,8 @@ impl FurniLayer {
             && let Some(f) = state.furni.floor.get(&m.id)
         {
             let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
-            let look = IconLook { class: &f.class, color: color_index(&f.class), guild: None, wrapping: f.visual.gift_wrapping() };
+            let wrapping = f.visual.gift_wrapping();
+            let look = IconLook { class: &f.class, color: color_index(&f.class), guild: None, values: Some(&f.object.data.values), wrapping };
             self.images.icon_of(&mut state.assets, &boot.gamedata, look, mouse, &mut self.mover);
             let start = frame.overlay.quads.len();
             frame.overlay.quads.extend_from_slice(&self.mover);
@@ -288,9 +289,11 @@ impl FurniLayer {
             && let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, view.screen(ghost.location))
         {
             let wrapping = Some(gift::wrapping(insert.extra));
-            let look = FurniState { wrapping, ..FurniState::new(ghost.direction, 0, color_index(&kind.classname)) };
+            let CarriedLook { state: shown, values } = &state.placing_look;
+            let look = FurniState { wrapping, ..FurniState::new(ghost.direction, *shown, color_index(&kind.classname)) };
+            let extras = StillExtras { values: values.as_ref(), image: None };
             self.layers.clear();
-            self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
+            self.visualizer.layers_with(content.kind, &content.loaded.library, scale, &look, extras, &mut self.layers);
             crate::scene::placement::fade(&mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
         }
@@ -299,9 +302,10 @@ impl FurniLayer {
             && let Some(content) = state.assets.furni(&ghost.class, &boot.gamedata)
             && let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, view.screen(location))
         {
-            let look = FurniState::new(direction, 0, color_index(&ghost.class));
+            let look = FurniState::new(direction, ghost.look.state, color_index(&ghost.class));
+            let extras = StillExtras { values: ghost.look.values.as_ref(), image: None };
             self.layers.clear();
-            self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
+            self.visualizer.layers_with(content.kind, &content.loaded.library, scale, &look, extras, &mut self.layers);
             crate::scene::placement::fade(&mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
         }

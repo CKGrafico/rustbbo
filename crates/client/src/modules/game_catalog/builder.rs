@@ -220,6 +220,7 @@ impl Catalog {
             page_id = node.page_id;
         }
         ctx.state.builders_club.insert = Some(BuilderInsert { source: InsertSource::Catalog, page_id, offer_id, extra, keep });
+        ctx.state.placing_look = self.chosen_look();
         ctx.state.placing = Some(Placement::Builder { offer_id, type_id, wall });
         self.visible = false;
         self.placement.begin();

@@ -84,7 +84,7 @@ impl Painter {
                 let before = out.len();
                 self.furni.icon(&mut state.assets, &boot.gamedata, name, color, [half, half], out);
                 if out.len() == before {
-                    let gift = IconLook { class: name, color, guild: None, wrapping: Some(PLAIN_WRAPPING) };
+                    let gift = IconLook { class: name, color, guild: None, values: None, wrapping: Some(PLAIN_WRAPPING) };
                     self.furni.icon_of(&mut state.assets, &boot.gamedata, gift, [half, half], out);
                 }
             }

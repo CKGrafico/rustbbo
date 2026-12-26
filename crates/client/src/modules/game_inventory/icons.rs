@@ -104,6 +104,7 @@ impl ItemIcons {
             class: &class,
             color: color_index(&class),
             guild: Some(&key.guild),
+            values: None,
             wrapping: Some(gift::wrapping(key.extra)),
         };
         let mut quads = Vec::new();

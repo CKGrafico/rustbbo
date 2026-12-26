@@ -1,7 +1,7 @@
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
-use crate::modules::game_furni::actions;
-use crate::session::builders_club;
+use crate::modules::game_furni::{actions, recolor};
+use crate::session::builders_club::{self, Sample};
 use crate::session::ownership::Ownership;
 
 const PICKUP_TITLE: &str = "${generic.alert.title}";
@@ -66,12 +66,20 @@ impl Owner {
     }
 }
 
-pub(super) fn place_more(ctx: &mut Ctx, offers: Option<(Offers, Owner)>, kind: Option<(i32, bool)>) {
+fn sample_of(ctx: &Ctx, target: Target) -> Sample {
+    let Target::Furni(id) = target else { return Sample::default() };
+    let furni = ctx.state.furni.floor.get(&id);
+    let colour = recolor::color_of(ctx.state, id);
+    furni.zip(colour).map(|(furni, colour)| Sample::of_colour(colour, &furni.object.data.values)).unwrap_or_default()
+}
+
+pub(super) fn place_more(ctx: &mut Ctx, offers: Option<(Offers, Owner)>, kind: Option<(i32, bool)>, target: Target) {
     let (Some((offers, _)), Some((type_id, wall))) = (offers, kind) else { return };
     if ctx.state.room.is_none() {
         return;
     }
-    builders_club::take_series(ctx.state, offers.builders_club, (type_id, wall));
+    let sample = sample_of(ctx, target);
+    builders_club::take_series(ctx.state, offers.builders_club, (type_id, wall), sample);
 }
 
 pub(super) fn lost_on_pickup(ctx: &Ctx, target: Target, offers: Option<(Offers, Owner)>) -> bool {

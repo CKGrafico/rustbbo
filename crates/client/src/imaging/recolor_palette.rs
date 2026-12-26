@@ -1,8 +1,10 @@
 use assets::gamedata::Variables;
+use proto::messages::StuffValues;
 
 const PALETTE_TO_FURNI: &str = "recolorable_bc.palette_to_furni";
 const PALETTE: &str = "recolorable_bc.palette.";
 const DEFAULT_PALETTE: &str = "default";
+const CHANNELS: [&str; 3] = ["r", "g", "b"];
 
 pub fn palette(variables: &Variables, class: &str) -> Vec<u32> {
     let mut name = DEFAULT_PALETTE.to_string();
@@ -23,9 +25,36 @@ pub fn palette(variables: &Variables, class: &str) -> Vec<u32> {
         .collect()
 }
 
+fn split(colour: u32) -> [String; 3] {
+    [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255].map(|channel| channel.to_string())
+}
+
+pub fn channels(colour: u32) -> String {
+    split(colour).join(",")
+}
+
+pub fn recoloured(values: &StuffValues, colour: u32) -> StuffValues {
+    let mut map = match values {
+        StuffValues::Map(map) => map.clone(),
+        _ => Vec::new(),
+    };
+    map.retain(|(key, _)| !CHANNELS.contains(&key.as_str()));
+    map.extend(CHANNELS.into_iter().map(str::to_string).zip(split(colour)));
+    StuffValues::Map(map)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_replaces_the_one_of_the_values_and_keeps_the_rest() {
+        let map = |entries: &[(&str, &str)]| StuffValues::Map(entries.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect());
+        assert_eq!(channels(0x5EAAF8), "94,170,248");
+        let blue = map(&[("state", "1"), ("r", "94"), ("g", "170"), ("b", "248")]);
+        assert_eq!(recoloured(&map(&[("r", "1"), ("state", "1"), ("g", "2"), ("b", "3")]), 0x5EAAF8), blue);
+        assert_eq!(recoloured(&StuffValues::Legacy, 0xFF0000), map(&[("r", "255"), ("g", "0"), ("b", "0")]));
+    }
 
     fn variables() -> Variables {
         Variables::parse(

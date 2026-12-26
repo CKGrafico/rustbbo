@@ -161,8 +161,10 @@ impl Catalog {
             None => Placement::Purchase { offer_id: offer.id, type_id: product.class_id, wall },
         };
         let icon = surface.and_then(|_| Pictures::new(&boot, &ctx.state.assets.aliases).offer(offer).asset().map(str::to_string));
+        let look = self.chosen_look();
         self.release_purchase(ctx);
         self.shop_drag.icon = icon;
+        ctx.state.placing_look = look;
         ctx.state.placing_class = class;
         ctx.state.placing = Some(placement);
         self.visible = false;
@@ -196,7 +198,8 @@ impl Catalog {
             shop: ShopWindow::Returns,
         };
         self.shop_drag.placed = Some(placed);
-        ctx.state.purchase_ghost = Some(PurchaseGhost { class: std::mem::take(&mut ctx.state.placing_class), spot });
+        let (class, look) = (std::mem::take(&mut ctx.state.placing_class), std::mem::take(&mut ctx.state.placing_look));
+        ctx.state.purchase_ghost = Some(PurchaseGhost { class, look, spot });
         if self.can_buy() {
             self.close_confirmation(ctx);
             self.buy(ctx, false);

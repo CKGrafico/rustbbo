@@ -50,7 +50,7 @@ fn has_rights(state: &State) -> bool {
     !state.is_play_testing() && actions::controls_room(state)
 }
 
-fn color_of(state: &State, furni_id: i32) -> Option<u32> {
+pub fn color_of(state: &State, furni_id: i32) -> Option<u32> {
     let furni = state.furni.floor.get(&furni_id)?;
     (actions::logic_of(state, furni_id) == Some(RECOLORABLE_LOGIC)).then(|| recolor_of(&furni.object.data.values))
 }

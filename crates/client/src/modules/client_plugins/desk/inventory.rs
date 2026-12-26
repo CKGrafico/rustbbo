@@ -11,7 +11,7 @@ use crate::host::{Ctx, Event, Placement, State};
 use crate::modules::client_plugins::records::inventory::Inventory;
 use crate::modules::game_furni::widget::OwnedItem;
 use crate::scene::placement::insert_class;
-use crate::session::builders_club::{room_facts, take_one, take_series};
+use crate::session::builders_club::{Sample, room_facts, take_one, take_series};
 
 const NORTH: i32 = 0;
 
@@ -160,7 +160,7 @@ impl InventoryHost for Desk<'_, '_> {
 
     fn place_many_lent(&mut self, name: &str) {
         if let Some((offer, kind)) = lent(self.ctx.state, name).filter(|_| self.is_lent(name)) {
-            take_series(self.ctx.state, offer, kind);
+            take_series(self.ctx.state, offer, kind, Sample::default());
             self.ctx.state.quiet_placing = self.ctx.state.placing;
         }
     }

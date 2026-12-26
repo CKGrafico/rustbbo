@@ -111,6 +111,7 @@ impl Engine {
             placing: None,
             placing_unit: None,
             placing_class: String::new(),
+            placing_look: crate::host::CarriedLook::default(),
             purchase_ghost: None,
             menus_minimized: false,
             social: Default::default(),

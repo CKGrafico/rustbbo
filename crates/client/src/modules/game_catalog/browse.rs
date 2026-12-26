@@ -16,7 +16,7 @@ use super::view::{
 use super::{
     BUNDLE_SCROLL, Catalog, FLOOR_PATTERN, FRONT_LAYOUTS, IMAGE_LIBRARY, LANDSCAPE, PREVIEW_DIRECTION, SEARCH_HEADER, WALLPAPER, WALL_MIRRORED,
 };
-use crate::host::Ctx;
+use crate::host::{CarriedLook, Ctx};
 use crate::scene::preview::RoomPreview;
 use crate::search::fuzzy::Query;
 
@@ -366,6 +366,10 @@ impl Catalog {
             self.extra.clear();
         }
         self.show_palette();
+    }
+
+    pub(super) fn chosen_look(&self) -> CarriedLook {
+        CarriedLook { state: 0, values: self.recolor.as_ref().and_then(|recolor| recolor.preview.clone()) }
     }
 
     pub(super) fn pick_colour(&mut self, index: usize) {

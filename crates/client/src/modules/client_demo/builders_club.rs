@@ -7,6 +7,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
+use super::special::Stuff;
 use super::room::{DemoRoom, FIRST_LENT_ID, Sink};
 
 pub const HANDLED: [&str; 3] = ["BuildersClubQueryFurniCount", "BuildersClubPlaceRoomItem", "BuildersClubPlaceWallItem"];
@@ -26,6 +27,8 @@ const FLOOR_PAGE: i32 = 9003;
 const WALL_PAGE: i32 = 9004;
 const ADDONS: i32 = 9005;
 const LOYALTY: i32 = 9006;
+const BLOCKS: i32 = 9007;
+const BLOCK: &str = "_recolorable";
 const ICON: i32 = 193;
 const FRONT_TEXT: &str =
     "<b>Build without limits!</b><br><br>Borrow furni from the warehouse and place it in your own rooms while your membership lasts.";
@@ -35,6 +38,12 @@ const LOYALTY_TEXT: &str = "Spend loyalty points on extra building time.";
 const ADDON_OFFERS: [(i32, &str, i32, i32); 2] = [(9101, "builders_club_addon_250furnis", 25, 0), (9102, "builders_club_addon_600furnis", 75, 10)];
 const LOYALTY_OFFERS: [(i32, &str, i32, i32); 1] = [(9201, "loyalty_bc_31_days", 0, 30)];
 const LOYALTY_POINTS: i32 = 5;
+
+fn painted(extra: &str) -> Stuff {
+    let channels: Vec<&str> = extra.split(',').collect();
+    let [r, g, b] = channels[..] else { return Stuff::Legacy };
+    Stuff::Map([("state", "0"), ("r", r), ("g", g), ("b", b)].map(|(key, value)| (key.into(), value.into())).to_vec())
+}
 
 fn node(page_id: i32, name: &str, title: &str, offer_ids: Vec<i32>, children: Vec<CatalogNode>) -> CatalogNode {
     CatalogNode { visible: true, icon: ICON, page_id, page_name: name.into(), localization: title.into(), offer_ids, children }
@@ -114,9 +123,11 @@ pub struct DemoBuildersClub {
 impl DemoBuildersClub {
     pub fn new(furnidata: &Furnidata, try_page: &str) -> Self {
         let mut kinds: Vec<(&FurniType, bool)> =
-            furnidata.types().filter(|(f, _)| f.builders_club && f.bc_offer_id != NO_OFFER && !f.classname.starts_with("bc_")).collect();
+            furnidata.types().filter(|(f, _)| f.builders_club && f.bc_offer_id != NO_OFFER && (!f.classname.starts_with("bc_") || f.classname.ends_with(BLOCK))).collect();
         kinds.sort_by_key(|(f, wall)| (*wall, f.id));
-        let floor: Vec<CatalogOffer> = kinds.iter().filter(|(_, w)| !w).take(FLOOR_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
+        let is_block = |kind: &FurniType| kind.classname.ends_with(BLOCK);
+        let blocks: Vec<CatalogOffer> = kinds.iter().filter(|(f, _)| is_block(f)).take(FLOOR_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
+        let floor: Vec<CatalogOffer> = kinds.iter().filter(|(f, w)| !w && !is_block(f)).take(FLOOR_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
         let wall: Vec<CatalogOffer> = kinds.iter().filter(|(_, w)| *w).take(WALL_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
         let lent = kinds.iter().map(|(f, _)| (*f).clone()).collect::<Vec<_>>();
         let try_offers: Vec<CatalogOffer> = floor.iter().take(3).cloned().collect();
@@ -136,6 +147,7 @@ impl DemoBuildersClub {
                 node(FRONT_PAGE, "builders_club_frontpage", "Builders Club", Vec::new(), Vec::new()),
                 node(TRY, try_page, "Try it out", ids(&try_offers), Vec::new()),
                 node(FLOOR_PAGE, "bc_floor", "Floor furni", ids(&floor), Vec::new()),
+                node(BLOCKS, "bc_blocks", "Blocks", ids(&blocks), Vec::new()),
                 node(WALL_PAGE, "bc_wall", "Wall furni", ids(&wall), Vec::new()),
                 node(ADDONS, "builders_club_addons", "Add-ons", ids(&addons), Vec::new()),
                 node(LOYALTY, "builders_club_loyalty", "Loyalty", ids(&loyalty), Vec::new()),
@@ -147,6 +159,7 @@ impl DemoBuildersClub {
             page(FRONT_PAGE, "builders_club_frontpage", FRONT_TEXT, Vec::new()),
             page(TRY, "default_3x3", PAGE_TEXT, try_offers),
             page(FLOOR_PAGE, "default_3x3", PAGE_TEXT, floor),
+            page(BLOCKS, "recolorable_furniture", PAGE_TEXT, blocks),
             page(WALL_PAGE, "default_3x3", PAGE_TEXT, wall),
             page(ADDONS, "builders_club_addons", ADDON_TEXT, addons),
             page(LOYALTY, "builders_club_loyalty", LOYALTY_TEXT, loyalty),
@@ -194,7 +207,7 @@ impl DemoBuildersClub {
         self.placed += 1;
         match placement.spot {
             BuilderSpot::Floor { x, y, direction } => {
-                room.place_lent(out, kind, (x, y, direction))?;
+                room.place_lent(out, kind, painted(&placement.extra), (x, y, direction))?;
             }
             BuilderSpot::Wall(location) => {
                 let id = FIRST_WALL_ID + self.placed;

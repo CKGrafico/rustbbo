@@ -3,13 +3,14 @@ use room::furni::gift;
 
 use super::view::{Category, InventoryView, thumb_name};
 use super::{FLOOR_ITEM, Inventory, LANDSCAPE, WALL_PAPER, bots_ui, pets_ui, rent};
-use crate::host::{Ctx, Frame, Placement};
+use crate::host::{CarriedLook, Ctx, Frame, Placement};
 use crate::imaging::furni_image::{IconLook, item_class};
 
 pub(super) fn carry(ctx: &mut Ctx, item: &InventoryItem) {
     let Some(boot) = ctx.state.boot.as_ref() else { return };
     let Some(class) = item_class(&boot.gamedata.furnidata, item.wall, item.type_id, &item.data.state) else { return };
     ctx.state.placing_class = class;
+    ctx.state.placing_look = CarriedLook { state: item.data.state_number(), values: Some(item.data.values.clone()) };
     ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall, extra: item.extra });
 }
 
@@ -124,8 +125,10 @@ impl Inventory {
         let (Some(class), false) = (crate::scene::placement::insert_class(ctx.state).map(str::to_string), valid) else { return };
         let (mx, my) = ctx.state.ui.mouse;
         let color = assets::gamedata::color_index(&class);
-        let look = IconLook { class: &class, color, guild: None, wrapping: Some(gift::wrapping(extra)) };
-        self.images.icon_of(&mut ctx.state.assets, gamedata, look, [mx as f32, my as f32], &mut self.mover);
+        let state = &mut *ctx.state;
+        let values = state.placing_look.values.as_ref();
+        let look = IconLook { class: &class, color, guild: None, values, wrapping: Some(gift::wrapping(extra)) };
+        self.images.icon_of(&mut state.assets, gamedata, look, [mx as f32, my as f32], &mut self.mover);
         let start = frame.overlay.quads.len();
         frame.overlay.quads.extend_from_slice(&self.mover);
         ctx.state.ui.float(start..frame.overlay.quads.len());
