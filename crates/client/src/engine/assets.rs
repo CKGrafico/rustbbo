@@ -56,8 +56,14 @@ fn colorize(loaded: &Loaded, palette: i32) -> Option<Rgba> {
     })
 }
 
+const MIRRORED: [&str; 1] = ["illumina_light_switch_png"];
+
 fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
     Ok(Decoded::Image(decode_premultiplied(&bytes).map_err(|e| e.to_string())?))
+}
+
+fn decode_mirrored_image(bytes: Bytes) -> Result<Decoded, String> {
+    Ok(Decoded::Image(::assets::image::mirrored(&decode_premultiplied(&bytes).map_err(|e| e.to_string())?)))
 }
 
 fn decode_half_image(bytes: Bytes) -> Result<Decoded, String> {
@@ -258,7 +264,8 @@ impl AssetStore {
     }
 
     pub fn request_image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
-        let _ = self.touch(key, url, decode_image);
+        let decode: Decode<Decoded> = if MIRRORED.contains(&key) { decode_mirrored_image } else { decode_image };
+        let _ = self.touch(key, url, decode);
     }
 
     pub fn request_half_image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {

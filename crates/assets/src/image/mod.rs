@@ -54,6 +54,12 @@ pub fn half_nearest(src: &Rgba) -> Rgba {
     Rgba { width, height, pixels }
 }
 
+pub fn mirrored(src: &Rgba) -> Rgba {
+    let line = (src.width as usize * 4).max(1);
+    let pixels = src.pixels.chunks_exact(line).flat_map(|row| row.as_chunks::<4>().0.iter().rev().flatten().copied()).collect();
+    Rgba { width: src.width, height: src.height, pixels }
+}
+
 pub fn averaged(src: &Rgba, times: u32) -> Rgba {
     let times = times.max(1);
     let (width, height) = (src.width / times, src.height / times);
@@ -145,6 +151,12 @@ mod tests {
         let image = Rgba { width: 3, height: 1, pixels: vec![200, 0, 100, 255, 50, 0, 25, 128, 9, 9, 9, 0] };
         assert_eq!(average_color(&image), 0x95_00_4A);
         assert_eq!(average_color(&Rgba { width: 1, height: 1, pixels: vec![0; 4] }), NO_AVERAGE);
+    }
+
+    #[test]
+    fn a_mirrored_picture_turns_each_row_around() {
+        let image = |reds: [u8; 4]| Rgba { width: 2, height: 2, pixels: reds.iter().flat_map(|&red| [red, 0, 0, 255]).collect() };
+        assert_eq!(mirrored(&image([1, 2, 3, 4])), image([2, 1, 4, 3]));
     }
 
     #[test]

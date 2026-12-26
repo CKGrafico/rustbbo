@@ -73,6 +73,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Option**: Settings, Controls.
 - **Code**: `engine::keybinds`.
 
+### A switch that is on has its knob on the right
+
+- **Here**: a switch is green with the knob on the right when it is on, and red with the knob on the left when it is off. It is
+  the picture of the reference, seen as in a mirror.
+- **Reference**: the knob is on the left when it is on.
+- **Code**: `MIRRORED` in `engine::assets`.
+
 ### The resize corner shows a hand
 
 - **Here**: the corner that resizes a window shows the hand.
