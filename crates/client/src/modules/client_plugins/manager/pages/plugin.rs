@@ -69,11 +69,11 @@ impl Sight<'_> {
         if let Some((news, had)) = self.shop.news(installed).zip(installed.version()) {
             rows.extend(self.changes(&news.about, &Since::After(had)));
         }
-        rows.extend(self.guide(id, installed, summary));
         let running = running_named(self.running, id).filter(|plugin| plugin.is_well());
         if let Some(running) = running {
             rows.extend(own_settings(running, texts));
         }
+        rows.extend(self.guide(id, installed, summary));
         rows.extend(self.details(about));
         rows.extend(self.pictures());
         if self.shop.news(installed).is_none() {

@@ -5,6 +5,8 @@ use super::record::Record;
 use crate::engine::keybinds::{self, Chord, Shortcuts};
 use crate::modules::client_plugins::places;
 
+const DIGIT: &str = "Digit";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bound {
     pub action: usize,
@@ -18,6 +20,12 @@ pub fn text(shortcut: Shortcut) -> String {
         Some(modifier) => format!("{} {}", modifier.name(), shortcut.key.name()),
         None => shortcut.key.name().to_owned(),
     }
+}
+
+pub fn shown(shortcut: Shortcut) -> String {
+    let key = shortcut.key.name();
+    let key = key.strip_prefix(DIGIT).unwrap_or(key);
+    shortcut.modifier.map_or_else(|| key.to_owned(), |modifier| format!("{} + {key}", modifier.name()))
 }
 
 pub fn parse(text: &str) -> Option<Shortcut> {
@@ -64,6 +72,8 @@ mod tests {
                 assert_eq!(parse(&text(shortcut)), Some(shortcut));
             }
         }
+        let digit = Shortcut::with(Modifier::Alt, Key::Digit1);
+        assert_eq!((shown(digit), shown(Shortcut::new(Key::F6)), parse(&text(digit))), ("Alt + 1".into(), "F6".into(), Some(digit)));
         assert_eq!((parse("Hyper F6"), parse("F60"), parse("")), (None, None, None));
     }
 

@@ -92,7 +92,7 @@ impl<'a> Sight<'a> {
     fn key(&self, id: &str, bound: &Bound) -> Vec<Element> {
         let texts = self.texts;
         let is_waiting = self.binding == Some((id, bound.slot.as_str()));
-        let key = keys::text(bound.shortcut);
+        let key = keys::shown(bound.shortcut);
         let first = Click::FirstKey { id: id.into(), slot: bound.slot.clone() };
         let first = bound.is_changed.then(|| parts::button(&first, texts.first_key, Push::Other));
         let (label, look) = if is_waiting { (texts.press_key, "waiting") } else { (key.as_str(), "still") };
@@ -103,7 +103,7 @@ impl<'a> Sight<'a> {
         let ((index, action), texts) = (action, self.texts);
         let window = action.places.iter().find_map(|place| if let Place::Window { title, .. } = place { Some(title) } else { None });
         let places = || action.places.iter();
-        let pressed = |bound: &&Bound| texts.use_key.fill_param("key", &keys::text(bound.shortcut));
+        let pressed = |bound: &&Bound| texts.use_key.fill_param("key", &keys::shown(bound.shortcut));
         let ways: Vec<String> = keys.iter().map(pressed).chain(places().filter_map(|place| self.sentence(place))).collect();
         let short = || places().filter_map(|place| self.short(place)).collect::<Vec<_>>().join(WAYS);
         let help = action.help.trim_end_matches('.');
