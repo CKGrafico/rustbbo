@@ -1,4 +1,5 @@
 mod colors;
+pub mod draft;
 mod draw;
 mod heightmap;
 mod import;
@@ -21,6 +22,7 @@ use proto::wire::{Reader, WireResult};
 use render::Quad;
 
 use self::colors::HeightColors;
+use self::draft::{Drawing, Origin, Publisher};
 use self::heightmap::{HeightMapEditor, View};
 use self::import::ImportExportDialog;
 use self::plan::FloorPlan;
@@ -86,6 +88,7 @@ pub struct FloorPlanEditor {
     ghost_direction: i32,
     colormap_down: bool,
     wall_slider_down: bool,
+    publisher: Publisher,
 }
 
 impl Default for FloorPlanEditor {
@@ -114,6 +117,7 @@ impl Default for FloorPlanEditor {
             ghost_direction: GHOST_DEFAULT_DIRECTION,
             colormap_down: false,
             wall_slider_down: false,
+            publisher: Publisher::default(),
         }
     }
 }
@@ -208,6 +212,24 @@ impl FloorPlanEditor {
         view.set_bitmap_size(Pane::Heightmap, (self.heightmap_view.width, self.heightmap_view.height));
     }
 
+    fn draw_plan(&mut self, drawing: &Drawing) {
+        if !self.visible() || !self.plan.draw(drawing) {
+            return;
+        }
+        self.publisher.comes_from(Origin::Plugin);
+        self.ghost_direction = self.plan.entry_dir();
+        self.refresh_heightmap();
+    }
+
+    fn publish(&mut self, ctx: &mut Ctx) {
+        if !self.visible() {
+            self.publisher.close();
+            ctx.state.floor_draft = None;
+        } else if !self.heightmap.is_drawing() {
+            self.publisher.publish(&self.plan, &mut ctx.state.floor_draft);
+        }
+    }
+
     fn update_wall_height(&mut self) {
         if let Some(view) = self.view.as_mut() {
             view.update_wall_height(self.fixed_walls_height);
@@ -215,6 +237,9 @@ impl FloorPlanEditor {
     }
 
     fn handle(&mut self, name: &str, r: &mut Reader) -> WireResult<()> {
+        if matches!(name, "FloorHeightMap" | "RoomEntryTile" | "RoomOccupiedTiles") {
+            self.publisher.comes_from(Origin::Room);
+        }
         match name {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
@@ -286,6 +311,7 @@ impl Module<Client> for FloorPlanEditor {
         let dt_ms = dt as f64 * 1000.0;
         self.countdown(ctx, dt_ms);
         self.observe_typing(ctx);
+        self.publish(ctx);
         if self.view.is_none() {
             return;
         }
@@ -302,6 +328,7 @@ impl Module<Client> for FloorPlanEditor {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::OpenFloorPlanEditor => self.set_visible(ctx, true),
+            Event::DrawFloor(ref drawing) => self.draw_plan(drawing),
             Event::RoomEntered { .. } | Event::RoomLeft => self.set_visible(ctx, false),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),

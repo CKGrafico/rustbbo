@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -190,6 +190,28 @@ An effect of an avatar.
 | `Effect::numbered(number: u32) -> Self` | The one with this number. |  |
 | `Effect::all() -> Vec<Self>` | Every one that has a name in this hotel. |  |
 | `wear()` | Puts it on, when it is one of yours. `Me.use_effect(None)` takes it off. To see one you do not have, use `Things::Me.pretend_effect(&effect)`. | [look](permissions.md#look) |
+
+## FloorPlan
+
+The floor that is being drawn in the editor of the floor. Nothing of it is in the room until the player saves it.
+
+| Constant | What it is |
+|---|---|
+| `FloorPlan::HIGHEST` | The highest a tile can be. |
+
+| Field | What it is |
+|---|---|
+| `rows: Vec<Vec<Option<u8>>>` | The height of each tile, row by row from the back, or nothing where there is no floor. |
+| `door: Option<Tile>` | The tile of the door. |
+| `door_direction: Direction` | Where those who come in look. |
+
+| Method | What it does |
+|---|---|
+| `width() -> i32` | How many tiles it measures from left to right. |
+| `length() -> i32` | How many tiles it measures from back to front. |
+| `height(tile: impl Into<Tile>) -> Option<u8>` | The height of a tile, or nothing where there is no floor. |
+| `set_height(tile: impl Into<Tile>, height: impl Into<Option<u8>>)` | Changes the height of a tile, or takes the floor away from it with `None`. The plan grows when the tile is out of it, up to 64 on each side. |
+| `tiles() -> impl Iterator<Item = Tile>` | The tiles that have floor. |
 
 ## FoundList
 

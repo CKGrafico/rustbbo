@@ -3,6 +3,7 @@ use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::guests::Guests;
+use crate::sizes::Sizes;
 use crate::layout::Node;
 use crate::skin::Rect;
 use crate::tooltip::ToolTips;
@@ -187,6 +188,7 @@ pub struct Frame {
     pub roll: Roll,
     pub wording: crate::wording::Wording,
     pub guests: Guests,
+    pub sizes: Sizes,
 }
 
 impl Frame {

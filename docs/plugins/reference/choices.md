@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every enum. All of them have `ALL`, a list with every choice, and `name()` and `description()`. They can be settings, and `ui.choice` and `ui.radio` show them.
 
-[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
+[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
 
 ## Again
 
@@ -277,6 +277,16 @@ A gesture of your avatar.
 | `Expression::ThumbUp` | Gives respect with the thumb. |
 | `Expression::SixSeven` | The 67, for the club and only when the hotel has it on. |
 
+## FloorChange
+
+Why what is drawn in the editor of the floor changed.
+
+| Choice | What it is |
+|---|---|
+| `FloorChange::Loaded` | It came from the room: the editor opened, or went back to the floor of the room. |
+| `FloorChange::Drawn` | The player drew something, and has let go of the button of the mouse. |
+| `FloorChange::ByPlugin` | A plugin changed it with `FloorEditor.set_plan(…)`. |
+
 ## Gender
 
 The gender of an avatar, which decides the clothes it can wear.
@@ -519,6 +529,8 @@ A window of the client.
 | `unlock()` | Lets it open always, also with the commands and the buttons of the client, until it is locked again or the plugin stops. These have conditions: `UserList`, `FurniList`, `FloorEditor`, `Camera` and `WiredMenu`. What is done in it is still for the hotel to accept. |
 | `lock()` | Gives it its conditions back. |
 | `is_open() -> bool` | Whether it is open now. |
+| `size() -> Option<(u32, u32)>` | How wide and high it is, when it is open. |
+| `resize(width: u32, height: u32)` | Makes it as wide and as high as you say, when it is open and the player can stretch it by its corner. It stays within what the player could do by hand and within the screen. |
 
 | Choice | What it is |
 |---|---|

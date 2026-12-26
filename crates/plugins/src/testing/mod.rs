@@ -55,7 +55,7 @@ use crate::actions::{Action, Argument, Place, Replies};
 use crate::api::Call;
 use crate::bubbles::{Bubble, Voice};
 use crate::events::{
-    Answered, Cancel, EnterRoom, Event, PacketIn, PacketOut, PrivateMessage, RoomEntered, SettingsChanged, Speech, Started, Turn, UseFurni,
+    Answered, Cancel, EnterRoom, Event, FloorChange, PacketIn, PacketOut, PrivateMessage, RoomEntered, SettingsChanged, Speech, Started, Turn, UseFurni,
     Walk, Wear,
 };
 use crate::guest::native;
@@ -252,6 +252,10 @@ impl<P: Program> Client<P> {
             Echo::Open(page) => !self.open_page(page),
             Echo::Close(page) => {
                 self.close_page(page);
+                false
+            }
+            Echo::Draw(plan) => {
+                self.change_floor(plan, FloorChange::ByPlugin);
                 false
             }
         };

@@ -1,7 +1,7 @@
 //! Every enum of the API, for the catalogue of the client.
 
 use crate::choices::Choices;
-use crate::events::AlertSource;
+use crate::events::{AlertSource, FloorChange};
 use crate::prelude::*;
 
 /// Every enum a plugin can choose from. A new one is one line here.
@@ -19,6 +19,7 @@ pub const ENUMS: &[Choices] = &[
     Direction::LISTED,
     Door::LISTED,
     Expression::LISTED,
+    FloorChange::LISTED,
     Gender::LISTED,
     GroupDoor::LISTED,
     GroupRole::LISTED,

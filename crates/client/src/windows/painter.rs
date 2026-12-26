@@ -103,6 +103,9 @@ impl<'a> WindowPainter<'a> {
         if window.visible && window.reword(&frame.wording) {
             autosize(window, self.ui, self.text);
         }
+        if window.visible && let Some(size) = frame.sizes.take(window.id()) {
+            window.scale_to(size);
+        }
         window.added_height = if window.visible && is_framed(&window.root) { frame.guests.make(window.id()) } else { 0 };
         let floor = if window.added_height > 0 { frame.guests.floor } else { 0 };
         window.keep_inside((frame.desktop.0, frame.desktop.1 - floor));

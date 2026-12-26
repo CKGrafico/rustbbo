@@ -243,6 +243,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] furniture dialogs, second half: friendship furni, rentable spaces, effect boxes, room and internal links, teleport relinking, video windows, placeholder and crafting (demo `--var demo.furni_activities=1`)
 - [x] JPEG thumbnails of YouTube furni and external images (assets::image::jpeg on zune-jpeg, at most 8 MiB and 4096 px a side)
 - [x] behaviours of the reference copied as they were that give a bad experience, replaced (in [deviations.md](../deviations.md))
+- [ ] wired editor palettes (dark, midnight, twilight, forest, rose, frost, crimson and the holidays header): only in the Flash client since its version 53, waiting for the HTML5 client to bring them
 - [ ] to decide: SnowWar checksum of large user ids (the reference never matches; wrapping the sum to 32 bits fixes it but changes a golden scenario)
 - [ ] to decide: what to show after leaving SnowWar until the server answers
 - [x] achievement resolution windows (demo `:resolution`, `:resolved`)

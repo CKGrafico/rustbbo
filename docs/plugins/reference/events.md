@@ -50,7 +50,7 @@ Every method you can write in `#[events] impl Events for …`. With `&mut` it ha
 
 **Web**: [web_page](#web_page)
 
-**Windows**: [page_opening](#page_opening), [page_opened](#page_opened), [page_closed](#page_closed), [answered](#answered)
+**Windows**: [page_opening](#page_opening), [page_opened](#page_opened), [page_closed](#page_closed), [answered](#answered), [floor_plan](#floor_plan)
 
 **Wired**: [wired_value](#wired_value), [wired_values](#wired_values), [wired_variables](#wired_variables)
 
@@ -1788,6 +1788,19 @@ The user answered what you asked with `Windows.confirm` or `Windows.ask`.
 | Method | What it does |
 |---|---|
 | `is_yes_to(question: &str) -> bool` | Whether they said yes to this question: `if answer.is_yes_to("Forget the notes?") { … }`. |
+
+### floor_plan
+
+```
+fn floor_plan(&mut self, change: &FloorPlanChange)
+```
+
+What is drawn in the editor of the floor changed: once when it opens, and once for each stroke of the player.
+
+| Field | What it is |
+|---|---|
+| `plan: FloorPlan` | What is drawn now. |
+| `why: FloorChange` | Why it changed. |
 
 ## Wired events
 

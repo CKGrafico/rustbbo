@@ -163,6 +163,7 @@ impl FloorPlanEditor {
             Click::Reload => {
                 let map = self.last_map.clone();
                 self.plan.load(&map);
+                self.publisher.comes_from(super::draft::Origin::Room);
                 self.update_preview();
                 self.refresh_heightmap();
                 ctx.post(&proto::messages::GetOccupiedTiles);

@@ -64,6 +64,7 @@ fn stays_in_the_client(event: &Event) -> bool {
         event,
         Event::ClearChat(_)
             | Event::DismissNotification(_)
+            | Event::DrawFloor(_)
             | Event::LocalChat(_)
             | Event::MirrorRoom
             | Event::MoveCamera(_)

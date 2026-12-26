@@ -38,6 +38,7 @@ pub fn source(kind: EventKind) -> Source {
         EventKind::Zoom => Player("move the wheel over the room"),
         EventKind::Mirror => Player("write :flip"),
         EventKind::WiredClick => Player("click on a user in a room with wired"),
+        EventKind::FloorPlan => Player("draw in the editor of the floor"),
         EventKind::SnowWar => Player("play the snow game"),
         EventKind::Chat => Hotel(Cue::Say),
         EventKind::Speak => Player("say something"),

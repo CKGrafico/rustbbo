@@ -28,4 +28,10 @@ pub trait WindowsHost {
 
     /// Gives a window of the client its conditions back. `Page::FurniList.lock()` does the same.
     fn lock_page(&mut self, page: Page);
+
+    /// How wide and high a window of the client is, when it is open. `Page::FloorEditor.size()` does the same.
+    fn page_size(&mut self, page: Page) -> Option<(u32, u32)>;
+
+    /// Changes the size of a window of the client that is open. `Page::FloorEditor.resize(900, 700)` does the same.
+    fn resize_page(&mut self, page: Page, width: u32, height: u32);
 }

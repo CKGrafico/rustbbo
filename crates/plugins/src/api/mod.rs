@@ -8,6 +8,7 @@ mod clipboard;
 mod clock;
 mod collectibles;
 mod console;
+mod floor_editor;
 mod friends;
 mod furniture;
 mod groups;
@@ -50,6 +51,7 @@ pub use self::clipboard::{Clipboard, ClipboardHost};
 pub use self::clock::{Again, Clock, ClockHost, Date, Day, Timer, Weekday};
 pub use self::collectibles::{Collectibles, CollectiblesHost};
 pub use self::console::{Console, ConsoleHost};
+pub use self::floor_editor::{FloorEditor, FloorEditorHost, FloorPlan};
 pub use self::friends::{Friend, FriendRequest, Friends, FriendsHost};
 pub use self::furniture::{Furniture, FurnitureHost};
 pub use self::groups::{GroupDoor, GroupEntry, GroupRole, Groups, GroupsHost};
@@ -83,7 +85,7 @@ pub use self::windows::{Windows, WindowsHost};
 pub use self::wired::{FurniValue, Holder, Wired, WiredHost, WiredOwner, WiredValue, WiredVariable};
 pub(crate) use self::{
     avatar::AvatarCall, camera::CameraCall, chat::ChatCall, client::ClientCall, clipboard::ClipboardCall, clock::ClockCall, collectibles::CollectiblesCall,
-    console::ConsoleCall, friends::FriendsCall, furniture::FurnitureCall, groups::GroupsCall, hotel::HotelCall, inventory::InventoryCall,
+    console::ConsoleCall, floor_editor::FloorEditorCall, friends::FriendsCall, furniture::FurnitureCall, groups::GroupsCall, hotel::HotelCall, inventory::InventoryCall,
     keyboard::KeyboardCall, looks::LooksCall, market::MarketCall, me::MeCall, mood_light::MoodLightCall, my_room::MyRoomCall,
     navigator::NavigatorCall, notifications::NotificationsCall, packets::PacketsCall, pets::PetsCall, pointer::PointerCall,
     progress::ProgressCall, purse::PurseCall, random::RandomCall, room::RoomCall, scenery::SceneryCall, shop::ShopCall,
@@ -206,4 +208,5 @@ areas! {
     Windows(WindowsCall, WindowsHost),
     Wired(WiredCall, WiredHost),
     Client(ClientCall, ClientHost),
+    FloorEditor(FloorEditorCall, FloorEditorHost),
 }

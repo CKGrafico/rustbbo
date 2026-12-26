@@ -29,7 +29,34 @@ fn limited(value: i32, (min, max): (i32, i32)) -> i32 {
     if max > 0 { value.min(max) } else { value }
 }
 
+fn grip(root: &Node, at: &mut Vec<usize>) -> Option<ScaleDrag> {
+    let node = scrollbar::at_path(root, at);
+    if !node.visible {
+        return None;
+    }
+    if let Some(drag) = ScaleDrag::begin(root, at, (0, 0)) {
+        return Some(drag);
+    }
+    (0..node.children.len()).find_map(|child| {
+        at.push(child);
+        let found = grip(root, at);
+        at.pop();
+        found
+    })
+}
+
 impl Window {
+    pub fn scale_to(&mut self, (width, height): (i32, i32)) {
+        let Some(mut drag) = grip(&self.root, &mut Vec::new()).filter(|_| self.scale.is_none()) else { return };
+        let node = scrollbar::at_path(&self.root, &drag.target);
+        let change = |wanted: i32, now: i32, (least, _): (i32, i32)| if least > 0 { wanted - now } else { (wanted - now).max(0) };
+        let by = (change(width, self.root.rect.w, node.width_limits), change(height, self.root.rect.h, node.height_limits));
+        drag.mouse = (0, 0);
+        self.scale = Some(drag);
+        self.drag_scale(by);
+        self.scale = None;
+    }
+
     pub(super) fn drag_scale(&mut self, mouse: (i32, i32)) {
         let Some(drag) = self.scale.as_mut() else { return };
         let dx = if drag.flags & H_SCALE_TRIGGER != 0 { mouse.0 - drag.mouse.0 } else { 0 };
@@ -84,6 +111,19 @@ mod tests {
         assert_eq!(window.root.rect.w, 150);
         assert_eq!(window.take_resize(), Some((-50, 10)));
         assert_eq!(window.take_resize(), None);
+    }
+
+    #[test]
+    fn a_window_takes_the_size_it_is_asked_as_far_as_its_grip_goes() {
+        let mut window = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+        window.scale_to((400, 300));
+        assert_eq!((window.root.rect.w, window.root.rect.h), (400, 300));
+        assert_eq!(window.take_resize(), Some((200, 200)));
+        window.scale_to((10, 10));
+        assert_eq!((window.root.rect.w, window.root.rect.h), (150, 300), "it has no least height, so it never shrinks");
+        window.root.children[0].visible = false;
+        window.scale_to((400, 400));
+        assert_eq!(window.root.rect.w, 150);
     }
 
     #[test]

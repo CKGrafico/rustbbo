@@ -5,6 +5,7 @@ mod clipboard;
 mod clock;
 mod collectibles;
 mod console;
+mod floor_editor;
 mod friends;
 mod games;
 mod groups;
@@ -46,6 +47,7 @@ use plugins::wire;
 use plugins::windows::Page;
 
 pub use self::avatar::{pose_named, pose_of, tile_of};
+pub use self::floor_editor::floor_change_of;
 pub use self::games::snow_war_of;
 pub use self::view::{level_of, show_of, zoom_of};
 use super::changes::ChatChange;

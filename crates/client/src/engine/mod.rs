@@ -158,6 +158,7 @@ impl Engine {
             moderation: Default::default(),
             builders_club: Default::default(),
             snow_war: Default::default(),
+            floor_draft: None,
             club: Default::default(),
             translation: Default::default(),
         };

@@ -305,6 +305,9 @@ With it, `:chooser` and `:furni` work in every room. `lock` gives the conditions
 `UserList`, `FurniList`, `FloorEditor`, `Camera` and `WiredMenu`. The hotel has its own rules: it may send nothing to show in the
 window, or refuse what is done in it.
 
+`size` says how wide and high one is, and `resize` changes it: `Page::FloorEditor.resize(1300, 850)`. It works in the windows
+that the player can stretch by their corner, and as far as they could.
+
 ## A window about one of many
 
 There is one window for each method, and not one for each user or each furni. Keep in a field what it is about, and change

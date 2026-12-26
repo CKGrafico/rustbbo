@@ -4,7 +4,7 @@ use std::time::Duration;
 use super::calendar;
 use super::steps::DOOR;
 use crate::api::{
-    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, Friend, FriendRequest, FriendsCall, FurnitureCall,
+    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, FloorEditorCall, FloorPlan, Friend, FriendRequest, FriendsCall, FurnitureCall,
     HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
     RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
     WiredOwner, WiredValue,
@@ -28,6 +28,7 @@ const FIRST_ROOM: &str = "Test room";
 const ROOM: i32 = 1;
 const SIDE: i32 = 12;
 const FIRST_ID: i32 = 100;
+const PAGE_SIZE: (u32, u32) = (400, 300);
 
 /// A wake the plugin is waiting for.
 #[derive(Debug)]
@@ -58,6 +59,7 @@ pub enum Echo {
     Run(String),
     Open(Page),
     Close(Page),
+    Draw(FloorPlan),
 }
 
 /// Who or what is selected in the room.
@@ -113,6 +115,10 @@ pub struct World {
     pub held: Held,
     /// The windows of the client that are open.
     pub open_pages: Vec<Page>,
+    /// The windows of the client that the plugin made larger or smaller.
+    pub page_sizes: BTreeMap<Page, (u32, u32)>,
+    /// What is drawn in the editor of the floor, while it is open.
+    pub floor_plan: Option<FloorPlan>,
     /// The settings of the client that are on.
     pub settings: Vec<ClientSetting>,
     pub club: Club,
@@ -179,6 +185,8 @@ impl Default for World {
             selected: None,
             held: Held::default(),
             open_pages: Vec::new(),
+            page_sizes: BTreeMap::new(),
+            floor_plan: None,
             settings: Vec::new(),
             club: Club::None,
             clipboard: None,
@@ -225,6 +233,12 @@ impl World {
 
     pub fn user(&self, name: &str) -> Option<&User> {
         self.users.iter().find(|user| is_called(&user.name, name))
+    }
+
+    /// The floor of the room as its editor draws it.
+    pub fn floor_of_the_room(&self) -> FloorPlan {
+        let row = vec![Some(0); self.room.width.max(0) as usize];
+        FloorPlan { rows: vec![row; self.room.length.max(0) as usize], door: self.room.door, ..FloorPlan::default() }
     }
 
     /// The number of an account. The same name is always the same person.
@@ -354,6 +368,7 @@ impl World {
             Call::Clock(ClockCall::Now {}) => wire::encode(&calendar::date(calendar::START + self.now)),
             Call::Clock(ClockCall::Seconds {}) => wire::encode(&((calendar::START + self.now).as_secs() as i64)),
             Call::Clock(ClockCall::OpenFor {}) => wire::encode(&self.now),
+            Call::FloorEditor(FloorEditorCall::Plan {}) => wire::encode(&self.floor_plan),
             Call::Friends(FriendsCall::All {}) => wire::encode(&self.friends),
             Call::Friends(FriendsCall::Online {}) => {
                 wire::encode(&self.friends.iter().filter(|friend| friend.is_online).collect::<Vec<_>>())
@@ -445,6 +460,10 @@ impl World {
             Call::Users(UsersCall::WithId { id }) => wire::encode(&self.users.iter().find(|user| user.id == *id)),
             Call::Users(UsersCall::Selected {}) => wire::encode(&self.selected_user()),
             Call::Windows(WindowsCall::IsPageOpen { page }) => wire::encode(&self.open_pages.contains(page)),
+            Call::Windows(WindowsCall::PageSize { page }) => {
+                let size = self.page_sizes.get(page).copied().unwrap_or(PAGE_SIZE);
+                wire::encode(&self.open_pages.contains(page).then_some(size))
+            }
             Call::Avatar(AvatarCall::Spot { index }) => {
                 let is_here = self.users.iter().any(|user| user.index == *index);
                 wire::encode(&is_here.then(|| self.spots.get(index).copied().unwrap_or(DOOR)))
@@ -491,6 +510,9 @@ impl World {
             Call::Me(MeCall::Dance { dance }) => self.dance(call, *dance),
             Call::Storage(StorageCall::Delete { name }) => _ = self.kept.remove(name),
             Call::Web(WebCall::Ask { address } | WebCall::SendJson { address, .. }) => self.pages.push(address.clone()),
+            Call::Windows(WindowsCall::ResizePage { page, width, height }) if self.open_pages.contains(page) => {
+                self.page_sizes.insert(*page, (*width, *height));
+            }
             Call::Windows(WindowsCall::Show { window, shown }) => self.shown.push((window.clone(), *shown)),
             Call::Windows(WindowsCall::Confirm { question }) => self.asked.push(Asked::Confirm(question.clone())),
             Call::Windows(WindowsCall::Ask { question, first }) => {
@@ -517,6 +539,7 @@ impl World {
             Call::Me(MeCall::LookAt { tile }) => Some(Echo::Turn(*tile)),
             Call::Me(MeCall::Wear { look }) => Some(Echo::Wear(look.clone())),
             Call::Room(RoomCall::Go { id }) => Some(Echo::Go(*id)),
+            Call::FloorEditor(FloorEditorCall::SetPlan { plan }) if self.floor_plan.is_some() => Some(Echo::Draw(plan.clone())),
             Call::Windows(WindowsCall::OpenPage { page }) => Some(Echo::Open(*page)),
             Call::Windows(WindowsCall::ClosePage { page }) => Some(Echo::Close(*page)),
             _ => None,

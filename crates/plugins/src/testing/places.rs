@@ -3,7 +3,8 @@ use std::panic::Location;
 
 use super::{Client, Pending, Purpose, Thing, Window, verdict};
 use crate::actions::{Argument, Asks, Menu, Missing, Offer, Panel, Place, Replies};
-use crate::events::{Cancel, Closed, EventKind, KeyPress, Opened, Opening};
+use crate::api::FloorPlan;
+use crate::events::{Cancel, Closed, EventKind, FloorChange, FloorPlanChange, KeyPress, Opened, Opening};
 use crate::keys::{Key, Modifier, Shortcut};
 use crate::message::{Input, Output};
 use crate::overlay::{Drawing, Mark};
@@ -149,9 +150,29 @@ impl<P: Program> Client<P> {
         if is_let {
             self.world().open_pages.push(page);
             self.happens(Opened { page });
+            if page == Page::FloorEditor {
+                let plan = self.world().floor_of_the_room();
+                self.change_floor(plan, FloorChange::Loaded);
+            }
             self.settle_panels();
         }
         is_let
+    }
+
+    /// The user draws a stroke in the editor of the floor, which opens if it was closed:
+    /// `client.draw_floor(|plan| plan.set_height((3, 4), 2))`.
+    #[track_caller]
+    pub fn draw_floor(&mut self, draw: impl FnOnce(&mut FloorPlan)) {
+        self.open_page(Page::FloorEditor);
+        let Some(mut plan) = self.world().floor_plan.clone() else { return };
+        draw(&mut plan);
+        self.change_floor(plan, FloorChange::Drawn);
+    }
+
+    #[track_caller]
+    pub(super) fn change_floor(&mut self, plan: FloorPlan, why: FloorChange) {
+        self.world().floor_plan = Some(plan.clone());
+        self.happens(FloorPlanChange { plan, why });
     }
 
     /// The user closes a window of the client.
@@ -160,6 +181,9 @@ impl<P: Program> Client<P> {
         let was_open = self.world().open_pages.contains(&page);
         if was_open {
             self.world().open_pages.retain(|open| *open != page);
+            if page == Page::FloorEditor {
+                self.world().floor_plan = None;
+            }
             self.happens(Closed { page });
             self.settle_panels();
         }

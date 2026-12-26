@@ -27,6 +27,23 @@ impl WindowsHost for Desk<'_, '_> {
         pages::window_of(&self.ctx.state.ui.roll, page).is_some()
     }
 
+    fn page_size(&mut self, page: Page) -> Option<(u32, u32)> {
+        let ui = &self.ctx.state.ui;
+        let window = pages::window_of(&ui.roll, page)?;
+        let rect = ui.rect_of(window)?;
+        let height = rect.h - ui.guests.height_of(window);
+        Some((u32::try_from(rect.w).ok()?, u32::try_from(height).ok()?))
+    }
+
+    fn resize_page(&mut self, page: Page, width: u32, height: u32) {
+        let ui = &mut self.ctx.state.ui;
+        if let Some(window) = pages::window_of(&ui.roll, page) {
+            let within = |size: u32, most: i32| i32::try_from(size).unwrap_or(most).min(most);
+            let size = (within(width, ui.desktop.0), within(height, ui.desktop.1));
+            ui.sizes.ask(window, size);
+        }
+    }
+
     fn unlock_page(&mut self, page: Page) {
         self.wishes.push(Wish::Theme(ThemeChange::Unlock(page)));
     }

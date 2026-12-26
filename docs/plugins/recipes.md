@@ -21,7 +21,8 @@ Many ask the player for some [permission](limits.md#permissions): `cargo plugin 
   [fewer notifications](#fewer-notifications) · [leave crowded rooms out of the navigator](#leave-crowded-rooms-out-of-the-navigator) ·
   [no trades](#no-trades) · [no polls](#no-polls) · [spare the computer](#spare-the-computer) ·
   [know what a furni costs](#know-what-a-furni-costs) · [read a page of the web](#read-a-page-of-the-web) ·
-  [speak the language of the player](#speak-the-language-of-the-player)
+  [speak the language of the player](#speak-the-language-of-the-player) ·
+  [undo in the editor of the floor](#undo-in-the-editor-of-the-floor)
 
 ## Stay still
 
@@ -1133,3 +1134,64 @@ And the Spanish in `texts/es.json`. `{}` is whatever changes:
 ```
 
 [Languages](assets.md#languages) has the rest.
+
+## Undo in the editor of the floor
+
+`floor_plan` comes once for each stroke, and `FloorEditor.set_plan` changes what is drawn. Nothing reaches the room until the
+player saves it.
+
+```rust
+#[plugin]
+struct Undo {
+    #[skip]
+    now: FloorPlan,
+    #[skip]
+    before: Vec<FloorPlan>,
+    #[skip]
+    after: Vec<FloorPlan>,
+}
+
+#[events]
+impl Events for Undo {
+    fn floor_plan(&mut self, change: &FloorPlanChange) {
+        match change.why {
+            FloorChange::Loaded => self.before.clear(),
+            FloorChange::Drawn => self.before.push(self.now.clone()),
+            _ => return,
+        }
+        self.after.clear();
+        self.now = change.plan.clone();
+    }
+}
+
+#[actions]
+impl Undo {
+    /// Takes back the last stroke.
+    #[key(Modifier::Ctrl, Key::Z)]
+    fn undo(&mut self) {
+        if let Some(plan) = self.before.pop() {
+            self.after.push(std::mem::replace(&mut self.now, plan));
+            FloorEditor.set_plan(&self.now);
+        }
+    }
+
+    /// Draws again what was taken back.
+    #[key(Modifier::Ctrl, Key::Y)]
+    fn redo(&mut self) {
+        if let Some(plan) = self.after.pop() {
+            self.before.push(std::mem::replace(&mut self.now, plan));
+            FloorEditor.set_plan(&self.now);
+        }
+    }
+}
+
+#[test]
+fn a_stroke_is_taken_back() {
+    use plugins::testing::Client;
+
+    let mut client = Client::with(Undo::default());
+    client.draw_floor(|plan| plan.set_height((3, 4), 2));
+    client.press_with(Modifier::Ctrl, Key::Z);
+    assert_eq!(client.plugin().now.height((3, 4)), Some(0));
+}
+```

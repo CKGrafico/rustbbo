@@ -19,6 +19,7 @@ pub mod rich;
 pub mod scrollbar;
 pub mod shade;
 pub mod shape;
+pub mod sizes;
 pub mod skin;
 pub mod smooth;
 pub mod spec;

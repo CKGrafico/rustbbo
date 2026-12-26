@@ -129,6 +129,18 @@ impl Page {
     pub fn is_open(self) -> bool {
         Windows.is_page_open(self)
     }
+
+    /// How wide and high it is, when it is open.
+    pub fn size(self) -> Option<(u32, u32)> {
+        Windows.page_size(self)
+    }
+
+    /// Makes it as wide and as high as you say, when it is open and the player can stretch it by its corner. It stays within what the
+    /// player could do by hand and within the screen.
+    #[track_caller]
+    pub fn resize(self, width: u32, height: u32) {
+        Windows.resize_page(self, width, height);
+    }
 }
 
 /// A window of the plugin: the constant with the name of its method, in capitals.

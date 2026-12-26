@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::api::FloorPlan;
 use crate::windows::Page;
 
 /// A window of the client is about to open.
@@ -22,6 +23,27 @@ pub struct Opened {
 pub struct Closed {
     /// Which one.
     pub page: Page,
+}
+
+choices! {
+    /// Why what is drawn in the editor of the floor changed.
+    FloorChange {
+        /// It came from the room: the editor opened, or went back to the floor of the room.
+        Loaded,
+        /// The player drew something, and has let go of the button of the mouse.
+        Drawn,
+        /// A plugin changed it with `FloorEditor.set_plan(…)`.
+        ByPlugin,
+    }
+}
+
+/// What is drawn in the editor of the floor changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FloorPlanChange {
+    /// What is drawn now.
+    pub plan: FloorPlan,
+    /// Why it changed.
+    pub why: FloorChange,
 }
 
 /// What the user answered to a question of the plugin.

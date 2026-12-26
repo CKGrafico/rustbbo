@@ -63,7 +63,7 @@ pub use self::users::{
     UserTyping, Wear,
 };
 pub use self::web::{Answer, WebPage};
-pub use self::windows::{Answered, Closed, Opened, Opening};
+pub use self::windows::{Answered, Closed, FloorChange, FloorPlanChange, Opened, Opening};
 pub use self::wired::{WiredValueChange, WiredValues, WiredVariables};
 use crate::api::{Friend, FriendRequest, RoomSettings, Song};
 use crate::objects::User;
@@ -552,4 +552,7 @@ pub trait Events: OnlyOneEventsForEachStruct {
 
     /// You clicked words that this plugin made clickable in `text_shown` or in `message_shown`.
     fn words_clicked(&mut self, click: &WordsClicked) {}
+
+    /// What is drawn in the editor of the floor changed: once when it opens, and once for each stroke of the player.
+    fn floor_plan(&mut self, change: &FloorPlanChange) {}
 }

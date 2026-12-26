@@ -1,7 +1,10 @@
+use super::draft::Drawing;
+
 pub const MAX_AREA: i32 = 3025;
 pub const MAX_SIDE_LENGTH: i32 = 64;
 const BLOCKED: u8 = b'x';
 const RADIX: u32 = 33;
+const HIGHEST: i32 = RADIX as i32 - 1;
 const ROW_END: char = '\r';
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +74,39 @@ impl FloorPlan {
             out.push(ROW_END);
         }
         out
+    }
+
+    pub fn drawing(&self) -> Drawing {
+        let height = |x, y| u8::try_from(self.height_at(x, y)).ok();
+        let rows = (0..self.height).map(|y| (0..self.width).map(|x| height(x, y)).collect()).collect();
+        Drawing { rows, entry: self.entry, entry_dir: self.entry_dir }
+    }
+
+    pub fn draw(&mut self, drawing: &Drawing) -> bool {
+        let tiles = (0..self.height).flat_map(|y| (0..self.width).map(move |x| (x, y)));
+        let occupied: Vec<(i32, i32)> = tiles.filter(|&(x, y)| self.is_reserved(x, y)).collect();
+        let drawn = (drawing.rows.iter().map(Vec::len).max().unwrap_or(0) as i32, drawing.rows.len() as i32);
+        let (width, height) = occupied.iter().fold(drawn, |(width, height), &(x, y)| (width.max(x + 1), height.max(y + 1)));
+        let is_no_larger = width <= self.width && height <= self.height;
+        if width == 0 || !(is_no_larger || self.check_size_limits(width, height)) {
+            return false;
+        }
+        let tile = |x: i32, y: i32| {
+            let drawn = || drawing.rows.get(y as usize)?.get(x as usize).copied().flatten();
+            if self.is_reserved(x, y) { self.height_at(x, y) } else { drawn().map_or(-1, |height| i32::from(height).min(HIGHEST)) }
+        };
+        self.rows = (0..height).map(|y| (0..width).map(|x| height_char(tile(x, y))).collect()).collect();
+        self.buffer = None;
+        self.check_dimensions();
+        if self.reserved.is_some() {
+            self.occupied(&occupied);
+        }
+        if let Some((x, y)) = drawing.entry.filter(|&(x, y)| self.height_at(x, y) >= 0) {
+            self.entry = Some((x, y));
+        }
+        self.set_entry_dir(drawing.entry_dir);
+        self.touch();
+        true
     }
 
     fn check_dimensions(&mut self) {
@@ -342,6 +378,23 @@ mod tests {
         p.submit_temporary();
         p.restore_temporary();
         assert_eq!(p.height_at(2, 1), 5);
+    }
+
+    #[test]
+    fn a_drawing_leaves_what_has_furni_and_what_does_not_fit() {
+        let mut p = plan("xxx\rx02\r");
+        p.occupied(&[(2, 1)]);
+        let small = Drawing { rows: vec![vec![Some(5)]], entry: Some((0, 0)), entry_dir: 4 };
+        assert!(p.draw(&small));
+        assert_eq!(p.data(), "5xx\rxx2\r");
+        assert_eq!((p.entry(), p.entry_dir(), p.is_reserved(2, 1)), (Some((0, 0)), 4, true));
+        assert_eq!(p.drawing().rows, [[Some(5), None, None], [None, None, Some(2)]]);
+        assert!(!p.draw(&Drawing { rows: vec![vec![Some(0); 65]], ..Drawing::default() }));
+        assert!(!plan("x0\r").draw(&Drawing::default()));
+        assert_eq!(p.data(), "5xx\rxx2\r");
+        p.load("xxxx\rx000\rx000\r");
+        assert!(p.draw(&Drawing { rows: vec![vec![None; 4], vec![Some(90); 4]], ..Drawing::default() }));
+        assert_eq!(p.data(), "xxxx\rww0w\r");
     }
 
     #[test]

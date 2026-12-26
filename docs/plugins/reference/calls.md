@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every call, by area. An area is a part of the client: write its name, a dot, and the editor lists the rest. A call with `->` answers at once. One without it is an order. `impl ToString` takes a text, a `format!(…)` or a number, and `impl Into<Tile>` a `Tile` or its two numbers: `(4, 7)`.
 
-[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client)
+[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor)
 
 ## Avatar
 
@@ -556,6 +556,8 @@ The windows and the questions.
 | `Windows.ask(question: impl ToString, first: impl ToString)` | Asks the user to write something, with this text already there. It arrives in the event `answered`. |  |
 | `Windows.unlock_page(page: Page)` | Lets a window of the client open always. `Page::FurniList.unlock()` does the same. |  |
 | `Windows.lock_page(page: Page)` | Gives a window of the client its conditions back. `Page::FurniList.lock()` does the same. |  |
+| `Windows.page_size(page: Page) -> Option<(u32, u32)>` | How wide and high a window of the client is, when it is open. `Page::FloorEditor.size()` does the same. |  |
+| `Windows.resize_page(page: Page, width: u32, height: u32)` | Changes the size of a window of the client that is open. `Page::FloorEditor.resize(900, 700)` does the same. |  |
 
 ## Wired
 
@@ -582,3 +584,12 @@ The settings of the client. The player keeps theirs, and changing one in its win
 | `Client.is_on(setting: ClientSetting) -> bool` | Whether a setting is on now. `ClientSetting::FollowAvatar.is_on()` does the same. |  |
 | `Client.set(setting: ClientSetting, is_on: bool)` | Changes a setting while the plugin runs. `ClientSetting::FollowAvatar.turn_off()` does the same. |  |
 | `Client.reset(setting: ClientSetting)` | Leaves a setting as the player has it. `ClientSetting::FollowAvatar.reset()` does the same. |  |
+
+## FloorEditor
+
+The editor of the floor of the room. `Page::FloorEditor` opens it.
+
+| Call | What it does | Permission |
+|---|---|---|
+| `FloorEditor.plan() -> Option<FloorPlan>` | What is drawn in the editor now, or nothing when it is closed. |  |
+| `FloorEditor.set_plan(plan: &FloorPlan)` | Changes what is drawn in the editor. The player still has to save it. The tiles with furni stay as they are, and a plan that is larger than the hotel accepts is left out. |  |

@@ -69,6 +69,7 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `write_to(name: &str, text: &str) -> PrivateMessage` | You are about to send a private message to a friend. |
 | `earns(amount: i32, currency: Currency)` | You gain money, or spend it with a negative amount. |
 | `open_page(page: Page) -> bool` | The user opens a window of the client, such as `Page::Inventory`, and it says whether the plugin lets it. |
+| `draw_floor(draw: impl FnOnce(&mut FloorPlan))` | The user draws a stroke in the editor of the floor, which opens if it was closed: `client.draw_floor(\|plan\| plan.set_height((3, 4), 2))`. |
 | `close_page(page: Page)` | The user closes a window of the client. |
 | `command(line: &str)` | Writes a command of the plugin in the chat box, with what goes after it: `client.command("clone Pip")`. |
 | `commands() -> Vec<String>` | The commands of the plugin, with what is written after each one and what it does: `:timer <minutes>  Counts down.` |

@@ -11,7 +11,7 @@ use proto::wire::{Reader, WireResult};
 
 use super::audience::Audience;
 use super::desk::things::{furni_of, room_of};
-use super::desk::{snow_war_of, tile_of};
+use super::desk::{floor_change_of, snow_war_of, tile_of};
 use crate::host::State;
 use crate::modules::game_avatar::{Unit, own_unit};
 
@@ -141,6 +141,7 @@ pub struct Happenings {
     unnamed_since: Option<f64>,
     is_walking: bool,
     snow_war: Option<plugins::api::SnowWarMatch>,
+    floor_turn: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -194,6 +195,10 @@ impl Happenings {
             if std::mem::replace(&mut self.is_walking, is_walking) && !is_walking {
                 told.extend(me.map(|unit| Arrived { tile: tile_of(unit) }.into()));
             }
+        }
+        let turn = state.floor_draft.as_ref().map(|draft| draft.turn);
+        if std::mem::replace(&mut self.floor_turn, turn) != turn && audience.hears(EventKind::FloorPlan) {
+            told.extend(state.floor_draft.as_ref().map(|draft| floor_change_of(draft).into()));
         }
         if audience.hears(EventKind::SnowWar) {
             let now = snow_war_of(state);
