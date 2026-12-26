@@ -13,5 +13,5 @@ pub use list::{Index, LIST, LIST_FORMAT, Listed, ListedPicture, is_picture_name,
 pub use machine::{Engine, Fault, Machine};
 pub use mistake::{MISTAKES, Matter, Mistake};
 pub use package::{ABOUT, EXTENSION, FOLDERS, LARGEST_FILE, PICTURES, PROGRAM, Package, PackageError, PackedPicture};
-pub use picture::{LARGEST_PICTURE, MOST_PICTURES, PictureError, picture_size, png_size};
+pub use picture::{LARGEST_ICON, LARGEST_PICTURE, MOST_PICTURES, PictureError, picture_size, png_size};
 pub use reason::Reason;

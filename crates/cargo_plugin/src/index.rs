@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use plugin_host::{
-    About, EXTENSION, Engine, Index, LIST, LIST_FORMAT, Listed, ListedPicture, MOST_PICTURES, Machine, PICTURES, Package, is_picture_name,
-    is_picture_of, picture_path, picture_size,
+    About, EXTENSION, Engine, Index, LARGEST_ICON, LIST, LIST_FORMAT, Listed, ListedPicture, MOST_PICTURES, Machine, PICTURES, Package,
+    is_picture_name, is_picture_of, picture_path, picture_size,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -13,7 +13,6 @@ use sha2::{Digest, Sha256};
 use crate::Trouble;
 use crate::files::own_files;
 
-const LARGEST_ICON: usize = 4 << 10;
 const NEWS_IN_THE_LIST: usize = 3;
 
 #[derive(Default, Deserialize)]

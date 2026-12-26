@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::Path;
 
-use plugin_host::{About, Engine, Machine, Matter, Mistake, Package, picture_size};
+use plugin_host::{About, Engine, LARGEST_ICON, Machine, Matter, Mistake, Package, picture_size};
 use plugins::actions::{Action, Place};
 use plugins::hosts;
 use plugins::permission::Permission;
@@ -17,7 +17,6 @@ use crate::texts::{self, Findings};
 use crate::uses::Uses;
 use crate::{Trouble, build};
 
-const LARGEST_ICON: usize = 64 << 10;
 const ICON_SIDE: u32 = 40;
 const HOLES: char = '{';
 
@@ -64,7 +63,9 @@ fn about_itself(package: &Package) -> Vec<String> {
     match about.icon.as_deref().map(|icon| (icon, package.image(icon))) {
         None => wrong.push("it has no icon: icon = \"icon.png\"".to_owned()),
         Some((icon, None)) => wrong.push(format!("its icon images/{icon} is missing")),
-        Some((icon, Some(bytes))) if bytes.len() > LARGEST_ICON => wrong.push(format!("its icon images/{icon} is larger than 64 KB")),
+        Some((icon, Some(bytes))) if bytes.len() > LARGEST_ICON => {
+            wrong.push(format!("its icon images/{icon} is larger than {} KB: save it again without its metadata", LARGEST_ICON >> 10));
+        }
         Some((icon, Some(bytes))) => match picture_size(bytes) {
             Ok((width, height)) if width.max(height) > ICON_SIDE => {
                 wrong.push(format!("its icon images/{icon} has {width} by {height} pixels, and the largest is {ICON_SIDE} by {ICON_SIDE}"));

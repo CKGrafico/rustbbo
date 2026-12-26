@@ -1,5 +1,6 @@
 pub const MOST_PICTURES: usize = 4;
 pub const LARGEST_PICTURE: usize = 1 << 20;
+pub const LARGEST_ICON: usize = 16 << 10;
 const LONGEST_SIDE: u32 = 1280;
 
 const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
