@@ -233,7 +233,7 @@ pub fn wall_item_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2
 
 fn wall_under<'a>(geometry: &RoomGeometry, planes: &'a [PlaneData], screen: DVec2) -> Option<WallHit<'a>> {
     let mut best: Option<(f64, WallHit)> = None;
-    for p in planes.iter().filter(|p| p.kind == PlaneKind::Wall) {
+    for p in planes.iter().filter(|p| p.kind == PlaneKind::Wall && visible(geometry, p)) {
         let Some(uv) = geometry.plane_position(screen, p.loc, p.left, p.right) else { continue };
         if uv.x < 0.0 || uv.y < 0.0 || uv.x >= p.left.length() || uv.y >= p.right.length() {
             continue;
@@ -255,6 +255,21 @@ const RIGHT_WALL: i32 = 180;
 mod tests {
     use super::*;
     use crate::heightmap::FloorMap;
+
+    #[test]
+    fn a_wall_that_is_not_drawn_holds_nothing() {
+        let planes = FloorMap::parse("xxxxx\rx0000\rx0000\rx0000\r", false, -1).planes(1.0, 1.0).planes;
+        let mut geometry = RoomGeometry::new(64.0);
+        geometry.set_location(DVec3::new(2.0, 2.0, 0.0));
+        let unseen: Vec<&PlaneData> =
+            planes.iter().filter(|plane| plane.kind == PlaneKind::Wall && plane.right.z > 0.0 && !visible(&geometry, plane)).collect();
+        assert!(!unseen.is_empty(), "the front sides of the room have one too");
+        for wall in unseen {
+            let low = geometry.screen_point(wall.loc + wall.left * 0.5 + wall.right * 0.02);
+            assert_eq!(wall_at(&geometry, &planes, low), None);
+            assert_eq!(wall_item_at(&geometry, &planes, low, WallItemSize::default()), None);
+        }
+    }
 
     #[test]
     fn picks_tiles_through_the_floor() {
