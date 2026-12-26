@@ -49,6 +49,10 @@ choices! {
         Furni,
         /// In the column on the right, always there.
         Side,
+        /// In the information of a pet that is selected. The method can receive the `Pet` after the `Ui`.
+        Pet,
+        /// In the information of a bot that is selected. The method can receive the `Bot` after the `Ui`.
+        Bot,
     }
 }
 
@@ -73,7 +77,8 @@ pub enum Place {
     Tab { at: Page, label: Cow<'static, str> },
     /// `#[settings]`: what the method draws is the settings of the plugin, in the window of the plugins.
     Settings,
-    /// `#[panel(Panel::User, "Notes")]`: a box beside the room that the method draws.
+    /// `#[panel(Panel::User, "Notes")]`: a part of the information of who or what is selected, or of the column on the right, that
+    /// the method draws. `#[panel(Page::Friends, "Notes")]` is one at the end of a window of the client.
     Panel { at: Panel, label: Cow<'static, str> },
     /// `#[overlay]`: the method draws over the room.
     Overlay,

@@ -79,7 +79,7 @@ impl Plugins {
 
     fn reopened(&self, index: usize) -> Vec<Reopened> {
         let plugin = &self.running[index];
-        let own = self.interface.windows.iter().filter(|window| window.plugin == plugin.about().id && window.panel.is_none());
+        let own = self.interface.windows.iter().filter(|window| window.plugin == plugin.about().id && window.home.is_none());
         own.filter_map(|window| {
             let name = plugin.action(window.action)?.path();
             Some(Reopened { name, at: window.place(), given: window.given.clone() })

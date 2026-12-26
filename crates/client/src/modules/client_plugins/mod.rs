@@ -23,6 +23,7 @@ mod orders;
 mod overlay;
 mod own_settings;
 mod pages;
+mod panels;
 
 mod people;
 mod places;

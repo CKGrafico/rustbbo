@@ -2,6 +2,7 @@ use assets::gamedata::Gamedata;
 use proto::messages::{StuffData, StuffValues};
 use ui::window::{Context, Window};
 
+use super::super::added;
 use super::super::branding::BrandingFields;
 use super::super::custom_variables::CustomVariables;
 use super::super::furni_purchase::{Owner, PurchaseButtons};
@@ -11,7 +12,7 @@ use super::details::{
     crackable_hits,
 };
 use super::{
-    BORDER_COLOR, BORDER_PADDING, BUILDER_CLUB_COLOR, FurniStand, PLACE_MORE, PURCHASE, SPACERS, TEMP_COLOR, TEXT_SPACER, USE_BUTTON, added,
+    BORDER_COLOR, BORDER_PADDING, BUILDER_CLUB_COLOR, FurniStand, PLACE_MORE, PURCHASE, SPACERS, TEMP_COLOR, TEXT_SPACER, USE_BUTTON,
 };
 use crate::content::localization::Params;
 use crate::content::localization::fill;

@@ -128,6 +128,7 @@ pub enum Event {
     WiredEditorReset,
     OpenAvatarEditor,
     OpenAvatarEffects,
+    OpenOwnProfile,
     EditFurniClothes(crate::modules::game_avatar::editor::clothes::FurniClothes),
     OpenFloorPlanEditor,
     OpenChooser(crate::modules::game_room::chooser::Kind),

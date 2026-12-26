@@ -107,14 +107,21 @@ impl<P: Program> Client<P> {
     #[track_caller]
     pub(super) fn settle_panels(&mut self) {
         let mut wanted = BTreeMap::new();
-        for (action, at, place) in self.places(|place| matches!(place, Place::Panel { .. })) {
-            let Place::Panel { at: panel, .. } = place else { continue };
+        for (action, at, place) in self.places(|place| matches!(place, Place::Panel { .. } | Place::Tab { .. })) {
             let given = {
                 let world = self.world();
-                match panel {
-                    Panel::Side => Some(Argument::Nothing),
-                    Panel::User => world.selected_user().cloned().map(Argument::User),
-                    Panel::Furni => world.selected_furni().cloned().map(Argument::Furni),
+                match place {
+                    Place::Panel { at: Panel::Side, .. } => Some(Argument::Nothing),
+                    Place::Panel { at: Panel::User, .. } => world.selected_user().cloned().map(Argument::User),
+                    Place::Panel { at: Panel::Furni, .. } => world.selected_furni().cloned().map(Argument::Furni),
+                    Place::Panel { at: Panel::Pet, .. } => world.selected_pet().cloned().map(Argument::Pet),
+                    Place::Panel { at: Panel::Bot, .. } => world.selected_bot().cloned().map(Argument::Bot),
+                    Place::Tab { at: Page::Settings, .. } => None,
+                    Place::Tab { at: Page::Profile, .. } if world.open_pages.contains(&Page::Profile) => {
+                        world.users.iter().find(|user| user.is_me).cloned().map(Argument::User)
+                    }
+                    Place::Tab { at: page, .. } => world.open_pages.contains(&page).then_some(Argument::Nothing),
+                    _ => None,
                 }
             };
             if let Some(given) = given
@@ -142,6 +149,7 @@ impl<P: Program> Client<P> {
         if is_let {
             self.world().open_pages.push(page);
             self.happens(Opened { page });
+            self.settle_panels();
         }
         is_let
     }
@@ -153,6 +161,7 @@ impl<P: Program> Client<P> {
         if was_open {
             self.world().open_pages.retain(|open| *open != page);
             self.happens(Closed { page });
+            self.settle_panels();
         }
     }
 

@@ -285,6 +285,23 @@ impl Measures<'_> {
         vec![inlay, style(STYLE), style(CARD_STYLE)]
     }
 
+    pub fn section(&mut self, title: &str, widgets: &[Widget], (width, height): (i32, Option<i32>)) -> Vec<Element> {
+        let owner = element("canvas", "badge").with("id", OWNER).with("params", "");
+        let words = element("span", "heading skin-3 weight-bold").saying(title);
+        let head = element("div", "section").holding([owner, words, element("div", "rule")]);
+        let room = width - BOX_PADDING;
+        let inside = match height {
+            Some(height) => {
+                let inside = self.all(widgets, room - LIST_BAR);
+                vec![self.list(scroll_name(widgets), (room, height), inside)]
+            }
+            None => self.all(widgets, room),
+        };
+        let inside = element("div", "stack").with("id", BODY).holding(inside);
+        let section = wide(element("ui-border", "box skin-15").with("id", FRAME), width).holding([head, inside]);
+        vec![section.with("theme", "classic").with("params", ""), style(STYLE)]
+    }
+
     pub fn window(&mut self, title: &str, size: (i32, Option<i32>), widgets: &[Widget]) -> Vec<Element> {
         let owner = element("canvas", "owner").with("id", OWNER).with("params", "");
         self.framed(title, size, widgets, vec![element("ui-border", "plate skin-15"), owner])

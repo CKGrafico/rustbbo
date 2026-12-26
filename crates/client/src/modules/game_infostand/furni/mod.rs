@@ -1,4 +1,3 @@
-mod added;
 mod details;
 mod image;
 mod opening;
@@ -13,6 +12,7 @@ use self::image::{
     BLANK_IMAGE_HEIGHT, EXTERNAL_IMAGE, IMAGE, IMAGE_DIRECTION, IMAGE_SCALE, INITIAL_STATE, MAX_IMAGE_HEIGHT, MAX_IMAGE_WIDTH, fit_image,
     image_state,
 };
+use super::added;
 use super::branding::{self, BrandingFields};
 use super::custom_variables::{self, CustomVariables};
 use super::furni_purchase::{Offers, Owner, ask_pickup, lost_on_pickup, open_owner, pickup_confirmed, place_more};
@@ -276,9 +276,13 @@ impl FurniStand {
                 window.arrange();
             }
         }
-        added::follow(window, state.additions.stand.asked);
+        added::follow(window, &state.additions.stand, |window| {
+            window.arrange();
+            Self::fit(window);
+            window.arrange();
+        });
         state.hud.infostand = Some(place(window, &state.screen));
-        state.additions.stand.given = added::given(window);
+        added::give(window, &mut state.additions.stand);
         window.lets_clicks_through = state.placing.is_some();
         if let Some(image) = window.rect_of(IMAGE).filter(|_| !self.quads.is_empty()) {
             let (dx, dy) = ((image.x + image.w / 2) as f32, (image.y + image.h / 2) as f32);

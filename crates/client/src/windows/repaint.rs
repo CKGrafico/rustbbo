@@ -63,6 +63,17 @@ fn paint_headers(node: &mut Node, color: u32) {
     node.children.iter_mut().for_each(|child| paint_headers(child, color));
 }
 
+pub fn lengthened(root: &Node, height: i32) -> Node {
+    let mut root = root.clone();
+    root.rect.h += height;
+    if !is_frame(&root)
+        && let Some(frame) = root.children.first_mut().filter(|frame| is_frame(frame))
+    {
+        frame.rect.h += height;
+    }
+    root
+}
+
 impl Colors {
     pub fn paint(self, root: &Node) -> Option<Node> {
         let frame = self.frame.filter(|_| is_framed(root));
@@ -94,6 +105,16 @@ mod tests {
 
     fn window(children: Vec<Node>) -> Node {
         Node { kind: FRAME.into(), color: Some(0x418DB0), children, ..Node::default() }
+    }
+
+    #[test]
+    fn only_the_frame_grows_when_a_window_makes_room() {
+        let inside = Node { rect: Rect::new(4, 30, 90, 50), ..Node::default() };
+        let frame = Node { kind: FRAME.into(), rect: Rect::new(0, 0, 100, 90), children: vec![inside], ..Node::default() };
+        let long = lengthened(&frame, 40);
+        assert_eq!((long.rect.h, long.children[0].rect.h), (130, 50));
+        let long = lengthened(&Node { rect: frame.rect, children: vec![frame], ..Node::default() }, 40);
+        assert_eq!((long.rect.h, long.children[0].rect.h, long.children[0].children[0].rect.h), (130, 130, 50));
     }
 
     #[test]

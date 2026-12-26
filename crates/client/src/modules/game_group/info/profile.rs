@@ -11,6 +11,7 @@ use super::{Dialog, event_log};
 use super::images::BadgeImages;
 use super::profile_view::{self as view, Action, BADGE_SLOTS, DEFAULT_FIGURE, Header, RELATIONSHIPS};
 use super::view::Texts;
+use crate::additions::ShownProfile;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Frame};
 use crate::session::badges::{Details, Rarity, badge_description, badge_name, format_owner_count, rarity_label_key, rarity_tag_color, shows_owner_count};
 use crate::modules::game_messenger::time::friendly_key;
@@ -450,7 +451,21 @@ impl Profile {
         }
     }
 
+    fn tell_shown(&self, ctx: &mut Ctx) {
+        let shown = self.data.as_ref().filter(|_| self.visible());
+        let told = &mut ctx.state.additions.profile;
+        if told.as_ref().map(|told| told.id) != shown.map(|shown| shown.user_id) {
+            *told = shown.map(|shown| ShownProfile {
+                id: shown.user_id,
+                name: shown.name.clone(),
+                motto: shown.motto.clone(),
+                figure: shown.figure.clone(),
+            });
+        }
+    }
+
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.tell_shown(ctx);
         if !self.visible() {
             return;
         }

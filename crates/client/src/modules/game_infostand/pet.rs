@@ -4,7 +4,7 @@ use render::Quad;
 use ui::window::Window;
 
 use super::pet_view::{self, BAR_SLOTS, BARS, Bar, CLOSE, Content, IMAGE_SLOT};
-use super::place;
+use super::{added, place};
 use super::training::{self, ForPet, Skill, Training};
 use crate::host::{Ctx, Event, Frame};
 use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
@@ -69,7 +69,9 @@ impl PetStand {
         let Some(boot) = ctx.state.boot.as_ref() else { return false };
         (self.index, self.figure) = (unit.info.index, unit.info.figure.clone());
         if self.window.is_none() {
-            self.window = Some(pet_view::prepare(&boot.content.ui.pets.view.root));
+            let mut window = pet_view::prepare(&boot.content.ui.pets.view.root);
+            added::add_to(&mut window);
+            self.window = Some(window);
         }
         self.respect_left = ctx.state.me.as_ref().map_or(0, |m| m.pet_respect_left);
         let own = ctx.state.me.as_ref().is_some_and(|m| m.id == info.owner_id);
@@ -319,7 +321,9 @@ impl PetStand {
             }
             self.shown = Some(content);
         }
+        added::follow(window, &state.additions.stand, pet_view::fit);
         state.hud.infostand = Some(place(window, &state.screen));
+        added::give(window, &mut state.additions.stand);
         self.placed.clear();
         if let (Some(rect), Some((w, h))) = (window.root.find(IMAGE_SLOT).map(|n| n.rect), self.image_size) {
             let (x, y) = (((rect.w - w) as f32 / 2.0).round(), ((rect.h - h) as f32 / 2.0).round());

@@ -63,6 +63,8 @@ choices! {
         FurniList,
         /// The list of the users of the room.
         UserList,
+        /// The profile of a user.
+        Profile,
     }
 }
 

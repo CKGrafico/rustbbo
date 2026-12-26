@@ -11,7 +11,7 @@ use ui::window::{Look, Print, Tree};
 use super::words::{MarkedText, Reader, Surface, marked_texts, reading_of};
 use super::{draw_html, read_words};
 use super::lines::{autosize, draw_text, fitted, push, push_with_alpha};
-use super::repaint::{Colors, is_framed};
+use super::repaint::{Colors, is_framed, lengthened};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{self, TextCache};
@@ -37,6 +37,7 @@ pub struct WindowPainter<'a> {
     holes: crate::windows::placeholders::Holes,
     placeholders: bool,
     colors: Colors,
+    added_height: i32,
 }
 
 #[derive(Debug, Clone, Copy, Hash)]
@@ -75,7 +76,7 @@ fn settled(q: &Quad) -> bool {
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default() }
+        Self { ui, assets, text, out, bitmaps: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0 }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
@@ -102,7 +103,9 @@ impl<'a> WindowPainter<'a> {
         if window.visible && window.reword(&frame.wording) {
             autosize(window, self.ui, self.text);
         }
-        window.keep_inside(frame.desktop);
+        window.added_height = if window.visible && is_framed(&window.root) { frame.guests.make(window.id()) } else { 0 };
+        let floor = if window.added_height > 0 { frame.guests.floor } else { 0 };
+        window.keep_inside((frame.desktop.0, frame.desktop.1 - floor));
         window.pointer(frame);
         if window.visible {
             let start = self.out.quads.len();
@@ -110,8 +113,9 @@ impl<'a> WindowPainter<'a> {
             frame.roll.note(window.id(), &window.root);
             let look = if is_framed(&window.root) { frame.look } else { Look::default() };
             self.colors = Colors { frame: look.color, header: frame.header };
+            self.added_height = window.added_height;
             self.retained(Slot::Window(window.id()), &window.root, window.root.print(), window.origin);
-            self.colors = Colors::default();
+            (self.colors, self.added_height) = (Colors::default(), 0);
             let now = frame.time;
             if self.holes.reveal(self.out, &mut frame.placeholder, now) {
                 self.out.retained.forget(Slot::Window(window.id()).id());
@@ -188,7 +192,7 @@ impl<'a> WindowPainter<'a> {
 
     fn key(&self, slot: u64, print: Print, origin: (i32, i32)) -> u64 {
         let mut h = AHasher::default();
-        (slot, origin, self.colors, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
+        (slot, origin, self.colors, self.added_height, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
         print.content.hash(&mut h);
         for (name, quads) in self.bitmaps {
             (name, quads.len()).hash(&mut h);
@@ -210,6 +214,8 @@ impl<'a> WindowPainter<'a> {
             return;
         }
         let start = self.out.quads.len();
+        let long = (self.added_height > 0).then(|| lengthened(root, self.added_height));
+        let root = long.as_ref().unwrap_or(root);
         let complete = match self.colors.paint(root) {
             Some(root) => self.draw(&root, origin),
             None => self.draw(root, origin),

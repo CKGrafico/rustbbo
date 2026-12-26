@@ -18,7 +18,7 @@ Inside `#[actions] impl …`. A method can have several.
 | `#[window("Butler", width = 320)]` | a window that the method draws. `height = 200` gives it a fixed height and `resizable = true` lets the player change its size. |
 | `#[tab(Page::Settings, "Butler")]` | a page in the settings of the client that the method draws. Only that window takes pages. |
 | `#[settings]` | what the method draws is the settings of the plugin, in the window of the plugins. |
-| `#[panel(Panel::User, "Notes")]` | a box beside the room that the method draws. |
+| `#[panel(Panel::User, "Notes")]` | a part of the information of who or what is selected, or of the column on the right, that the method draws. `#[panel(Page::Friends, "Notes")]` is one at the end of a window of the client. |
 | `#[overlay]` | the method draws over the room. |
 
 ## What a method can receive

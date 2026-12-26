@@ -193,6 +193,11 @@ impl Board {
         self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.inlay(title, widgets, width))
     }
 
+    pub fn section(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, size: (i32, Option<i32>)) -> Option<Node> {
+        let title = &self.title(plugin, title);
+        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.section(title, widgets, size))
+    }
+
     pub fn body(&self, ctx: &mut Ctx, plugin: &Cover, width: i32) -> Option<Node> {
         self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.body(widgets, width))
     }

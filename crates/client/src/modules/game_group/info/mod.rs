@@ -22,7 +22,7 @@ use crate::engine::extensions::{Extension, Extensions};
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    ExtendedProfile, GetGroupDetails, GroupDetails, GroupEditorData, GroupInvitationActionResult, GroupMemberUpdate, GroupMembers,
+    ExtendedProfile, GetExtendedProfile, GetGroupDetails, GroupDetails, GroupEditorData, GroupInvitationActionResult, GroupMemberUpdate, GroupMembers,
     RelationshipStatusInfo, parse_group_badges, parse_guest_room_result, parse_user_badges,
 };
 use proto::wire::Reader;
@@ -264,6 +264,11 @@ impl Module<Client> for Groups {
                 }
             }
             Event::Confirmed(action) => self.profile.on_confirmed(ctx, *action),
+            Event::OpenOwnProfile => {
+                if let Some(user_id) = ctx.state.me.as_ref().map(|me| me.id) {
+                    ctx.post(&GetExtendedProfile { user_id, open: true });
+                }
+            }
             &Event::GroupCreated { group_id } => self.room.expected = group_id,
             Event::RoomLeft => self.room.close(),
             &Event::OpenGroupMembers { group_id } => self.open_members(ctx, group_id, LEVEL_ALL),

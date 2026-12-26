@@ -10,6 +10,7 @@ pub mod edit;
 pub mod expand;
 pub mod hscroll;
 pub mod html;
+pub mod guests;
 pub mod layout;
 pub mod paint;
 pub mod param;

@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::guests::Guests;
 use crate::layout::Node;
 use crate::skin::Rect;
 use crate::tooltip::ToolTips;
@@ -185,6 +186,7 @@ pub struct Frame {
     pub header: Option<u32>,
     pub roll: Roll,
     pub wording: crate::wording::Wording,
+    pub guests: Guests,
 }
 
 impl Frame {
@@ -320,9 +322,9 @@ impl Frame {
         let window = |c: &Claim| c.window.as_ref().map(|w| (w.id, w.context, c.rect));
         let Some(at) = stacked.iter().position(|c| c.window.as_ref().is_some_and(|w| w.id == id)) else { return false };
         let Some((_, context, rect)) = window(&stacked[at]) else { return false };
-        stacked[at + 1..].iter().filter_map(window).any(|(_, other, r)| {
+        stacked[at + 1..].iter().filter_map(window).any(|(above, other, r)| {
             let overlap = r.intersect(rect);
-            other == context && overlap.w > 0 && overlap.h > 0
+            other == context && overlap.w > 0 && overlap.h > 0 && self.guests.host_of(above) != Some(id)
         })
     }
 
@@ -331,7 +333,7 @@ impl Frame {
     }
 
     pub fn claim_window(&mut self, id: WindowId, context: Context, rect: Rect, pointer: Option<Pointer>, quads: Range<usize>) {
-        if !self.order.contains(&id) && !self.raised.iter().any(|&(_, r)| r == id) {
+        if self.guests.host_of(id).is_none() && !self.order.contains(&id) && !self.raised.iter().any(|&(_, r)| r == id) {
             let stamp = self.tick();
             self.raised.push((stamp, id));
         }
@@ -390,12 +392,17 @@ impl Frame {
         self.order.iter().position(|o| *o == id).unwrap_or(usize::MAX)
     }
 
+    fn context_of(&self, id: WindowId) -> Option<Context> {
+        self.claims.iter().filter_map(|claim| claim.window.as_ref()).find(|window| window.id == id).map(|window| window.context)
+    }
+
     fn order_windows(&mut self) {
         let claims = &self.claims;
         let claimed = |id: &WindowId| claims.iter().any(|c| c.window.as_ref().is_some_and(|w| w.id == *id));
         self.order.retain(claimed);
         self.raised.sort_by_key(|&(stamp, _)| stamp);
         for (_, id) in self.raised.drain(..) {
+            let id = self.guests.host_of(id).unwrap_or(id);
             if let Some(i) = self.order.iter().position(|o| *o == id) {
                 self.order.remove(i);
                 self.order.push(id);
@@ -439,8 +446,11 @@ impl Frame {
         ranked.clear();
         ranked.extend_from_slice(&self.slots);
         ranked.sort_by_key(|&i| {
-            let w = self.claims[i].window.as_ref().map_or((Context::Desktop, WindowId(0)), |w| (w.context, w.id));
-            (w.0, self.rank(w.1))
+            let (context, id) = self.claims[i].window.as_ref().map_or((Context::Desktop, WindowId(0)), |w| (w.context, w.id));
+            match self.guests.host_of(id) {
+                Some(host) => (self.context_of(host).unwrap_or(context), self.rank(host), 1),
+                None => (context, self.rank(id), 0),
+            }
         });
         let window = |claims: &[Claim], i: usize| claims[i].window.as_ref().map_or(0..0, |w| w.quads.clone());
         let mut end = 0;
@@ -606,6 +616,26 @@ mod tests {
         assert!(frame.receives(a, 60, 60));
         frame.activate(menu);
         assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
+    }
+
+    #[test]
+    fn a_guest_stays_right_over_its_host_and_raises_it() {
+        let mut frame = Frame::default();
+        let (host, other, guest) = (WindowId::next(), WindowId::next(), WindowId::next());
+        let windows = [
+            (host, Context::Widgets, Rect::new(0, 0, 100, 100), 1),
+            (other, Context::Widgets, Rect::new(50, 0, 100, 100), 2),
+            (guest, Context::Desktop, Rect::new(0, 60, 100, 40), 3),
+        ];
+        frame.guests.seat([(guest, host)]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 1, 1, 3, 3, 2, 2]);
+        frame.activate(host);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 2, 2, 1, 1, 3, 3]);
+        assert!(!frame.hidden_by_others(host), "its guest is a part of it");
+        frame.activate(other);
+        draw(&mut frame, &windows);
+        frame.activate(guest);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 2, 2, 1, 1, 3, 3]);
     }
 
     #[test]

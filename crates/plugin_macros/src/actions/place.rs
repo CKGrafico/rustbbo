@@ -37,6 +37,11 @@ fn listed(kind: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
+fn is_page(at: &Expr) -> bool {
+    let Expr::Path(at) = at else { return false };
+    at.path.segments.iter().rev().nth(1).is_some_and(|choices| choices.ident == "Page")
+}
+
 pub fn place(kind: &str, attribute: &Attribute) -> syn::Result<Spot> {
     let borrowed = quote!(::std::borrow::Cow::Borrowed);
     let allowed: &[&str] = match kind {
@@ -75,7 +80,7 @@ pub fn place(kind: &str, attribute: &Attribute) -> syn::Result<Spot> {
         }
         ("menu" | "tab" | "panel", [at, label]) => {
             let label = text(label)?;
-            let place = pascal(&format_ident!("{kind}"));
+            let place = if kind == "panel" && is_page(at) { format_ident!("Tab") } else { pascal(&format_ident!("{kind}")) };
             quote!(#place { at: #at, label: #borrowed(#label) })
         }
         _ => {
@@ -91,7 +96,7 @@ pub fn place(kind: &str, attribute: &Attribute) -> syn::Result<Spot> {
                     "toolbar" => "#[toolbar(\"icon.png\", \"What it does\")]",
                     "menu" => "#[menu(Menu::User, \"What it does\")]",
                     "tab" => "#[tab(Page::Settings, \"Title\")]",
-                    _ => "#[panel(Panel::User, \"Title\")]",
+                    _ => "#[panel(Panel::User, \"Title\")] or #[panel(Page::Friends, \"Title\")]",
                 },
             ));
         }

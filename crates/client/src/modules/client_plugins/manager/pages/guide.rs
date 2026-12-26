@@ -1,6 +1,7 @@
 use markup::html::Element;
 use plugins::actions::{Action, Menu, Panel, Place};
 use plugins::keys::Shortcut;
+use plugins::windows::Page;
 
 use super::super::click::Click;
 use super::super::keys::{self, Bound};
@@ -29,6 +30,8 @@ fn in_panel(texts: &Texts, panel: Panel) -> &'static str {
     match panel {
         Panel::User => texts.panel_user,
         Panel::Furni => texts.panel_furni,
+        Panel::Pet => texts.panel_pet,
+        Panel::Bot => texts.panel_bot,
         _ => texts.panel_side,
     }
 }
@@ -71,7 +74,8 @@ impl<'a> Sight<'a> {
             Place::Menu { at, label } => named(in_menu(texts, *at), label),
             Place::Toolbar { tip, .. } => named(texts.use_bar, tip),
             Place::Panel { at, label } => named(in_panel(texts, *at), label),
-            Place::Tab { label, .. } => named(texts.use_settings, label),
+            Place::Tab { at: Page::Settings, label } => named(texts.use_settings, label),
+            Place::Tab { label, .. } => named(texts.panel_page, label),
             Place::Window { .. } | Place::Key(_) | Place::Every(_) | Place::Settings | Place::Overlay => None,
         }
     }

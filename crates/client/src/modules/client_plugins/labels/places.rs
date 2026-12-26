@@ -263,6 +263,7 @@ pub const ROWS: &[Row] = &[
             "Kullanıcı listesi",
         ],
     ),
+    ("Profile", ["Perfil", "Profil", "Profil", "Profilo", "Perfil", "Profiel", "Profiili", "Profil"]),
     ("Information", ["Información", "Information", "Informations", "Informazioni", "Informações", "Informatie", "Tiedot", "Bilgi"]),
     (
         "Room tools",

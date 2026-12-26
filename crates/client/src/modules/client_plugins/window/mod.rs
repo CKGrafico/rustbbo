@@ -18,8 +18,9 @@ mod tidy;
 
 use plugins::actions::{Argument, Panel as Side, Place};
 use plugins::ui::Widget;
+use plugins::windows::Page;
 use ui::skin::Rect;
-use ui::window::{Context, Window};
+use ui::window::{Context, Window, WindowId};
 
 use self::board::Board;
 pub use self::board::Outcome;
@@ -39,7 +40,15 @@ const LEAST_ROOM: i32 = 60;
 const FRAME_HEIGHT: i32 = 60;
 const CARD_WIDTH: i32 = 190;
 const INLAY_WIDTH: i32 = 170;
+const SECTION_FRAME: i32 = 42;
 const SETTINGS_WIDTH: i32 = 380;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Home {
+    Side,
+    Stand(Side),
+    Page(Page),
+}
 
 pub enum Step {
     Nothing,
@@ -51,7 +60,7 @@ pub struct PluginWindow {
     pub plugin: String,
     pub action: usize,
     pub given: Argument,
-    pub panel: Option<Side>,
+    pub home: Option<Home>,
     pub is_hidden: bool,
     title: String,
     size: (i32, i32),
@@ -97,7 +106,7 @@ impl PluginWindow {
             plugin: plugin.about().id.clone(),
             action,
             given: Argument::Nothing,
-            panel: None,
+            home: None,
             is_hidden: false,
             title,
             size,
@@ -129,12 +138,12 @@ impl PluginWindow {
         ctx: &mut Ctx,
         plugin: &Cover,
         action: usize,
-        (title, at): (String, Side),
+        (title, home): (String, Home),
         given: Argument,
         widgets: Vec<Widget>,
     ) -> Option<Self> {
         let shape = Shape { title, size: (CARD_WIDTH, 0), is_resizable: false };
-        let mut card = Self { given, panel: Some(at), is_hidden: true, ..Self::blank(ctx, plugin, action, shape) };
+        let mut card = Self { given, home: Some(home), is_hidden: true, ..Self::blank(ctx, plugin, action, shape) };
         card.board.fill(ctx, plugin, widgets);
         let root = card.compose(ctx, plugin)?;
         card.frame = Panel::of(ctx, Window::new(root).in_context(Context::Widgets)).anchored();
@@ -146,15 +155,36 @@ impl PluginWindow {
         (rect.w, rect.h)
     }
 
+    pub fn id(&self) -> WindowId {
+        self.frame.window.id()
+    }
+
+    pub fn fit(&mut self, ctx: &mut Ctx, plugin: &Cover, size: (i32, i32)) {
+        if self.size != size {
+            self.size = size;
+            self.rebuild(ctx, plugin);
+        }
+    }
+
+    fn section(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<ui::layout::Node> {
+        let (width, most) = self.size;
+        let whole = self.board.section(ctx, plugin, &self.title, (width, None))?;
+        if most == 0 || whole.rect.h <= most {
+            return Some(whole);
+        }
+        self.board.section(ctx, plugin, &self.title, (width, Some((most - SECTION_FRAME).max(LEAST_ROOM))))
+    }
+
     pub fn put(&mut self, origin: (i32, i32)) {
         self.frame.window.origin = origin;
         self.is_hidden = false;
     }
 
     fn compose(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<ui::layout::Node> {
-        match self.panel {
-            Some(Side::Furni) => return self.board.inlay(ctx, plugin, &self.title, INLAY_WIDTH),
-            Some(_) => return self.board.card(ctx, plugin, &self.title, CARD_WIDTH),
+        match self.home {
+            Some(Home::Side) => return self.board.card(ctx, plugin, &self.title, CARD_WIDTH),
+            Some(Home::Stand(_)) => return self.board.inlay(ctx, plugin, &self.title, INLAY_WIDTH),
+            Some(Home::Page(_)) => return self.section(ctx, plugin),
             None => {}
         }
         let (width, height) = room(ctx);

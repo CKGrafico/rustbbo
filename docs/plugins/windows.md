@@ -337,7 +337,7 @@ impl Directory {
 }
 ```
 
-For something about whoever is selected, [a box beside the room](places.md#a-box-beside-the-room) follows them alone.
+For something about whoever is selected, [a panel](places.md#panels) follows them alone.
 
 ## One question
 

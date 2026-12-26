@@ -1,22 +1,17 @@
-use plugins::actions::{Argument, Menu, Panel, Place};
+use plugins::actions::{Argument, Menu, Place};
 use plugins::windows::Page;
 use proto::messages::UnitKind;
-use ui::skin::Rect;
 
 use super::Plugins;
 use super::desk::things::{bot_of, furni_of, pet_of};
 use super::interface::{Seat, View};
 use super::people::{self, user_of};
-use super::running::Running;
-use super::window::{Embedded, PluginWindow};
-use super::workbench::hand;
+use super::window::Embedded;
 use crate::additions::{AddedTab, AdditionUse, MenuOwner, ToolbarAddition, menu_label};
-use crate::engine::extensions::{Extension, Extensions};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, State};
 
 const TAB_WIDTH: i32 = 458;
-const CARD_GAP: i32 = 4;
 const ACTION_BITS: u32 = 16;
 
 #[derive(Default)]
@@ -25,17 +20,10 @@ pub struct OpenMenu {
     entries: Vec<(String, usize)>,
 }
 
-struct Spot {
-    plugin: usize,
-    action: usize,
-    place: usize,
-}
-
-struct Wanted {
-    spot: Spot,
-    at: Panel,
-    title: String,
-    given: Argument,
+pub(super) struct Spot {
+    pub plugin: usize,
+    pub action: usize,
+    pub place: usize,
 }
 
 fn number(plugin: usize, action: usize) -> u32 {
@@ -64,17 +52,8 @@ fn menu_of(state: &State, target: Target) -> Option<(Menu, MenuOwner, Argument)>
     }
 }
 
-fn panel_given(state: &State, at: Panel) -> Option<Argument> {
-    match (at, state.selected) {
-        (Panel::Side, _) => Some(Argument::Nothing),
-        (Panel::User, Some(Target::Unit(index))) => user_of(state, index).map(Argument::User),
-        (Panel::Furni, Some(Target::Furni(id))) => furni_of(state, id.into()).map(Argument::Furni),
-        _ => None,
-    }
-}
-
 impl Plugins {
-    fn spots(&self, is_wanted: impl Fn(&Place) -> bool) -> Vec<Spot> {
+    pub(super) fn spots(&self, is_wanted: impl Fn(&Place) -> bool) -> Vec<Spot> {
         let mut spots = Vec::new();
         for (plugin, running) in self.running.iter().enumerate() {
             let places = running.places().filter(|(_, _, place)| is_wanted(place));
@@ -83,7 +62,7 @@ impl Plugins {
         spots
     }
 
-    fn place_at(&self, spot: &Spot) -> Option<Place> {
+    pub(super) fn place_at(&self, spot: &Spot) -> Option<Place> {
         self.running[spot.plugin].action(spot.action)?.places.get(spot.place).cloned()
     }
 
@@ -153,72 +132,6 @@ impl Plugins {
         self.touch(ctx, View::Inside(Seat::SettingsTab), None);
     }
 
-    pub(super) fn panels(&self) -> impl Iterator<Item = (&str, Panel)> {
-        let actions = self.running.iter().flat_map(Running::actions);
-        actions.flat_map(|action| {
-            action
-                .places
-                .iter()
-                .filter_map(|place| if let Place::Panel { at, .. } = place { Some((action.name.as_ref(), *at)) } else { None })
-        })
-    }
-
-    pub(super) fn select_for_panel(&self, ctx: &mut Ctx, name: &str) -> bool {
-        let Some((_, at)) = self.panels().find(|(known, _)| name.is_empty() || *known == name) else { return false };
-        let state = &*ctx.state;
-        let others = state.units.map.keys().filter(|&&index| user_of(state, index).is_some_and(|user| !user.is_me));
-        let target = match at {
-            _ if state.selected.is_some() => None,
-            Panel::User => others.min().map(|&index| Target::Unit(index)),
-            Panel::Furni => state.furni.floor.keys().min().map(|&id| Target::Furni(id)),
-            _ => None,
-        };
-        if let Some(target) = target {
-            hand::select(ctx, target);
-        }
-        true
-    }
-
-    fn wanted_panels(&mut self, ctx: &mut Ctx) -> Vec<Wanted> {
-        let mut wanted = Vec::new();
-        if ctx.state.room.is_none() {
-            return wanted;
-        }
-        for spot in self.spots(|place| matches!(place, Place::Panel { .. })) {
-            let Some(Place::Panel { at, label }) = self.place_at(&spot) else { continue };
-            let Some(given) = panel_given(ctx.state, at) else { continue };
-            let plugin = &mut self.running[spot.plugin];
-            if plugin.offer(ctx, spot.action, spot.place, given.clone()).is_shown {
-                let title = plugin.cover().phrases().say(&label);
-                wanted.push(Wanted { spot, at, title, given });
-            }
-        }
-        wanted
-    }
-
-    fn settle_panels(&mut self, ctx: &mut Ctx) {
-        let mut wanted = self.wanted_panels(ctx);
-        for window in (0..self.interface.windows.len()).rev() {
-            let PluginWindow { plugin, action, panel: Some(panel), .. } = &self.interface.windows[window] else { continue };
-            let found = wanted.iter().position(|wanted| {
-                (wanted.spot.action, wanted.at) == (*action, *panel) && self.running[wanted.spot.plugin].about().id == *plugin
-            });
-            match found.map(|found| wanted.remove(found)) {
-                Some(found) => self.interface.windows[window].given = found.given,
-                None => self.interface.windows.remove(window).leave(ctx),
-            }
-        }
-        for Wanted { spot: Spot { plugin, action, .. }, at, title, given } in wanted {
-            let (widgets, wishes) = self.running[plugin].view(ctx, action, given.clone(), None);
-            let card =
-                widgets.and_then(|widgets| PluginWindow::card(ctx, self.running[plugin].cover(), action, (title, at), given, widgets));
-            self.interface.windows.extend(card);
-            if !wishes.is_empty() {
-                self.grant(ctx, plugin, wishes);
-            }
-        }
-    }
-
     fn settle_overlays(&mut self, ctx: &mut Ctx) {
         for spot in self.spots(|place| matches!(place, Place::Overlay)) {
             let plugin = &mut self.running[spot.plugin];
@@ -228,49 +141,6 @@ impl Plugins {
             self.overlays.set(&id, spot.action, marks);
         }
         self.overlays.paint_floor(&mut ctx.state.dressing.painted_floor);
-    }
-
-    pub(super) fn place_cards(&mut self, ctx: &mut Ctx) {
-        let (width, height) = ctx.state.screen.size();
-        let left = Extensions::left(ctx.state.screen.width);
-        let side = self.interface.windows.iter().filter(|window| window.panel == Some(Panel::Side));
-        let column: i32 = side.map(|card| card.size().1 + CARD_GAP).sum();
-        if column > 0 {
-            ctx.state.extensions.attach(Extension::Added, column);
-        } else {
-            ctx.state.extensions.detach(Extension::Added);
-        }
-        let inside = self.interface.windows.iter().filter(|window| window.panel == Some(Panel::Furni));
-        ctx.state.additions.stand.asked = (inside.map(|card| card.size().1 + CARD_GAP).sum::<i32>() - CARD_GAP).max(0);
-        let mut stand_room = ctx.state.additions.stand.ready();
-        let mut below = ctx.state.extensions.top(Extension::Added);
-        let stand = ctx.state.hud.infostand.unwrap_or(Rect::new(left, height, width - left, 0));
-        let floor = stand.y + stand.h;
-        let mut bottom = ctx.state.hud.chat_top.map_or(floor, |chat| floor.min(chat - CARD_GAP));
-        for window in &mut self.interface.windows {
-            let (width, height) = window.size();
-            match window.panel {
-                Some(Panel::Side) => {
-                    window.is_hidden = below.is_none();
-                    if let Some(top) = &mut below {
-                        window.put((left, *top));
-                        *top += height + CARD_GAP;
-                    }
-                }
-                Some(Panel::Furni) => {
-                    window.is_hidden = stand_room.is_none();
-                    if let Some(room) = &mut stand_room {
-                        window.put((room.x, room.y));
-                        room.y += height + CARD_GAP;
-                    }
-                }
-                Some(_) => {
-                    window.put((stand.x - width - CARD_GAP, (bottom - height).max(0)));
-                    bottom -= height + CARD_GAP;
-                }
-                None => {}
-            }
-        }
     }
 
     fn offer_menu(&mut self, ctx: &mut Ctx, target: Option<Target>) {

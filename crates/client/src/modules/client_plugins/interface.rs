@@ -70,7 +70,7 @@ impl Interface {
     }
 
     fn position(&self, plugin: &str, action: usize) -> Option<usize> {
-        self.windows.iter().position(|window| window.plugin == plugin && window.action == action && window.panel.is_none())
+        self.windows.iter().position(|window| window.plugin == plugin && window.action == action && window.home.is_none())
     }
 
     fn embedded(&self, seat: Seat) -> Option<&Embedded> {
@@ -145,7 +145,7 @@ impl Plugins {
     fn shut(&mut self, ctx: &mut Ctx, window: usize) {
         let window = self.interface.windows.remove(window);
         window.leave(ctx);
-        if window.panel.is_some() {
+        if window.home.is_some() {
             return;
         }
         if let Some(index) = self.index_of(&window.plugin) {

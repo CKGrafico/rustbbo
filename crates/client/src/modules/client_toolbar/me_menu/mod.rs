@@ -62,8 +62,7 @@ impl MeMenu {
         match item {
             "rooms" => ctx.emit(Event::NavigatorSearch { code: OWN_ROOMS }),
             "profile" => {
-                let user_id = ctx.state.me.as_ref().map_or(0, |m| m.id);
-                ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
+                ctx.emit(Event::OpenOwnProfile);
             }
             "clothes" => ctx.emit(Event::OpenAvatarEditor),
             "groups" => ctx.emit(Event::ClientLink(GROUPS_LINK.into())),

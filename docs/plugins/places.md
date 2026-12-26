@@ -180,7 +180,9 @@ change its size. The client remembers where the player left it.
 
 [Windows](windows.md) tells what can go inside.
 
-## A box beside the room
+## Panels
+
+A panel is a part of the information of who or what is selected, or of a window of the client:
 
 ```rust
 #[panel(Panel::User, "Points")]
@@ -191,9 +193,26 @@ fn points(&mut self, ui: &mut Ui, user: User) {
 
 | | |
 |---|---|
-| `Panel::User` | beside the information of a user, while they are selected. It can receive the `User` |
-| `Panel::Furni` | inside the information of a furni of the floor, while it is selected. It is 170 pixels wide. It can receive the `Furni` |
+| `Panel::User` | inside the information of a user, while they are selected. It can receive the `User` |
+| `Panel::Pet`, `Panel::Bot` | the same for a pet or a bot. It can receive the `Pet` or the `Bot` |
+| `Panel::Furni` | inside the information of a furni of the floor, while it is selected. It can receive the `Furni` |
 | `Panel::Side` | always, in the column on the right |
+| `Page::Friends`, or any other `Page` | at the end of that window of the client, while it is open. In `Page::Profile` it can receive the `User` |
+
+The window grows to make room for it. When the screen has no more room, what you draw scrolls. The information of who is
+selected leaves you 170 pixels, so keep it short there.
+
+```rust
+#[panel(Page::FloorEditor, "Measures")]
+fn measures(&mut self, ui: &mut Ui) {
+    if let Some(room) = Room.info() {
+        ui.text(format!("{} by {}", room.width, room.length));
+    }
+}
+```
+
+A panel is added to a window. It cannot change, cover or take away what the client has there. The camera and the two books,
+`Page::SafetyBook` and `Page::RuleBook`, have no room for one, and in `Page::Settings` it is a page of its own.
 
 ## Settings
 

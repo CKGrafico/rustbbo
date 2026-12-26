@@ -248,6 +248,18 @@ impl World {
         self.users.iter().find(|user| user.index == index)
     }
 
+    /// The pet that is selected, if it is one.
+    pub fn selected_pet(&self) -> Option<&Pet> {
+        let Some(Selected::Avatar(index)) = self.selected else { return None };
+        self.room_pets.iter().find(|pet| pet.index == index)
+    }
+
+    /// The bot that is selected, if it is one.
+    pub fn selected_bot(&self) -> Option<&Bot> {
+        let Some(Selected::Avatar(index)) = self.selected else { return None };
+        self.room_bots.iter().find(|bot| bot.index == index)
+    }
+
     /// The furni that is selected, if it is one.
     pub fn selected_furni(&self) -> Option<&Furni> {
         let Some(Selected::Furni(id)) = self.selected else { return None };

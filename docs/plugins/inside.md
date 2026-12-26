@@ -65,6 +65,10 @@ default arm or by a test, so it cannot fall behind. `catalogue::ENUMS` lists the
 Nothing that others notice, or the player hears, is done while something is only being drawn: `src/drawing.rs` leaves the order out
 and says where it is. An order of the table that can be repeated without harm, or that only asks, has `#[while_drawing]`.
 
+A panel inside of a window of the client is a small window of its own over a room that the other makes for it: the infostand adds
+an empty part to its list (`game_infostand/added.rs`), and any other window with a frame is painted longer than it is
+(`lengthened`), without knowing it. `ui::guests` says how much each one has to grow, and keeps the panel right over it.
+
 A view runs when something may have changed and returns a list of controls. The window is only built again when that list
 is different. Overlays are the same, and the client places their marks in every frame.
 

@@ -33,6 +33,7 @@ pub const STYLE: &str = "
 .bar { height: 14px; }
 .card { gap: 6px; padding: 10px 10px 10px 10px; }
 .room { padding: 12px 12px 12px 12px; gap: 6px; }
+.badge { width: 20px; height: 20px; }
 .owner { position: absolute; left: 9px; top: -29px; width: 20px; height: 20px; }
 .plate { position: absolute; left: 7px; top: -31px; width: 24px; height: 24px; --color: #a9c9d700; }
 ";

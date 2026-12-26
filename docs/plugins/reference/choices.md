@@ -550,6 +550,7 @@ A window of the client.
 | `Page::FloorEditor` | The editor of the floor of the room. |
 | `Page::FurniList` | The list of the furni of the room. |
 | `Page::UserList` | The list of the users of the room. |
+| `Page::Profile` | The profile of a user. |
 
 ## Panel
 
@@ -560,6 +561,8 @@ A place beside the room where a view of the plugin can be.
 | `Panel::User` | In the information of a user that is selected. The method can receive the `User` after the `Ui`. |
 | `Panel::Furni` | In the information of a furni of the floor that is selected. The method can receive the `Furni` after the `Ui`. |
 | `Panel::Side` | In the column on the right, always there. |
+| `Panel::Pet` | In the information of a pet that is selected. The method can receive the `Pet` after the `Ui`. |
+| `Panel::Bot` | In the information of a bot that is selected. The method can receive the `Bot` after the `Ui`. |
 
 ## PetOrder
 

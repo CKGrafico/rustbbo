@@ -10,7 +10,7 @@ use ui::window::Window;
 
 use super::badge_glows::{self, BadgeGlows};
 use super::bot_view::{self, Kind};
-use super::place;
+use super::{added, place};
 use super::worn_collectibles::WornCards;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
 use crate::host::{Ctx, Event, Focus, Frame, State};
@@ -167,6 +167,7 @@ impl UserStand {
         }
         self.avatar_template = window.root.find(AVATAR_SLOT).map(|n| n.rect).unwrap_or_default();
         self.avatar_size = (0, 0);
+        added::add_to(&mut window);
         self.window = Some(window);
         self.shown = None;
         self.index = index;
@@ -512,7 +513,10 @@ impl UserStand {
             }
             self.shown = Some(content);
         }
+        let fit = if self.kind == Kind::Rentable { super::pet_view::fit } else { user_view::fit };
+        added::follow(window, &state.additions.stand, fit);
         state.hud.infostand = Some(place(window, &state.screen));
+        added::give(window, &mut state.additions.stand);
         window.lets_clicks_through = state.placing.is_some();
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
         let size = faces.at_origin(&mut self.composer, &self.figure, PORTRAIT, &mut self.quads);

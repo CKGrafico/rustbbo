@@ -177,6 +177,7 @@ pub struct Window {
     pub visible: bool,
     pub lets_clicks_through: bool,
     pub context: Context,
+    pub added_height: i32,
     id: WindowId,
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
@@ -207,6 +208,7 @@ impl Window {
             visible: true,
             lets_clicks_through: false,
             context: Context::default(),
+            added_height: 0,
             id: WindowId::next(),
             lift: None,
             scale: None,
@@ -436,7 +438,7 @@ impl Window {
     }
 
     pub fn bounds(&self) -> Rect {
-        Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h)
+        Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h + self.added_height)
     }
 
     pub fn center(&mut self, desktop: (i32, i32)) {

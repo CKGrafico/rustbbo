@@ -44,6 +44,7 @@ pub fn opening(page: Page) -> Option<Event> {
         Page::WiredMenu => Event::Toolbar(ToolbarIcon::WiredMenu),
         Page::SafetyBook => Event::Help(HelpRequest::SafetyBooklet),
         Page::RuleBook => Event::Help(HelpRequest::Way),
+        Page::Profile => Event::OpenOwnProfile,
         _ => Event::ClientLink(LINKS.iter().find(|(linked, _)| *linked == page)?.1.to_owned()),
     })
 }
@@ -89,6 +90,7 @@ pub fn opened_by(event: &Event) -> Option<Page> {
         Event::ToggleChatHistory => Page::ChatHistory,
         Event::ToggleRoomInfo => Page::RoomInfo,
         Event::OpenFloorPlanEditor => Page::FloorEditor,
+        Event::OpenOwnProfile => Page::Profile,
         Event::OpenChooser(Kind::Furni) => Page::FurniList,
         Event::OpenChooser(Kind::Users) => Page::UserList,
         _ => return None,
@@ -125,6 +127,7 @@ fn mark(page: Page) -> &'static str {
         Page::WiredMenu => "wiredmenu_frame",
         Page::SafetyBook => "safety_image",
         Page::RuleBook => "dove_image",
+        Page::Profile => "change_own_attributes",
         _ => "",
     }
 }

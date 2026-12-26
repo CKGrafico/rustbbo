@@ -79,6 +79,7 @@ playing sounds, and saving files of its own.
 - Do with a command, its own or of another plugin, what it has no permission for.
 - Change what a moderator says. It can hide it, with the permission `moderator_alerts`.
 - Pass a window of its own for one of the client: every window has the icon of its plugin in the title.
+- Change, cover or take away what a window of the client has. It can add a [panel](places.md#panels) of its own at the end.
 - Stop the clicks on the windows, take the command `:plugins` or stop its window or the settings from opening, so the player
   can always turn it off.
 
