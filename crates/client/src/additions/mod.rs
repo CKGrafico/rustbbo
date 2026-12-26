@@ -1,11 +1,13 @@
 mod icons;
 mod menu;
 mod pictures;
+mod stand;
 mod views;
 
 pub use self::icons::{ToolbarAddition, ToolbarAdditions};
 pub use self::menu::{FriendMenu, MenuAdditions, MenuOwner, menu_label};
 pub use self::pictures::{PLUGINS_BUTTON_ICON, PLUGINS_ICON, adopt_pictures};
+pub use self::stand::StandRoom;
 pub use self::views::{AddedTab, AddedTabs, Bitmap, touched};
 
 pub const PLUGINS_LINK: &str = "plugins/open";
@@ -17,6 +19,7 @@ pub struct Additions {
     pub menu: MenuAdditions,
     pub friend_menu: MenuAdditions,
     pub settings: AddedTabs,
+    pub stand: StandRoom,
     pub bar: ui::window::Look,
     pub is_for_developers: bool,
     pub plugins_title: Option<&'static str>,

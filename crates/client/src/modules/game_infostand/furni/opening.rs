@@ -11,7 +11,7 @@ use super::details::{
     crackable_hits,
 };
 use super::{
-    BORDER_COLOR, BORDER_PADDING, BUILDER_CLUB_COLOR, FurniStand, PLACE_MORE, PURCHASE, SPACERS, TEMP_COLOR, TEXT_SPACER, USE_BUTTON,
+    BORDER_COLOR, BORDER_PADDING, BUILDER_CLUB_COLOR, FurniStand, PLACE_MORE, PURCHASE, SPACERS, TEMP_COLOR, TEXT_SPACER, USE_BUTTON, added,
 };
 use crate::content::localization::Params;
 use crate::content::localization::fill;
@@ -114,6 +114,7 @@ impl FurniStand {
                 n.color = Some(spacer_color & 0xFF_FFFF);
             }
         }
+        added::add_to(&mut window);
         window.caption("name_text", data.name.clone());
         if let Some(name) = window.node_mut("name_text") {
             name.visible = true;

@@ -88,6 +88,7 @@ impl State {
         self.extensions.set_hidden(hidden.contains(HudPart::Side));
         if hidden.contains(HudPart::Info) {
             self.hud.infostand = None;
+            self.additions.stand.given = None;
             self.extensions.set_floor(None);
         }
     }

@@ -38,6 +38,7 @@ const LEAST: (i32, i32) = (180, 90);
 const LEAST_ROOM: i32 = 60;
 const FRAME_HEIGHT: i32 = 60;
 const CARD_WIDTH: i32 = 190;
+const INLAY_WIDTH: i32 = 170;
 const SETTINGS_WIDTH: i32 = 380;
 
 pub enum Step {
@@ -151,8 +152,10 @@ impl PluginWindow {
     }
 
     fn compose(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<ui::layout::Node> {
-        if self.panel.is_some() {
-            return self.board.card(ctx, plugin, &self.title, CARD_WIDTH);
+        match self.panel {
+            Some(Side::Furni) => return self.board.inlay(ctx, plugin, &self.title, INLAY_WIDTH),
+            Some(_) => return self.board.card(ctx, plugin, &self.title, CARD_WIDTH),
+            None => {}
         }
         let (width, height) = room(ctx);
         let width = self.size.0.min(width);

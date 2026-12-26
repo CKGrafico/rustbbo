@@ -143,6 +143,7 @@ impl Module<Client> for Infostand {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         ctx.state.hud.infostand = None;
+        ctx.state.additions.stand.given = None;
         self.furni.draw(ctx, frame);
         self.user.draw(ctx, frame);
         self.pet.draw(ctx, frame);

@@ -276,6 +276,15 @@ impl Measures<'_> {
         vec![card, style(STYLE), style(CARD_STYLE)]
     }
 
+    pub fn inlay(&mut self, title: &str, widgets: &[Widget], width: i32) -> Vec<Element> {
+        let inside = element("div", "stack").with("id", BODY).holding(self.all(widgets, width));
+        let head = element("span", "heading skin-3 weight-bold").saying(title);
+        let mut inlay = wide(element("div", "stack").with("id", FRAME), width).holding([head, inside]);
+        inlay = inlay.with("theme", "classic").with("params", "");
+        darken(&mut inlay);
+        vec![inlay, style(STYLE), style(CARD_STYLE)]
+    }
+
     pub fn window(&mut self, title: &str, size: (i32, Option<i32>), widgets: &[Widget]) -> Vec<Element> {
         let owner = element("canvas", "owner").with("id", OWNER).with("params", "");
         self.framed(title, size, widgets, vec![element("ui-border", "plate skin-15"), owner])

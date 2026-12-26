@@ -191,8 +191,8 @@ fn points(&mut self, ui: &mut Ui, user: User) {
 
 | | |
 |---|---|
-| `Panel::User` | while a user is selected. It can receive the `User` |
-| `Panel::Furni` | while a furni of the floor is selected. It can receive the `Furni` |
+| `Panel::User` | beside the information of a user, while they are selected. It can receive the `User` |
+| `Panel::Furni` | inside the information of a furni of the floor, while it is selected. It is 170 pixels wide. It can receive the `Furni` |
 | `Panel::Side` | always, in the column on the right |
 
 ## Settings

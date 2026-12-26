@@ -1,3 +1,4 @@
+mod added;
 mod details;
 mod image;
 mod opening;
@@ -275,7 +276,9 @@ impl FurniStand {
                 window.arrange();
             }
         }
+        added::follow(window, state.additions.stand.asked);
         state.hud.infostand = Some(place(window, &state.screen));
+        state.additions.stand.given = added::given(window);
         window.lets_clicks_through = state.placing.is_some();
         if let Some(image) = window.rect_of(IMAGE).filter(|_| !self.quads.is_empty()) {
             let (dx, dy) = ((image.x + image.w / 2) as f32, (image.y + image.h / 2) as f32);

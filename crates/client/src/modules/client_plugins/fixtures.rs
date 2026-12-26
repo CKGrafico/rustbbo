@@ -240,6 +240,9 @@ impl Plugins {
         } else {
             ctx.state.extensions.detach(Extension::Added);
         }
+        let inside = self.interface.windows.iter().filter(|window| window.panel == Some(Panel::Furni));
+        ctx.state.additions.stand.asked = (inside.map(|card| card.size().1 + CARD_GAP).sum::<i32>() - CARD_GAP).max(0);
+        let mut stand_room = ctx.state.additions.stand.ready();
         let mut below = ctx.state.extensions.top(Extension::Added);
         let stand = ctx.state.hud.infostand.unwrap_or(Rect::new(left, height, width - left, 0));
         let floor = stand.y + stand.h;
@@ -252,6 +255,13 @@ impl Plugins {
                     if let Some(top) = &mut below {
                         window.put((left, *top));
                         *top += height + CARD_GAP;
+                    }
+                }
+                Some(Panel::Furni) => {
+                    window.is_hidden = stand_room.is_none();
+                    if let Some(room) = &mut stand_room {
+                        window.put((room.x, room.y));
+                        room.y += height + CARD_GAP;
                     }
                 }
                 Some(_) => {
