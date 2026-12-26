@@ -326,6 +326,9 @@ It also has the methods of [Painted](things.md#painted).
 | `walk_to()` | Walks to its tile. It does nothing with a furni of the wall. | [walk](permissions.md#walk) |
 | `move_to(tile: impl Into<Tile>)` | Moves it to another tile, when you have rights. | [furni](permissions.md#furni) |
 | `turn()` | Turns it to the next direction, when you have rights. | [furni](permissions.md#furni) |
+| `palette() -> Vec<Color>` | The colours it can be painted with. It is empty when it cannot change its colour. |  |
+| `color() -> Option<Color>` | The colour it is painted with, when it is one that can change it. |  |
+| `recolor(color: Color)` | Paints it with a colour of its palette, when you have rights. It does nothing with any other colour. | [furni](permissions.md#furni) |
 | `pick_up()` | Picks it up, when it is yours or you can. | [furni](permissions.md#furni) |
 | `now() -> Option<Self>` | How it is now, when it is still in the room. |  |
 

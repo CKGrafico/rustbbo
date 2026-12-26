@@ -1,6 +1,7 @@
 use assets::gamedata::base_class;
 use plugins::api::{FurnitureHost, RoomHost, Vote};
 use plugins::objects::Tile;
+use plugins::color::Color;
 use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Pet, Photo, RoomInfo};
 
 use super::Desk;
@@ -11,6 +12,7 @@ use crate::host::{Event, State, ToolbarIcon};
 use crate::imaging::photos::data::{PhotoData, PhotoKind, PhotoSource};
 use crate::modules::game_furni::actions::{self, UseFrom};
 use crate::modules::game_furni::moving::FurniMove;
+use crate::modules::game_furni::recolor;
 use crate::modules::game_navigator::open_room;
 use crate::modules::game_room::click::Touched;
 use crate::modules::game_room::picked_at;
@@ -240,6 +242,23 @@ impl FurnitureHost for Desk<'_, '_> {
 
     fn carry_at(&mut self, height: Option<f32>) {
         self.kept.loans.carry_at(self.ctx, height.filter(|height| height.is_finite()).map(f64::from));
+    }
+
+    fn palette(&mut self, id: FurniId) -> Vec<Color> {
+        if id.on_wall {
+            return Vec::new();
+        }
+        recolor::palette_of(self.ctx.state, id.number).into_iter().map(Color::of).collect()
+    }
+
+    fn color(&mut self, id: FurniId) -> Option<Color> {
+        recolor::color_of(self.ctx.state, id.number).filter(|_| !id.on_wall).map(Color::of)
+    }
+
+    fn recolor(&mut self, id: FurniId, color: Color) {
+        if !id.on_wall {
+            recolor::paint(self.ctx, id.number, color.number());
+        }
     }
 
     fn move_to(&mut self, id: FurniId, tile: Tile, direction: Direction) {

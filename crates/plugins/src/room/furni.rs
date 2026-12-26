@@ -221,6 +221,22 @@ impl Furni {
         Furniture.turn(self.id);
     }
 
+    /// The colours it can be painted with. It is empty when it cannot change its colour.
+    pub fn palette(&self) -> Vec<Color> {
+        Furniture.palette(self.id)
+    }
+
+    /// The colour it is painted with, when it is one that can change it.
+    pub fn color(&self) -> Option<Color> {
+        Furniture.color(self.id)
+    }
+
+    /// Paints it with a colour of its palette, when you have rights. It does nothing with any other colour.
+    #[track_caller]
+    pub fn recolor(&self, color: Color) {
+        Furniture.recolor(self.id, color);
+    }
+
     /// Picks it up, when it is yours or you can.
     #[track_caller]
     pub fn pick_up(&self) {

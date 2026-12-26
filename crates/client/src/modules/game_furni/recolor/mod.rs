@@ -3,6 +3,7 @@ mod preview;
 mod view;
 mod views;
 
+use assets::gamedata::Gamedata;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{RecolorFurniture, RecolorUpdate, parse_furni_recolor_update};
 use proto::wire::Reader;
@@ -21,6 +22,7 @@ use crate::windows::dropdown::DropPopup;
 const NAME: &str = "game_furni_recolor";
 const RECOLORABLE_LOGIC: &str = "furniture_recolorable";
 const WHEEL_STEP: i32 = 21;
+const ONLY_THIS_ONE: i32 = 0;
 
 struct Open {
     furni_id: i32,
@@ -53,6 +55,22 @@ fn has_rights(state: &State) -> bool {
 pub fn color_of(state: &State, furni_id: i32) -> Option<u32> {
     let furni = state.furni.floor.get(&furni_id)?;
     (actions::logic_of(state, furni_id) == Some(RECOLORABLE_LOGIC)).then(|| recolor_of(&furni.object.data.values))
+}
+
+pub fn palette_of(state: &State, furni_id: i32) -> Vec<u32> {
+    let furni = state.furni.floor.get(&furni_id).filter(|_| color_of(state, furni_id).is_some());
+    let (Some(furni), Some(boot)) = (furni, state.boot.as_ref()) else { return Vec::new() };
+    palette(&boot.gamedata.variables, &class_of(&boot.gamedata, furni.object.type_id))
+}
+
+pub fn paint(ctx: &mut Ctx, furni_id: i32, color: u32) {
+    if has_rights(ctx.state) && palette_of(ctx.state, furni_id).contains(&color) {
+        ctx.post(&RecolorFurniture { furni_id, scope: ONLY_THIS_ONE, color });
+    }
+}
+
+fn class_of(gamedata: &Gamedata, type_id: i32) -> Box<str> {
+    gamedata.furnidata.floor(type_id).map(|data| data.classname.clone()).unwrap_or_default()
 }
 
 fn room_colors(state: &State, view: &RecolorView) -> Vec<u32> {
@@ -141,8 +159,7 @@ impl Recolor {
         let (Some(boot), Some(color)) = (state.boot.clone(), color_of(state, furni_id)) else { return };
         let Some(furni) = state.furni.floor.get(&furni_id) else { return };
         let subject = Subject::of(furni);
-        let class = boot.gamedata.furnidata.floor(furni.object.type_id).map(|data| data.classname.clone()).unwrap_or_default();
-        let colors = palette(&boot.gamedata.variables, &class);
+        let colors = palette_of(state, furni_id);
         let view = match self.open.take() {
             Some(open) => open.view,
             None => {

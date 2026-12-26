@@ -1,3 +1,4 @@
+use crate::color::Color;
 use crate::objects::Tile;
 use crate::room::{Direction, Furni, FurniClass, FurniId, FurniShape, Photo};
 
@@ -60,4 +61,14 @@ pub trait FurnitureHost {
     /// Shows at this height the furni that goes with the pointer, to place it or to move it. `None` shows it on what there is again.
     /// It only changes how it is seen: the hotel still leaves it on what there is.
     fn carry_at(&mut self, height: Option<f32>);
+
+    /// The colours that one can be painted with. It is empty when it cannot change its colour. `furni.palette()` does the same.
+    fn palette(&mut self, id: FurniId) -> Vec<Color>;
+
+    /// The colour that one is painted with. `furni.color()` does the same.
+    fn color(&mut self, id: FurniId) -> Option<Color>;
+
+    /// Paints one with a colour of its palette, when you have rights. `furni.recolor(color)` does the same.
+    #[needs(Furni)]
+    fn recolor(&mut self, id: FurniId, color: Color);
 }

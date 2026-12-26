@@ -70,6 +70,15 @@ for lamp in Furniture.named("Table Lamp") {
 | `Furniture.selected()`, `Furniture.under_pointer()` | the one the player points to |
 | `furni.now()` | the same one, as it is now |
 
+Some blocks of the Builders Club can change their colour. `furni.palette()` has the ones a furni takes, and it is empty for
+the furni that cannot change:
+
+```rust
+if let Some(block) = Furniture.selected() {
+    block.recolor(Color::rgb(146, 209, 61));
+}
+```
+
 `furni.class` is its kind: its name, its code, its size. The name changes with the language of the hotel and the code
 does not, so save the code. `FurniClass::named("throne")` finds any kind of the hotel, even when there is none in the
 room.

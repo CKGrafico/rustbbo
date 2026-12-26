@@ -20,7 +20,7 @@ Calls: [`Avatar.click`](calls.md#avatar), [`Furniture.click`](calls.md#furniture
 
 Use, move and pick up the furni of the room in your name.
 
-Calls: [`Furniture.use_it`](calls.md#furniture), [`Furniture.move_to`](calls.md#furniture), [`Furniture.turn`](calls.md#furniture), [`Furniture.pick_up`](calls.md#furniture), [`MoodLight.switch`](calls.md#moodlight), [`MoodLight.ask`](calls.md#moodlight), [`MoodLight.apply`](calls.md#moodlight).
+Calls: [`Furniture.use_it`](calls.md#furniture), [`Furniture.move_to`](calls.md#furniture), [`Furniture.turn`](calls.md#furniture), [`Furniture.pick_up`](calls.md#furniture), [`Furniture.recolor`](calls.md#furniture), [`MoodLight.switch`](calls.md#moodlight), [`MoodLight.ask`](calls.md#moodlight), [`MoodLight.apply`](calls.md#moodlight).
 
 Events: [move_furni](events.md#move_furni), [moods](events.md#moods).
 
