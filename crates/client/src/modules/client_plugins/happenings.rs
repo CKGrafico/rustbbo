@@ -60,7 +60,12 @@ fn furni_changes(state: &State, name: &str, r: &mut Reader) -> WireResult<Vec<Ha
         "ItemAdd" => vec![Happening::Added(wall(WallItem::parse_added(r)?.id))],
         "ObjectUpdate" => {
             let object = FloorObject::parse(r)?;
-            let Some(old) = furni_of(state, floor(object.id)) else { return Ok(Vec::new()) };
+            let Some(mut old) = furni_of(state, floor(object.id)) else { return Ok(Vec::new()) };
+            if let Some(before) = state.furni.confirmed.filter(|before| before.id == object.id) {
+                old.tile = Some(Tile { x: before.origin.x as i32, y: before.origin.y as i32 });
+                old.direction = Direction::of_degrees(before.direction);
+                old.height = before.origin.z as f32;
+            }
             let (from, to) = (old.tile, Some(Tile { x: object.x, y: object.y }));
             let has_moved = from != to || old.direction != Direction::of_degrees(object.direction) || old.height != object.z as f32;
             let moved = has_moved.then_some(Happening::Moved { id: old.id, from, to });
