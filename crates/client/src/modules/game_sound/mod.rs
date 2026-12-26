@@ -105,6 +105,10 @@ fn active_room(ctx: &Ctx) -> i32 {
     ctx.state.room.as_ref().map_or(0, |r| r.room_id)
 }
 
+fn height_of(ctx: &Ctx, id: i32) -> Option<f64> {
+    ctx.state.furni.floor.get(&id).map(|furni| furni.object.z)
+}
+
 fn js_int(text: &str) -> Option<i32> {
     let t = text.trim_start();
     let (sign, digits) = match t.as_bytes().first() {
@@ -199,13 +203,13 @@ impl SoundManager {
             }
             "ObjectDataUpdate" => {
                 let (id, data) = parse_object_data_update(r)?;
-                self.logic.data_changed(id, data.state_number());
+                self.logic.data_changed(id, height_of(ctx, id), data.state_number());
             }
             "ObjectsDataUpdate" => {
                 for _ in 0..r.int()?.max(0) {
                     let id = r.int()?;
                     let data = StuffData::parse(r)?;
-                    self.logic.data_changed(id, data.state_number());
+                    self.logic.data_changed(id, height_of(ctx, id), data.state_number());
                 }
             }
             "ObjectRemove" => self.logic.remove(parse_object_remove(r)?),
@@ -351,6 +355,7 @@ impl SoundManager {
                 }
                 RoomSound::SampleDisposed { object } => self.furni.disposed(object, audio),
                 RoomSound::PlaySample { object } => self.furni.play_sample(object, audio),
+                RoomSound::PitchChanged { object, pitch } => self.furni.set_pitch(object, pitch, audio),
                 RoomSound::PlayAtPitch { cue, pitch } => self.generic.play_at_pitch(cue, pitch, loader, audio),
                 RoomSound::JukeboxInit { object } => self.music.on_jukebox_init(object),
                 RoomSound::MachineInit { object } => self.music.on_machine_init(object),

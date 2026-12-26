@@ -12,6 +12,7 @@ pub enum RoomSound {
     SampleInitialized { object: i32, sample: i32, pitch: f64 },
     SampleDisposed { object: i32 },
     PlaySample { object: i32 },
+    PitchChanged { object: i32, pitch: f64 },
     PlayAtPitch { cue: Cue, pitch: f64 },
     JukeboxInit { object: i32 },
     JukeboxStart,
@@ -87,8 +88,9 @@ impl RoomLogic {
         }
     }
 
-    pub fn data_changed(&mut self, id: i32, state: i32) {
+    pub fn data_changed(&mut self, id: i32, z: Option<f64>, state: i32) {
         let Some(o) = self.objects.get_mut(&id) else { return };
+        o.z = z.unwrap_or(o.z);
         o.state = state;
         if let Some(logic) = o.logic.as_mut() {
             location(id, logic, None, &mut self.out);
@@ -151,6 +153,7 @@ fn data(id: i32, logic: &mut Logic, z: f64, new_state: i32, out: &mut Vec<RoomSo
             }
             if *state != UNINITIALIZED && *last_z != z {
                 *last_z = z;
+                out.push(RoomSound::PitchChanged { object: id, pitch: pitch_for_height(z, *no_pitch) });
             }
             if *state != UNINITIALIZED && new_state != *state {
                 out.push(RoomSound::PlaySample { object: id });
@@ -237,14 +240,29 @@ mod tests {
         logic.attach(|_| Some(&block));
         assert_eq!(logic.out, vec![RoomSound::SampleInitialized { object: 7, sample: 44, pitch: pitch_for_height(1.0, false) }]);
         logic.out.clear();
-        logic.data_changed(7, 0);
+        logic.data_changed(7, None, 0);
         assert!(logic.out.is_empty());
-        logic.data_changed(7, 1);
-        logic.data_changed(7, 2);
+        logic.data_changed(7, None, 1);
+        logic.data_changed(7, None, 2);
         assert_eq!(logic.out, vec![RoomSound::PlaySample { object: 7 }, RoomSound::PlaySample { object: 7 }]);
         logic.out.clear();
         logic.remove(7);
         assert_eq!(logic.out, vec![RoomSound::SampleDisposed { object: 7 }]);
+    }
+
+    #[test]
+    fn a_raised_soundblock_plays_at_the_pitch_of_its_new_height() {
+        let mut logic = RoomLogic::default();
+        logic.add(7, "sound_block".into(), 0.0, 0);
+        let block = model("furniture_soundblock", Some(44));
+        logic.attach(|_| Some(&block));
+        logic.out.clear();
+        logic.data_changed(7, Some(2.0), 1);
+        let raised = RoomSound::PitchChanged { object: 7, pitch: pitch_for_height(2.0, false) };
+        assert_eq!(logic.out, vec![raised, RoomSound::PlaySample { object: 7 }]);
+        logic.out.clear();
+        logic.moved(7, 0.0, 1);
+        assert_eq!(logic.out, vec![RoomSound::PitchChanged { object: 7, pitch: 1.0 }]);
     }
 
     #[test]
@@ -253,8 +271,8 @@ mod tests {
         logic.add(3, "jukebox".into(), 0.0, 1);
         let jukebox = model("furniture_jukebox", None);
         logic.attach(|_| Some(&jukebox));
-        logic.data_changed(3, 1);
-        logic.data_changed(3, 0);
+        logic.data_changed(3, None, 1);
+        logic.data_changed(3, None, 0);
         logic.clear();
         let (init, dispose) = (RoomSound::JukeboxInit { object: 3 }, RoomSound::JukeboxDispose { object: 3 });
         assert_eq!(logic.out, vec![init, RoomSound::JukeboxStart, RoomSound::JukeboxStop, dispose]);
@@ -267,7 +285,7 @@ mod tests {
         let clock = model("furniture_cuckoo_clock", None);
         logic.attach(|_| Some(&clock));
         assert!(logic.out.is_empty());
-        logic.data_changed(4, 1);
+        logic.data_changed(4, None, 1);
         assert_eq!(logic.out, vec![RoomSound::PlayAtPitch { cue: Cue::CuckooClock, pitch: 1.0 }]);
     }
 
@@ -277,7 +295,7 @@ mod tests {
         logic.add(1, "chair".into(), 0.0, 0);
         let chair = model("furniture_basic", None);
         logic.attach(|_| Some(&chair));
-        logic.data_changed(1, 1);
+        logic.data_changed(1, None, 1);
         logic.clear();
         assert!(logic.out.is_empty());
     }

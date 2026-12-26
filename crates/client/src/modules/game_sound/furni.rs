@@ -101,6 +101,27 @@ impl FurniSamples {
         }
     }
 
+    pub fn set_pitch(&mut self, object: i32, pitch: f64, audio: &mut Output) {
+        let Some(&sample) = self.sample_by_object.get(&object).filter(|_| self.loaded.contains_key(&object)) else { return };
+        let Some(samples) = self.cache.get(&sample).cloned() else { return };
+        let buffer = self.pitched_buffer(sample, pitch, &samples);
+        self.pitch_by_object.insert(object, pitch);
+        if let Some(sound) = self.loaded.get_mut(&object) {
+            sound.dispose(audio);
+            sound.buffer = buffer;
+        }
+        self.pitched.retain(|_, buffer| buffer.strong_count() > 0);
+    }
+
+    fn pitched_buffer(&mut self, sample: i32, pitch: f64, samples: &[f32]) -> Arc<Pcm> {
+        let key = (sample, pitch.to_bits());
+        self.pitched.get(&key).and_then(Weak::upgrade).unwrap_or_else(|| {
+            let buffer = Arc::new(Pcm::mono(pitched(samples, pitch)));
+            self.pitched.insert(key, Arc::downgrade(&buffer));
+            buffer
+        })
+    }
+
     fn add_sample_for_furni(&mut self, object: i32, sample: i32, url: impl FnOnce(i32) -> Option<String>, loader: &mut Loader) {
         if self.loaded.contains_key(&object) {
             return;
@@ -162,15 +183,7 @@ impl FurniSamples {
             return;
         }
         let pitch = self.pitch_by_object.get(&object).copied().unwrap_or(1.0);
-        let key = (sample, pitch.to_bits());
-        let buffer = match self.pitched.get(&key).and_then(Weak::upgrade) {
-            Some(b) => b,
-            None => {
-                let b = Arc::new(Pcm::mono(pitched(samples, pitch)));
-                self.pitched.insert(key, Arc::downgrade(&b));
-                b
-            }
-        };
+        let buffer = self.pitched_buffer(sample, pitch, samples);
         self.loaded.insert(object, PitchedSound { buffer, voice: None, envelope: Envelope::default(), volume: self.volume });
     }
 
@@ -207,6 +220,18 @@ mod tests {
         assert!(samples.cache.contains_key(&30));
         samples.disposed(2, &mut audio);
         assert!(samples.cache.is_empty() && samples.loaded.is_empty());
+    }
+
+    #[test]
+    fn a_new_pitch_changes_the_length_of_the_sample() {
+        let (mut samples, mut audio) = (FurniSamples::default(), Output::headless());
+        samples.set_pitch(5, 2.0, &mut audio);
+        samples.sample_by_object.insert(5, 9);
+        samples.cache.insert(9, Arc::from([0.1; 64]));
+        samples.load_complete(5, 9, &[0.1; 64]);
+        samples.set_pitch(5, 4.0, &mut audio);
+        assert_eq!(samples.loaded[&5].buffer.frames(), 16);
+        assert_eq!(samples.pitched.len(), 1, "the sample of the old pitch goes");
     }
 
     #[test]
