@@ -236,6 +236,14 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Option**: Settings, Graphics, performance panel.
 - **Code**: `client_stats`.
 
+### A file with the crashes
+
+- **Here**: `crash.log`, beside the program, keeps with their date the errors of the client, what the system closed and the
+  times it ended without closing, which the next start finds out. Each one has the version, the system and the graphics card,
+  and nothing of the account. The oldest ones go when it is longer than 256 KB.
+- **Reference**: a page has no file of its own.
+- **Code**: `shell::crashes`, `platform::faults`.
+
 ### The licences window
 
 - **Here**: it lists the libraries this client uses (`tools/licenses.py`).

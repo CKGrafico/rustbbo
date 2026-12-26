@@ -139,3 +139,11 @@ pub struct LinkHandler<'a> {
     pub argument: &'a str,
     pub name: &'a str,
 }
+
+#[cfg_attr(target_family = "wasm", expect(dead_code, reason = "a page has no faults of its own"))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fault {
+    pub code: u32,
+    pub module: String,
+    pub offset: usize,
+}

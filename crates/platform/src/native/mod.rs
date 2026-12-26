@@ -4,6 +4,7 @@ pub mod clipboard;
 pub mod console;
 pub mod deeplink;
 mod disk;
+pub mod faults;
 pub mod files;
 pub mod http;
 pub mod language;

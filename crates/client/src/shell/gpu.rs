@@ -141,6 +141,7 @@ impl Opening<'_> {
                 continue;
             }
             self.attempts.begin(stage, &identity);
+            host::uses_graphics(&identity);
             let surface = match offered.take() {
                 Some(surface) => surface,
                 None => surface(&instance).await.ok()?,

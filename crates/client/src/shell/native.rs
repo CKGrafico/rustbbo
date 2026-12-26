@@ -109,6 +109,10 @@ pub fn quit(event_loop: &ActiveEventLoop) {
     event_loop.exit();
 }
 
+pub fn uses_graphics(adapter: &str) {
+    super::crashes::uses_graphics(adapter);
+}
+
 pub fn run(engine: Engine, settings: Settings) {
     platform::program::read_ahead();
     let mut app = App::new(engine, settings);

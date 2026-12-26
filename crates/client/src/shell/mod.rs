@@ -2,6 +2,8 @@ mod alt_code;
 mod app;
 mod attempts;
 #[cfg(not(target_family = "wasm"))]
+pub mod crashes;
+#[cfg(not(target_family = "wasm"))]
 pub mod folders;
 mod gpu;
 pub mod help;
@@ -29,6 +31,7 @@ use self::native as host;
 use self::web as host;
 
 pub const PRODUCT: &str = "Rustbbo";
+pub const STALLS: &str = "stalls.log";
 
 fn window_title(hotel: Option<&str>, name: Option<&str>) -> String {
     let code = hotel.map(|h| crate::modules::client_login::hotel::code(h).to_uppercase());

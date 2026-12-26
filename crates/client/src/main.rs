@@ -433,6 +433,7 @@ fn main() -> ExitCode {
     if o.snapshot.is_some() {
         return snapshot(o);
     }
+    let _watch = shell::crashes::watch(shell::folders::crashes(), o.settings.cache_dir.as_deref(), shell::STALLS);
     let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.start();
     shell::run(engine, o.settings);

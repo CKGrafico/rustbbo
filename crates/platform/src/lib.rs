@@ -21,6 +21,12 @@ pub mod deeplink {
     pub use crate::imp::deeplink::{Mailbox, claim, deliver, is_claimed, is_supported, release};
 }
 
+#[cfg(not(target_family = "wasm"))]
+pub mod faults {
+    pub use crate::exchange::Fault;
+    pub use crate::imp::faults::watch;
+}
+
 pub mod http {
     pub use crate::exchange::RequestError;
     pub use crate::imp::http::{Client, Stranger};

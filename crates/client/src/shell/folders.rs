@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 const PLUGINS: &str = "plugins";
 const CACHE: &str = "cache";
+const CRASHES: &str = "crash.log";
 #[cfg(target_os = "macos")]
 const OWN: &str = "Library/Application Support/Rustbbo";
 #[cfg(any(target_os = "macos", test))]
@@ -17,11 +18,19 @@ fn is_in_an_app(program: &Path) -> bool {
     program.parent().is_some_and(|folder| folder.ends_with(INSIDE_AN_APP))
 }
 
-pub fn plugins() -> PathBuf {
+fn beside_the_program() -> PathBuf {
     let beside = std::env::current_exe().ok().and_then(|program| program.parent().map(Path::to_owned));
     #[cfg(target_os = "macos")]
     let beside = own().or(beside);
-    beside.unwrap_or_default().join(PLUGINS)
+    beside.unwrap_or_default()
+}
+
+pub fn plugins() -> PathBuf {
+    beside_the_program().join(PLUGINS)
+}
+
+pub fn crashes() -> PathBuf {
+    beside_the_program().join(CRASHES)
 }
 
 pub fn cache() -> PathBuf {

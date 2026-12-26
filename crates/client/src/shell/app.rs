@@ -26,7 +26,7 @@ use super::rhythm::{Picture, Posture, Rhythm, Stage, Turn};
 use super::stages::Accepts;
 #[cfg(all(unix, not(target_os = "macos")))]
 use super::windowing::{self, Windowing};
-use super::{Pacing, host, window_title};
+use super::{Pacing, STALLS, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
 use crate::engine::keybinds;
@@ -37,7 +37,6 @@ use crate::modules;
 
 const ACCENTS_NEED_IME: bool = cfg!(target_os = "macos");
 const EARLY: Duration = Duration::from_millis(1);
-const STALLS: &str = "stalls.log";
 const RHYTHM: &str = "rhythm.log";
 const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
