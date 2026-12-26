@@ -1,4 +1,5 @@
 use ui::layout::Node;
+use ui::param::H_CENTER;
 use ui::skin::State;
 use ui::window::Window;
 
@@ -6,12 +7,15 @@ pub const BUTTONS: &str = "buttons";
 pub const MINIMIZE: &str = "minimize";
 const ICON: &str = "icon";
 const ICON_COLOR: u32 = 0xFFFFFF;
+const BORDER: &str = "border";
 const BUTTON: &str = "button";
 const LABEL: &str = "label";
 const ICON_VIP: &str = "icon_vip";
 const ARROW_LEFT: &str = "arrow_left";
 const ARROW_RIGHT: &str = "arrow_right";
 const ARROW_MARGIN: i32 = 8;
+const LABEL_MARGIN: i32 = 8;
+const MOST_LACK: i32 = 160;
 const ARROW_ENABLED: u32 = 0xD4D1CD;
 const ARROW_DISABLED: u32 = 0x585553;
 const MODERATE_TAG: &str = "moderate";
@@ -66,6 +70,37 @@ pub fn place_arrows(window: &mut Window, mut text_width: impl FnMut(&Node) -> i3
     }
 }
 
+fn stretch(node: &mut Node, by: i32) {
+    let icons = node.children.iter_mut().filter(|child| child.params & H_CENTER == 0);
+    icons.for_each(|icon| icon.rect.x += by / 2);
+    node.resize(node.rect.w + by, node.rect.h);
+}
+
+pub fn widen(window: &mut Window, mut text_width: impl FnMut(&Node) -> i32) {
+    let Some(list) = window.node_mut(BUTTONS) else { return };
+    let lacks = list.children.iter_mut().filter(|item| item.visible).filter_map(|item| {
+        let room = item.rect.w - 2 * LABEL_MARGIN;
+        button_of(item)?.children.iter().find(|child| &*child.name == LABEL).map(|label| text_width(label) - room)
+    });
+    let lack = lacks.max().unwrap_or_default().min(MOST_LACK);
+    if lack <= 0 {
+        return;
+    }
+    let by = lack + lack % 2;
+    let (width, height) = (window.root.rect.w, window.root.rect.h);
+    window.root.resize(width + by, height);
+    let Some(border) = window.node_mut(BORDER) else { return };
+    let before: Vec<i32> = border.children.iter().map(|child| child.rect.w).collect();
+    let at = border.children.iter().position(|child| &*child.name == BUTTONS).map(|list| (list, border.children[list].rect.x));
+    border.resize(border.rect.w + by, border.rect.h);
+    for child in border.children.iter_mut().zip(before).filter(|(child, before)| child.rect.w == *before).map(|(child, _)| child) {
+        stretch(child, by);
+    }
+    if let Some((list, x)) = at {
+        border.children[list].rect.x = x;
+    }
+}
+
 pub fn paint_minimize(window: &mut Window) {
     let Some(region) = window.node_mut(MINIMIZE) else { return };
     let over = |node: &Node| matches!(node.state, State::Hovering | State::Pressed);
@@ -106,6 +141,29 @@ mod tests {
         assert_eq!(clicked_button(&path(&["", "border", "buttons", "friend", "button", "label"])), Some("friend"));
         assert_eq!(clicked_button(&path(&["buttons", "relationship_grid", "relationship_heart", "button"])), Some("relationship_heart"));
         assert_eq!(clicked_button(&path(&["buttons"])), None);
+    }
+
+    #[test]
+    fn a_menu_grows_until_its_longest_text_fits() {
+        const H_STRETCH: u32 = 128;
+        let rect = |x: i32, w: i32| ui::skin::Rect::new(x, 0, w, 10);
+        let item = |visible| {
+            let label = Node { name: LABEL.into(), rect: rect(3, 101), params: H_STRETCH, ..Node::default() };
+            let button = Node { name: BUTTON.into(), rect: rect(-3, 107), params: H_STRETCH, children: vec![label], ..Node::default() };
+            Node { rect: rect(1, 101), params: H_STRETCH, children: vec![button], visible, ..Node::default() }
+        };
+        let list = Node { name: BUTTONS.into(), rect: rect(2, 103), params: H_CENTER, children: vec![item(true), item(false)], ..Node::default() };
+        let icon = Node { name: ICON.into(), rect: rect(45, 13), ..Node::default() };
+        let minimize = Node { name: MINIMIZE.into(), rect: rect(4, 100), children: vec![icon], ..Node::default() };
+        let border = Node { name: BORDER.into(), rect: rect(0, 107), children: vec![list, minimize], ..Node::default() };
+        let root = Node { rect: rect(0, 115), children: vec![border], ..Node::default() };
+        let mut window = Window::new(root.clone());
+        widen(&mut window, |_| 85);
+        assert_eq!(window.root.rect.w, 115, "it fits already");
+        widen(&mut window, |_| 124);
+        let at = |name: &str| window.root.find(name).map(|node| (node.rect.x, node.rect.w));
+        assert_eq!((window.root.rect.w, at(BORDER), at(BUTTONS)), (155, Some((0, 147)), Some((2, 143))));
+        assert_eq!((at(LABEL), at(MINIMIZE), at(ICON)), (Some((3, 141)), Some((4, 140)), Some((65, 13))));
     }
 
     #[test]

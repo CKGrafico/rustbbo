@@ -10,6 +10,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{FigureSetIds, GetGroupDetails, GetGuildFurniContextMenuInfo, GuildFurniContextMenuInfo, UpdateFigureData, WiredFurniContextMenu};
 use proto::wire::Reader;
 use render::Quad;
+use ui::window::Window;
 
 use self::clothing::Pending;
 use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
@@ -25,7 +26,9 @@ use crate::modules::game_furni::widget::FurniWidget;
 use crate::imaging::figure_container::dressed;
 use crate::imaging::purchasable_clothing::{FIGURE_PURCHASABLE_SET, wearable_sets};
 use crate::imaging::portrait::Faces;
-use crate::windows::WindowPainter;
+use crate::content::UiContent;
+use crate::engine::text::TextCache;
+use crate::windows::{WindowPainter, autosize, text_width};
 
 const NAME: &str = "game_furni_context_menu";
 const SOUTH_EAST: u8 = 2;
@@ -86,6 +89,11 @@ fn guild_action(ctx: &mut Ctx, guild: Guild, click: Click) {
     }
 }
 
+fn fit(window: &mut Window, ui: &UiContent, text: &mut TextCache) {
+    buttons::widen(window, |label| text_width(ui, text, label));
+    autosize(window, ui, text);
+}
+
 impl FurniContextMenu {
     fn open_menu(&mut self, ctx: &mut Ctx, id: i32) {
         self.menu = None;
@@ -102,7 +110,7 @@ impl FurniContextMenu {
         let ui = &boot.content.ui;
         let name = boot.gamedata.texts.get(menu::NAME_KEY);
         let mut built = UsableMenu::new(&ui.usable_menu.root, &ui.minimized_menu.root, id, name, now);
-        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        fit(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
 
@@ -120,7 +128,7 @@ impl FurniContextMenu {
             ctx.state.additions.menu.write(owner, list);
         }
         menu.window.arrange();
-        crate::windows::autosize(&mut menu.window, ui, &mut ctx.state.text);
+        fit(&mut menu.window, ui, &mut ctx.state.text);
         menu::paint_states(&mut menu.window);
     }
 
@@ -131,7 +139,7 @@ impl FurniContextMenu {
         let ui = &boot.content.ui;
         let name = boot.gamedata.texts.get(menu::RANDOM_TELEPORT_KEY).unwrap_or_default();
         let mut built = UsableMenu::new(&template, &ui.minimized_menu.root, id, Some(name), now);
-        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        fit(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
 
@@ -144,7 +152,7 @@ impl FurniContextMenu {
         let Some(template) = ctx.state.instantiate(menu::FRIEND_FURNI_VIEW) else { return };
         let ui = &boot.content.ui;
         let mut built = UsableMenu::friend_furni(&template, &ui.minimized_menu.root, id, now);
-        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        fit(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
 
@@ -154,7 +162,7 @@ impl FurniContextMenu {
         let ui = &boot.content.ui;
         let caption = boot.gamedata.texts.get(if actions::is_owner(ctx.state, id) { menu::OPEN_BOX_KEY } else { menu::USE_KEY_KEY }).unwrap_or_default();
         let mut built = UsableMenu::mystery_box(&ui.mystery_box.menu.root, &ui.minimized_menu.root, id, caption, now);
-        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        fit(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
 
@@ -173,7 +181,7 @@ impl FurniContextMenu {
             has_readable_forum: info.has_readable_forum,
         };
         let mut built = UsableMenu::guild(&ui.guild_furni_menu.root, &ui.minimized_menu.root, info.object_id, info.guild_name, tool_tip, guild, now);
-        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        fit(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
         self.show_additions(ctx, info.object_id);
     }

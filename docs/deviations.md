@@ -400,6 +400,12 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ## Furni
 
+### The menu of a furni is as wide as its texts
+
+- **Here**: it grows until its longest button fits, such as the ones of a group furni in Spanish.
+- **Reference**: it has a fixed width, and what does not fit is cut.
+- **Code**: `context_menu::buttons::widen`.
+
 ### Icons of furni without one
 
 - **Here**: a furni whose library has no icon, such as the room backgrounds, shows the icon file of the hotel.
