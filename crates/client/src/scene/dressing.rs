@@ -99,7 +99,7 @@ pub enum Place {
     Wall(DVec3),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct GhostLook {
     pub class: String,
     pub degrees: i32,

@@ -49,7 +49,7 @@ pub trait SceneryHost {
     /// Shows some things as something they are not. `user.pretend_dance(…)` and `furni.pretend_state(…)` do the same.
     fn pretend(&mut self, things: &Things, guise: Guise);
 
-    /// Puts a ghost in the room, with its height and its paint. `class.ghost(tile).show()` does the same. When the plugin has 200,
+    /// Puts a ghost in the room, with its height and its paint. `class.ghost(tile).show()` does the same. When the plugin has 5000,
     /// no more are seen.
     fn place_ghost(&mut self, ghost: &Ghost) -> GhostId;
 

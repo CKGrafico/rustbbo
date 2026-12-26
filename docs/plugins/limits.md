@@ -103,7 +103,7 @@ Nobody who writes a normal plugin gets near them. They are there for the ones th
 | Images | PNG, of 2048 pixels a side, and 32 million pixels among all of them |
 | Methods | 500, with 2000 places |
 | Over the room | 500 marks |
-| Ghosts | 200 |
+| Ghosts | 5000 |
 | What the plugin weighs | 32 MB and 2000 files |
 
 Each call to a method has its own time: one event, one click, one drawing. If you have a lot to do, do a bit of it each

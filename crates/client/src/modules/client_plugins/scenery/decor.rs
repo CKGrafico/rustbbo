@@ -4,7 +4,7 @@ use plugins::room::{Atmosphere, Direction, Ghost, Guise, Light as Lamp, Paint, T
 use crate::scene::dressing::{Light, Visibility};
 
 const MOST_PAINTS: usize = 2000;
-const MOST_GHOSTS: usize = 200;
+const MOST_GHOSTS: usize = 5_000;
 const MOST_LAMPS: usize = 60;
 const LONGEST_WORDS: usize = 500;
 
@@ -177,16 +177,17 @@ impl Decor {
 
     pub fn change_ghost(&mut self, id: u32, ghost: Ghost) {
         if ghost.code.len() <= LONGEST_WORDS
-            && let Some(before) = self.ghosts.iter_mut().find(|before| before.id == id)
+            && let Ok(at) = self.ghosts.binary_search_by_key(&id, |before| before.id)
         {
-            Self::change(&mut before.ghost, ghost, &mut self.revision);
+            Self::change(&mut self.ghosts[at].ghost, ghost, &mut self.revision);
         }
     }
 
     pub fn remove_ghost(&mut self, id: u32) {
-        let count = self.ghosts.len();
-        self.ghosts.retain(|ghost| ghost.id != id);
-        self.revision += u64::from(self.ghosts.len() != count);
+        if let Ok(at) = self.ghosts.binary_search_by_key(&id, |ghost| ghost.id) {
+            self.ghosts.remove(at);
+            self.revision += 1;
+        }
     }
 
     pub fn remove_ghosts(&mut self) {

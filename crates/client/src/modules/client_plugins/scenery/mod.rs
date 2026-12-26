@@ -1,5 +1,6 @@
 mod decor;
 
+use ahash::AHashMap;
 use glam::DVec3;
 use plugins::color::Color;
 use plugins::objects::{Dance, Gender, Look};
@@ -280,7 +281,10 @@ impl Scenery {
                     .as_ref()
                     .is_some_and(|boot| boot.gamedata.furnidata.find_wall(code).is_some() || poster(&boot.gamedata, code).is_some())
             };
-            let mut before = std::mem::take(&mut state.dressing.ghosts);
+            let mut before: AHashMap<GhostLook, Vec<Ghost>> = AHashMap::new();
+            for ghost in std::mem::take(&mut state.dressing.ghosts).into_iter().rev() {
+                before.entry(ghost.look.clone()).or_default().push(ghost);
+            }
             let shown = self.ghosts.iter().zip(0..).filter_map(|(GhostFurni { ghost, .. }, seed)| {
                 let view = state.room.as_ref()?;
                 let (x, y, degrees) = (ghost.tile.x, ghost.tile.y, degrees(ghost.direction));
@@ -292,7 +296,7 @@ impl Scenery {
                     (Place::Floor(DVec3::new(f64::from(x), f64::from(y), height)), degrees)
                 };
                 let look = GhostLook { class: ghost.code.clone(), degrees, state: ghost.state };
-                let known = before.iter().position(|ghost| ghost.look == look).map(|at| before.swap_remove(at));
+                let known = before.get_mut(&look).and_then(Vec::pop);
                 let shown = known.unwrap_or_else(|| Ghost::new(look, place, seed));
                 Some(shown.dressed(place, dress(Costume { paint: ghost.paint, ..Costume::default() }, 0.0)))
             });
