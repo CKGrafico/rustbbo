@@ -140,6 +140,7 @@ impl Units {
             }
             "Users" => {
                 for info in parse_units(r)? {
+                    let Some(info) = self.renew(info) else { continue };
                     let index = info.index;
                     let mut unit = Unit::new(info, now_ms);
                     unit.motion.set_location(on_floor(unit.motion.position()));
@@ -156,7 +157,9 @@ impl Units {
                     let here = DVec3::new(s.x as f64, s.y as f64, s.z + lift);
                     let target = s.target.map(|(tx, ty, tz)| DVec3::new(tx as f64, ty as f64, tz));
                     let heard = u.hear(on_floor(here), target.map(on_floor), now_ms);
-                    if heard == Heard::New && !s.keeps_place {
+                    if heard == Heard::New && s.keeps_place {
+                        u.stop_ahead();
+                    } else if heard == Heard::New {
                         let step = Move { curve: s.target.map(|_| f64::from(s.jumping_power)), ..Move::to(target.map(on_floor)) };
                         u.follow_the_hotel(on_floor(here), step, now_ms);
                     }

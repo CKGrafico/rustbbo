@@ -141,6 +141,10 @@ impl Unit {
         self.take_posture(POSTURE_DEFAULT);
     }
 
+    pub(super) fn stop_ahead(&mut self) {
+        self.ahead = None;
+    }
+
     fn slide_to(&mut self, to: DVec3, now_ms: f64) {
         let at = self.motion.position();
         let from = if at.distance(to) < NEAR { at } else { to };

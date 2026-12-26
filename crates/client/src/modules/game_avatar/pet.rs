@@ -34,13 +34,23 @@ fn seed(index: i32) -> u64 {
 impl PetUnit {
     pub fn new(info: &RoomUnit) -> Self {
         let riding = info.pet.as_ref().is_some_and(|p| p.riding);
-        let mut object = PetObject::new(&info.figure, info.direction, riding);
-        if object.figure.type_id == Some(MONSTERPLANT)
+        let object = PetObject::new(&info.figure, info.direction, riding);
+        let mut pet = Self { object, visualization: PetVisualization::new(seed(info.index)), key: None };
+        pet.grow(info);
+        pet
+    }
+
+    pub(super) fn renew(&mut self, info: &RoomUnit) {
+        self.object.set_figure(&info.figure, info.pet.as_ref().is_some_and(|pet| pet.riding));
+        self.grow(info);
+    }
+
+    fn grow(&mut self, info: &RoomUnit) {
+        if self.object.figure.type_id == Some(MONSTERPLANT)
             && let Some(pet) = &info.pet
         {
-            object.set_posture(&pet.posture);
+            self.object.set_posture(&pet.posture);
         }
-        Self { object, visualization: PetVisualization::new(seed(info.index)), key: None }
     }
 
     pub fn apply_status(&mut self, status: &UnitStatus, now_ms: f64) {

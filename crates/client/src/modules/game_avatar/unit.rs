@@ -77,6 +77,20 @@ impl Unit {
             info,
         }
     }
+
+    fn is_the_same_as(&self, info: &RoomUnit) -> bool {
+        let known = self.concealed.as_deref().unwrap_or(&self.info);
+        (known.kind, known.web_id) == (info.kind, info.web_id)
+    }
+
+    fn renew(&mut self, info: RoomUnit) {
+        self.figure = parse_figure(&info.figure);
+        self.look.forget();
+        if let Some(pet) = &mut self.pet {
+            pet.renew(&info);
+        }
+        *self.info_mut() = info;
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +123,17 @@ fn is_user(unit: &Unit, user_id: i32) -> bool {
 impl Units {
     pub fn arrivals(&self) -> u64 {
         self.arrivals
+    }
+
+    pub(super) fn renew(&mut self, info: RoomUnit) -> Option<RoomUnit> {
+        match self.map.get_mut(&info.index).filter(|unit| unit.is_the_same_as(&info)) {
+            Some(unit) => {
+                unit.renew(info);
+                self.arrivals += 1;
+                None
+            }
+            None => Some(info),
+        }
     }
 
     pub fn insert(&mut self, index: i32, mut unit: Unit) {

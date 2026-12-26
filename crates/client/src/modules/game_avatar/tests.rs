@@ -173,3 +173,66 @@ fn the_six_seven_gesture_plays_for_its_time() {
     assert_eq!(gesture(1990.0, actions), Some(("dance", "sixseven")));
     assert_eq!(gesture(1991.0, actions), None);
 }
+
+const SEATED: i32 = 5;
+
+type Told = (&'static str, fn(&mut Units));
+
+fn arrives(units: &mut Units, now_ms: f64) {
+    feed(units, "Users", now_ms, |w| {
+        w.int(1).int(77).str("Pip").str("").str("hd-180-1").int(SEATED).int(3).int(4).str("0.0").int(2).int(1);
+        w.str("m").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(0).int(0);
+    });
+}
+
+fn is_told(units: &mut Units, now_ms: f64, status: &str) {
+    feed(units, "UserUpdate", now_ms, |w| {
+        w.int(1).int(SEATED).int(3).int(4).str("0.0").int(4).int(4).int(0).str(status).int(0);
+    });
+}
+
+fn seated() -> Units {
+    let mut units = Units::default();
+    arrives(&mut units, 0.0);
+    is_told(&mut units, 100.0, "/sit 1.0 0/");
+    units
+}
+
+#[test]
+fn who_walks_ahead_to_a_seat_stays_seated_when_it_is_told_to_keep_its_place() {
+    let mut units = Units::default();
+    arrives(&mut units, 0.0);
+    let walk = |units: &mut Units, now_ms: f64| {
+        let unit = units.map.get_mut(&SEATED).unwrap();
+        unit.motion.update(now_ms as i64);
+        unit.walk_on(now_ms);
+    };
+    walk(&mut units, 1000.0);
+    units.map.get_mut(&SEATED).unwrap().plan_ahead(vec![DVec3::new(4.0, 4.0, 0.0)], 1000.0);
+    is_told(&mut units, 1100.0, "/mv 4,4,0.0/");
+    walk(&mut units, 1600.0);
+    is_told(&mut units, 1700.0, "/wf/sit 1.0 0/");
+    walk(&mut units, 1720.0);
+    assert_eq!(units.map[&SEATED].posture.as_deref(), Some("sit"));
+}
+
+#[test]
+fn nothing_that_is_not_a_posture_makes_somebody_stand_up() {
+    let told: [Told; 8] = [
+        ("carries", |units| feed(units, "CarryObject", 200.0, |w| _ = w.int(SEATED).int(9))),
+        ("uses", |units| feed(units, "UseObject", 200.0, |w| _ = w.int(SEATED).int(9))),
+        ("waves", |units| feed(units, "Expression", 200.0, |w| _ = w.int(SEATED).int(1))),
+        ("freezes", |units| feed(units, "AvatarEffect", 200.0, |w| _ = w.int(SEATED).int(218).int(0))),
+        ("shows a sign", |units| is_told(units, 200.0, "/sign 16/")),
+        ("keeps its place", |units| is_told(units, 200.0, "/wf/sit 1.0 0/")),
+        ("keeps its seat", |units| is_told(units, 200.0, "/sit 1.0 0/sign 16/")),
+        ("is told again", |units| arrives(units, 200.0)),
+    ];
+    let stands_up = |tell: fn(&mut Units)| {
+        let mut units = seated();
+        tell(&mut units);
+        units.map[&SEATED].posture.as_deref() != Some("sit")
+    };
+    let wrong: Vec<&str> = told.into_iter().filter(|(_, tell)| stands_up(*tell)).map(|(what, _)| what).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
