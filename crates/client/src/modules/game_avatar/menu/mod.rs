@@ -11,6 +11,8 @@ mod pet_menu;
 mod replenish;
 mod subject;
 mod tag;
+#[cfg(test)]
+mod tests;
 mod view;
 mod views;
 mod wired;
@@ -293,7 +295,7 @@ impl Module<Client> for AvatarMenu {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if ctx.state.spectator.is_watching() && !matches!(event, Event::RoomEntered { .. }) {
+        if ctx.state.spectator.is_watching() && !matches!(event, Event::RoomEntered { .. } | Event::RoomLeft) {
             return;
         }
         match *event {
@@ -304,12 +306,12 @@ impl Module<Client> for AvatarMenu {
             }
             Event::Addition(AdditionUse::MenuChanged(MenuOwner::Unit(index))) if self.unit == Some(index) => self.configure(ctx),
             Event::WiredUserClickHandled(ref response) => self.wired_click(ctx, response),
-            Event::Selected(_) | Event::RoomEntered { .. } => {
+            Event::Selected(_) | Event::RoomEntered { .. } | Event::RoomLeft => {
                 self.wait = wired::Wait::default();
                 self.hide_wired();
                 self.name_tag = None;
                 self.hovered = None;
-                if matches!(event, Event::RoomEntered { .. }) {
+                if !matches!(event, Event::Selected(_)) {
                     self.friend_names.clear();
                 }
                 self.close(ctx);
