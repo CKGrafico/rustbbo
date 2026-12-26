@@ -223,7 +223,9 @@ impl<'a> Sight<'a> {
             };
             Ask { text, mood, why }
         };
-        wants.permissions.iter().copied().chain(web).map(ask).collect()
+        let mut asks: Vec<Ask> = wants.permissions.iter().copied().chain(web).map(ask).collect();
+        asks.sort_by_key(|ask| ask.mood != Mood::Danger);
+        asks
     }
 }
 
@@ -300,8 +302,8 @@ mod tests {
             let told = with_sight(&Shelf::load(&RecordPlaces::default(), Trust::Given), |sight| sight.asks(&summary.about, &wants, new));
             told.into_iter().map(|ask| ask.mood).collect()
         };
-        assert_eq!(moods(&Wants::default()), [Mood::Calm, Mood::Danger]);
-        assert_eq!(moods(&wants), [Mood::News, Mood::Danger]);
+        assert_eq!(moods(&Wants::default()), [Mood::Danger, Mood::Calm]);
+        assert_eq!(moods(&wants), [Mood::Danger, Mood::News]);
     }
 
     #[test]

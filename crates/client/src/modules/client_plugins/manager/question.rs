@@ -21,6 +21,7 @@ const BODY: &str = "plugin_asks";
 const LIST: &str = "asks";
 const MARGIN: i32 = 20;
 const LEAST: i32 = 80;
+const MOST: i32 = 340;
 const MOST_NEWS: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,11 +179,14 @@ impl Words {
     }
 }
 
+fn seen(list: i32, around: i32, desktop: i32) -> i32 {
+    list.min((desktop - MARGIN - around).clamp(LEAST, MOST))
+}
+
 fn seat(window: &mut Window, body: Node, desktop: (i32, i32)) {
     let Some(before) = window.root.find(LIST).map(|list| list.rect.h) else { return };
     let (width, height) = (window.root.rect.w, window.root.rect.h);
-    let most = (desktop.1 - MARGIN - (height - before)).max(LEAST);
-    let wanted = body.rect.h.min(most);
+    let wanted = seen(body.rect.h, height - before, desktop.1);
     if let Some(items) = lists::items_mut(&mut window.root, LIST) {
         items.children = body.children;
     }
@@ -328,6 +332,21 @@ mod tests {
         let body = format!("{:?}", words.body());
         let (ours, theirs) = (body.find("Trade in your name").expect("ours"), body.find("The author says").expect("theirs"));
         assert!(ours < theirs);
+    }
+
+    #[test]
+    fn what_repeats_by_itself_is_read_first() {
+        let asking = summary("night-light", &[Permission::Speak, Permission::Automation, Permission::Walk]);
+        let words = with_sight(&Shelf::default(), |sight| Words::handed(sight, &asking));
+        let texts = for_language(Language::English);
+        assert_eq!(words.asks[0].text, format!("· {}", texts.permission(Permission::Automation)));
+        assert_eq!(words.asks.len(), 3);
+    }
+
+    #[test]
+    fn a_long_list_scrolls_and_leaves_the_buttons_in_sight() {
+        assert_eq!((seen(60, 170, 1080), seen(1_000, 170, 1080)), (60, MOST));
+        assert_eq!((seen(1_000, 170, 400), seen(1_000, 170, 200)), (400 - MARGIN - 170, LEAST));
     }
 
     #[test]
