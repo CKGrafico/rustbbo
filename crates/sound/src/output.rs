@@ -162,6 +162,10 @@ impl Mixer {
         Self { voices: Vec::new(), finished: Vec::new(), rate, gain: 1.0 }
     }
 
+    pub(crate) fn set_rate(&mut self, rate: u32) {
+        self.rate = rate;
+    }
+
     pub(crate) fn render(&mut self, out: &mut [f32], channels: usize) {
         out.fill(0.0);
         let channels = channels.max(1);
@@ -230,15 +234,8 @@ impl Output {
             return;
         }
         match device::start(self.mixer.clone(), device.map(str::to_string)) {
-            Ok((rate, started)) => {
-                self.lock().rate = rate;
-                self.device = Some(started);
-                log::info!("audio output at {rate} Hz");
-            }
-            Err(e) => {
-                self.lock().rate = SAMPLE_RATE;
-                log::warn!("no audio output, sound runs silent: {e}");
-            }
+            Ok(started) => self.device = Some(started),
+            Err(e) => log::warn!("no audio output, sound runs silent: {e}"),
         }
     }
 
@@ -247,7 +244,7 @@ impl Output {
     }
 
     pub fn has_device(&self) -> bool {
-        self.device.is_some()
+        self.device.as_ref().is_some_and(Device::is_live)
     }
 
     fn lock(&self) -> MutexGuard<'_, Mixer> {
@@ -298,8 +295,9 @@ impl Output {
         if let Some(device) = self.waiting.take_if(|_| device::allowed()) {
             self.switch(device.as_deref());
         }
+        let is_live = self.has_device();
         let mut mixer = self.lock();
-        if self.device.is_none() {
+        if !is_live {
             mixer.advance(seconds);
         }
         finished.append(&mut mixer.finished);
