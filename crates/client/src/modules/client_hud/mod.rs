@@ -301,7 +301,7 @@ impl Module<Client> for Hud {
         if ctx.state.settings.stats {
             Self::status(ctx.state, frame);
         }
-        ctx.state.hud.chat_top = None;
+        (ctx.state.hud.chat_top, ctx.state.hud.chat_input) = (None, None);
         ctx.state.hud.chat_reminder = None;
         if ctx.state.boot.is_none() || ctx.state.room.is_none() {
             return;
@@ -386,6 +386,7 @@ impl Module<Client> for Hud {
             .with_bitmaps(&set_icon)
             .paint_tree(&window.root, origin);
         state.hud.chat_top = Some(origin.1 + INPUT_TOP);
+        state.hud.chat_input = Some(window.bounds());
         state.hud.chat_reminder = window.rect_of(INPUT).filter(|_| self.reminder.is_nudging());
         state.spotlight.offer_with_button(Source::ChatInput, window, Some(INPUT));
         let anchor = window.rect_of(STYLES_REGION);
@@ -412,6 +413,7 @@ mod tests {
         credits: None,
         bounce: None,
         chat_top: None,
+        chat_input: None,
         chat_reminder: None,
         infostand: None,
     };

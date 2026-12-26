@@ -12,7 +12,7 @@ use render::Magnification;
 use ui::edit::Modifiers as EditModifiers;
 use ui::window::Pointer;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
+use winit::event::{ElementState, Ime, KeyEvent, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, OwnedDisplayHandle};
 use winit::window::{CursorIcon, Window, WindowId};
 
@@ -35,6 +35,7 @@ use crate::engine::pace::{Pace, beat};
 use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
 
+const ACCENTS_NEED_IME: bool = cfg!(target_os = "macos");
 const EARLY: Duration = Duration::from_millis(1);
 const STALLS: &str = "stalls.log";
 const RHYTHM: &str = "rhythm.log";
@@ -120,6 +121,7 @@ pub struct App {
     shortcut: bool,
     cursor_icon: CursorIcon,
     cursor_hidden: bool,
+    composes: bool,
     presented: Instant,
     minimized: bool,
     occluded: bool,
@@ -166,6 +168,7 @@ impl App {
             shortcut: false,
             cursor_icon: CursorIcon::Default,
             cursor_hidden: false,
+            composes: false,
             presented: Instant::now(),
             minimized: false,
             occluded: false,
@@ -364,6 +367,11 @@ impl App {
         if self.engine.state.screen.mouse_hidden != self.cursor_hidden {
             self.cursor_hidden = self.engine.state.screen.mouse_hidden;
             gpu.window.set_cursor_visible(!self.cursor_hidden);
+        }
+        let composes = ACCENTS_NEED_IME && self.engine.state.takes_text();
+        if composes != self.composes {
+            self.composes = composes;
+            gpu.window.set_ime_allowed(composes);
         }
         let state = &self.engine.state;
         let (hotel, name) = (state.net.hotel.as_deref(), state.me.as_ref().map(|m| m.name.as_str()));
@@ -677,8 +685,11 @@ impl ApplicationHandler for App {
                 }
                 _ => {}
             },
+            WindowEvent::Ime(Ime::Commit(text)) => {
+                self.engine.state.type_text(&text);
+            }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Released => {
-                if let Some(code) = key_code(&event.logical_key) {
+                if let Some(code) = key_code(&event.logical_key, event.physical_key) {
                     self.engine.emit(Event::KeyUp { code });
                 }
                 if let Some(key) = chord_key(&event, self.engine.state.modifiers.alt) {
@@ -691,8 +702,8 @@ impl ApplicationHandler for App {
             WindowEvent::KeyboardInput { event, .. } => {
                 let alt = self.engine.state.modifiers.alt;
                 let key = chord_key(&event, alt);
-                let KeyEvent { logical_key, text, repeat, .. } = event;
-                if let Some(code) = key_code(&logical_key) {
+                let KeyEvent { logical_key, physical_key, text, repeat, .. } = event;
+                if let Some(code) = key_code(&logical_key, physical_key) {
                     self.engine.emit(Event::KeyDown { code });
                 }
                 let command = cfg!(target_os = "macos") && self.shortcut;

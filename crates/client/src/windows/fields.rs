@@ -54,7 +54,7 @@ fn draw_selection_and_caret(cache: &mut TextCache, out: &mut DrawList, selection
     let white = cache.white;
     let alpha = (SELECTION_ALPHA * 255.0).round() as u8;
     let tint = match cache.field.access {
-        Access::Edit => EDITED_SELECTION,
+        Access::Edit | Access::Keys => EDITED_SELECTION,
         Access::Read => READ_SELECTION,
     };
     cache.field.layout.selection_rects(selection.begin(), selection.end(), |r| {

@@ -1,10 +1,32 @@
 use ui::edit::Key as EditKey;
 use winit::event::KeyEvent;
-use winit::keyboard::{Key, NamedKey};
+use winit::keyboard::{Key, KeyCode, NamedKey, PhysicalKey};
 
 use crate::engine::keybinds;
 
-pub fn key_code(key: &Key) -> Option<i32> {
+const DIGITS: [KeyCode; 10] = [
+    KeyCode::Digit0,
+    KeyCode::Digit1,
+    KeyCode::Digit2,
+    KeyCode::Digit3,
+    KeyCode::Digit4,
+    KeyCode::Digit5,
+    KeyCode::Digit6,
+    KeyCode::Digit7,
+    KeyCode::Digit8,
+    KeyCode::Digit9,
+];
+
+fn digit(place: PhysicalKey) -> Option<i32> {
+    let PhysicalKey::Code(place) = place else { return None };
+    (i32::from(b'0')..).zip(DIGITS).find(|(_, digit)| *digit == place).map(|(code, _)| code)
+}
+
+pub fn key_code(key: &Key, place: PhysicalKey) -> Option<i32> {
+    digit(place).or_else(|| written_code(key))
+}
+
+fn written_code(key: &Key) -> Option<i32> {
     match key {
         Key::Named(NamedKey::Enter) => Some(13),
         Key::Named(NamedKey::Space) => Some(32),
@@ -96,5 +118,20 @@ pub fn edit_key(key: &Key, shortcut: bool) -> Option<EditKey> {
             _ => None,
         },
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_row_of_numbers_has_the_same_code_whatever_it_writes() {
+        let code = |written: &str, place| key_code(&Key::Character(written.into()), PhysicalKey::Code(place));
+        for written in ["1", "&", "!"] {
+            assert_eq!(code(written, KeyCode::Digit1), Some(49), "{written}");
+        }
+        assert_eq!((code("\u{e0}", KeyCode::Digit0), code("7", KeyCode::Numpad7)), (Some(48), Some(55)));
+        assert_eq!((code("z", KeyCode::KeyW), code("&", KeyCode::KeyK)), (Some(90), None), "a letter is the one it writes");
     }
 }

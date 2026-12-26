@@ -20,8 +20,12 @@ impl State {
         self.focus.as_ref().is_some_and(|focus| focus.access == Access::Read)
     }
 
+    pub fn takes_text(&self) -> bool {
+        self.focus.as_ref().is_none_or(|focus| focus.access == Access::Edit)
+    }
+
     pub fn type_text(&mut self, typed: &str) -> bool {
-        if self.is_reading() {
+        if !self.takes_text() {
             return false;
         }
         let field = &self.text.field;

@@ -21,7 +21,8 @@ use self::configuration::Configuration;
 use self::cutscene::{Click as CutsceneClick, Cutscene, Room};
 use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
-use self::keyboard::{Click as KeyboardClick, Keyboard};
+use self::keyboard::{Chat, Click as KeyboardClick, Keyboard};
+use self::keyboard_layout::CHAT_KEY;
 use self::safety::{Reminder, SafetyWarning, WarningClick, WarningKind};
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Focus, Frame, OptOut};
@@ -163,7 +164,7 @@ impl WiredDialogs {
             }
             View::Keyboard(k) => {
                 k.show(ui, texts, data, ctx.state.preferences.keyboard_layout, screen);
-                ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
+                ctx.state.focus = Some(Focus::keys(NAME, KEYBOARD_FOCUS));
             }
         }
         self.order.retain(|f| *f != furni);
@@ -281,9 +282,13 @@ impl WiredDialogs {
     fn key_up(&mut self, ctx: &mut Ctx, code: i32) {
         let focused = Self::keyboard_focused(ctx);
         let Some((_, k)) = self.keyboard() else { return };
-        if k.key_up(code) && focused {
-            k.handed_to_chat = true;
+        let opens_chat = k.key_up(code) && focused;
+        if opens_chat {
+            k.chat = Chat::Opened;
+            k.reset();
             ctx.state.focus = None;
+        } else if code == CHAT_KEY && k.chat == Chat::Opened && ctx.state.focus.is_none() {
+            k.chat = Chat::Left;
         }
         self.rerender(ctx);
     }
@@ -293,11 +298,7 @@ impl WiredDialogs {
         let accepts = |w: &Window| w.visible && w.accepts(&ctx.state.ui, x, y);
         let Some((furni, k)) = self.keyboard() else { return false };
         if !accepts(&k.window) {
-            k.handed_to_chat = false;
-            if Self::keyboard_focused(ctx) {
-                ctx.state.focus = None;
-            }
-            k.reset();
+            k.chat = if ctx.state.hud.chat_input.is_some_and(|input| input.contains(x, y)) { Chat::Clicked } else { Chat::Left };
             return false;
         }
         let path = k.window.hit(x, y).unwrap_or_default();
@@ -306,8 +307,8 @@ impl WiredDialogs {
             _ => None,
         };
         let drag = k.window.drag_handle(x, y).then(|| (x - k.window.origin.0, y - k.window.origin.1));
-        k.handed_to_chat = false;
-        ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
+        k.chat = Chat::Left;
+        ctx.state.focus = Some(Focus::keys(NAME, KEYBOARD_FOCUS));
         if let Some(offset) = drag {
             self.drag = Some((furni, offset));
         }
@@ -331,7 +332,9 @@ impl WiredDialogs {
             }
             return;
         };
-        if !focused {
+        if ctx.state.focus.is_none() && k.chat == Chat::Left {
+            ctx.state.focus = Some(Focus::keys(NAME, KEYBOARD_FOCUS));
+        } else if !focused {
             if k.holding() {
                 k.reset();
                 self.rerender(ctx);
@@ -460,9 +463,8 @@ impl Module<Client> for WiredDialogs {
             Event::KeyDown { code } => self.key_down(ctx, code),
             Event::KeyUp { code } => self.key_up(ctx, code),
             Event::Text { .. } => {
-                if let Some((_, k)) = self.keyboard().filter(|(_, k)| k.handed_to_chat) {
-                    k.handed_to_chat = false;
-                    ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
+                if let Some((_, k)) = self.keyboard().filter(|(_, k)| k.chat == Chat::Opened) {
+                    k.chat = Chat::Left;
                 }
             }
             Event::RoomLeft | Event::RoomSessionStarted { .. } => {
@@ -519,5 +521,45 @@ impl Module<Client> for WiredDialogs {
             WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut w.window, &mut state.ui);
         }
         self.configuration.paint(ctx, frame);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Engine;
+
+    const W: i32 = 87;
+
+    #[test]
+    fn the_keys_stay_in_the_wired_until_the_chat_is_clicked_or_opened() {
+        let mut dialogs = WiredDialogs::default();
+        let view = View::Keyboard(Box::new(keyboard::tests::keyboard(vec![W], false)));
+        dialogs.views.insert(1, Entry { view, pending: Pending::for_kind(UI_KEYBOARD) });
+        let mut engine = Engine::new(Default::default(), |_| {});
+        engine.state.hud.chat_input = Some(ui::skin::Rect::new(100, 500, 300, 30));
+        let mut bus = Default::default();
+        let mut after = |act: &mut dyn FnMut(&mut WiredDialogs, &mut Ctx)| {
+            let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
+            act(&mut dialogs, &mut ctx);
+            dialogs.keyboard_update(&mut ctx);
+            WiredDialogs::keyboard_focused(&ctx)
+        };
+        let mut press = |x: i32, y: i32| {
+            after(&mut |dialogs, ctx| {
+                ctx.state.focus = None;
+                dialogs.keyboard_press(ctx, x, y);
+            })
+        };
+        assert_eq!((press(10, 10), press(150, 510), press(10, 10)), (true, false, true));
+        let mut enter = || {
+            after(&mut |dialogs, ctx| {
+                dialogs.key_down(ctx, CHAT_KEY);
+                dialogs.key_up(ctx, CHAT_KEY);
+            })
+        };
+        assert_eq!((enter(), enter()), (false, true), "it opens the chat and leaves it");
+        let field = after(&mut |_, ctx| ctx.state.focus = Some(Focus::new("friends", "search", "")));
+        assert!(!field, "a field that is clicked keeps the keys");
     }
 }

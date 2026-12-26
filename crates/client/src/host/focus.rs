@@ -5,6 +5,7 @@ pub enum Access {
     #[default]
     Edit,
     Read,
+    Keys,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +33,10 @@ impl Focus {
 
     pub fn reading(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
         Self { access: Access::Read, ..Self::new(owner, field, text) }
+    }
+
+    pub fn keys(owner: &'static str, field: &'static str) -> Self {
+        Self { access: Access::Keys, ..Self::new(owner, field, "") }
     }
 
     pub fn is(&self, owner: &str, field: &str) -> bool {

@@ -48,6 +48,13 @@ impl Key {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Chat {
+    Left,
+    Opened,
+    Clicked,
+}
+
 pub enum Click {
     Transparency,
     Key(i32),
@@ -61,7 +68,7 @@ pub struct Keyboard {
     held: Vec<i32>,
     layout: i32,
     pub chat_pending: bool,
-    pub handed_to_chat: bool,
+    pub chat: Chat,
     translucent: bool,
 }
 
@@ -91,7 +98,7 @@ impl Keyboard {
         let keys = layout::keys().map(|code| Key { code, ..Key::default() }).collect();
         let mut window = Window::new(root).in_context(Context::Widgets);
         window.visible = false;
-        Self { window, data: WiredUiConfiguration::default(), template, keys, held: Vec::new(), layout: 0, chat_pending: false, handed_to_chat: false, translucent: false }
+        Self { window, data: WiredUiConfiguration::default(), template, keys, held: Vec::new(), layout: 0, chat_pending: false, chat: Chat::Left, translucent: false }
     }
 
     fn target(&self, code: i32) -> i32 {
@@ -383,15 +390,15 @@ fn take(node: &mut Node, name: &str) -> Option<Node> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
-    fn keyboard(keys: Vec<i32>, bind: bool) -> Keyboard {
+    pub(in super::super) fn keyboard(keys: Vec<i32>, bind: bool) -> Keyboard {
         let data = WiredUiConfiguration { keys, bind_wasd_to_arrows: bind, repeat_trigger_when_pressed: true, ..WiredUiConfiguration::default() };
         let mut window = Window::new(Node::default());
         window.visible = true;
         let keys = layout::keys().map(|code| Key { code, shown: true, ..Key::default() }).collect();
-        Keyboard { window, data, template: Node::default(), keys, held: Vec::new(), layout: 0, chat_pending: false, handed_to_chat: false, translucent: false }
+        Keyboard { window, data, template: Node::default(), keys, held: Vec::new(), layout: 0, chat_pending: false, chat: Chat::Left, translucent: false }
     }
 
     #[test]
