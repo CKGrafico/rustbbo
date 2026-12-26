@@ -5,7 +5,7 @@ use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Pet,
 
 use super::Desk;
 use super::clock::date_of;
-use super::things::{EIGHTH, bot_of, class_of, degrees, everybody, furni_id, furni_of, kind_named, object_of, pet_of, poster, room_of};
+use super::things::{EIGHTH, bot_of, class_of, degrees, everybody, furni_id, furni_of, kind_named, kinds_with, object_of, pet_of, poster, room_of};
 use crate::engine::pick::Target;
 use crate::host::{Event, State, ToolbarIcon};
 use crate::imaging::photos::data::{PhotoData, PhotoKind, PhotoSource};
@@ -17,7 +17,6 @@ use crate::modules::game_room::picked_at;
 use crate::modules::game_walk;
 use proto::messages;
 
-const MOST_FOUND: usize = 100;
 const FULL_TURN: i32 = 360;
 
 impl Desk<'_, '_> {
@@ -208,11 +207,7 @@ impl FurnitureHost for Desk<'_, '_> {
     }
 
     fn search_classes(&mut self, words: &str) -> Vec<FurniClass> {
-        let Some(boot) = &self.ctx.state.boot else { return Vec::new() };
-        let words = words.to_lowercase();
-        let mut found: Vec<_> = boot.gamedata.furnidata.types().filter(|(kind, _)| kind.name.to_lowercase().contains(&words)).collect();
-        found.sort_unstable_by_key(|(kind, on_wall)| (&kind.name, kind.id, *on_wall));
-        found.into_iter().take(MOST_FOUND).map(|(kind, on_wall)| class_of(kind, on_wall)).collect()
+        self.ctx.state.boot.as_ref().map(|boot| kinds_with(&boot.gamedata, words, |_| true)).unwrap_or_default()
     }
 
     fn photo(&mut self, id: FurniId) -> Option<Photo> {

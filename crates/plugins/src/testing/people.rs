@@ -134,6 +134,11 @@ impl<P: Program> Client<P> {
         request
     }
 
+    /// The Builders Club lends this furni in the room.
+    pub fn builders_lend(&mut self, class: &str) {
+        self.world().lent.push(class.to_owned());
+    }
+
     /// A furni in your inventory, by the name of its kind: `throne`.
     #[track_caller]
     pub fn has_furni(&mut self, class: &str) -> OwnedFurni {

@@ -31,6 +31,7 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `is_here(who: impl Into<User>) -> User` | Somebody who is in the room since before you: only their name, or a whole `User`. The same name is always the same person. |
 | `has_friend(name: &str) -> Friend` | A friend who is in the hotel now. |
 | `has_friend_request(name: &str) -> FriendRequest` | Somebody who has asked to be your friend. |
+| `builders_lend(class: &str)` | The Builders Club lends this furni in the room. |
 | `has_furni(class: &str) -> OwnedFurni` | A furni in your inventory, by the name of its kind: `throne`. |
 | `room_has(class: &str) -> Furni` | A furni of the floor of the room, by the name of its kind: `throne`. Each one is on a tile of its own. |
 | `room_has_bot(name: &str) -> Bot` | A bot of the room. |
@@ -104,6 +105,12 @@ A window of the plugin that is open. Its things are named by what the user reads
 | `toggle(label: &str) -> &mut Self` | Turns a switch on or off. |
 | `click(label: &str) -> &mut Self` | Clicks on a button, a link or a picture. If it asks first, `client.say_yes()` goes on. |
 | `write(label: &str, text: &str) -> &mut Self` | Writes a text in a field, instead of the one it has. |
+| `click_slot(number: u32) -> &mut Self` | Clicks a slot, by its number. |
+| `right_click_slot(number: u32) -> &mut Self` | Clicks a slot with the right button, by its number. |
+| `drop_on_slot(number: u32, what: Carried) -> &mut Self` | Leaves something on a slot, as if it went with the pointer. |
+| `move_slot(from: u32, to: u32) -> &mut Self` | Drags a slot to another one, by their numbers. |
+| `pull_slot(number: u32) -> &mut Self` | Drags a slot out of the view, by its number. |
+| `slot(number: u32) -> SlotLook` | What a slot shows, by its number. |
 | `slide(label: &str, to: impl Into<f64>) -> &mut Self` | Moves a slider to a number. |
 | `number(label: &str, to: impl Into<f64>) -> &mut Self` | Writes a number in its field, and leaves it. One without a name is called by its tip. |
 | `pick(label: &str, option: &str) -> &mut Self` | Picks one of the choices of a menu, by what the user reads. |

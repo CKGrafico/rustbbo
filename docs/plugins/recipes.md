@@ -22,7 +22,8 @@ Many ask the player for some [permission](limits.md#permissions): `cargo plugin 
   [no trades](#no-trades) · [no polls](#no-polls) · [spare the computer](#spare-the-computer) ·
   [know what a furni costs](#know-what-a-furni-costs) · [read a page of the web](#read-a-page-of-the-web) ·
   [speak the language of the player](#speak-the-language-of-the-player) ·
-  [undo in the editor of the floor](#undo-in-the-editor-of-the-floor)
+  [undo in the editor of the floor](#undo-in-the-editor-of-the-floor) ·
+  [a bar with slots](#a-bar-with-slots)
 
 ## Stay still
 
@@ -1193,5 +1194,36 @@ fn a_stroke_is_taken_back() {
     client.draw_floor(|plan| plan.set_height((3, 4), 2));
     client.press_with(Modifier::Ctrl, Key::Z);
     assert_eq!(client.plugin().now.height((3, 4)), Some(0));
+}
+```
+
+## A bar with slots
+
+`Panel::Bottom` is a strip over the chat box, without a title, that the player can move and fold. The slots receive what the
+player drags to them. In a window they look like those of the inventory, and `ui.grid` puts them together. This one remembers
+three furni and places them:
+
+```rust
+#[plugin]
+struct Favourites {
+    kept: [String; 3],
+}
+
+#[actions]
+impl Favourites {
+    #[panel(Panel::Bottom, "Favourites")]
+    fn bar(&mut self, ui: &mut Ui) {
+        for (number, class) in (1..).zip(&mut self.kept) {
+            let slot = ui.slot(number).label(number);
+            let slot = if class.is_empty() { slot } else { slot.furni(&*class).count(Inventory.count(&*class)) };
+            match slot.touched() {
+                Some(SlotTouch::Clicked) => Inventory.place_many(&*class),
+                Some(SlotTouch::PulledOut) => Inventory.find(&*class).iter().for_each(OwnedFurni::place),
+                Some(SlotTouch::ClickedRight) => class.clear(),
+                Some(SlotTouch::Dropped(Carried::Furni(furni))) => *class = furni.code,
+                _ => {}
+            }
+        }
+    }
 }
 ```

@@ -144,6 +144,7 @@ pub enum Event {
     LanguageChanged,
     VariablesChanged,
     PlaceOwnedItem(OwnedItem),
+    PlaceOwnedSeries(i32),
     ShowOwnedItem(OwnedItem),
     PetUpdateRequested { pet_id: i32 },
     Pet(crate::modules::game_pet::PetRequest),

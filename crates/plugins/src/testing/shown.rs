@@ -1,7 +1,7 @@
 //! What there is in a window, in the order it is read, and what is together in a row.
 
 use crate::color::Color;
-use crate::ui::{Kind, Part, PartValue, Widget};
+use crate::ui::{Kind, Part, PartValue, SlotLook, Widget};
 
 /// What can be done with something of a window.
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +13,7 @@ pub enum Use {
     Count { value: f64, least: f64, most: f64, decimals: u32 },
     Pick { options: Vec<String>, chosen: Option<u32> },
     Paint { value: Color },
+    Slot { look: SlotLook },
 }
 
 impl Use {
@@ -25,6 +26,7 @@ impl Use {
             Self::Count { .. } => "number",
             Self::Pick { .. } => "menu",
             Self::Paint { .. } => "color",
+            Self::Slot { .. } => "slot",
         }
     }
 }
@@ -85,6 +87,10 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
         }
         Kind::Color { label, value } => (label, Use::Paint { value: *value }),
         Kind::Badge { code } => (code, click()),
+        Kind::Slot(look) => {
+            let label = look.number.to_string();
+            return Some(Thing { label, ..thing(widget.id, widget.is_enabled, Use::Slot { look: look.clone() }) });
+        }
         Kind::Furni { name } => (name, click()),
         Kind::Avatar { figure, .. } => (figure, click()),
         Kind::Image(image) => {

@@ -110,6 +110,8 @@ pub const TEXTS: Texts = Texts {
     panel_side: "\"%name%\" on oikeassa reunassa",
     panel_pet: "Napsauta lemmikkiä, niin näet: \"%name%\"",
     panel_bot: "Napsauta bottia, niin näet: \"%name%\"",
+    panel_bottom: "Palkki \"%name%\" chatin yläpuolella",
+    fold_bar: "Pienennä",
     panel_page: "\"%name%\" on yhdessä ohjelman ikkunoista",
     enlarge: "Suurenna",
     picture_lost: "Kuvaa ei voitu ladata",

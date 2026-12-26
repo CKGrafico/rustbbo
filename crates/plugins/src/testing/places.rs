@@ -112,7 +112,7 @@ impl<P: Program> Client<P> {
             let given = {
                 let world = self.world();
                 match place {
-                    Place::Panel { at: Panel::Side, .. } => Some(Argument::Nothing),
+                    Place::Panel { at: Panel::Side | Panel::Bottom, .. } => Some(Argument::Nothing),
                     Place::Panel { at: Panel::User, .. } => world.selected_user().cloned().map(Argument::User),
                     Place::Panel { at: Panel::Furni, .. } => world.selected_furni().cloned().map(Argument::Furni),
                     Place::Panel { at: Panel::Pet, .. } => world.selected_pet().cloned().map(Argument::Pet),

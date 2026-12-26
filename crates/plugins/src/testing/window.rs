@@ -5,7 +5,8 @@ use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
 use crate::program::Program;
-use crate::ui::{Change, Touch, number_text};
+use crate::belongings::Carried;
+use crate::ui::{Change, SlotLook, SlotTouch, Touch, number_text};
 
 /// A window of the plugin that is open. Its things are named by what the user reads beside them, a field without a label by its
 /// placeholder, a row that is clicked whole by its first text, and those of a view written in HTML by their `id`. When there are
@@ -111,6 +112,52 @@ impl<'c, P: Program> Window<'c, P> {
         self
     }
 
+    #[track_caller]
+    fn touch_slot(&mut self, number: u32, change: Change) -> &mut Self {
+        let thing = self.usable("slot", &number.to_string(), |does| matches!(does, Use::Slot { .. }));
+        self.touch(thing.id, change);
+        self
+    }
+
+    /// Clicks a slot, by its number.
+    #[track_caller]
+    pub fn click_slot(&mut self, number: u32) -> &mut Self {
+        self.touch_slot(number, Change::Slot(SlotTouch::Clicked))
+    }
+
+    /// Clicks a slot with the right button, by its number.
+    #[track_caller]
+    pub fn right_click_slot(&mut self, number: u32) -> &mut Self {
+        self.touch_slot(number, Change::Slot(SlotTouch::ClickedRight))
+    }
+
+    /// Leaves something on a slot, as if it went with the pointer.
+    #[track_caller]
+    pub fn drop_on_slot(&mut self, number: u32, what: Carried) -> &mut Self {
+        self.touch_slot(number, Change::Slot(SlotTouch::Dropped(what)))
+    }
+
+    /// Drags a slot to another one, by their numbers.
+    #[track_caller]
+    pub fn move_slot(&mut self, from: u32, to: u32) -> &mut Self {
+        self.touch_slot(to, Change::Slot(SlotTouch::Moved(from)))
+    }
+
+    /// Drags a slot out of the view, by its number.
+    #[track_caller]
+    pub fn pull_slot(&mut self, number: u32) -> &mut Self {
+        self.touch_slot(number, Change::Slot(SlotTouch::PulledOut))
+    }
+
+    /// What a slot shows, by its number.
+    #[track_caller]
+    pub fn slot(&mut self, number: u32) -> SlotLook {
+        match self.find("slot", &number.to_string(), |does| matches!(does, Use::Slot { .. })).does {
+            Use::Slot { look } => look,
+            _ => SlotLook::default(),
+        }
+    }
+
     /// Moves a slider to a number.
     #[track_caller]
     pub fn slide(&mut self, label: &str, to: impl Into<f64>) -> &mut Self {
@@ -195,6 +242,7 @@ impl<'c, P: Program> Window<'c, P> {
             Use::Slide { value, .. } => value.to_string(),
             Use::Count { value, decimals, .. } => number_text(value, decimals),
             Use::Pick { options, chosen } => chosen.and_then(|chosen| options.get(chosen as usize).cloned()).unwrap_or_default(),
+            Use::Slot { look } => look.label,
             Use::Paint { value } => format!("#{:06X}", value.number()),
         }
     }

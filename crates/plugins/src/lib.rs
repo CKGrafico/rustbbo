@@ -93,7 +93,7 @@ pub mod prelude {
     pub use crate::room::*;
     pub use crate::rooms::*;
     pub use crate::settings::Settings;
-    pub use crate::ui::{Choice, Image, Ui};
+    pub use crate::ui::{Choice, Image, SlotTouch, Ui};
     pub use crate::windows::{Page, ScreenPart};
     pub use crate::{Choice, actions, events, image, log, part, plugin, saved, view};
     #[doc(hidden)]

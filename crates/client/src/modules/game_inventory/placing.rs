@@ -15,6 +15,13 @@ pub(super) fn carry(ctx: &mut Ctx, item: &InventoryItem) {
 
 impl Inventory {
     pub(super) fn place(&mut self, ctx: &mut Ctx) {
+        self.is_quiet_series = false;
+        self.request_placement(ctx, false, true);
+    }
+
+    pub(super) fn place_series(&mut self, ctx: &mut Ctx, id: i32) {
+        let Some(group) = self.groups.iter().position(|group| group.items.iter().any(|item| item.id == id)) else { return };
+        (self.selected, self.item_index, self.is_quiet_series) = (group, None, true);
         self.request_placement(ctx, false, true);
     }
 
@@ -46,9 +53,13 @@ impl Inventory {
             return false;
         }
         carry(ctx, item);
-        self.placement.begin();
         self.single_placement = false;
-        self.visible = self.recycler_runs;
+        if self.is_quiet_series {
+            ctx.state.quiet_placing = ctx.state.placing;
+        } else {
+            self.placement.begin();
+            self.visible = self.recycler_runs;
+        }
         true
     }
 
@@ -84,9 +95,11 @@ impl Inventory {
         if let Some(index) = self.pressed
             && !self.trade_dragging_blocked()
             && outside(&self.view, Category::Furni, &thumb_name(index))
-            && self.request_placement(ctx, true, true)
         {
-            self.pressed = None;
+            self.is_quiet_series = false;
+            if self.request_placement(ctx, true, true) {
+                self.pressed = None;
+            }
         }
         if let Some(id) = self.pets.pressed
             && outside(&self.view, Category::Pets, &pets_ui::thumb(id))

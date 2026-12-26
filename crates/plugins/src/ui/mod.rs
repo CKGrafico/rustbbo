@@ -6,6 +6,7 @@ mod controls;
 mod named;
 mod number;
 mod response;
+mod slot;
 mod view;
 mod widget;
 
@@ -20,10 +21,11 @@ pub use self::choice::words;
 pub use self::named::Named;
 pub use self::number::Number;
 pub use self::response::{Response, Tab, about};
+pub use self::slot::{Slot, SlotTouch};
 #[doc(hidden)]
 pub use self::view::Parts;
 pub use self::view::{ButtonPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
-pub use self::widget::{Change, Image, Kind, Part, PartValue, TabHead, TextLook, Touch, Widget, number_text};
+pub use self::widget::{Change, Image, Kind, Part, PartValue, SlotLook, SlotPicture, TabHead, TextLook, Touch, Widget, number_text};
 pub use crate::room::Direction;
 
 const SCOPED: u32 = 1 << 31;
@@ -90,6 +92,12 @@ impl<'a> Ui<'a> {
         let at = self.widgets.len();
         self.widgets.push(Widget { is_enabled: self.is_enabled, ..Widget::new(id, kind) });
         Response::new(&mut self.widgets[at], is_touched)
+    }
+
+    fn put_slot(&mut self, id: u32, look: SlotLook, change: Option<Change>) -> Slot<'_> {
+        let at = self.widgets.len();
+        self.widgets.push(Widget { is_enabled: self.is_enabled, ..Widget::new(id, Kind::Slot(look)) });
+        Slot::new(&mut self.widgets[at], change)
     }
 
     fn inside(&mut self, view: impl FnOnce(&mut Self)) -> Vec<Widget> {

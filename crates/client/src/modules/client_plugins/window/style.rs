@@ -44,6 +44,24 @@ pub const STYLE: &str = "
 .room { padding: 12px 12px 12px 12px; gap: 6px; }
 .badge { width: 20px; height: 20px; }
 .owner { position: absolute; left: 9px; top: -29px; width: 20px; height: 20px; }
+.slot { width: 40px; height: 40px; }
+.slot-across { position: absolute; top: 1px; width: 40px; height: 38px; background-color: #6b6b6bff; }
+.slot-down { position: absolute; left: 1px; width: 38px; height: 40px; background-color: #6b6b6bff; }
+.slot-ground { position: absolute; left: 1px; top: 1px; width: 38px; height: 38px; background-color: #262626ff; }
+.active-edge { background-color: #52b6e2ff; }
+.active-ground { left: 2px; top: 2px; width: 36px; height: 36px; background-color: #204252ff; }
+.slot-picture { position: absolute; width: 40px; height: 40px; }
+.slot-number { position: absolute; left: 3px; top: 0px; width: 34px; height: 14px; font-size: 9px; color: #bebebe; }
+.slot-count { position: absolute; height: 11px; top: 27px; background-color: #1a1a1ab8; }
+.slot-digits { position: absolute; left: 0px; top: -2px; height: 14px; font-size: 9px; color: #ffffff; }
+.none-left { color: #ff786e; }
+.plus-across { position: absolute; left: 16px; top: 20px; width: 9px; height: 1px; background-color: #696969ff; }
+.plus-down { position: absolute; left: 20px; top: 16px; width: 1px; height: 9px; background-color: #696969ff; }
+.cell { width: 40px; height: 40px; --color: #cacaca00; }
+.cell-number { color: #5a5a5a; }
+.cell-count { position: absolute; top: 2px; height: 12px; background-color: #ffffffff; }
+.cell-digits { color: #2f6982; }
+.cell-gone { color: #c0392b; }
 .plate { position: absolute; left: 7px; top: -31px; width: 24px; height: 24px; --color: #a9c9d700; }
 ";
 
@@ -68,6 +86,13 @@ pub const CARD_STYLE: &str = "
 .wall { background-color: #6b6b6bff; }
 .between { background-color: #6b6b6bff; }
 .dot-ink { background-color: #d0d0d0ff; }
+.quiet { height: 18px; }
+.quiet-box { position: absolute; }
+.quiet-across { position: absolute; top: 1px; background-color: #6b6b6bff; }
+.quiet-down { position: absolute; left: 1px; background-color: #6b6b6bff; }
+.quiet-ground { position: absolute; left: 1px; top: 1px; background-color: #262626ff; }
+.quiet-write { position: absolute; left: 4px; top: 3px; }
+.quiet-pen { position: absolute; top: 1px; }
 .arrow-ground { background-color: #3a3a3aff; }
 .write { font-size: 9px; color: #ffffff; }
 ";

@@ -110,6 +110,8 @@ pub const TEXTS: Texts = Texts {
     panel_side: "\"%name%\" est dans la colonne de droite",
     panel_pet: "Clique sur un animal pour voir \"%name%\"",
     panel_bot: "Clique sur un bot pour voir \"%name%\"",
+    panel_bottom: "Une barre avec \"%name%\" au-dessus du chat",
+    fold_bar: "Réduire",
     panel_page: "\"%name%\" est dans une des fenêtres du client",
     enlarge: "Agrandir",
     picture_lost: "Impossible de charger l'image",

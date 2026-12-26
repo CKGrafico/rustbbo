@@ -20,6 +20,7 @@ impl Inventory {
                 self.refresh_badges(ctx);
             }
             &Event::PlaceOwnedItem(item) => self.place_owned(ctx, item),
+            &Event::PlaceOwnedSeries(id) => self.place_series(ctx, id),
             &Event::ShowOwnedItem(item) => self.show_owned(ctx, item),
             Event::Toolbar(ToolbarIcon::Inventory) => {
                 match self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id()) {

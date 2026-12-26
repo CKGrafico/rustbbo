@@ -575,6 +575,7 @@ A place beside the room where a view of the plugin can be.
 | `Panel::Side` | In the column on the right, always there. |
 | `Panel::Pet` | In the information of a pet that is selected. The method can receive the `Pet` after the `Ui`. |
 | `Panel::Bot` | In the information of a bot that is selected. The method can receive the `Bot` after the `Ui`. |
+| `Panel::Bottom` | In a strip over the chat box, as wide as what it has, that the player can move by its left side. A `ui.title` is written above it. |
 
 ## PetOrder
 

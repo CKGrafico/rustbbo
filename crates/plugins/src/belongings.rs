@@ -68,6 +68,30 @@ pub struct OwnedKind {
     pub count: u32,
 }
 
+/// What goes with the pointer until the player says where to put it: in the room, or on a slot of `ui.slot`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum Carried {
+    /// A furni of the inventory.
+    Furni(FurniClass),
+    /// A furni lent by the Builders Club.
+    Lent(FurniClass),
+    /// A bot of the inventory, by its number.
+    Bot(i32),
+    /// A pet of the inventory, by its number.
+    Pet(i32),
+}
+
+impl Carried {
+    /// What it is, when it is a furni.
+    pub fn class(&self) -> Option<&FurniClass> {
+        match self {
+            Self::Furni(class) | Self::Lent(class) => Some(class),
+            Self::Bot(_) | Self::Pet(_) => None,
+        }
+    }
+}
+
 /// A badge of yours.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OwnedBadge {

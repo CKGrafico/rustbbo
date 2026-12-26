@@ -1,5 +1,6 @@
-use crate::belongings::{Belongings, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
+use crate::belongings::{Belongings, Carried, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
 use crate::objects::Tile;
+use crate::room::FurniClass;
 
 /// What you have. Each part is asked to the hotel the first time you want it: until it arrives the list is empty.
 #[plugin_macros::calls(Inventory)]
@@ -55,4 +56,31 @@ pub trait InventoryHost {
     /// Wears these badges, by their code, and takes off the others.
     #[needs(UseInventory)]
     fn wear_badges(&mut self, codes: &[String]);
+
+    /// What goes with the pointer now, to be placed in the room.
+    #[needs(Inventory)]
+    fn carried(&mut self) -> Option<Carried>;
+
+    /// Takes a furni with this name or class with the pointer. When it is placed the next one like it is taken, until there are no
+    /// more or the player presses Escape.
+    #[needs(UseInventory)]
+    fn place_many(&mut self, name: &str);
+
+    /// Whether the Builders Club lends the furni with this name or class, and you can place it in this room.
+    fn is_lent(&mut self, name: &str) -> bool;
+
+    /// The furni of the Builders Club whose name has these words, 100 at most. `is_lent` says whether you can place one here.
+    fn search_lent(&mut self, words: &str) -> Vec<FurniClass>;
+
+    /// Takes a furni of the Builders Club with this name or class with the pointer, to choose where it goes.
+    #[needs(UseInventory)]
+    fn place_lent(&mut self, name: &str);
+
+    /// The same as `place_lent`, but when it is placed another one is taken, until the player presses Escape.
+    #[needs(UseInventory)]
+    fn place_many_lent(&mut self, name: &str);
+
+    /// Leaves what goes with the pointer.
+    #[needs(UseInventory)]
+    fn stop_placing(&mut self);
 }

@@ -1,6 +1,6 @@
 use std::ops::RangeInclusive;
 
-use super::{Change, Choice, Direction, Image, Kind, Named, Number, Response, TextLook, Ui, about};
+use super::{Change, Choice, Direction, Image, Kind, Named, Number, Response, Slot, SlotLook, TextLook, Ui, about};
 use crate::color::Color;
 use crate::objects::Look;
 
@@ -172,6 +172,14 @@ impl Ui<'_> {
         let (id, change) = self.touched();
         let kind = Kind::Avatar { figure: look.figure.clone(), facing: Direction::SouthEast, is_head: false };
         self.put(id, kind, change.is_some())
+    }
+
+    /// A square for one thing, such as those of a quick bar or of a bag: a furni, a badge, somebody or a picture of yours. The player
+    /// clicks it with any button, leaves on it what goes with the pointer, or drags it to another. The number says which one it is:
+    /// `if let Some(touch) = ui.slot(1).furni("throne").count(3).touched() { … }`.
+    pub fn slot(&mut self, number: u32) -> Slot<'_> {
+        let (id, change) = self.touched();
+        self.put_slot(id, SlotLook { number, ..SlotLook::default() }, change)
     }
 
     /// The icon of a furni by its name in the furni list, which can be clicked.

@@ -5,6 +5,7 @@ use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::Direction;
+use super::slot::SlotTouch;
 use crate::color::Color;
 
 /// A picture of a plugin.
@@ -31,7 +32,7 @@ pub struct Widget {
     pub is_enabled: bool,
     /// Whether it is in the middle of its line. Only for texts and pictures.
     pub is_centred: bool,
-    /// Whether it is clicked as one thing, with all that is inside. Only for rows and columns.
+    /// Whether it is clicked as one thing, with all that is inside. Only for rows, columns and pictures.
     pub is_whole: bool,
     pub kind: Kind,
 }
@@ -169,6 +170,27 @@ pub enum Kind {
         /// How much its arrows add or take. It has none when it is 0.
         step: f64,
     },
+    Slot(SlotLook),
+}
+
+/// What a slot of `ui.slot` shows in the middle.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SlotPicture {
+    Image(Image),
+    Furni(String),
+    Badge(String),
+    Head(String),
+}
+
+/// What a slot of `ui.slot` has.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SlotLook {
+    pub number: u32,
+    pub picture: Option<SlotPicture>,
+    pub label: String,
+    pub count: Option<u32>,
+    pub mark: Option<Image>,
+    pub is_active: bool,
 }
 
 /// A number as a field shows it.
@@ -249,6 +271,8 @@ pub enum Change {
     Number(f64),
     Picked(u32),
     Color(Color),
+    /// Only for a slot.
+    Slot(SlotTouch),
 }
 
 #[cfg(test)]

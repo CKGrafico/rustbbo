@@ -273,7 +273,10 @@ impl Frame {
         let Some(window) = held.window else {
             return id.is_none() && (over.rect.w, over.rect.h) == (held.surface.w, held.surface.h);
         };
-        let current = self.claims.iter().find(|c| c.window.as_ref().is_some_and(|w| w.id == window)).map(|c| c.rect);
+        let mut rects = self.claims.iter().filter(|c| c.window.as_ref().is_some_and(|w| w.id == window)).map(|c| c.rect);
+        let first = rects.next();
+        let surface = (held.surface.w, held.surface.h);
+        let current = first.into_iter().chain(rects).find(|rect| (rect.w, rect.h) == surface).or(first);
         let by = current.map_or((0, 0), |rect| (rect.x - held.surface.x, rect.y - held.surface.y));
         let was_dragged = by != (0, 0) && ((to.0 - from.0).abs() >= MOVED || (to.1 - from.1).abs() >= MOVED);
         if was_dragged || (current.is_some() && id != Some(window)) || id.is_none() {

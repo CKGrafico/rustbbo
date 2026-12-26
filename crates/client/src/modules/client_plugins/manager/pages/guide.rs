@@ -32,6 +32,7 @@ fn in_panel(texts: &Texts, panel: Panel) -> &'static str {
         Panel::Furni => texts.panel_furni,
         Panel::Pet => texts.panel_pet,
         Panel::Bot => texts.panel_bot,
+        Panel::Bottom => texts.panel_bottom,
         _ => texts.panel_side,
     }
 }

@@ -9,6 +9,7 @@ use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, SLIDER_WI
 use super::names::Name;
 use super::pictures::{ICON, avatar_size};
 use super::shares::{Asked, shares};
+use super::slot::{SLOT, SLOT_GAP};
 use super::style::{
     BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, LIST_BAR, ROW_PADDING, STYLE, WHOLE_PADDING,
 };
@@ -28,6 +29,9 @@ const HOLE_PADDING: i32 = 3;
 pub const MORE: usize = 0;
 const LESS: usize = 1;
 const LONG_INPUT_LABEL: i32 = 130;
+const QUIET: i32 = 18;
+pub const QUIET_EDGES: i32 = 8;
+pub const PEN: (i32, i32) = (17, 18);
 const LEAST_LIST: i32 = 40;
 
 struct InputLook {
@@ -55,6 +59,20 @@ fn arrows(id: u32) -> Element {
 
 fn amount(value: f64, step: f64) -> String {
     if step >= 1.0 && value.fract() == 0.0 { format!("{value:.0}") } else { format!("{value:.2}") }
+}
+
+fn quiet_field(id: u32, longest: u32, width: i32) -> Element {
+    let edges = [line_at("quiet-across", (width, QUIET - 2)), line_at("quiet-down", (width - 2, QUIET)), line_at("quiet-ground", (width - 2, QUIET - 2))];
+    let shown = element("div", "quiet-box").holding(edges);
+    let write = named(element("input", "write quiet-write"), Name::Field(id)).with("max_chars", longest.to_string());
+    let write = sized(write, (width - PEN.0 - QUIET_EDGES, CARD_LINE_HEIGHT + 2));
+    let pen = element("img", "quiet-pen").with("src", "common_small_pen").with("params", "").with("style", format!("left: {}px; width: {}px; height: {}px", width - PEN.0 - 2, PEN.0, PEN.1));
+    let field = element("ui-region", "quiet").with("style", format!("width: {width}px"));
+    named(field, Name::Widget(id)).holding([shown, write, pen])
+}
+
+fn line_at(class: &str, size: (i32, i32)) -> Element {
+    sized(element("div", class), size)
 }
 
 impl Measures<'_> {
@@ -97,6 +115,9 @@ impl Measures<'_> {
         let is_beside = lines == 1 && self.width_of(label, "12", true) <= LONG_INPUT_LABEL && inner >= FIELD_WIDTH + LONG_INPUT_LABEL;
         let room = if is_beside { FIELD_WIDTH } else { inner };
         let is_alone = label.is_empty() && lines == 1;
+        if self.is_bare && is_alone && !has_arrows {
+            return quiet_field(id, longest, width);
+        }
         let room = if is_alone { width } else { room };
         let is_dark = self.ground == Ground::Card;
         let height = lines.min(20) as i32 * if is_dark { CARD_LINE_HEIGHT } else { LINE_HEIGHT } + 2;
@@ -125,7 +146,8 @@ impl Measures<'_> {
             wide(element("div", "edge"), room).holding(lines).holding([hole])
         } else {
             let arrows = has_arrows.then(|| arrows(id));
-            wide(element("ui-border", "field skin-3"), room).holding([element("div", "hole").holding([write]).holding(arrows)])
+            let class = if is_alone { "field skin-4" } else { "field skin-3" };
+            wide(element("ui-border", class), room).holding([element("div", "hole").holding([write]).holding(arrows)])
         };
         if is_alone {
             return field;
@@ -197,14 +219,17 @@ impl Measures<'_> {
     }
 
     fn grid(&mut self, columns: u32, cells: &[Widget], width: i32) -> Element {
-        let columns = (columns as i32).clamp(1, (width / ICON).max(1));
-        let room = (width + GAP) / columns - GAP;
+        let is_of_slots = cells.iter().all(|cell| matches!(cell.kind, Kind::Slot(_)));
+        let (least, gap) = if is_of_slots { (SLOT, SLOT_GAP) } else { (ICON, GAP) };
+        let columns = (columns as i32).clamp(1, ((width + gap) / (least + gap)).max(1));
+        let room = if is_of_slots { SLOT } else { (width + gap) / columns - gap };
+        let apart = format!("gap: {gap}px");
         let mut lines = Vec::new();
         for line in cells.chunks(columns as usize) {
             let line: Vec<Element> = line.iter().map(|cell| wide(element("div", ""), room).holding([self.widget(cell, room)])).collect();
-            lines.push(element("div", "cells").holding(line));
+            lines.push(element("div", "cells").with("style", &*apart).holding(line));
         }
-        element("div", "stack").holding(lines)
+        element("div", "stack").with("style", apart).holding(lines)
     }
 
     pub fn all(&mut self, widgets: &[Widget], width: i32) -> Vec<Element> {
@@ -220,6 +245,7 @@ impl Measures<'_> {
     fn picture(&self, widget: &Widget, size: (i32, i32), width: i32) -> Element {
         let around = if self.is_part { "div" } else { "ui-region" };
         let region = sized(self.touchable(element(around, ""), widget.id), size);
+        let region = if widget.is_whole { region } else { region.with("interactive_cursor_disabled", "true") };
         let region = region.holding([sized(named(element("canvas", ""), Name::Picture(widget.id)), size).with("params", "")]);
         let before = (width - size.0) / 2;
         if !widget.is_centred || before <= 0 {
@@ -231,8 +257,12 @@ impl Measures<'_> {
 
     fn whole(&mut self, widget: &Widget, width: i32) -> Element {
         let was_part = std::mem::replace(&mut self.is_part, true);
-        let inside = self.held(widget.kind.inside(), &widget.kind, width - WHOLE_PADDING);
+        let padding = if self.is_bare { 0 } else { WHOLE_PADDING };
+        let inside = self.held(widget.kind.inside(), &widget.kind, width - padding);
         self.is_part = was_part;
+        if self.is_bare {
+            return wide(self.touchable(element("ui-region", "whole-area"), widget.id), width).holding([inside]);
+        }
         let region = wide(self.touchable(element("ui-region", "whole-area"), widget.id), width);
         region.holding([wide(element("ui-border", "whole skin-15"), width).holding([inside])])
     }
@@ -241,7 +271,7 @@ impl Measures<'_> {
         if matches!(kind, Kind::Row(_)) { self.row(inside, width) } else { element("div", "tight").holding(self.all(inside, width)) }
     }
 
-    fn widget(&mut self, widget: &Widget, width: i32) -> Element {
+    pub(super) fn widget(&mut self, widget: &Widget, width: i32) -> Element {
         let id = widget.id;
         let mut drawn = match &widget.kind {
             Kind::Text { text, look } => self.text(widget, text, look),
@@ -285,6 +315,7 @@ impl Measures<'_> {
                 self.picture(widget, (size.0.min(width), size.1), width)
             }
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
+            Kind::Slot(look) => self.slot(id, look),
             Kind::Furni { .. } | Kind::Badge { .. } => self.picture(widget, (ICON, ICON), width),
             Kind::Row(_) | Kind::Column(_) if widget.is_whole => self.whole(widget, width),
             Kind::Row(inside) | Kind::Column(inside) => self.held(inside, &widget.kind, width),

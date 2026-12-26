@@ -15,7 +15,8 @@ use super::running::Cause;
 use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes};
 use super::{NAME, Plugins};
 use crate::additions::AdditionUse;
-use crate::host::{Ctx, Event, Frame};
+use crate::engine::pick::Target;
+use crate::host::{Ctx, Event, Frame, Placement};
 
 const SEATS: [Seat; 2] = [Seat::SettingsTab, Seat::OwnSettings];
 
@@ -40,6 +41,8 @@ pub struct Interface {
     pub tab: Option<Embedded>,
     pub own_settings: Option<Embedded>,
     redrawn: f64,
+    carried: Option<Placement>,
+    selected: Option<Target>,
 }
 
 impl Interface {
@@ -146,6 +149,7 @@ impl Plugins {
         let window = self.interface.windows.remove(window);
         window.leave(ctx);
         if window.home.is_some() {
+            self.remember_strip(&window);
             return;
         }
         if let Some(index) = self.index_of(&window.plugin) {
@@ -345,7 +349,9 @@ impl Plugins {
         }
         self.keep_icons(ctx);
         self.tell_pages(ctx);
-        let is_time = now - self.interface.redrawn >= REDRAW.as_secs_f64();
+        let has_changed_hands = std::mem::replace(&mut self.interface.carried, ctx.state.placing) != ctx.state.placing;
+        let has_selected = std::mem::replace(&mut self.interface.selected, ctx.state.selected) != ctx.state.selected;
+        let is_time = has_changed_hands || has_selected || now - self.interface.redrawn >= REDRAW.as_secs_f64();
         if is_time {
             self.interface.redrawn = now;
             self.settle_fixtures(ctx);

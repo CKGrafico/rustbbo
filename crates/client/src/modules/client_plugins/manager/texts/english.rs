@@ -110,6 +110,8 @@ pub const TEXTS: Texts = Texts {
     panel_side: "\"%name%\" is in the column on the right",
     panel_pet: "Click a pet to see \"%name%\"",
     panel_bot: "Click a bot to see \"%name%\"",
+    panel_bottom: "A bar with \"%name%\" above the chat",
+    fold_bar: "Minimise",
     panel_page: "\"%name%\" is inside one of the windows of the client",
     enlarge: "Enlarge",
     picture_lost: "The picture could not be loaded",

@@ -10,7 +10,7 @@ use super::desk::things::{bot_of, furni_of, pet_of};
 use super::fixtures::Spot;
 use super::people::{look, user_of, user_with_id};
 use super::running::Running;
-use super::window::{Home, PluginWindow};
+use super::window::{Home, PluginWindow, StripPlace};
 use super::workbench::hand;
 use super::{Plugins, pages};
 use crate::engine::extensions::{Extension, Extensions};
@@ -20,6 +20,8 @@ use crate::host::{Ctx, State};
 const GAP: i32 = 4;
 const MARGIN: i32 = 14;
 const BAR: i32 = 50;
+const CHAT_TOP: i32 = 100;
+const STRIP_GAP: i32 = 8;
 const NOBODY_HERE: i32 = -1;
 
 struct Wanted {
@@ -38,6 +40,7 @@ struct Section {
 fn home_of(place: &Place) -> Option<Home> {
     match place {
         Place::Panel { at: Panel::Side, .. } => Some(Home::Side),
+        Place::Panel { at: Panel::Bottom, .. } => Some(Home::Bottom),
         Place::Panel { at, .. } => Some(Home::Stand(*at)),
         Place::Tab { at: Page::Settings, .. } => None,
         Place::Tab { at, .. } => Some(Home::Page(*at)),
@@ -63,7 +66,7 @@ fn shown_profile(state: &State) -> Option<User> {
 
 fn given_in(state: &State, home: Home) -> Option<Argument> {
     match (home, state.selected) {
-        (Home::Side, _) => state.room.is_some().then_some(Argument::Nothing),
+        (Home::Side | Home::Bottom, _) => state.room.is_some().then_some(Argument::Nothing),
         (Home::Page(Page::Profile), _) => shown_profile(state).map(Argument::User),
         (Home::Page(page), _) => pages::window_of(&state.ui.roll, page).map(|_| Argument::Nothing),
         (Home::Stand(Panel::Furni), Some(Target::Furni(id))) => furni_of(state, id.into()).map(Argument::Furni),
@@ -72,6 +75,11 @@ fn given_in(state: &State, home: Home) -> Option<Argument> {
         (Home::Stand(Panel::Bot), Some(Target::Unit(index))) => bot_of(state, index).map(Argument::Bot),
         _ => None,
     }
+}
+
+fn over_the_chat(state: &State) -> (i32, i32) {
+    let (width, height) = state.screen.size();
+    (width / 2, height - CHAT_TOP - STRIP_GAP)
 }
 
 fn height_of<'w>(windows: impl Iterator<Item = &'w PluginWindow>) -> i32 {
@@ -134,17 +142,34 @@ impl Plugins {
             });
             match found.map(|found| wanted.remove(found)) {
                 Some(found) => self.interface.windows[window].given = found.given,
-                None => self.interface.windows.remove(window).leave(ctx),
+                None => {
+                    let closed = self.interface.windows.remove(window);
+                    self.remember_strip(&closed);
+                    closed.leave(ctx);
+                }
             }
         }
         for Wanted { spot: Spot { plugin, action, .. }, home, title, given } in wanted {
             let (widgets, wishes) = self.running[plugin].view(ctx, action, given.clone(), None);
             let card =
                 widgets.and_then(|widgets| PluginWindow::card(ctx, self.running[plugin].cover(), action, (title, home), given, widgets));
-            self.interface.windows.extend(card);
+            let strip = self.running[plugin].window_place(action).filter(|_| home == Home::Bottom).map(StripPlace::read);
+            self.interface.windows.extend(card.map(|mut card| {
+                card.settle_strip(strip.unwrap_or_default());
+                card
+            }));
             if !wishes.is_empty() {
                 self.grant(ctx, plugin, wishes);
             }
+        }
+    }
+
+    pub(super) fn remember_strip(&mut self, window: &PluginWindow) {
+        if window.home != Some(Home::Bottom) {
+            return;
+        }
+        if let Some(index) = self.index_of(&window.plugin) {
+            self.running[index].remember_window(window.action, window.strip.saved());
         }
     }
 
@@ -195,6 +220,8 @@ impl Plugins {
             })
             .collect();
         let mut seated = Vec::new();
+        let now = ctx.time();
+        let (mut strips, screen) = (over_the_chat(ctx.state), ctx.state.screen.size());
         for window in &mut self.interface.windows {
             let height = window.size().1 + GAP;
             match window.home {
@@ -222,6 +249,13 @@ impl Plugins {
                         *y += height;
                     }
                 }
+                Some(Home::Bottom) => {
+                    window.follow_fold(now);
+                    window.put(window.strip_origin(strips.0, strips.1, screen));
+                    if window.strip.corner.is_none() {
+                        strips.1 -= window.size().1 + STRIP_GAP;
+                    }
+                }
                 None => {}
             }
         }
@@ -246,6 +280,16 @@ impl Plugins {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_strip_comes_back_where_and_how_it_was_left() {
+        for corner in [None, Some((40, 700)), Some((0, 0))] {
+            for is_folded in [false, true] {
+                let place = StripPlace { corner, is_folded };
+                assert_eq!(StripPlace::read(place.saved()), place);
+            }
+        }
+    }
 
     #[test]
     fn a_section_is_in_any_window_but_the_settings_which_have_pages() {

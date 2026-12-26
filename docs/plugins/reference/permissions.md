@@ -120,7 +120,7 @@ Events: [my_groups](events.md#my_groups).
 
 See the furni, badges, bots and pets you have.
 
-Calls: [`Collectibles.ask`](calls.md#collectibles), [`Inventory.is_loaded`](calls.md#inventory), [`Inventory.furni`](calls.md#inventory), [`Inventory.kinds`](calls.md#inventory), [`Inventory.find`](calls.md#inventory), [`Inventory.count`](calls.md#inventory), [`Inventory.badges`](calls.md#inventory), [`Inventory.bots`](calls.md#inventory), [`Inventory.pets`](calls.md#inventory).
+Calls: [`Collectibles.ask`](calls.md#collectibles), [`Inventory.is_loaded`](calls.md#inventory), [`Inventory.furni`](calls.md#inventory), [`Inventory.kinds`](calls.md#inventory), [`Inventory.find`](calls.md#inventory), [`Inventory.count`](calls.md#inventory), [`Inventory.badges`](calls.md#inventory), [`Inventory.bots`](calls.md#inventory), [`Inventory.pets`](calls.md#inventory), [`Inventory.carried`](calls.md#inventory).
 
 Events: [inventory_loaded](events.md#inventory_loaded), [furni_arrived](events.md#furni_arrived), [furni_gone](events.md#furni_gone), [badge_arrived](events.md#badge_arrived), [pet_arrived](events.md#pet_arrived), [bot_arrived](events.md#bot_arrived), [collections](events.md#collections).
 
@@ -128,7 +128,7 @@ Events: [inventory_loaded](events.md#inventory_loaded), [furni_arrived](events.m
 
 Place things of your inventory in the room and choose the badges you wear.
 
-Calls: [`Inventory.place`](calls.md#inventory), [`Inventory.place_at`](calls.md#inventory), [`Inventory.place_bot`](calls.md#inventory), [`Inventory.place_pet`](calls.md#inventory), [`Inventory.wear_badges`](calls.md#inventory).
+Calls: [`Inventory.place`](calls.md#inventory), [`Inventory.place_at`](calls.md#inventory), [`Inventory.place_bot`](calls.md#inventory), [`Inventory.place_pet`](calls.md#inventory), [`Inventory.wear_badges`](calls.md#inventory), [`Inventory.place_many`](calls.md#inventory), [`Inventory.place_lent`](calls.md#inventory), [`Inventory.place_many_lent`](calls.md#inventory), [`Inventory.stop_placing`](calls.md#inventory).
 
 ## see_trade
 

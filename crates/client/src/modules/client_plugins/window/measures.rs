@@ -1,14 +1,18 @@
 use plugins::ui::{Kind, TextLook, Widget};
 
 use super::letters::Ground;
+use super::markup::{PEN, QUIET_EDGES};
 use super::pictures::{ICON, avatar_size};
-use super::style::{BUTTON_PADDING, GAP, ROW_PADDING};
+use super::slot::SLOT;
+use super::style::{BUTTON_PADDING, GAP, ROW_PADDING, WHOLE_PADDING};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::windows::{text_width, text_within};
 
 const LEAST_SHARE: i32 = 150;
 const LEAST_NUMBER: i32 = 36;
+const MOST_SHORT: u32 = 24;
+const LETTER: i32 = 6;
 pub const ARROWS_WIDTH: i32 = 14;
 pub const LEAST_LABEL: i32 = 70;
 pub const MENU_WIDTH: i32 = 166;
@@ -20,6 +24,7 @@ pub struct Measures<'a> {
     pub picture: &'a dyn Fn(&str) -> Option<(i32, i32)>,
     pub view: &'a dyn Fn(u32) -> Option<(i32, i32)>,
     pub is_part: bool,
+    pub is_bare: bool,
     pub ground: Ground,
 }
 
@@ -32,6 +37,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::Avatar { .. }
             | Kind::Furni { .. }
             | Kind::Badge { .. }
+            | Kind::Slot(_)
             | Kind::Space(_)
     )
 }
@@ -63,6 +69,7 @@ impl Measures<'_> {
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,
+            Kind::Slot(_) => SLOT,
             Kind::Column(inside) => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
             Kind::Number { label, step, .. } if label.is_empty() => LEAST_NUMBER + if *step > 0.0 { ARROWS_WIDTH } else { 0 },
             Kind::Slider { .. } => SLIDER_WIDTH + LEAST_LABEL + ROW_PADDING,
@@ -80,6 +87,27 @@ impl Measures<'_> {
     }
 
     pub fn wanted(&mut self, widget: &Widget) -> Option<i32> {
+        let is_framed = widget.is_whole && !self.is_bare && matches!(widget.kind, Kind::Row(_) | Kind::Column(_));
+        let around = if is_framed { WHOLE_PADDING } else { 0 };
+        self.wanted_inside(widget).map(|room| room + around)
+    }
+
+    pub fn snug(&mut self, widget: &Widget) -> i32 {
+        if let Some(room) = self.wanted(widget) {
+            return room;
+        }
+        match &widget.kind {
+            Kind::Input { label, value, placeholder, longest: longest @ 1..=MOST_SHORT, lines: 1, .. } if label.is_empty() => {
+                let most = *longest as i32 * LETTER;
+                let text = if value.is_empty() { placeholder } else { value };
+                self.width_of(text, "9", false).min(most) + LETTER + QUIET_EDGES + PEN.0
+            }
+            Kind::Column(inside) if !widget.is_whole => inside.iter().map(|widget| self.snug(widget)).max().unwrap_or_default(),
+            _ => self.least(widget),
+        }
+    }
+
+    fn wanted_inside(&mut self, widget: &Widget) -> Option<i32> {
         match &widget.kind {
             Kind::Text { text, look } => Some(self.text_room(text, look)),
             Kind::Column(inside) | Kind::Row(inside) if inside.is_empty() => Some(0),

@@ -53,6 +53,21 @@ fn a_window_that_lets_clicks_through_keeps_only_its_buttons() {
 }
 
 #[test]
+fn a_window_does_not_cover_its_empty_corner() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.empty_corner = Some((40, 30));
+    let mut frame = Frame::default();
+    frame.begin();
+    w.claim(&mut frame, 0..0);
+    frame.end();
+    let covered = |x, y| (w.contains(x, y), frame.covers(x, y));
+    assert_eq!((covered(10, 10), covered(90, 40)), ((true, true), (true, true)));
+    assert_eq!(covered(60, 10), (false, false));
+    frame.press(10, 10);
+    assert!(frame.completes_click(12, 11), "each part of it is clicked");
+}
+
+#[test]
 fn a_list_that_shrinks_keeps_its_items_in_sight() {
     for kind in ["itemlist_vertical", "itemgrid_vertical"] {
         let item = |name: &str| Node { name: name.into(), rect: Rect::new(0, 0, 50, 15), ..Node::default() };

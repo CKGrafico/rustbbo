@@ -207,6 +207,13 @@ What you have. Each part is asked to the hotel the first time you want it: until
 | `Inventory.place_bot(bot: i32, tile: impl Into<Tile>)` | Puts a bot on a tile of the room. `bot.place_at((4, 7))` does the same. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.place_pet(pet: i32, tile: impl Into<Tile>)` | Puts a pet on a tile of the room. `pet.place_at((4, 7))` does the same. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.wear_badges(codes: &[String])` | Wears these badges, by their code, and takes off the others. | [use_inventory](permissions.md#use_inventory) |
+| `Inventory.carried() -> Option<Carried>` | What goes with the pointer now, to be placed in the room. | [inventory](permissions.md#inventory) |
+| `Inventory.place_many(name: impl ToString)` | Takes a furni with this name or class with the pointer. When it is placed the next one like it is taken, until there are no more or the player presses Escape. | [use_inventory](permissions.md#use_inventory) |
+| `Inventory.is_lent(name: impl ToString) -> bool` | Whether the Builders Club lends the furni with this name or class, and you can place it in this room. |  |
+| `Inventory.search_lent(words: impl ToString) -> Vec<FurniClass>` | The furni of the Builders Club whose name has these words, 100 at most. `is_lent` says whether you can place one here. |  |
+| `Inventory.place_lent(name: impl ToString)` | Takes a furni of the Builders Club with this name or class with the pointer, to choose where it goes. | [use_inventory](permissions.md#use_inventory) |
+| `Inventory.place_many_lent(name: impl ToString)` | The same as `place_lent`, but when it is placed another one is taken, until the player presses Escape. | [use_inventory](permissions.md#use_inventory) |
+| `Inventory.stop_placing()` | Leaves what goes with the pointer. | [use_inventory](permissions.md#use_inventory) |
 
 ## Keyboard
 

@@ -110,6 +110,8 @@ pub const TEXTS: Texts = Texts {
     panel_side: "\"%name%\" sağdaki sütunda",
     panel_pet: "\"%name%\" için bir evcil hayvana tıkla",
     panel_bot: "\"%name%\" için bir bota tıkla",
+    panel_bottom: "Sohbetin üstünde \"%name%\" çubuğu",
+    fold_bar: "Küçült",
     panel_page: "\"%name%\" istemcinin pencerelerinden birinde",
     enlarge: "Büyüt",
     picture_lost: "Resim yüklenemedi",

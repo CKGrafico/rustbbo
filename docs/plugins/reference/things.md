@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -65,6 +65,21 @@ It also has the methods of [InRoom](things.md#inroom) and [Painted](things.md#pa
 | `id: i32` | Its number. |
 | `name: String` | Its name. |
 | `motto: String` | Its motto. |
+
+## Carried
+
+What goes with the pointer until the player says where to put it: in the room, or on a slot of `ui.slot`.
+
+| One of | What it is |
+|---|---|
+| `Furni(FurniClass)` | A furni of the inventory. |
+| `Lent(FurniClass)` | A furni lent by the Builders Club. |
+| `Bot(i32)` | A bot of the inventory, by its number. |
+| `Pet(i32)` | A pet of the inventory, by its number. |
+
+| Method | What it does |
+|---|---|
+| `class() -> Option<&FurniClass>` | What it is, when it is a furni. |
 
 ## Collectible
 
@@ -957,6 +972,35 @@ The group an avatar shows.
 |---|---|
 | `id: i32` | The number of the group. |
 | `name: String` | Its name. |
+
+## Slot
+
+A square that has just been drawn: what it shows, and what the player did with it.
+
+| Method | What it does |
+|---|---|
+| `furni(class: impl ToString) -> Self` | Shows the icon of a furni, by its class. |
+| `image(image: Image) -> Self` | Shows a picture of the plugin, of up to 34 by 34. |
+| `badge(code: impl ToString) -> Self` | Shows a badge, by its code. |
+| `head(look: &Look) -> Self` | Shows the head of somebody. |
+| `label(text: impl ToString) -> Self` | A very short text in the corner above, such as the key that uses it. |
+| `count(count: u32) -> Self` | How many there are of it, in the corner below. With 0 it looks grey. |
+| `mark(image: Image) -> Self` | A small picture of the plugin in the corner below, in the place of how many there are. |
+| `active(is_active: bool) -> Self` | Lights it up, for the one that is in use. |
+| `tip(text: impl ToString) -> Self` | Shows this text while the mouse is over it. |
+| `touched() -> Option<SlotTouch>` | What the player has just done with it. |
+
+## SlotTouch
+
+What the player did with a slot.
+
+| One of | What it is |
+|---|---|
+| `Clicked` | They clicked it. |
+| `ClickedRight` | They clicked it with the right button. |
+| `Dropped(Carried)` | They left on it what went with the pointer: a furni, a bot or a pet. |
+| `Moved(u32)` | They dragged to it another slot of the same view, with this number. |
+| `PulledOut` | They dragged it out of the view and still hold the button. What you take with the pointer now, as with `Inventory.find("throne").place()`, is placed where they release it. |
 
 ## SnowWarMatch
 

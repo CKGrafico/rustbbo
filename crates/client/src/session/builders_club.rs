@@ -1,10 +1,11 @@
 use proto::messages::{BuildersClubSubscriptionStatus, UnitKind};
 
-use crate::host::State;
+use crate::host::{Placement, State};
 
 pub const ENABLED: &str = "builders.club.enabled";
 pub const GROUP_ROOM_PLACEMENT: &str = "builders.club.furniture.placement.group.room.enabled";
 pub const SEARCH_PAGE: i32 = -12345678;
+const ANY_PAGE: i32 = -1;
 const GUILD_ADMIN: i32 = 3;
 const MODERATOR: i32 = 5;
 
@@ -173,6 +174,23 @@ pub fn switched_on(state: &State) -> bool {
 
 pub fn enabled(state: &State) -> bool {
     state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR) || switched_on(state)
+}
+
+fn insert_of(offer_id: i32) -> BuilderInsert {
+    BuilderInsert { source: InsertSource::Infostand, page_id: ANY_PAGE, offer_id, extra: String::new(), keep: false }
+}
+
+fn take(state: &mut State, insert: BuilderInsert, (type_id, wall): (i32, bool)) {
+    state.placing = Some(Placement::Builder { offer_id: insert.offer_id, type_id, wall });
+    state.builders_club.insert = Some(insert);
+}
+
+pub fn take_one(state: &mut State, offer_id: i32, kind: (i32, bool)) {
+    take(state, insert_of(offer_id), kind);
+}
+
+pub fn take_series(state: &mut State, offer_id: i32, kind: (i32, bool)) {
+    take(state, BuilderInsert { keep: true, ..insert_of(offer_id) }, kind);
 }
 
 pub fn room_facts(state: &State) -> RoomFacts {

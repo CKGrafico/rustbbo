@@ -3,13 +3,13 @@ use std::borrow::Cow;
 use ahash::AHashSet;
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
-use plugins::ui::{Direction, Kind, Widget};
+use plugins::ui::{Direction, Kind, SlotLook, SlotPicture, Widget};
 use render::Quad;
 
 use super::names::Name;
 use crate::host::State;
 use crate::imaging::badge_display::badge_url;
-use crate::imaging::furni_image::FurniImages;
+use crate::imaging::furni_image::{FurniImages, IconLook};
 use crate::imaging::portrait::Faces;
 use crate::imaging::product_icon::centred_image;
 use crate::modules::client_plugins::cover::Cover;
@@ -18,6 +18,7 @@ use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
 pub const ICON: i32 = 40;
+const PLAIN_WRAPPING: (i32, i32) = (0, 0);
 const DISABLED: u8 = 128;
 const ANYBODY: &str = "pursearea_settings_icon";
 
@@ -28,6 +29,8 @@ pub enum Subject<'t> {
     Avatar { figure: Cow<'t, str>, facing: Direction, is_head: bool },
     Furni(Cow<'t, str>),
     Badge(Cow<'t, str>),
+    Centred(Cow<'t, str>),
+    SmallHead(Cow<'t, str>),
 }
 
 pub fn avatar_size(is_head: bool) -> (i32, i32) {
@@ -78,7 +81,21 @@ impl Painter {
             }
             Subject::Furni(name) => {
                 let color = assets::gamedata::color_index(name);
+                let before = out.len();
                 self.furni.icon(&mut state.assets, &boot.gamedata, name, color, [half, half], out);
+                if out.len() == before {
+                    let gift = IconLook { class: name, color, guild: None, wrapping: Some(PLAIN_WRAPPING) };
+                    self.furni.icon_of(&mut state.assets, &boot.gamedata, gift, [half, half], out);
+                }
+            }
+            Subject::Centred(file) => {
+                let image = plugin.images().texture(&mut state.assets, plugin.package(), file);
+                out.extend(image.map(|image| centred_image(image, [half, half])));
+            }
+            Subject::SmallHead(figure) => {
+                let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+                let portrait = Portrait { scale: Scale::Small, dir: Direction::East as u8, head_only: true };
+                faces.cropped(&mut self.composer, &parse_figure(figure), portrait, [half, half], out);
             }
             Subject::Badge(code) if !self.may_get(code) => {}
             Subject::Badge(code) => {
@@ -96,6 +113,12 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
         Kind::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.clone().into(), facing: *facing, is_head: *is_head },
         Kind::Furni { name } => Subject::Furni(name.clone().into()),
         Kind::Badge { code } => Subject::Badge(code.clone().into()),
+        Kind::Slot(look) => match look.picture.clone()? {
+            SlotPicture::Image(image) => Subject::Centred(image.file().to_owned().into()),
+            SlotPicture::Furni(class) => Subject::Furni(class.into()),
+            SlotPicture::Badge(code) => Subject::Badge(code.into()),
+            SlotPicture::Head(figure) => Subject::SmallHead(figure.into()),
+        },
         _ => return None,
     })
 }
@@ -113,7 +136,11 @@ impl Pictures {
 
     pub fn show(&mut self, widget: &Widget) {
         if let Some(subject) = subject_of(&widget.kind) {
-            self.put(Name::Picture(widget.id).to_string(), subject, widget.is_enabled);
+            let is_gone = matches!(&widget.kind, Kind::Slot(look) if look.count == Some(0));
+            self.put(Name::Picture(widget.id).to_string(), subject, widget.is_enabled && !is_gone);
+        }
+        if let Kind::Slot(SlotLook { mark: Some(mark), .. }) = &widget.kind {
+            self.put(Name::TabIcon(widget.id, 0).to_string(), Subject::Image(mark.file().to_owned().into()), true);
         }
         if let Kind::Tabs { heads, .. } = &widget.kind {
             for (index, head) in (0..).zip(heads) {

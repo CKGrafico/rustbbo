@@ -1,6 +1,7 @@
 mod board;
 mod elements;
 mod embedded;
+mod folding;
 mod letters;
 mod markup;
 mod measures;
@@ -12,6 +13,9 @@ mod question;
 
 mod seat;
 mod shares;
+mod slot;
+mod stretching;
+mod strip;
 mod style;
 mod tabs;
 mod tidy;
@@ -25,13 +29,16 @@ use ui::window::{Context, Window, WindowId};
 use self::board::Board;
 pub use self::board::Outcome;
 pub use self::embedded::Embedded;
+use self::folding::Folding;
+use self::stretching::Stretching;
 pub use self::markup::FRAME;
 pub use self::pictures::{Painter, Subject, avatar_size};
 pub use self::question::{Answer, Asker, Purpose, Writes};
-pub use self::tidy::{shorten, tidy};
+pub use self::tidy::{shorten, tidy, touch_pictures};
 use super::cover::Cover;
 use super::running::Running;
 use crate::host::{Ctx, Event, Frame};
+use crate::windows::WindowPainter;
 use crate::windows::view_panel::{Panel, is_close};
 
 const SCREEN_MARGIN: i32 = 60;
@@ -42,12 +49,31 @@ const CARD_WIDTH: i32 = 190;
 const INLAY_WIDTH: i32 = 170;
 const SECTION_FRAME: i32 = 42;
 const SETTINGS_WIDTH: i32 = 380;
+const ABOVE_GAP: i32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Home {
     Side,
     Stand(Side),
     Page(Page),
+    Bottom,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StripPlace {
+    pub corner: Option<(i32, i32)>,
+    pub is_folded: bool,
+}
+
+impl StripPlace {
+    pub fn read(saved: Rect) -> Self {
+        Self { corner: (saved.h == 0).then_some((saved.x, saved.y)), is_folded: saved.w != 0 }
+    }
+
+    pub fn saved(self) -> Rect {
+        let (x, y) = self.corner.unwrap_or_default();
+        Rect::new(x, y, self.is_folded.into(), self.corner.is_none().into())
+    }
 }
 
 pub enum Step {
@@ -68,6 +94,13 @@ pub struct PluginWindow {
     screen: (i32, i32),
     board: Board,
     frame: Panel,
+    above: Option<Window>,
+    grab: Option<(i32, i32)>,
+    pub strip: StripPlace,
+    unfolded: i32,
+    is_stale: bool,
+    folding: Option<Folding>,
+    stretching: Option<Stretching>,
 }
 
 pub struct Shape {
@@ -114,6 +147,13 @@ impl PluginWindow {
             screen: ctx.state.screen.size(),
             board: Board::new(),
             frame: Panel::of(ctx, Window::new(ui::layout::Node::default())),
+            above: None,
+            grab: None,
+            strip: StripPlace::default(),
+            unfolded: 0,
+            is_stale: false,
+            folding: None,
+            stretching: None,
         }
     }
 
@@ -147,7 +187,62 @@ impl PluginWindow {
         card.board.fill(ctx, plugin, widgets);
         let root = card.compose(ctx, plugin)?;
         card.frame = Panel::of(ctx, Window::new(root).in_context(Context::Widgets)).anchored();
+        card.unfolded = card.size().0;
+        card.leave_the_corner_empty();
+        card.title_above(ctx, plugin);
         Some(card)
+    }
+
+    fn bar_width(&self) -> Option<i32> {
+        self.frame.window.root.find(strip::BAR).map(|bar| bar.rect.w)
+    }
+
+    fn above_the_bar(&self) -> i32 {
+        self.frame.window.root.find(strip::BAR).map_or(0, |bar| bar.rect.y)
+    }
+
+    fn leave_the_corner_empty(&mut self) {
+        let ear = self.frame.window.root.find(strip::EAR).map(|ear| ear.rect.w);
+        self.frame.window.empty_corner = ear.map(|across| (across, self.above_the_bar()));
+    }
+
+    pub fn settle_strip(&mut self, place: StripPlace) {
+        self.is_stale = self.strip.is_folded != place.is_folded;
+        self.strip = place;
+    }
+
+    fn fold(&mut self, now: f64) {
+        let was_folded = self.strip.is_folded;
+        self.strip.is_folded = !was_folded;
+        let folded = self.folding.as_ref().map_or(f64::from(u8::from(was_folded)), Folding::folded);
+        self.folding = Some(if was_folded { Folding::opening(folded, now) } else { Folding::closing(folded, now) });
+        self.is_stale = true;
+    }
+
+    pub fn follow_fold(&mut self, now: f64) {
+        if let Some(stretching) = &mut self.stretching {
+            let is_over = stretching.advance(now);
+            if let Some(strip) = self.frame.window.root.find_mut(markup::FRAME) {
+                stretching.shape(strip);
+            }
+            self.stretching.take_if(|_| is_over);
+        }
+        let Some(folding) = &mut self.folding else { return };
+        let is_over = folding.advance(now);
+        if let Some(strip) = self.frame.window.root.find_mut(markup::FRAME) {
+            folding.shape(strip);
+        }
+        self.leave_the_corner_empty();
+        if is_over {
+            self.folding = None;
+            self.is_stale = self.strip.is_folded;
+        }
+    }
+
+    pub fn strip_origin(&self, middle: i32, bottom: i32, screen: (i32, i32)) -> (i32, i32) {
+        let (width, height) = self.size();
+        let (left, bottom) = self.strip.corner.unwrap_or((middle - self.unfolded / 2, bottom));
+        (left.min(screen.0 - width).max(0), (bottom.min(screen.1) - height).max(0))
     }
 
     pub fn size(&self) -> (i32, i32) {
@@ -185,6 +280,8 @@ impl PluginWindow {
             Some(Home::Side) => return self.board.card(ctx, plugin, &self.title, CARD_WIDTH),
             Some(Home::Stand(_)) => return self.board.inlay(ctx, plugin, &self.title, INLAY_WIDTH),
             Some(Home::Page(_)) => return self.section(ctx, plugin),
+            Some(Home::Bottom) if self.strip.is_folded && self.folding.is_none() => return self.board.folded(ctx, plugin, &self.title),
+            Some(Home::Bottom) => return self.board.strip(ctx, plugin),
             None => {}
         }
         let (width, height) = room(ctx);
@@ -222,14 +319,78 @@ impl PluginWindow {
     }
 
     fn rebuild(&mut self, ctx: &mut Ctx, plugin: &Cover) {
+        let before = self.bar_width();
         let Some(mut root) = self.compose(ctx, plugin) else { return };
         let mut old = std::mem::take(&mut self.frame.window.root).into_node();
         Board::keep_scroll(&mut old, &mut root, &self.board);
         self.frame.window.replace_root(root);
         self.frame.window.set_scalable(self.is_resizable);
         self.frame.resettle();
+        self.leave_the_corner_empty();
+        self.stretching = None;
+        let widths = before.zip(self.bar_width()).filter(|(before, now)| before != now && self.folding.is_none() && !self.strip.is_folded);
+        if let Some(widths) = widths
+            && let Some(strip) = self.frame.window.root.find_mut(markup::FRAME)
+        {
+            let stretching = Stretching::new(widths, strip, ctx.time());
+            stretching.shape(strip);
+            self.stretching = Some(stretching);
+        }
+        if let Some(folding) = &mut self.folding
+            && let Some(strip) = self.frame.window.root.find_mut(markup::FRAME)
+        {
+            folding.measure(strip);
+            folding.shape(strip);
+        }
         let (x, y) = ctx.state.ui.mouse;
         self.frame.window.hover(x, y, false);
+        self.title_above(ctx, plugin);
+    }
+
+    fn title_above(&mut self, ctx: &mut Ctx, plugin: &Cover) {
+        if self.home == Some(Home::Bottom) {
+            let title = self.board.title_above(ctx, plugin);
+            self.above = title.map(|root| Window::new(root).in_context(Context::Widgets));
+        }
+    }
+
+    fn path_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Vec<String>> {
+        let window = &self.frame.window;
+        window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten()
+    }
+
+    fn follow_slots(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Outcome> {
+        match *event {
+            Event::Press { x, y } => {
+                let at = (x as i32, y as i32);
+                let path = self.path_at(ctx, at.0, at.1);
+                if path.as_ref().is_some_and(|path| path.iter().any(|name| name == strip::GRIP)) {
+                    let (left, top) = self.frame.window.origin;
+                    self.grab = Some((at.0 - left, at.1 - top - self.size().1));
+                }
+                self.board.press_slot(ctx, path.as_deref(), at);
+                None
+            }
+            Event::Hover { x, y } => {
+                let at = (x as i32, y as i32);
+                if let Some((left, bottom)) = self.grab {
+                    self.strip.corner = Some((at.0 - left, at.1 - bottom));
+                }
+                let path = self.path_at(ctx, at.0, at.1);
+                self.board.hover_slot(ctx, path.as_deref(), at);
+                if self.frame.window.contains(at.0, at.1) { None } else { self.board.pull_out() }
+            }
+            Event::RightClick { x, y } => self.board.right_click_slot(self.path_at(ctx, x as i32, y as i32).as_deref()),
+            Event::Release { x, y } => {
+                self.grab = None;
+                if self.board.drops_in_the_room(ctx, (x, y)) {
+                    ctx.emit(Event::Click { x, y });
+                }
+                let path = self.path_at(ctx, x as i32, y as i32);
+                self.board.release_slot(ctx, path.as_deref())
+            }
+            _ => None,
+        }
     }
 
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Outcome> {
@@ -238,6 +399,9 @@ impl PluginWindow {
 
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {
         let had_popup = self.board.has_popup() && matches!(event, Event::Click { .. } | Event::Wheel { .. });
+        if let Some(outcome) = self.follow_slots(ctx, event) {
+            return Step::Did(outcome);
+        }
         let followed = self.board.follow(ctx, event);
         if let Some(outcome) = followed {
             return Step::Did(outcome);
@@ -259,6 +423,10 @@ impl PluginWindow {
         if is_close(&path) {
             return Step::Close;
         }
+        if path.iter().any(|name| name == strip::FOLD) {
+            self.fold(ctx.time());
+            return Step::Nothing;
+        }
         self.board.click(ctx, &self.frame.window, &path).map_or(Step::Nothing, Step::Did)
     }
 
@@ -267,7 +435,8 @@ impl PluginWindow {
             return;
         }
         let screen = ctx.state.screen.size();
-        if std::mem::replace(&mut self.screen, screen) != screen {
+        let is_stale = std::mem::take(&mut self.is_stale);
+        if std::mem::replace(&mut self.screen, screen) != screen || is_stale {
             self.rebuild(ctx, plugin);
         }
         if let Some((width, height)) = self.frame.window.take_resize() {
@@ -280,8 +449,30 @@ impl PluginWindow {
         {
             self.board.write_fields(ctx, root);
         }
+        if let Some(root) = self.frame.window.root.find_mut(markup::FRAME) {
+            self.board.paint_slots(root);
+            self.board.paint_quiet_fields(ctx, root);
+        }
         let pictures = self.board.paint(ctx, plugin);
         self.frame.draw(ctx, frame, &pictures);
+        self.draw_above(ctx, frame);
         self.board.draw_popup(ctx, frame);
+        let pulled = self.board.pulled(ctx.state.ui.mouse);
+        if !pulled.is_empty() {
+            let start = frame.overlay.quads.len();
+            frame.overlay.quads.extend(pulled);
+            ctx.state.ui.float(start..frame.overlay.quads.len());
+        }
+    }
+
+    fn draw_above(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let ((left, top), width) = (self.frame.window.origin, self.size().0);
+        let top = top + self.above_the_bar();
+        let after_the_ear = self.frame.window.empty_corner.map_or(0, |(across, _)| left + across + ABOVE_GAP);
+        let state = &mut *ctx.state;
+        let (Some(above), Some(boot)) = (&mut self.above, state.boot.as_ref()) else { return };
+        let size = above.root.rect;
+        above.origin = ((left + (width - size.w) / 2).max(after_the_ear), top - size.h - ABOVE_GAP);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).passive(above, &mut state.ui);
     }
 }

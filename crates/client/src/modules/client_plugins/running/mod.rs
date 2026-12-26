@@ -37,7 +37,7 @@ use super::scenery::Decor;
 use super::store::{self, Saved};
 use super::usage;
 use super::window::Purpose;
-use super::window::tidy;
+use super::window::{tidy, touch_pictures};
 use super::workbench::Diary;
 use crate::host::Ctx;
 
@@ -48,6 +48,7 @@ pub struct Shared {
     pub commands: Commands,
 }
 
+const TOLD_PICTURES: u32 = 8;
 const TOGETHER: &str = "all its methods together";
 const LONGEST_ANSWERS: Duration = Duration::from_millis(250);
 const MOST_STEPS: usize = 50;
@@ -398,6 +399,9 @@ impl Running {
         let Some(Output::View(mut widgets)) = output else { return (None, wishes) };
         let start = Instant::now();
         tidy(&mut widgets);
+        if self.machine.additions() < TOLD_PICTURES {
+            touch_pictures(&mut widgets);
+        }
         self.cover.phrases().translate(&mut widgets);
         self.count(start.elapsed());
         (Some(widgets), wishes)

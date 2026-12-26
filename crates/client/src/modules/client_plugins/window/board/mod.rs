@@ -1,5 +1,6 @@
 mod fields;
 mod popup;
+mod slots;
 mod spin;
 
 use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
@@ -11,6 +12,7 @@ use ui::window::Window;
 
 use self::fields::{Draft, Marked, fields};
 use self::popup::Popup;
+use self::slots::Lifted;
 use self::spin::Spin;
 use super::letters::Ground;
 use super::markup::{BODY, OWNER, scroll_name};
@@ -19,11 +21,13 @@ use super::names::Name;
 use super::page::Page;
 use super::pictures::{Pictures, Subject};
 use super::seat::Seat;
+use super::strip::title_of;
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
 use crate::host::{Ctx, Event, Frame};
 use crate::modules::client_plugins::NAME;
 use crate::modules::client_plugins::cover::Cover;
+use crate::modules::client_plugins::manager::texts;
 use crate::widgets::slider;
 use crate::windows::{WindowPainter, disable_section, drop_list, lists, panel};
 
@@ -68,6 +72,10 @@ pub struct Board {
     draft: Option<Draft>,
     finished: Option<Touch>,
     spin: Option<Spin>,
+    lifted: Option<Lifted>,
+    target: Option<u32>,
+    is_pulled_out: bool,
+    over_field: Option<u32>,
     marked: Marked,
 }
 
@@ -122,6 +130,10 @@ impl Board {
             draft: None,
             finished: None,
             spin: None,
+            lifted: None,
+            target: None,
+            is_pulled_out: false,
+            over_field: None,
             marked: Marked::default(),
         }
     }
@@ -161,7 +173,7 @@ impl Board {
         let picture = |file: &str| plugin.images().size(file);
         let view = |id: u32| self.pages.iter().find(|(page, _)| *page == id).map(|(_, page)| (page.node.rect.w, page.node.rect.h));
         let mut measures =
-            Measures { ui: &boot.content.ui, text: &mut ctx.state.text, picture: &picture, view: &view, is_part: false, ground };
+            Measures { ui: &boot.content.ui, text: &mut ctx.state.text, picture: &picture, view: &view, is_part: false, is_bare: false, ground };
         let elements = write(&mut measures, &self.widgets);
         match ctx.state.views.compose(elements, &boot.content.ui, &mut ctx.state.text) {
             Ok(mut root) => {
@@ -189,6 +201,20 @@ impl Board {
 
     pub fn question(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, width: i32) -> Option<Node> {
         self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.question(title, width, widgets))
+    }
+
+    pub fn strip(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<Node> {
+        let tip = texts(ctx.state).fold_bar;
+        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.quick_bar(widgets, tip))
+    }
+
+    pub fn folded(&self, ctx: &mut Ctx, plugin: &Cover, title: &str) -> Option<Node> {
+        self.compose(ctx, plugin, Ground::Card, |measures, _| measures.folded_bar(title))
+    }
+
+    pub fn title_above(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<Node> {
+        let title = title_of(&self.widgets)?;
+        self.compose(ctx, plugin, Ground::Card, |measures, _| measures.title_above(title))
     }
 
     pub fn card(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, width: i32) -> Option<Node> {
@@ -389,6 +415,11 @@ impl Board {
                     return None;
                 }
                 match &widget.kind {
+                    Kind::Slot(_) => self.click_slot(ctx, id),
+                    Kind::Input { .. } => {
+                        self.focus(ctx, id);
+                        None
+                    }
                     Kind::Button { question, .. } if !question.is_empty() => {
                         Some(Outcome::Asked { question: question.clone(), touch: clicked(id) })
                     }

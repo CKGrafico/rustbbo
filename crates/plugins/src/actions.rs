@@ -53,6 +53,9 @@ choices! {
         Pet,
         /// In the information of a bot that is selected. The method can receive the `Bot` after the `Ui`.
         Bot,
+        /// In a strip over the chat box, as wide as what it has, that the player can move by its left side. A `ui.title` is written
+        /// above it.
+        Bottom,
     }
 }
 

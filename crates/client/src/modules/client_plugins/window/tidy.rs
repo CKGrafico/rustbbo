@@ -1,4 +1,4 @@
-use plugins::ui::{Kind, PartValue, Widget};
+use plugins::ui::{Kind, PartValue, SlotPicture, Widget};
 
 const MOST_WIDGETS: usize = 1_500;
 const MOST_VIEWS: usize = 20;
@@ -26,6 +26,15 @@ fn finite(number: &mut f64) {
 
 pub fn tidy(widgets: &mut Vec<Widget>) {
     trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS });
+}
+
+pub fn touch_pictures(widgets: &mut [Widget]) {
+    for widget in widgets {
+        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::Badge { .. });
+        if let Some(inside) = widget.kind.inside_mut() {
+            touch_pictures(inside);
+        }
+    }
 }
 
 pub fn shorten(text: &mut String, most: usize) {
@@ -71,6 +80,12 @@ impl Room {
             Kind::Avatar { figure, .. } => self.text(figure),
             Kind::Furni { name } => self.text(name),
             Kind::Badge { code } => self.text(code),
+            Kind::Slot(look) => {
+                self.text(&mut look.label);
+                if let Some(SlotPicture::Furni(text) | SlotPicture::Badge(text) | SlotPicture::Head(text)) = &mut look.picture {
+                    self.text(text);
+                }
+            }
             Kind::View { .. } if self.views == 0 => *kind = Kind::Separator,
             Kind::View { parts, .. } => {
                 self.views -= 1;
@@ -147,6 +162,15 @@ mod tests {
         assert!(options.len() <= MOST_OPTIONS_TOGETHER && options.iter().map(String::len).sum::<usize>() <= MOST_LETTERS);
         assert!(matches!(&widgets[0].kind, Kind::Title(title) if title.len() == LONGEST_TEXT));
         assert_eq!(widgets[1].kind, Kind::Space(MOST_SPACE));
+    }
+
+    #[test]
+    fn every_picture_of_an_older_plugin_can_be_clicked() {
+        let badge = widget(Kind::Badge { code: "ADM".into() });
+        let mut widgets = vec![badge.clone(), widget(Kind::Row(vec![badge, widget(Kind::Separator)]))];
+        touch_pictures(&mut widgets);
+        let inside = widgets[1].kind.inside();
+        assert_eq!([widgets[0].is_whole, widgets[1].is_whole, inside[0].is_whole, inside[1].is_whole], [true, false, true, false]);
     }
 
     #[test]

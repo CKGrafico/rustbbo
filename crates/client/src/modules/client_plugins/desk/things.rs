@@ -12,6 +12,7 @@ use crate::modules::client_plugins::people;
 use crate::modules::game_room::picked_at;
 
 pub const EIGHTH: i32 = 45;
+const MOST_FOUND: usize = 100;
 const NO_COLOR: usize = 0;
 const POSTER: &str = "poster";
 
@@ -38,6 +39,25 @@ pub fn kind_named<'g>(gamedata: &'g Gamedata, name: &str, is_wanted: impl Fn(&Fu
     let kinds = || gamedata.furnidata.types().filter(|(kind, _)| is_wanted(kind));
     let named = || kinds().filter(|(kind, _)| kind.name.to_lowercase() == wanted).min_by_key(|(kind, _)| kind.id);
     kinds().find(|(kind, _)| kind.classname.eq_ignore_ascii_case(name)).or_else(named)
+}
+
+fn begins_a_word(name: &str, words: &str) -> bool {
+    name.match_indices(words).any(|(at, _)| !name[..at].ends_with(char::is_alphanumeric))
+}
+
+pub fn kinds_with(gamedata: &Gamedata, words: &str, is_wanted: impl Fn(&FurniType) -> bool) -> Vec<FurniClass> {
+    let words = words.to_lowercase();
+    let mut found: Vec<_> = gamedata
+        .furnidata
+        .types()
+        .filter(|(kind, _)| is_wanted(kind))
+        .filter_map(|(kind, on_wall)| {
+            let name = kind.name.to_lowercase();
+            name.contains(&words).then(|| (!begins_a_word(&name, &words), kind, on_wall))
+        })
+        .collect();
+    found.sort_unstable_by_key(|&(is_inside, kind, on_wall)| (is_inside, &kind.name, kind.id, on_wall));
+    found.into_iter().take(MOST_FOUND).map(|(_, kind, on_wall)| class_of(kind, on_wall)).collect()
 }
 
 pub fn degrees(direction: Direction) -> i32 {
@@ -212,4 +232,15 @@ pub fn room_of(state: &State) -> Option<RoomInfo> {
         length,
         door: view.door.map(|door| Tile { x: door.x as i32, y: door.y as i32 }),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_is_found_where_it_begins_before_inside_another() {
+        assert!(begins_a_word("silla norja", "silla") && begins_a_word("mi silla", "silla") && begins_a_word("silla", ""));
+        assert!(!begins_a_word("baldosilla", "silla") && !begins_a_word("ñsilla", "silla"));
+    }
 }

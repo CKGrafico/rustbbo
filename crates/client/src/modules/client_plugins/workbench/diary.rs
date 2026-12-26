@@ -135,6 +135,7 @@ fn touched(change: &Change) -> String {
         Change::Text(text) => format!("written \"{text}\""),
         Change::Number(number) => format!("moved to {number}"),
         Change::Picked(index) => format!("picked the number {}", index + 1),
+        Change::Slot(touch) => format!("{touch:?}"),
         Change::Color(color) => format!("painted #{:06X}", color.number()),
     }
 }

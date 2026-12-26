@@ -88,6 +88,7 @@ pub struct Inventory {
     photos: Thumbnails,
     placement: PlacementSession,
     single_placement: bool,
+    is_quiet_series: bool,
     filter: FurniFilter,
     type_ids: Vec<String>,
     furni_text: String,

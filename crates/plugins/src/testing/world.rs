@@ -9,7 +9,7 @@ use crate::api::{
     RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
     WiredOwner, WiredValue,
 };
-use crate::belongings::{Currency, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
+use crate::belongings::{Carried, Currency, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
 use crate::bubbles::{Bubble, Voice};
 use crate::events::Speech;
 use crate::files;
@@ -88,6 +88,10 @@ pub struct World {
     pub requests: Vec<FriendRequest>,
     pub furni: Vec<OwnedFurni>,
     pub badges: Vec<OwnedBadge>,
+    /// What the Builders Club lends, by its class.
+    pub lent: Vec<String>,
+    /// What goes with the pointer.
+    pub carried: Option<Carried>,
     pub bots: Vec<OwnedBot>,
     pub pets: Vec<OwnedPet>,
     pub money: BTreeMap<&'static str, i32>,
@@ -164,6 +168,8 @@ impl Default for World {
             requests: Vec::new(),
             furni: Vec::new(),
             badges: Vec::new(),
+            lent: Vec::new(),
+            carried: None,
             bots: Vec::new(),
             pets: Vec::new(),
             money: BTreeMap::new(),
@@ -396,6 +402,13 @@ impl World {
             Call::Inventory(InventoryCall::Furni {}) => wire::encode(&self.furni),
             Call::Inventory(InventoryCall::Find { name }) => wire::encode(&self.furni_like(name).next()),
             Call::Inventory(InventoryCall::Count { name }) => wire::encode(&(self.furni_like(name).count() as u32)),
+            Call::Inventory(InventoryCall::Carried {}) => wire::encode(&self.carried),
+            Call::Inventory(InventoryCall::IsLent { name }) => wire::encode(&self.lent.contains(name)),
+            Call::Inventory(InventoryCall::SearchLent { words }) => {
+                let lent = self.lent.iter().filter(|name| name.contains(&words.to_lowercase()));
+                let class = |name: &String| FurniClass { code: name.clone(), name: name.clone(), ..FurniClass::default() };
+                wire::encode(&lent.map(class).collect::<Vec<_>>())
+            }
             Call::Inventory(InventoryCall::Kinds {}) => wire::encode(&self.kinds()),
             Call::Inventory(InventoryCall::Badges {}) => wire::encode(&self.badges),
             Call::Inventory(InventoryCall::Bots {}) => wire::encode(&self.bots),
@@ -505,6 +518,15 @@ impl World {
             }
             Call::Clock(ClockCall::Automate { number, period }) => self.wake(*number, *period, Again::Always, Rhythm::Automated),
             Call::Clock(ClockCall::Forget { number }) => self.wakes.retain(|wake| wake.number != *number),
+            Call::Inventory(InventoryCall::PlaceMany { name }) => {
+                let class = self.furni_like(name).next().map(|furni| furni.class.clone());
+                self.carried = class.map(Carried::Furni);
+            }
+            Call::Inventory(InventoryCall::PlaceLent { name } | InventoryCall::PlaceManyLent { name }) if self.lent.contains(name) => {
+                let class = FurniClass { code: name.clone(), ..FurniClass::default() };
+                self.carried = Some(Carried::Lent(class));
+            }
+            Call::Inventory(InventoryCall::StopPlacing {}) => self.carried = None,
             Call::Console(ConsoleCall::Log { text }) => self.logged.push(text.clone()),
             Call::Me(MeCall::ChangeMotto { motto }) => self.me().motto = short(motto, LONGEST_MOTTO),
             Call::Me(MeCall::Dance { dance }) => self.dance(call, *dance),

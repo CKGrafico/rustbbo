@@ -75,7 +75,8 @@ impl<'u, About> Response<'u, About> {
     /// The user has just clicked it. A row or a column that is asked this is one thing: a click on its texts and pictures is one
     /// on it, and its buttons, links, fields and switches go on being clicked on their own.
     pub fn clicked(self) -> bool {
-        self.widget.is_whole = matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_));
+        let is_picture = matches!(self.widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::Badge { .. });
+        self.widget.is_whole = is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_));
         self.is_touched
     }
 

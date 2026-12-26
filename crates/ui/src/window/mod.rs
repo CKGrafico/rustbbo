@@ -176,6 +176,7 @@ pub struct Window {
     pub lets_clicks_through: bool,
     pub context: Context,
     pub added_height: i32,
+    pub empty_corner: Option<(i32, i32)>,
     id: WindowId,
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
@@ -207,6 +208,7 @@ impl Window {
             lets_clicks_through: false,
             context: Context::default(),
             added_height: 0,
+            empty_corner: None,
             id: WindowId::next(),
             lift: None,
             scale: None,
@@ -457,8 +459,13 @@ impl Window {
         }
     }
 
+    fn is_in_the_empty_corner(&self, x: i32, y: i32) -> bool {
+        let bounds = self.bounds();
+        self.empty_corner.is_some_and(|(across, down)| x >= bounds.x + across && y < bounds.y + down)
+    }
+
     pub fn contains(&self, x: i32, y: i32) -> bool {
-        self.visible && self.bounds().contains(x, y) && self.reached(x, y)
+        self.visible && self.bounds().contains(x, y) && !self.is_in_the_empty_corner(x, y) && self.reached(x, y)
     }
 
     fn reached(&self, x: i32, y: i32) -> bool {
@@ -468,7 +475,12 @@ impl Window {
     pub fn claim(&self, frame: &mut Frame, quads: std::ops::Range<usize>) {
         if self.visible {
             let pointer = self.pointer_at(frame.mouse.0, frame.mouse.1);
-            frame.claim_window(self.id, self.context, self.bounds(), pointer, quads);
+            let bounds = self.bounds();
+            let (across, down) = self.empty_corner.unwrap_or_default();
+            if down > 0 {
+                frame.claim_window(self.id, self.context, Rect::new(bounds.x, bounds.y, across, down), pointer, 0..0);
+            }
+            frame.claim_window(self.id, self.context, Rect::new(bounds.x, bounds.y + down, bounds.w, bounds.h - down), pointer, quads);
             if let Some(button) = self.close_button() {
                 frame.closable(self.id, button);
             }

@@ -1,10 +1,9 @@
 use crate::engine::pick::Target;
-use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Placement};
+use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
 use crate::modules::game_furni::actions;
-use crate::session::builders_club::{self, BuilderInsert, InsertSource};
+use crate::session::builders_club;
 use crate::session::ownership::Ownership;
 
-const PLACEMENT_PAGE_ID: i32 = -1;
 const PICKUP_TITLE: &str = "${generic.alert.title}";
 const NOT_IN_WAREHOUSE: &str = "${room.confirm.not_in_warehouse}";
 
@@ -72,10 +71,7 @@ pub(super) fn place_more(ctx: &mut Ctx, offers: Option<(Offers, Owner)>, kind: O
     if ctx.state.room.is_none() {
         return;
     }
-    let offer_id = offers.builders_club;
-    let insert = BuilderInsert { source: InsertSource::Infostand, page_id: PLACEMENT_PAGE_ID, offer_id, extra: String::new(), keep: true };
-    ctx.state.builders_club.insert = Some(insert);
-    ctx.state.placing = Some(Placement::Builder { offer_id, type_id, wall });
+    builders_club::take_series(ctx.state, offers.builders_club, (type_id, wall));
 }
 
 pub(super) fn lost_on_pickup(ctx: &Ctx, target: Target, offers: Option<(Offers, Owner)>) -> bool {

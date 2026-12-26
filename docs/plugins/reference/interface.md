@@ -39,6 +39,7 @@ Where a view draws.
 | `progress(label: impl ToString, part: f32) -> Response` | A bar that fills up, from `0.0` to `1.0`. |
 | `image(image: Image) -> Response` | A picture of the plugin, which can be clicked: `ui.image(image!("icon.png"))`. |
 | `avatar(look: &Look) -> Response` | An avatar with this look, which can be clicked: `ui.avatar(&user.look)`. |
+| `slot(number: u32) -> Slot` | A square for one thing, such as those of a quick bar or of a bag: a furni, a badge, somebody or a picture of yours. The player clicks it with any button, leaves on it what goes with the pointer, or drags it to another. The number says which one it is: `if let Some(touch) = ui.slot(1).furni("throne").count(3).touched() { … }`. |
 | `furni_icon(name: impl ToString) -> Response` | The icon of a furni by its name in the furni list, which can be clicked. |
 | `badge(code: impl ToString) -> Response` | A badge by its code, which can be clicked. |
 | `view(fill: impl FnOnce(&mut V) -> R) -> R` | Draws a view of the plugin written in HTML: `ui.view(\|panel: &mut Panel\| panel.name.input(&mut self.name));`. |

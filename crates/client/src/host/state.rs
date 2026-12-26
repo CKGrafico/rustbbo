@@ -54,6 +54,7 @@ pub struct State {
     pub spectator: crate::session::spectator::Spectator,
     pub spotlight: crate::widgets::spotlight::Spotlight,
     pub rests_lights: bool,
+    pub quiet_placing: Option<Placement>,
     pub floor_draft: Option<crate::modules::game_floor_plan::draft::Draft>,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_clicks: crate::wired::clicks::WiredClicks,
