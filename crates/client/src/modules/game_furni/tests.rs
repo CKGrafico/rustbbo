@@ -283,9 +283,9 @@ mod moves {
         let t = m.target(&view, Some((1, 0)));
         assert!(t.valid);
         assert_eq!(t.location, DVec3::new(1.0, 0.0, 1.0));
-        m.apply(Some((1, 0)), t);
-        assert!(!m.needs_update(Some((1, 0))));
-        assert!(m.needs_update(Some((2, 0))));
+        m.apply(Some((1, 0)), None, t);
+        assert!(!m.needs_update(Some((1, 0)), None));
+        assert!(m.needs_update(Some((2, 0)), None));
         assert_eq!((m.location, m.direction, m.valid), (DVec3::new(1.0, 0.0, 1.0), 0, true));
     }
 
@@ -294,10 +294,10 @@ mod moves {
         let view = view(&[&[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT]]);
         let mut m = FurniMove::start(5, DVec3::ZERO, 0, &model(2.0, 1.0, &[0, 90, 180, 270], ""));
         let t = m.target(&view, Some((1, 1)));
-        m.apply(Some((1, 1)), t);
+        m.apply(Some((1, 1)), None, t);
         assert!(m.rotate(&view, true));
         assert_eq!((m.direction, m.origin, m.origin_direction), (90, DVec3::new(1.0, 1.0, 0.0), 90));
-        assert!(m.needs_update(Some((1, 1))));
+        assert!(m.needs_update(Some((1, 1)), None));
         let t = m.target(&view, Some((1, 1)));
         assert_eq!((t.location, t.direction, t.valid), (DVec3::new(1.0, 1.0, 0.0), 90, true));
         assert!(m.rotate(&view, false));

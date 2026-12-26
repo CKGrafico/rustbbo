@@ -6,6 +6,12 @@ use crate::modules::game_room::RoomView;
 const CUSTOM_STACK_HEIGHT: &str = "furniture_custom_stack_height";
 pub const PLACEMENT_ORIGIN: DVec3 = DVec3::new(-100.0, -100.0, 0.0);
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Pointed {
+    hover: Option<(i32, i32)>,
+    carried_at: Option<f64>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct FurniMove {
     pub id: i32,
@@ -17,7 +23,7 @@ pub struct FurniMove {
     size: (i32, i32),
     directions: Vec<i32>,
     always_stackable: bool,
-    applied: Option<Option<(i32, i32)>>,
+    applied: Option<Pointed>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -70,8 +76,8 @@ impl FurniMove {
         preview
     }
 
-    pub fn needs_update(&self, hover: Option<(i32, i32)>) -> bool {
-        self.applied != Some(hover)
+    pub fn needs_update(&self, hover: Option<(i32, i32)>, carried_at: Option<f64>) -> bool {
+        self.applied != Some(Pointed { hover, carried_at })
     }
 
     fn validate(&self, view: &RoomView, tile: (i32, i32), direction: i32) -> Option<DVec3> {
@@ -97,8 +103,8 @@ impl FurniMove {
         MoveTarget { location: self.origin, direction: self.origin_direction, valid: false }
     }
 
-    pub fn apply(&mut self, hover: Option<(i32, i32)>, target: MoveTarget) {
-        self.applied = Some(hover);
+    pub fn apply(&mut self, hover: Option<(i32, i32)>, carried_at: Option<f64>, target: MoveTarget) {
+        self.applied = Some(Pointed { hover, carried_at });
         self.location = target.location;
         self.direction = target.direction;
         self.valid = target.valid;

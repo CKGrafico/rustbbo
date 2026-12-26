@@ -238,6 +238,10 @@ impl FurnitureHost for Desk<'_, '_> {
         Some(FurniShape { height: kind.height as f32, directions: directions.unwrap_or_default() })
     }
 
+    fn carry_at(&mut self, height: Option<f32>) {
+        self.kept.loans.carry_at(self.ctx, height.filter(|height| height.is_finite()).map(f64::from));
+    }
+
     fn move_to(&mut self, id: FurniId, tile: Tile, direction: Direction) {
         let state = &*self.ctx.state;
         if id.on_wall || !state.may_modify_objects() || !actions::can_manipulate(state, object_of(id)) {

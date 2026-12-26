@@ -125,6 +125,7 @@ pub struct FurniRegistry {
     pub moving: Option<moving::FurniMove>,
     pub placing: Option<moving::FurniMove>,
     pub confirmed: Option<ConfirmedMove>,
+    pub carried_at: Option<f64>,
     pub photo_icon: Option<PhotoIcon>,
     floor_order: Arrivals,
     wall_order: Arrivals,

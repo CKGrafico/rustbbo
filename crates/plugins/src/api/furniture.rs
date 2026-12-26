@@ -56,4 +56,8 @@ pub trait FurnitureHost {
 
     /// How high a kind of furni is and where it can look, by its code. `class.shape()` does the same.
     fn shape(&mut self, code: &str) -> Option<FurniShape>;
+
+    /// Shows at this height the furni that goes with the pointer, to place it or to move it. `None` shows it on what there is again.
+    /// It only changes how it is seen: the hotel still leaves it on what there is.
+    fn carry_at(&mut self, height: Option<f32>);
 }

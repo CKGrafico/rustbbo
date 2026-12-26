@@ -153,6 +153,7 @@ The furni of the room.
 | `Furniture.turn(id: FurniId)` | Turns one to its next direction. `furni.turn()` does the same. | [furni](permissions.md#furni) |
 | `Furniture.pick_up(id: FurniId)` | Picks one up. `furni.pick_up()` does the same. | [furni](permissions.md#furni) |
 | `Furniture.shape(code: impl ToString) -> Option<FurniShape>` | How high a kind of furni is and where it can look, by its code. `class.shape()` does the same. |  |
+| `Furniture.carry_at(height: Option<f32>)` | Shows at this height the furni that goes with the pointer, to place it or to move it. `None` shows it on what there is again. It only changes how it is seen: the hotel still leaves it on what there is. |  |
 
 ## Groups
 

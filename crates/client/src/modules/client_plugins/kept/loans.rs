@@ -7,6 +7,7 @@ pub struct Loans {
     bubble: Option<i32>,
     volumes: [Option<f32>; VolumeKind::ALL.len()],
     settings: Lent,
+    height: Option<f64>,
 }
 
 impl Loans {
@@ -18,6 +19,11 @@ impl Loans {
     pub fn hear_at(&mut self, ctx: &mut Ctx, kind: VolumeKind, level: f32) {
         self.volumes[kind as usize] = Some(level);
         ctx.emit(Event::Sound(SoundRequest::Lend(kind, level)));
+    }
+
+    pub fn carry_at(&mut self, ctx: &mut Ctx, height: Option<f64>) {
+        self.height = height;
+        ctx.state.furni.carried_at = height;
     }
 
     pub fn set(&mut self, ctx: &mut Ctx, setting: Switch, is_on: bool) {
@@ -36,6 +42,9 @@ impl Loans {
         if self.bubble.is_some() {
             let lent = &mut ctx.state.chat_style.lent;
             *lent = lent.and(others.clone().filter_map(|other| other.bubble).last());
+        }
+        if self.height.is_some() {
+            ctx.state.furni.carried_at = others.clone().filter_map(|other| other.height).last();
         }
         for kind in VolumeKind::ALL.into_iter().filter(|&kind| self.volumes[kind as usize].is_some()) {
             let other = others.clone().filter_map(|other| other.volumes[kind as usize]).last();
@@ -76,6 +85,9 @@ mod tests {
         assert!(ctx.state.is_on(through) && !ctx.state.options.click_through_avatars, "another plugin still wants it, and it is not saved");
         first.give_back(ctx, [].iter());
         assert!(!ctx.state.is_on(through));
+        first.carry_at(ctx, Some(2.5));
+        first.give_back(ctx, [].iter());
+        assert_eq!(ctx.state.furni.carried_at, None);
         first.set(ctx, Switch::Performance, true);
         ctx.state.show_performance(false);
         first.give_back(ctx, [second].iter());
