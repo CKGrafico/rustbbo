@@ -33,7 +33,6 @@ pub enum Click {
     Close,
     Edit,
     Delete,
-    Help,
     Release,
     Photo(usize),
     ChooseSlot(usize),
@@ -54,7 +53,6 @@ pub fn classify(path: &[String]) -> Option<Click> {
         "header_button_close" => Some(Click::Close),
         "button_editor" => Some(Click::Edit),
         DELETE => Some(Click::Delete),
-        "header_button_help" => Some(Click::Help),
         RELEASE => Some(Click::Release),
         name => slot_of(name, "cameraButton_").map(Click::Photo).or_else(|| slot_of(name, "chooseSlotButton_").map(Click::ChooseSlot)),
     })

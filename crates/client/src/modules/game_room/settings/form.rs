@@ -172,6 +172,7 @@ impl SettingsForm {
                 n.state = if tab == self.tab { State::Selected } else { State::Default };
             }
         }
+        self.window.set_help_page(self.tab.help_page());
         self.window.arrange();
     }
 
@@ -364,6 +365,7 @@ impl SettingsForm {
 
     pub fn switch_to(&mut self, tab: Tab) {
         self.tab = tab;
+        self.window.set_help_page(tab.help_page());
         for t in Tab::ALL {
             self.window.select(&format!("tab_{}", t.id()), t == tab);
         }

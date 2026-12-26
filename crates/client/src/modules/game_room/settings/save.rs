@@ -23,6 +23,10 @@ impl Tab {
         self as usize + 1
     }
 
+    pub fn help_page(self) -> &'static str {
+        if self == Self::ClubAndChat { "chat/options" } else { "" }
+    }
+
     pub fn from_id(id: usize) -> Option<Self> {
         Self::ALL.get(id.checked_sub(1)?).copied()
     }

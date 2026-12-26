@@ -57,7 +57,7 @@ pub fn classify(path: &[String]) -> Click {
     let known = path.iter().rev().find_map(|name| match name.as_str() {
         "cancel_button" => Some(Click::Cancel),
         "header_button_close" => Some(Click::Close),
-        "help_button" | "header_button_help" => Some(Click::Help),
+        "header_button_help" => Some(Click::Help),
         "save_button" => Some(Click::Save),
         "zoom_button" => Some(Click::Zoom),
         "buy_button" | "purchase_button" => Some(Click::Buy),

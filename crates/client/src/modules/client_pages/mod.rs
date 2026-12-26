@@ -79,6 +79,10 @@ impl Pages {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(page) = ctx.state.ui.help_page_at(x, y).map(str::to_owned) {
+            self.above = None;
+            return self.open(ctx, &page);
+        }
         let Some(view) = self.view.as_mut().filter(|v| v.window.accepts(&ctx.state.ui, x, y)) else { return };
         if view.closes(x, y) {
             view.window.visible = false;

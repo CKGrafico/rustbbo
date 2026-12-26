@@ -7,9 +7,6 @@ use super::{Forums, click, compose, settings, with_look};
 use crate::host::{Ctx, Event, Focus};
 use crate::windows::panel;
 
-const HELP_BUTTON: &str = "header_button_help";
-const HELP_LINK: &str = "habbopages/forums";
-
 fn open_group(ctx: &mut Ctx, group_id: i32) {
     ctx.emit(Event::ClientLink(format!("group/{group_id}")));
 }
@@ -105,12 +102,6 @@ impl Forums {
 
     pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let [compose, settings, main] = self.windows().map(|window| window.and_then(|window| panel::clicked(window, &ctx.state.ui, x, y)));
-        for path in [&compose, &settings, &main].into_iter().flatten() {
-            if panel::has(path, HELP_BUTTON) {
-                ctx.emit(Event::ClientLink(HELP_LINK.into()));
-                return;
-            }
-        }
         if let Some(path) = compose {
             self.click_compose(ctx, x, y, &path);
         } else if let Some(path) = settings {

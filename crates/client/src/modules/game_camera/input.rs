@@ -9,7 +9,6 @@ use crate::host::{CameraOrigin, Ctx, Event};
 use crate::imaging::picture_file;
 use crate::imaging::picture_notice::{Picture, tell_saved};
 
-const HELP_LINK: &str = "habbopages/camera";
 const INVENTORY_LINK: &str = "inventory/open/furni";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,7 +48,6 @@ impl Camera {
         match lab::classify(path) {
             lab::Click::Cancel => self.toggle(ctx, CameraOrigin::EffectEditorCancel),
             lab::Click::Close => self.close_lab(ctx),
-            lab::Click::Help => ctx.emit(Event::ClientLink(HELP_LINK.into())),
             lab::Click::Save => {
                 let saved = picture_file::save(&picture_file::photo_name(&jiff::ZonedDateTime::now()), lab.image());
                 tell_saved(ctx, Picture::Photo, &saved);
@@ -61,7 +59,7 @@ impl Camera {
                 }
                 self.open_purchase(ctx, &boot);
             }
-            lab::Click::Slider => {}
+            lab::Click::Slider | lab::Click::Help => {}
             lab::Click::Effect(name) => {
                 let now_ms = ctx.time() * 1000.0;
                 lab.choose(&name, level, &self.images, &boot.content.ui, &mut env(ctx.state, now_ms));
@@ -85,7 +83,6 @@ impl Camera {
                 finder.refresh_slot(&self.slots, self.slots.active(), &mut ctx.state.assets);
                 finder.set_mode(Mode::Live);
             }
-            Some(finder::Click::Help) => ctx.emit(Event::ClientLink(HELP_LINK.into())),
             Some(finder::Click::Release) => self.take_photo(ctx),
             Some(finder::Click::Photo(index)) => {
                 finder.set_mode(Mode::Live);

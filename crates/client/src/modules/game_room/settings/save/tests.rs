@@ -96,4 +96,5 @@ fn helpers_match_the_reference() {
     assert_eq!(Field::IdleSleepTimeout.accept("1a2345678"), "12345");
     assert_eq!(tag_text(Some(&"x".to_string())), "#x");
     assert_eq!(Tab::from_id(3), Some(Tab::RoomRights));
+    assert_eq!(Tab::ALL.map(Tab::help_page), ["", "", "", "chat/options", ""]);
 }

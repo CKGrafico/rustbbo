@@ -22,7 +22,6 @@ const ROW_HEIGHT: i32 = 25;
 const SECOND_COLUMN: i32 = 86;
 const CHROME: i32 = 160;
 const CHROME_ENHANCED: i32 = 180;
-const HELP_LINK: &str = "habbopages/help/pets/training";
 const IMAGE_DIRECTION: i32 = 90;
 const IMAGE_SCALE: i32 = 64;
 
@@ -198,8 +197,6 @@ impl Training {
         let has = |name: &str| path.iter().any(|p| p == name);
         if has("header_button_close") {
             self.show(ctx, false);
-        } else if has("header_button_help") {
-            ctx.emit(Event::ClientLink(HELP_LINK.into()));
         } else if has(IMAGE_SLOT) {
             if ctx.state.units.map.values().any(|u| u.info.kind == UnitKind::Pet && u.info.web_id == self.pet_id) {
                 ctx.post(&GetPetInfo(self.pet_id));

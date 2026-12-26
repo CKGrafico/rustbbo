@@ -100,6 +100,13 @@ struct Listed {
     turn: u64,
 }
 
+#[derive(Debug, Clone)]
+struct HelpButton {
+    window: WindowId,
+    rect: Rect,
+    page: Box<str>,
+}
+
 const LISTED_NAMES: usize = 48;
 
 fn first_names(root: &Node) -> Vec<Box<str>> {
@@ -176,6 +183,7 @@ pub struct Frame {
     clock: u64,
     press_stamp: u64,
     raised: Vec<(u64, WindowId)>,
+    helps: Vec<HelpButton>,
     floats: Vec<Range<usize>>,
     drawing: bool,
     segments: Vec<Range<usize>>,
@@ -227,6 +235,8 @@ impl Frame {
         self.drawing = false;
         self.pressed = None;
         self.tips.settle(self.time);
+        let claims = &self.claims;
+        self.helps.retain(|help| claims.iter().any(|c| c.window.as_ref().is_some_and(|w| w.id == help.window)));
         self.stack();
         let (x, y) = self.mouse;
         if let Some(claim) = self.claim_at(x, y) {
@@ -365,6 +375,29 @@ impl Frame {
         if let Some(window) = claim {
             window.close = Some(button);
         }
+    }
+
+    pub fn helped(&mut self, id: WindowId, button: Option<(Rect, &str)>) {
+        let known = self.helps.iter().position(|help| help.window == id);
+        match (known, button) {
+            (Some(at), Some((rect, page))) => {
+                let help = &mut self.helps[at];
+                help.rect = rect;
+                if *help.page != *page {
+                    help.page = page.into();
+                }
+            }
+            (None, Some((rect, page))) => self.helps.push(HelpButton { window: id, rect, page: page.into() }),
+            (Some(at), None) => {
+                self.helps.swap_remove(at);
+            }
+            (None, None) => {}
+        }
+    }
+
+    pub fn help_page_at(&self, x: i32, y: i32) -> Option<&str> {
+        let help = self.helps.iter().find(|help| help.rect.contains(x, y) && self.topmost(help.window, x, y))?;
+        Some(&help.page)
     }
 
     pub fn close_target(&self) -> Option<(i32, i32)> {
@@ -565,6 +598,34 @@ mod tests {
         frame.claim_window(b, Context::Desktop, Rect::new(50, 50, 100, 100), None, 0..0);
         frame.end();
         assert_eq!(frame.close_target(), Some((85, 9)));
+    }
+
+    #[test]
+    fn a_help_button_gives_its_page_while_its_window_is_on_top_there() {
+        let mut frame = Frame::default();
+        let (a, b) = (WindowId::next(), WindowId::next());
+        let button = Rect::new(80, 4, 10, 10);
+        let draw = |frame: &mut Frame, help: Option<(Rect, &str)>, is_covered: bool| {
+            frame.begin();
+            frame.claim_window(a, Context::Desktop, Rect::new(0, 0, 100, 100), None, 0..0);
+            frame.helped(a, help);
+            if is_covered {
+                frame.claim_window(b, Context::Desktop, Rect::new(70, 0, 100, 100), None, 0..0);
+            }
+            frame.end();
+        };
+        draw(&mut frame, Some((button, "first")), false);
+        assert_eq!((frame.help_page_at(85, 9), frame.help_page_at(10, 50)), (Some("first"), None));
+        draw(&mut frame, Some((button, "second")), false);
+        assert_eq!(frame.help_page_at(85, 9), Some("second"));
+        draw(&mut frame, Some((button, "second")), true);
+        assert_eq!(frame.help_page_at(85, 9), None);
+        draw(&mut frame, None, false);
+        assert_eq!(frame.help_page_at(85, 9), None);
+        draw(&mut frame, Some((button, "second")), false);
+        frame.begin();
+        frame.end();
+        assert!(frame.helps.is_empty());
     }
 
     #[test]

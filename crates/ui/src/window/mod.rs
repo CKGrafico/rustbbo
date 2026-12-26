@@ -1,6 +1,6 @@
 use crate::arrange::{self, viewport, within};
 pub use crate::desktop::{Context, Frame, Look, Pointer, Roll, WindowId};
-use crate::expand::BUTTON_TEXT;
+use crate::expand::{BUTTON_TEXT, HELP_BUTTON, HELP_PAGE};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
 use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
@@ -474,6 +474,7 @@ impl Window {
             if let Some(button) = self.close_button() {
                 frame.closable(self.id, button);
             }
+            frame.helped(self.id, self.help_button());
             if self.lets_clicks_through {
                 frame.open_to_the_room(self.id);
                 claim_parts(&self.root, (self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y), frame);
@@ -481,18 +482,34 @@ impl Window {
         }
     }
 
-    pub fn close_button(&self) -> Option<Rect> {
-        fn walk(node: &Node, origin: (i32, i32)) -> Option<Rect> {
+    fn shown_rect(&self, is_wanted: impl Fn(&Node) -> bool) -> Option<Rect> {
+        fn walk(node: &Node, origin: (i32, i32), is_wanted: &impl Fn(&Node) -> bool) -> Option<Rect> {
             if !node.visible {
                 return None;
             }
             let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
-            if &*node.name == CLOSE_BUTTON || node.has_tag(CLOSE_TAG) {
+            if is_wanted(node) {
                 return Some(r);
             }
-            node.children.iter().find_map(|c| walk(c, (r.x, r.y)))
+            node.children.iter().find_map(|c| walk(c, (r.x, r.y), is_wanted))
         }
-        walk(&self.root, self.origin)
+        walk(&self.root, self.origin, &is_wanted)
+    }
+
+    pub fn close_button(&self) -> Option<Rect> {
+        self.shown_rect(|node| &*node.name == CLOSE_BUTTON || node.has_tag(CLOSE_TAG))
+    }
+
+    fn help_button(&self) -> Option<(Rect, &str)> {
+        let page = self.root.var(HELP_PAGE).filter(|page| !page.is_empty())?;
+        Some((self.shown_rect(|node| &*node.name == HELP_BUTTON)?, page))
+    }
+
+    pub fn set_help_page(&mut self, page: &str) {
+        if self.root.var(HELP_PAGE).unwrap_or_default() != page {
+            self.root.vars.insert(HELP_PAGE.into(), page.into());
+        }
+        self.show(HELP_BUTTON, !page.is_empty());
     }
 
     pub fn accepts(&self, frame: &Frame, x: i32, y: i32) -> bool {
