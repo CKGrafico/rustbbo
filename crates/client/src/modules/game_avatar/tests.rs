@@ -236,3 +236,20 @@ fn nothing_that_is_not_a_posture_makes_somebody_stand_up() {
     let wrong: Vec<&str> = told.into_iter().filter(|(_, tell)| stands_up(*tell)).map(|(what, _)| what).collect();
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+#[test]
+fn who_is_turned_on_a_seat_takes_a_side_that_can_be_drawn_seated() {
+    let mut units = seated();
+    let unit = units.map.get_mut(&SEATED).unwrap();
+    let sides = |unit: &mut Unit, body: i32, head: i32| {
+        (unit.body, unit.head) = (body, head);
+        unit.facing()
+    };
+    assert_eq!(sides(unit, 180, 180), (180, 180));
+    assert_eq!(sides(unit, 135, 135), (180, 135), "the head turns on a chair");
+    assert_eq!(sides(unit, 315, 0), (0, 0));
+    unit.can_stand_up = true;
+    assert_eq!(sides(unit, 45, 45), (90, 90));
+    unit.posture = Some("std".into());
+    assert_eq!(sides(unit, 45, 135), (45, 135));
+}

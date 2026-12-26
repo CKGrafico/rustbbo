@@ -118,7 +118,7 @@ pub fn frame(units: &mut Units, context: &Context, is_muted: impl Fn(i32) -> boo
             expression: u.actions.expression,
         };
         let spin = u.habbicon.spin_offset(now);
-        let avatar = Avatar { posture: Posture::of(u.posture.as_deref()), angle: body_angle(u.body + spin), scale: context.scale };
+        let avatar = Avatar { posture: Posture::of(u.posture.as_deref()), angle: body_angle(u.facing().0 + spin), scale: context.scale };
         let key = model_key(u, &model, avatar, spin, now);
         u.additions.frame(model, key, avatar, now);
     }

@@ -93,9 +93,10 @@ pub fn frame_counter(time_ms: f64) -> u32 {
 
 pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     let spin = unit.habbicon.spin_offset(time_ms);
+    let (body, head) = unit.facing();
     let posture = match unit.posture.as_deref() {
         _ if let Some(action) = unit.game.and_then(|game| game.action) => Posture::Game(action),
-        Some("sit") => Posture::Sit,
+        Some(super::POSTURE_SIT) => Posture::Sit,
         Some("lay") => Posture::Lay,
         Some(super::POSTURE_WALK) => Posture::Walk,
         _ => Posture::Stand,
@@ -110,8 +111,8 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
         sleep: unit.game.is_none() && unit.actions.eyes_closed(),
         expression: unit.actions.expression(),
         effect: (unit.effect.id > 0).then(|| EffectPose { id: unit.effect.id, start: ((unit.effect.since_ms / FRAME_MS) as u32).saturating_sub(1) }),
-        body: ((unit.body + spin).rem_euclid(360) / 45) as u8,
-        head: ((unit.head + spin).rem_euclid(360) / 45) as u8,
+        body: ((body + spin).rem_euclid(360) / 45) as u8,
+        head: ((head + spin).rem_euclid(360) / 45) as u8,
         counter: frame_counter(time_ms),
         since: 0,
     }
@@ -134,7 +135,7 @@ impl AvatarPainter<'_> {
 
     fn paint_look(&mut self, unit: &Unit, posture: Posture, at: [f32; 2], depth: f64) -> Option<SpriteBounds> {
         let look = &unit.look;
-        let can_stand_up = unit.posture.as_deref() == Some("sit") && unit.can_stand_up;
+        let can_stand_up = unit.posture.as_deref() == Some(super::POSTURE_SIT) && unit.can_stand_up;
         let (sx, sy, sy_sitting) = if self.scale == Scale::Small { SHADOW_SMALL } else { SHADOW_LARGE };
         let shadow = if self.scale == Scale::Small { SHADOW_SMALL_NAME } else { SHADOW_LARGE_NAME };
         let mut shadow_bounds = None;

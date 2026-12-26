@@ -166,7 +166,7 @@ pub fn paint_all(units: &mut Units, stage: &Stage, stacked: &StackedAdditions, b
         bubble.painter.set_light(spot.light);
         bubble.painter.set_owner(Some(Owner::Object(Target::Unit(unit.info.index))));
         let stance = Stance {
-            body_degrees: unit.body + unit.habbicon.spin_offset(stage.time_ms),
+            body_degrees: unit.facing().0 + unit.habbicon.spin_offset(stage.time_ms),
             posture: unit.posture.as_deref(),
             stack_target: stacked.above_variable_fx(unit.info.index),
         };

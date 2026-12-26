@@ -47,6 +47,7 @@ use crate::imaging::effect_library::EffectLibrary;
 use crate::wired::effects::GlowScratch;
 
 pub const POSTURE_DEFAULT: &str = "std";
+pub const POSTURE_SIT: &str = "sit";
 const MUTED_BUBBLES: &str = "avatar.ignored.bubble.enabled";
 pub const POSTURE_WALK: &str = "mv";
 

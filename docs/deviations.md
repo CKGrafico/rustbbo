@@ -377,6 +377,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: a blocked user who enters the room is hidden.
 - **Reference**: only the ones blocked while in the room are.
 
+### An avatar turned on a chair stays seated
+
+- **Here**: when a wired turns somebody who sits on a chair towards a corner, the avatar is still drawn seated, towards the
+  next side.
+- **Reference**: it has no picture to sit towards a corner, so it draws the avatar standing although it is still seated.
+- **Code**: `Unit::facing`.
+
 ### Dancing while sitting
 
 - **Here**: the own menu does not offer to dance while the avatar sits or lies, as it already does while riding.

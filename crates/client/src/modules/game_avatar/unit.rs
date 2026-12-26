@@ -11,9 +11,12 @@ use super::cadence::Cadence;
 use super::pet::PetUnit;
 use super::render::SpriteBounds;
 use super::unit_effect::UnitEffect;
-use super::{actions, additions, carry, game, habbicon, look, moving};
+use super::{POSTURE_SIT, actions, additions, carry, game, habbicon, look, moving};
 use crate::host::State;
 use crate::scene::arrival::{Arrival, Arrivals, Present};
+
+const QUARTER: i32 = 90;
+const FULL_TURN: i32 = 360;
 
 pub struct Unit {
     pub info: RoomUnit,
@@ -78,6 +81,14 @@ impl Unit {
         }
     }
 
+    pub fn facing(&self) -> (i32, i32) {
+        if self.posture.as_deref() != Some(POSTURE_SIT) {
+            return (self.body, self.head);
+        }
+        let head = if self.can_stand_up { towards_a_seat(self.head) } else { self.head };
+        (towards_a_seat(self.body), head)
+    }
+
     fn is_the_same_as(&self, info: &RoomUnit) -> bool {
         let known = self.concealed.as_deref().unwrap_or(&self.info);
         (known.kind, known.web_id) == (info.kind, info.web_id)
@@ -91,6 +102,10 @@ impl Unit {
         }
         *self.info_mut() = info;
     }
+}
+
+fn towards_a_seat(degrees: i32) -> i32 {
+    if degrees.rem_euclid(QUARTER) == 0 { degrees } else { (degrees + QUARTER / 2).rem_euclid(FULL_TURN) }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
