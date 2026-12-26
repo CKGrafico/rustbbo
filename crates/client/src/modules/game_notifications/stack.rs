@@ -1,5 +1,5 @@
 use super::bubble::{Bubble, MAX_HEIGHT};
-use crate::session::notification::NotificationId;
+use crate::session::notification::{NotificationId, NotificationStyle};
 
 pub const SPACING: i32 = 4;
 const MIN_FADE_THRESHOLD: f64 = 4.0;
@@ -94,6 +94,11 @@ impl Stack {
         self.items.iter().any(|i| i.id == Some(id) && !i.ready_or_fading())
     }
 
+    pub fn renew(&mut self, style: NotificationStyle, content: &str) -> bool {
+        let mut shown = self.items.iter_mut().filter(|item| !item.ready_or_fading() && item.style == style && item.content == content);
+        shown.next().map(Bubble::renew).is_some()
+    }
+
     pub fn dismiss(&mut self, id: NotificationId) {
         self.items.iter_mut().filter(|i| i.id == Some(id)).for_each(Bubble::remove);
     }
@@ -132,7 +137,6 @@ impl Stack {
 mod tests {
     use super::*;
     use crate::modules::game_notifications::config::ViewConfig;
-    use crate::session::notification::NotificationStyle;
     use ui::layout::Node;
     use ui::skin::Rect;
     use ui::window::Window;
@@ -169,6 +173,19 @@ mod tests {
         assert!(stack.show(bubble("b"), &d));
         let tops: Vec<i32> = stack.items.iter().map(Bubble::vertical_position).collect();
         assert_eq!(tops, vec![74, 74 + 96 + SPACING]);
+    }
+
+    #[test]
+    fn the_same_words_renew_the_bubble_that_says_them() {
+        let mut stack = Stack::default();
+        let d = desk(600);
+        assert!(!stack.renew(NotificationStyle::Info, "a"));
+        stack.show(bubble("a"), &d);
+        stack.update(1_100.0, &d);
+        stack.update(14_000.0, &d);
+        assert!(stack.renew(NotificationStyle::Info, "a") && !stack.renew(NotificationStyle::Info, "b"));
+        stack.update(2_000.0, &d);
+        assert_eq!((stack.items.len(), stack.items[0].phase()), (1, super::super::bubble::Phase::Display));
     }
 
     #[test]

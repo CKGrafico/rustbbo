@@ -15,7 +15,7 @@ impl Desk<'_, '_> {
     fn notify(&mut self, text: &str, icon: NotificationIcon) {
         self.wishes.push(Wish::Untold(EventKind::Notification));
         let text = short(&self.phrases.say(text), LONGEST_NOTIFICATION);
-        self.ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Info).icon(icon)));
+        self.ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Info).icon(icon).renews()));
     }
 }
 

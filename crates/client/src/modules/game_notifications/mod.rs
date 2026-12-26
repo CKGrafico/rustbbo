@@ -176,6 +176,9 @@ impl Notifications {
         if notification.id.is_some_and(|id| self.stack.contains(id) || self.queue.iter().any(|n| n.id == Some(id))) {
             return;
         }
+        if notification.renews && (self.queue.contains(&notification) || self.stack.renew(notification.style, &notification.text)) {
+            return;
+        }
         self.queue.push_back(notification);
     }
 

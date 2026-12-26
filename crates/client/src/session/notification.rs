@@ -73,6 +73,7 @@ pub struct Notification {
     pub id: Option<NotificationId>,
     pub stays: bool,
     pub toggles: bool,
+    pub renews: bool,
 }
 
 impl Notification {
@@ -86,6 +87,7 @@ impl Notification {
             id: None,
             stays: false,
             toggles: false,
+            renews: false,
         }
     }
 
@@ -111,6 +113,11 @@ impl Notification {
 
     pub fn stays(mut self) -> Self {
         self.stays = true;
+        self
+    }
+
+    pub fn renews(mut self) -> Self {
+        self.renews = true;
         self
     }
 

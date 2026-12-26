@@ -138,6 +138,12 @@ impl Bubble {
         self.window.visible = true;
     }
 
+    pub fn renew(&mut self) {
+        if self.phase == Phase::Display {
+            self.elapsed = 0.0;
+        }
+    }
+
     pub fn remove(&mut self) {
         if !self.ready_or_fading() {
             self.hovering = false;
