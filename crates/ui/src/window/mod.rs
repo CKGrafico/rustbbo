@@ -279,7 +279,7 @@ impl Window {
         if self.differs(name, |n| n.caption != text)
             && let Some(n) = self.root.find_mut(name)
         {
-            n.caption = text;
+            n.set_caption(&text);
         }
     }
 

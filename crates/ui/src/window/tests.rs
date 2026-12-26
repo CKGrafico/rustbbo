@@ -1,5 +1,7 @@
 use super::*;
+use crate::expand::INTERNAL;
 use crate::layout::Layout;
+use crate::param;
 
 const XML: &str = r#"<layout name="menu"><window><container x="0" y="0" width="100" height="200" params="0" style="0" name="root"><children>
     <itemlist x="0" y="10" width="100" height="150" params="0" style="0" name="buttons"><children>
@@ -196,6 +198,16 @@ fn centred_buttons_keep_their_centre_when_fitted_to_the_caption() {
     assert_eq!(w.root.find("plain").unwrap().rect.x, 0);
     w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (80, 14));
     assert_eq!(w.root.find("save").unwrap().rect.x, 119);
+}
+
+#[test]
+fn a_button_says_its_new_caption() {
+    let label = Node { name: "_BTN_TEXT".into(), caption: "Turn on".into(), params: param::INHERIT_CAPTION, ..Node::default() };
+    let label = Node { tags: vec![INTERNAL.into()], ..label };
+    let button = Node { name: "switch".into(), kind: "button".into(), caption: "Turn on".into(), children: vec![label], ..Node::default() };
+    let mut window = Window::new(Node { children: vec![button], ..Node::default() });
+    window.caption("switch", "Turn off");
+    assert_eq!(window.root.find("_BTN_TEXT").unwrap().caption, "Turn off");
 }
 
 #[test]

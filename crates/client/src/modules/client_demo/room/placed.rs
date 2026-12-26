@@ -120,6 +120,11 @@ impl DemoRoom {
         f.state = if f.state == "0" { "1".into() } else { "0".into() };
         let state = f.state.clone();
         let stuff = f.stuff.clone();
+        if let Stuff::Ints(&[_, x, y, width, length, _, _, invert]) = stuff {
+            return out.send("AreaHide", |w| {
+                w.int(id).bool(state != "0").int(x).int(y).int(width).int(length).bool(invert != 0);
+            });
+        }
         out.send("ObjectDataUpdate", |w| {
             w.str(&id.to_string());
             if stuff.keeps_its_data_on_use() {

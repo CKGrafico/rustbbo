@@ -2,6 +2,7 @@ mod view;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
+use proto::wire::Reader;
 
 use self::view::{AUTO_SAVE, AreaHideData, AreaHideWindow, Click};
 use crate::scene::area_selection::{Highlight, Owner};
@@ -18,7 +19,7 @@ pub struct AreaHide {
 
 impl ModuleDef<Client> for AreaHide {
     const MANIFEST: Manifest =
-        Manifest::new("game_area_hide").views(views::VIEWS).describe("Area hide furni settings window").deps(&["game_room", "game_furni"]).layer(88);
+        Manifest::new("game_area_hide").views(views::VIEWS).describe("Area hide furni settings window").deps(&["game_room", "game_furni"]).packets(&["AreaHide"]).layer(88);
 }
 
 fn has_rights(state: &State) -> bool {
@@ -31,7 +32,7 @@ fn furni_data(state: &State, id: i32) -> Option<AreaHideData> {
     let f = state.furni.floor.get(&id)?;
     let values = &f.object.data.values;
     let mut data = AreaHideData::from_values(|i| values.int(i).unwrap_or(0));
-    data.on = f.object.data.state_number() != 0;
+    data.on = f.object.data.state_number() != 0 || state.room.as_ref().is_some_and(|room| room.hides_an_area(id));
     Some(data)
 }
 
@@ -110,6 +111,17 @@ impl AreaHide {
 }
 
 impl Module<Client> for AreaHide {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        let hide = match proto::messages::AreaHide::parse(r) {
+            Ok(hide) => hide,
+            Err(e) => return log::warn!("{name}: {e}"),
+        };
+        if let Some(view) = self.view.as_mut().filter(|view| view.furni_id == hide.furni_id && view.data.on != hide.on) {
+            view.data.on = hide.on;
+            self.update_selecting(ctx.state);
+        }
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::AreaHideRequested { furni_id } => self.open(ctx, furni_id),
@@ -144,13 +156,6 @@ impl Module<Client> for AreaHide {
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        let Some(view) = self.view.as_mut() else { return };
-        if let Some(on) = furni_data(ctx.state, view.furni_id).map(|d| d.on)
-            && on != view.data.on
-        {
-            view.data.on = on;
-            self.update_selecting(ctx.state);
-        }
         let Some(view) = self.view.as_mut() else { return };
         if let Some(area) = ctx.state.area_selection.take_selected(Owner::AreaHide) {
             view.area_selected(area);

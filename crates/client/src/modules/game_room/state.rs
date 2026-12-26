@@ -262,6 +262,10 @@ impl RoomView {
         self.rebuild();
     }
 
+    pub fn hides_an_area(&self, furni_id: i32) -> bool {
+        self.holes.iter().any(|hole| hole.id == furni_id)
+    }
+
     fn apply_area_hide(&mut self, hide: AreaHide) {
         self.holes.retain(|h| h.id != hide.furni_id);
         if hide.on {
