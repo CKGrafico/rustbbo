@@ -63,7 +63,7 @@ impl ModuleDef<Client> for ChatHistory {
         .deps(&["game_chat"])
         .autoload(41)
         .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET, "HandItemReceived", "SpecialSystemChat"])
-        .layer(95);
+        .layer(89);
 }
 
 fn now_stamp() -> String {
@@ -336,7 +336,7 @@ impl Module<Client> for ChatHistory {
         }
         painter.chrome(out, width, vh, self.handle.y);
         state.ui.roll.note_named(id, WINDOW);
-        state.ui.claim_window(id, Context::Tray, Rect::new(0, 0, width + self.bar_w, vh), Some(Pointer::Arrow), quads..out.quads.len());
+        state.ui.claim_window(id, Context::Room, Rect::new(0, 0, width + self.bar_w, vh), Some(Pointer::Arrow), quads..out.quads.len());
         state.text.words.spots.point(&mut state.ui, id);
         state.ui.claim_rect(self.handle, Pointer::Hand);
     }

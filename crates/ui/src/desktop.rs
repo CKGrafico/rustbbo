@@ -34,7 +34,6 @@ pub(crate) fn reaches(id: WindowId, x: i32, y: i32) -> bool {
 pub enum Context {
     Room,
     Widgets,
-    Tray,
     #[default]
     Desktop,
     Popups,

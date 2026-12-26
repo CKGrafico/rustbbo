@@ -446,12 +446,6 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Option**: Settings, Chat, Translation. Off by default.
 - **Code**: `game_chat::translate`.
 
-### The chat history is over the menus
-
-- **Here**: it is drawn over the room tools and the menus of the room, and what it covers takes no clicks.
-- **Reference**: it is under them.
-- **Code**: `ui` `Context::Tray`.
-
 ### Tab completes commands
 
 - **Here**: Tab completes the `:` commands.
