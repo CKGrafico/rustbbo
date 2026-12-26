@@ -1,6 +1,6 @@
 use crate::arrange::{self, viewport, within};
 pub use crate::desktop::{Context, Frame, Look, Pointer, Roll, WindowId};
-use crate::expand::{BUTTON_TEXT, HELP_BUTTON, HELP_PAGE};
+use crate::expand::{BUTTON_TEXT, HELP_BUTTON, HELP_PAGE, TEXT_GUTTER};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
 use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
@@ -58,8 +58,6 @@ fn fit_button(node: &mut Node) {
 fn centred(parent: i32, size: i32, params: u32) -> i32 {
     if parent < size && params & PARENT_CONTEXT != 0 { 0 } else { parent.div_euclid(2) - size.div_euclid(2) }
 }
-
-const TEXT_GUTTER: i32 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Sizing {

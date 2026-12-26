@@ -5,6 +5,7 @@ use crate::param::{H_SCALE_TRIGGER, INHERIT_CAPTION, SCALE_TARGET, V_SCALE_TRIGG
 use crate::skin::{Descriptions, Rect};
 
 const TEXT_STYLE: &str = "text_style";
+pub(crate) const TEXT_GUTTER: i32 = 4;
 pub(crate) const BUTTON_TEXT: &str = "_BTN_TEXT";
 pub const CONTENT: &str = "_CONTENT";
 pub const COLORIZE: &str = "_COLORIZE";
@@ -139,6 +140,13 @@ fn forward_properties(node: &Node, items: &mut Node) {
     }
 }
 
+fn shrink_empty_label(node: &mut Node) {
+    let [left, top, right, bottom] = node.margins;
+    if &*node.kind == "label" && node.caption.is_empty() && node.margins != [0; 4] {
+        (node.rect.w, node.rect.h) = (left + right + TEXT_GUTTER, top + bottom + TEXT_GUTTER);
+    }
+}
+
 pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Templates) {
     for child in &mut node.children {
         expand(child, descriptions, templates);
@@ -150,6 +158,7 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
     for internal in &mut shell.children {
         inherit(internal, node.style, &node.caption, color);
         expand(internal, descriptions, templates);
+        shrink_empty_label(internal);
         mark_internal(internal);
     }
     if let Some(style) = node.vars.get(TEXT_STYLE)
@@ -158,6 +167,9 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         label.vars.insert(TEXT_STYLE.into(), style.clone());
     }
     shell.resize(node.rect.w, node.rect.h);
+    for label in shell.children.iter_mut().filter(|child| &*child.kind == "label") {
+        label.follow_parent(0, 0, (node.rect.w, node.rect.h));
+    }
     if &*node.kind == "frame" {
         let has_help = node.var(HELP_PAGE).is_some_and(|page| !page.is_empty());
         for (name, is_shown) in [(HELP_BUTTON, has_help), (MENU_BUTTON, false)] {
@@ -236,6 +248,29 @@ mod tests {
         let content = root.find("content_area").unwrap();
         assert_eq!(content.rect, Rect::new(3, 36, 194, 61));
         assert_eq!(&*content.children[0].name, "inner");
+    }
+
+    #[test]
+    fn a_button_without_text_keeps_the_height_of_its_layout() {
+        let descriptions = Descriptions::parse(
+            r#"<skin><windows><window type="button" style="5" renderer="skin" asset="skin" window_layout="button_layout"/></windows></skin>"#,
+        )
+        .unwrap();
+        let mut templates = Templates::default();
+        templates
+            .insert("button_layout", r#"<layout width="20" height="28"><window><label name="_BTN_TEXT" x="0" y="0" width="20" height="28"><params><param name="relative_horizontal_scale_center"/><param name="relative_vertical_scale_center"/><param name="inherit_caption"/><param name="use_parent_graphic_context"/></params><variables><var key="margin_left" value="10" type="int"/><var key="margin_top" value="5" type="int"/><var key="margin_right" value="10" type="int"/><var key="margin_bottom" value="6" type="int"/></variables></label></window></layout>"#)
+            .unwrap();
+        let laid_out = |caption: &str| {
+            let xml = format!(
+                r#"<layout><window><button x="0" y="0" width="25" height="23" params="131089" style="5" name="again" caption="{caption}"/></window></layout>"#
+            );
+            let mut root = Layout::parse(&xml, |_| None).unwrap().root;
+            expand(&mut root, &descriptions, &templates);
+            crate::arrange::arrange(&mut root);
+            (root.rect.h, root.find(BUTTON_TEXT).unwrap().rect)
+        };
+        assert_eq!(laid_out(""), (23, Rect::new(0, 4, 24, 15)));
+        assert_eq!(laid_out("Again").0, 28);
     }
 
     #[test]
