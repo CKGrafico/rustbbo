@@ -147,6 +147,7 @@ impl AvatarPainter<'_> {
             let y = if can_stand_up { sy_sitting } else { sy };
             let shadow = Quad::sprite(tex, at[0] + sx, at[1] + y, false).tint(0xFFFFFF, 50).opacity(self.wired.alpha_multiplier as f32);
             self.painter.push(depth + 1.0, shadow);
+            self.touch(unit, depth + 1.0, &shadow);
             let (left, top) = (sx as i32, y as i32);
             shadow_bounds = Some(SpriteBounds { left, top, right: left + tex.w as i32, bottom: top + tex.h as i32 });
         }
@@ -176,9 +177,7 @@ impl AvatarPainter<'_> {
             let (x, y) = (p.x + shift_x, p.y + shift_y);
             let quad = Quad::sprite(p.tex, at[0] + x as f32, at[1] + y as f32, p.mirrored).tint(p.tint, p.alpha);
             let sort = image_depth + (count - i) as f64 * part_depth;
-            if !self.wired.click_through {
-                self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
-            }
+            self.touch(unit, sort, &quad);
             if glows {
                 self.glow.add_source(GlowSource { tex: p.tex, x, y, flip: p.mirrored, depth: sort - depth });
             }
@@ -219,6 +218,13 @@ impl AvatarPainter<'_> {
                 .blend(blend)
                 .opacity(self.wired.alpha_multiplier as f32);
             self.painter.push(depth + s.depth, quad);
+            self.touch(unit, depth + s.depth, &quad);
+        }
+    }
+
+    pub(super) fn touch(&mut self, unit: &Unit, sort: f64, quad: &Quad) {
+        if !self.wired.click_through {
+            self.painter.hit(sort, Target::Unit(unit.info.index), quad);
         }
     }
 

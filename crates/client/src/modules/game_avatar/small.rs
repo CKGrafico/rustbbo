@@ -13,7 +13,7 @@ const SHADOW_ALPHA: u8 = 50;
 impl AvatarPainter<'_> {
     pub(super) fn paint_small(&mut self, unit: &Unit, posture: Posture, at: [f32; 2], depth: f64) -> Option<SpriteBounds> {
         if matches!(posture, Posture::Stand | Posture::Walk) {
-            self.paint_small_shadow(at, depth);
+            self.paint_small_shadow(unit, at, depth);
         }
         let look = &unit.look;
         let (canvas, shift) = (look.composed.canvas, look.composed.shift);
@@ -41,11 +41,12 @@ impl AvatarPainter<'_> {
         Some(SpriteBounds { left, top, right: left + width, bottom: top + height })
     }
 
-    fn paint_small_shadow(&mut self, at: [f32; 2], depth: f64) {
+    fn paint_small_shadow(&mut self, unit: &Unit, at: [f32; 2], depth: f64) {
         let library = self.painting.assets.peek("hh_human_body");
         let Some((tex, _)) = library.and_then(|library| library.sprite(SHADOW_SMALL_NAME)) else { return };
         let (x, y, _) = SHADOW_SMALL;
         let shadow = Quad::sprite(tex, at[0] + x, at[1] + y, false).tint(0xFFFFFF, SHADOW_ALPHA);
         self.painter.push(depth + 1.0, shadow.opacity(self.wired.alpha_multiplier as f32));
+        self.touch(unit, depth + 1.0, &shadow);
     }
 }

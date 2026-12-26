@@ -2,7 +2,7 @@ use super::rotation::DragRotation;
 use super::{Avatars, own_unit, tile_of};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event};
-use crate::modules::game_room::picked_at;
+use crate::modules::game_room::unit_at;
 
 impl Avatars {
     pub(super) fn event_received(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -34,10 +34,8 @@ impl Avatars {
                 if ctx.state.spectator.is_watching() {
                     return;
                 }
-                let own = own_unit(ctx.state);
-                let picked = picked_at(ctx.state, x, y);
-                if let (Some(index), Some(Target::Unit(hit))) = (own, picked)
-                    && index == hit
+                if let Some(index) = own_unit(ctx.state)
+                    && unit_at(ctx.state, x, y) == Some(index)
                     && let Some(unit) = ctx.state.units.get(index)
                 {
                     let posture = unit.posture.as_deref();

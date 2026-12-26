@@ -101,6 +101,13 @@ pub fn picked_at(state: &State, x: f32, y: f32) -> Option<Target> {
     hit_at(state, x, y).map(|h| h.target)
 }
 
+pub fn unit_at(state: &State, x: f32, y: f32) -> Option<i32> {
+    let (px, py) = state.screen.unzoom(x, y);
+    let masks = state.assets.masks.as_ref()?;
+    let hit = state.hits.first(|hit| matches!(hit.target, Target::Unit(_)) && masks.test(hit, px, py))?;
+    if let Target::Unit(index) = hit.target { Some(index) } else { None }
+}
+
 pub(super) fn operation(placing: Option<Placement>) -> Operation {
     match placing {
         Some(Placement::Move(_) | Placement::MoveWall(_) | Placement::MoveUnit(_)) => Operation::Move,
