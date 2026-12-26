@@ -30,6 +30,7 @@ pub const TEXTS: Texts = Texts {
     looking: "Ladataan lisäosia…",
     not_loaded: "Listaa ei voitu ladata",
     try_again: "Yritä uudelleen",
+    refresh: "Päivitä",
     nothing_found: "Ei tuloksia haulle \"%words%\"",
     empty_list: "Listalla ei ole vielä lisäosia.",
     search: "Etsi",

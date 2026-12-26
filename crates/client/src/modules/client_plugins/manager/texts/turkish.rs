@@ -30,6 +30,7 @@ pub const TEXTS: Texts = Texts {
     looking: "Eklentiler yükleniyor…",
     not_loaded: "Liste yüklenemedi",
     try_again: "Yeniden dene",
+    refresh: "Yenile",
     nothing_found: "\"%words%\" için sonuç yok",
     empty_list: "Listede henüz eklenti yok.",
     search: "Ara",

@@ -30,6 +30,7 @@ pub const TEXTS: Texts = Texts {
     looking: "Plugins werden geladen…",
     not_loaded: "Die Liste konnte nicht geladen werden",
     try_again: "Nochmal",
+    refresh: "Aktualisieren",
     nothing_found: "Keine Treffer für \"%words%\"",
     empty_list: "In der Liste sind noch keine Plugins.",
     search: "Suchen",

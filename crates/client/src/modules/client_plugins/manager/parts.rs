@@ -166,7 +166,7 @@ pub fn own_settings() -> Element {
     part("plugin-settings", &[("id", OWN_SETTINGS)], Vec::new())
 }
 
-pub fn search(label: &str, categories: &[&str]) -> Element {
+pub fn search(label: &str, categories: &[&str], refresh: Element) -> Element {
     let option = |name: &&str| Element::new("option").saying(*name);
     let menu = || {
         let name = Click::Categories.name();
@@ -174,7 +174,7 @@ pub fn search(label: &str, categories: &[&str]) -> Element {
             [("id", name.as_str()), ("class", "categories skin-100"), ("params", "input_event_processor use_parent_graphic_context")];
         part("select", &attributes, categories.iter().map(option).collect())
     };
-    part("plugin-search", &[("label", label)], (!categories.is_empty()).then(menu).into_iter().collect())
+    part("plugin-search", &[("label", label)], (!categories.is_empty()).then(menu).into_iter().chain([refresh]).collect())
 }
 
 pub fn empty(title: &str, detail: &str, buttons: Vec<Element>) -> Element {

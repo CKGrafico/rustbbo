@@ -93,6 +93,7 @@ pub struct Texts {
     pub looking: &'static str,
     pub not_loaded: &'static str,
     pub try_again: &'static str,
+    pub refresh: &'static str,
     pub nothing_found: &'static str,
     pub empty_list: &'static str,
     pub search: &'static str,

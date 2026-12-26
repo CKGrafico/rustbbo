@@ -39,7 +39,7 @@ impl Sight<'_> {
         }
         let chosen = self.category.and_then(|category| categories.iter().position(|other| *other == category));
         let category = chosen.map(|at| categories[at]);
-        let mut elements = vec![parts::search(texts.search, &names)];
+        let mut elements = vec![parts::search(texts.search, &names, parts::button(&Click::LookAgain, texts.refresh, Push::Other))];
         let found = self.found(&listing.offers, category);
         if found.is_empty() {
             let detail = if category.is_some() { texts.nothing_here } else { texts.nothing_found_detail };
