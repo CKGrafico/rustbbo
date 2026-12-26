@@ -11,7 +11,7 @@ use plugins::actions::{Action, Argument, Place};
 use plugins::api::{Again, Call, Chat, Clock, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
 use plugins::events::{AlertSource, Click, Event as Heard, EventKind, HotelAlert, KeyPress, ModeratorAlert, UserAway};
 use plugins::guest::native::with_client;
-use plugins::keys::Key;
+use plugins::keys::{Key, Shortcut};
 use plugins::message::{Description, Output};
 use plugins::objects::{Gender, Look, User};
 use plugins::permission::Permission;
@@ -24,6 +24,7 @@ use ui::window::Pointer;
 
 use super::disk::{Files, News};
 use super::kept::{Allowance, Charge};
+use super::manager::Bound;
 use super::manager::handed::{self, Useless};
 use super::manager::shelf::{Trouble, Trust};
 use super::opened::Opened;
@@ -387,6 +388,28 @@ fn nobody_takes_the_command_that_opens_the_plugins() {
     };
     assert!(!admits(":evil"), "it answers its own");
     assert!(admits(":plugins") && admits(" :PLUGINS x"));
+}
+
+#[test]
+fn a_key_runs_only_the_plugin_that_has_it() {
+    let own = Shortcut::new(Key::F6);
+    let says = |line: &str| Evil { places: vec![Place::Key(own)], ..asks(1, vec![call_of(|| Chat.run(line))]) };
+    let mut bench = Bench::new(&[("first", says("one")), ("second", says("two"))]);
+    let key = |shortcut, is_changed| Bound { action: 0, slot: "Evil::evil".into(), shortcut, is_changed };
+    let mut said = |keys: [(Bound, u64); 2], pressed: Shortcut| -> (bool, Vec<String>) {
+        bench.plugins.running.iter_mut().zip(keys).for_each(|(plugin, (key, since))| plugin.bind(vec![key], since));
+        let before = bench.events().len();
+        let is_taken = bench.with(|plugins, ctx| plugins.press(ctx, pressed));
+        let lines = bench.events().into_iter().skip(before);
+        (is_taken, lines.filter_map(|event| if let Event::Text { line, .. } = event { Some(line.clone()) } else { None }).collect())
+    };
+    let only = |line: &str| (true, vec![line.to_owned()]);
+    assert_eq!(said([(key(own, false), 0), (key(own, false), 1)], own), only("one"), "it was there before");
+    assert_eq!(said([(key(own, false), 1), (key(own, false), 0)], own), only("two"));
+    assert_eq!(said([(key(own, false), 0), (key(own, true), 1)], own), only("two"), "the player chose it");
+    let full = Shortcut::new(Key::F11);
+    assert_eq!(said([(key(full, false), 0), (key(own, false), 1)], full), (false, Vec::new()), "it is of the client");
+    assert_eq!(said([(key(full, true), 0), (key(own, false), 1)], full), only("one"));
 }
 
 #[test]

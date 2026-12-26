@@ -1,7 +1,8 @@
 use plugins::actions::{Action, Place};
+use plugins::keys::Shortcut;
 
 use super::Running;
-use crate::modules::client_plugins::manager::Bound;
+use crate::modules::client_plugins::manager::{Bound, Claim};
 use crate::modules::client_plugins::places::Trigger;
 
 impl Running {
@@ -58,8 +59,12 @@ impl Running {
         })
     }
 
-    pub fn bind(&mut self, keys: Vec<Bound>) {
-        self.keys = keys;
+    pub fn bind(&mut self, keys: Vec<Bound>, since: u64) {
+        (self.keys, self.since) = (keys, since);
+    }
+
+    pub fn claim(&self, shortcut: Shortcut) -> Option<Claim> {
+        self.keys.iter().filter(|key| key.shortcut == shortcut).map(|key| key.claim(self.since)).min().filter(|_| self.is_well())
     }
 
     pub fn due(&mut self, now: f64) -> Vec<usize> {

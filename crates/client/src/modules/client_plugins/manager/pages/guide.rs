@@ -1,12 +1,11 @@
 use markup::html::Element;
 use plugins::actions::{Action, Menu, Panel, Place};
-use plugins::keys::Shortcut;
 use plugins::windows::Page;
 
 use super::super::click::Click;
 use super::super::keys::{self, Bound};
 use super::super::parts::{self, Mood, Push, Words};
-use super::super::shelf::{Condition, Installed};
+use super::super::shelf::{Condition, Holder, Installed};
 use super::super::summary::Summary;
 use super::super::texts::Texts;
 use super::Sight;
@@ -38,16 +37,12 @@ fn in_panel(texts: &Texts, panel: Panel) -> &'static str {
 }
 
 impl<'a> Sight<'a> {
-    pub(super) fn other_holder(&self, id: &str, shortcut: Shortcut) -> Option<String> {
-        if keys::is_of_the_client(self.shortcuts, shortcut) {
-            return Some(self.texts.also_client.into());
+    pub(super) fn told_of_key(&self, id: &str, bound: &Bound) -> Option<String> {
+        match self.shelf.holder(self.shortcuts, id, bound) {
+            Some(Holder::Client) => Some(self.texts.lost_to_client.into()),
+            Some(Holder::Plugin(other)) => Some(self.texts.lost_to_plugin.fill_param("name", self.name_of(other))),
+            None => keys::is_of_the_client(self.shortcuts, bound.shortcut).then(|| self.texts.also_client.into()),
         }
-        let others = self.others(id);
-        let mut holders = others.filter(|other| {
-            let record = other.id().and_then(|id| self.shelf.record(id));
-            other.shortcuts(record).iter().any(|bound| bound.shortcut == shortcut)
-        });
-        holders.next().map(|other| self.also(other))
     }
 
     pub(super) fn other_commander(&self, id: &str, command: &str) -> Option<String> {
@@ -63,8 +58,11 @@ impl<'a> Sight<'a> {
     }
 
     fn also(&self, other: &Installed) -> String {
-        let name = other.summary.as_ref().map(|summary| summary.about.name_in(self.language)).unwrap_or_default();
-        self.texts.also_plugin.fill_param("name", name)
+        self.texts.also_plugin.fill_param("name", self.name_of(other))
+    }
+
+    fn name_of<'i>(&self, installed: &'i Installed) -> &'i str {
+        installed.summary.as_ref().map(|summary| summary.about.name_in(self.language)).unwrap_or_default()
     }
 
     fn sentence(&self, place: &Place) -> Option<String> {
@@ -114,7 +112,7 @@ impl<'a> Sight<'a> {
             (None, [only]) if help.is_empty() => Words::titled(only),
             (None, [first, ..]) => Words::titled(if help.is_empty() { first } else { help }).note(&short(), Mood::Calm),
         };
-        let held = keys.iter().filter_map(|bound| self.other_holder(id, bound.shortcut));
+        let held = keys.iter().filter_map(|bound| self.told_of_key(id, bound));
         let written = places().filter_map(|place| if let Place::Command(name) = place { self.other_commander(id, name) } else { None });
         let words = held.chain(written).fold(words, |words, holder| words.note(&holder, Mood::Worry));
         let open = window.filter(|_| condition == Condition::On).map(|_| Click::Run { id: id.into(), action: index });

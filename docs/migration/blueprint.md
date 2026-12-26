@@ -448,6 +448,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] the switches of the settings are one table (`engine::options::Switch`) for the client, its window and the plugins (`ClientSetting`), lent while a plugin runs; avatars and furni can be made clickable or not and shown with another side, dance or state (`Guise`)
 - [x] guide in chapters, recipes and a reference written from the code, with every example compiled
 - [x] a bar over the chat (`Panel::Bottom`) and slots for furni, images, badges and heads that take what is dragged to them, several furni of the inventory placed in a row, and fields to write a number
+- [x] a key runs one plugin: the one the player chose it for, then the client, then the plugin installed first; the one left without it is told once with a notification that opens its page
 - [ ] first list published (needs a published client with plugins and the public repository)
 
 The deviations that came with them are in [deviations.md](../deviations.md#plugins). `user.way_to`, `Room.way` and `user.walk_ahead` say and show the way of anybody in the room, and `Page::unlock` opens the windows that have conditions. `Wired.set_value`, `Wired.can_edit`, `Room.floor_height` and `class.shape` are what a plugin needs to arrange wired stacks.

@@ -34,6 +34,10 @@ fn go_home(&mut self) {
 A key goes alone or with one of Ctrl, Alt and Shift. A letter needs Ctrl or Alt: alone it is written in the chat, so it
 does not compile. The player can change the key in the page of your plugin.
 
+A key only runs one plugin. The one whose key the player chose goes first, then the client, and then the plugin that was
+installed first. The player reads it in the page of the one that is left without the key. A key with a condition,
+`#[key(Key::F6, if self.is_on)]`, is free for the others while the condition is not met.
+
 ## A command
 
 ```rust

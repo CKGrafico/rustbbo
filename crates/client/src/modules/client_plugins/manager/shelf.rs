@@ -6,9 +6,10 @@ use plugin_host::{EXTENSION, Fault, PackageError};
 use plugins::actions::Place;
 use plugins::keys::Shortcut;
 
-use super::keys;
+use super::keys::{self, Claim};
 use super::record::{Record, RecordPlaces, Records, RecordsFile, Wants};
 use super::summary::Summary;
+use crate::engine::keybinds::Shortcuts;
 use crate::modules::client_plugins::disk::Disk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +99,12 @@ impl Installed {
             _ => None,
         })
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Holder<'a> {
+    Client,
+    Plugin(&'a Installed),
 }
 
 #[derive(Debug, Default)]
@@ -198,6 +205,9 @@ impl Shelf {
             Err(trouble) => (None, Some(trouble)),
         };
         let installed = Installed { path, summary, trouble, saved: 0 };
+        if let Some(id) = installed.id().filter(|id| self.record(id).is_some_and(|record| record.on)) {
+            self.records.seat(id);
+        }
         let condition = self.condition(&installed);
         let at = self.installed.partition_point(|other| other.path < installed.path);
         self.installed.insert(at, installed);
@@ -219,6 +229,7 @@ impl Shelf {
 
     pub fn turn_on(&mut self, id: &str) {
         self.records.plugins.entry(id.to_owned()).or_default().on = true;
+        self.records.seat(id);
     }
 
     pub fn turn_off(&mut self, id: &str) {
@@ -229,9 +240,30 @@ impl Shelf {
         let record = self.records.plugins.entry(id.to_owned()).or_default();
         record.on = true;
         record.accept(wants, path);
+        self.records.seat(id);
+    }
+
+    pub fn since(&self, id: &str) -> u64 {
+        self.record(id).map_or(u64::MAX, Record::since)
+    }
+
+    pub fn holder(&self, shortcuts: &Shortcuts, id: &str, bound: &keys::Bound) -> Option<Holder<'_>> {
+        let own = (bound.claim(self.since(id)), id);
+        let client = keys::is_of_the_client(shortcuts, bound.shortcut).then_some(((Claim::Client, ""), Holder::Client));
+        let others = self.installed.iter().filter(|other| self.condition(other) == Condition::On);
+        let others = others.filter_map(|other| other.id().filter(|other| *other != id).map(|id| (id, other))).flat_map(|(id, other)| {
+            let same = other.shortcuts(self.record(id)).into_iter().filter(|known| known.shortcut == bound.shortcut);
+            same.map(move |known| ((known.claim(self.since(id)), id), Holder::Plugin(other)))
+        });
+        client.into_iter().chain(others).filter(|(claim, _)| *claim < own).min_by_key(|(claim, _)| *claim).map(|(_, holder)| holder)
     }
 
     pub fn rebind(&mut self, id: &str, slot: &str, shortcut: Option<Shortcut>) {
+        if let Some(text) = shortcut.map(keys::text) {
+            for (_, record) in self.records.plugins.iter_mut().filter(|(other, _)| *other != id) {
+                record.keys.retain(|_, known| *known != text);
+            }
+        }
         let keys = &mut self.records.plugins.entry(id.to_owned()).or_default().keys;
         match shortcut {
             Some(shortcut) => keys.insert(slot.to_owned(), keys::text(shortcut)),

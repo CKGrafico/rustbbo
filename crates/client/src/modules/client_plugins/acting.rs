@@ -1,6 +1,8 @@
 use plugins::actions::{Argument, Replies};
+use plugins::keys::Shortcut;
 
 use super::desk::Wish;
+use super::manager::{Claim, is_of_the_client};
 use super::places::Trigger;
 use super::running::{Cause, Running};
 use super::{MOST_WISHES, Plugins, SURPRISE, manager, reach};
@@ -29,6 +31,35 @@ impl Plugins {
             ctx.state.text.words.renew();
         }
         self.grant(ctx, index, wishes);
+    }
+
+    pub(super) fn press(&mut self, ctx: &mut Ctx, shortcut: Shortcut) -> bool {
+        let claims = self.running.iter().filter_map(|plugin| Some((plugin.claim(shortcut)?, plugin.about().id.clone())));
+        let mut claims: Vec<(Claim, String)> = claims.collect();
+        if claims.is_empty() {
+            return false;
+        }
+        if is_of_the_client(&ctx.state.options.shortcuts, shortcut) {
+            claims.push((Claim::Client, String::new()));
+        }
+        claims.sort();
+        for (claim, id) in claims {
+            if claim == Claim::Client {
+                return false;
+            }
+            let Some(index) = self.index_of(&id) else { continue };
+            let mut is_taken = false;
+            for (action, place) in self.running[index].triggered(&Trigger::Key(shortcut)) {
+                if place.is_none_or(|place| self.running[index].offer(ctx, action, place, Argument::Nothing).is_shown) {
+                    self.act(ctx, index, action, Argument::Nothing);
+                    is_taken = true;
+                }
+            }
+            if is_taken {
+                return true;
+            }
+        }
+        false
     }
 
     pub(super) fn trigger(&mut self, ctx: &mut Ctx, trigger: &Trigger, given: &Argument) -> bool {

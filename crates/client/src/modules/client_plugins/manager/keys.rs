@@ -15,6 +15,19 @@ pub struct Bound {
     pub is_changed: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Claim {
+    Chosen(u64),
+    Client,
+    Usual(u64),
+}
+
+impl Bound {
+    pub fn claim(&self, since: u64) -> Claim {
+        if self.is_changed { Claim::Chosen(since) } else { Claim::Usual(since) }
+    }
+}
+
 pub fn text(shortcut: Shortcut) -> String {
     match shortcut.modifier {
         Some(modifier) => format!("{} {}", modifier.name(), shortcut.key.name()),

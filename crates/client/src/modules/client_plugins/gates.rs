@@ -25,7 +25,7 @@ impl Plugins {
                     return false;
                 }
                 let shortcut = shortcut.filter(|_| pointing::is_free(ctx.state, typing));
-                let is_taken = shortcut.is_some_and(|shortcut| self.trigger(ctx, &Trigger::Key(shortcut), &Argument::Nothing));
+                let is_taken = shortcut.is_some_and(|shortcut| self.press(ctx, shortcut));
                 !is_taken && self.permits(ctx, event)
             }
             Event::Text { line, .. } => {

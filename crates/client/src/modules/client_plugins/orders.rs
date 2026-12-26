@@ -18,6 +18,7 @@ use crate::engine::keybinds;
 use crate::host::{Ctx, Event};
 
 const MEASURE: f64 = 2.0;
+const MOST_KEYS: usize = 3;
 
 impl Plugins {
     pub(super) fn arrive(&mut self, ctx: &mut Ctx, path: &Path, plugin: Result<Opened, Unopened>, saved: Saved) {
@@ -124,8 +125,27 @@ impl Plugins {
             }
         }
         if has_changed {
+            self.tell_lost_keys(ctx);
             self.listen(ctx);
             self.manager.outdate();
+        }
+    }
+
+    fn tell_lost_keys(&mut self, ctx: &mut Ctx) {
+        for plugin in &self.running {
+            let about = plugin.about();
+            let Some(installed) = self.shelf.find(&about.id) else { continue };
+            let bounds = installed.shortcuts(self.shelf.record(&about.id));
+            let shortcuts = &ctx.state.options.shortcuts;
+            let lost = bounds.iter().filter(|bound| self.shelf.holder(shortcuts, &about.id, bound).is_some());
+            let lost: Vec<String> = lost.map(|bound| manager::shown(bound.shortcut)).collect();
+            let more = if lost.len() > MOST_KEYS { "…" } else { "" };
+            let keys = format!("{}{more}", lost[..lost.len().min(MOST_KEYS)].join(", "));
+            let is_news = self.shelf.records.plugins.get_mut(&about.id).is_some_and(|record| record.loses(lost));
+            let holder = bounds.iter().find_map(|bound| self.shelf.holder(shortcuts, &about.id, bound));
+            if let Some(holder) = holder.filter(|_| is_news) {
+                manager::tell_lost_keys(ctx, about, holder, &keys);
+            }
         }
     }
 
@@ -180,10 +200,13 @@ impl Plugins {
             Order::Discard(path) => self.files.delete(path),
             Order::Rebind { id, slot, shortcut } => {
                 self.shelf.rebind(&id, &slot, shortcut);
-                let keys = self.shelf.find(&id).map(|installed| installed.shortcuts(self.shelf.record(&id)));
-                if let Some((plugin, keys)) = self.running.iter_mut().find(|plugin| plugin.about().id == id).zip(keys) {
-                    plugin.bind(keys);
+                for plugin in &mut self.running {
+                    let id = plugin.about().id.clone();
+                    if let Some(installed) = self.shelf.find(&id) {
+                        plugin.bind(installed.shortcuts(self.shelf.record(&id)), self.shelf.since(&id));
+                    }
                 }
+                self.tell_lost_keys(ctx);
             }
             Order::Run { id, action } => {
                 if let Some(index) = self.index_of(&id) {
@@ -238,6 +261,14 @@ impl Plugins {
         let is_wanted = |link: &str| link == PLUGINS_LINK || (link == CATALOGUE_LINK && !self.shelf.is_for_developers());
         if matches!(event, Event::ClientLink(link) if is_wanted(link)) {
             if let Some(order) = self.manager.open(ctx, shown) {
+                self.obey(ctx, order);
+            }
+            return;
+        }
+        if let Event::ClientLink(link) = event
+            && let Some(id) = link.strip_prefix(PLUGINS_LINK).and_then(|rest| rest.strip_prefix('/'))
+        {
+            if let Some(order) = self.manager.open_at(ctx, shown, id) {
                 self.obey(ctx, order);
             }
             return;

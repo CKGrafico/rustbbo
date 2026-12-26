@@ -281,17 +281,28 @@ mod tests {
     }
 
     #[test]
-    fn a_key_of_two_plugins_is_told_until_one_changes_it_or_is_off() {
-        let key = Place::Key(Shortcut::new(Key::F6));
-        let mut shelf = shelf([acting("night-light", key.clone()), acting("bell", key)]);
-        let holder = |shelf: &Shelf, key| with_sight(shelf, |sight| sight.other_holder("bell", Shortcut::new(key)));
-        assert_eq!(holder(&shelf, Key::F6), Some("Night light uses it too".into()));
-        assert_eq!((holder(&shelf, Key::F7), holder(&shelf, Key::F11).is_some()), (None, true), "the client has the last one");
-        shelf.rebind("night-light", "Night::still", Some(Shortcut::new(Key::F8)));
+    fn a_key_is_of_who_chose_it_then_of_the_client_and_then_of_the_first_plugin() {
+        let mut shelf = shelf([acting("night-light", Place::Key(Shortcut::new(Key::F6))), acting("bell", Place::Key(Shortcut::new(Key::F6)))]);
         shelf.turn_on("night-light");
-        assert_eq!((holder(&shelf, Key::F6), holder(&shelf, Key::F8).is_some()), (None, true));
+        shelf.turn_on("bell");
+        let told = |shelf: &Shelf, id: &str| {
+            let bound = shelf.find(id).expect("it is there").shortcuts(shelf.record(id)).remove(0);
+            with_sight(shelf, |sight| sight.told_of_key(id, &bound))
+        };
+        let lost = |name: &str| Some(format!("{name} already uses this key. Choose another"));
+        assert_eq!((told(&shelf, "bell"), told(&shelf, "night-light")), (lost("Night light"), None));
+        shelf.rebind("bell", "Night::still", Some(Shortcut::new(Key::F6)));
+        assert_eq!(told(&shelf, "bell"), lost("Night light"), "it is the usual key of both");
+        shelf.rebind("night-light", "Night::still", Some(Shortcut::new(Key::F8)));
+        assert_eq!((told(&shelf, "bell"), told(&shelf, "night-light")), (None, None));
+        shelf.rebind("bell", "Night::still", Some(Shortcut::new(Key::F8)));
+        assert_eq!(told(&shelf, "night-light"), None, "the last who chose a key takes it from the other");
+        assert_eq!(told(&shelf, "bell"), None);
+        shelf.rebind("bell", "Night::still", Some(Shortcut::new(Key::F11)));
+        assert_eq!(told(&shelf, "bell"), Some("The client uses this key too".into()), "the player wanted it");
+        shelf.rebind("bell", "Night::still", None);
         shelf.turn_off("night-light");
-        assert_eq!(holder(&shelf, Key::F8), None);
+        assert_eq!(told(&shelf, "bell"), None);
     }
 
     #[test]

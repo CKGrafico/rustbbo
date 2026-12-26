@@ -38,7 +38,7 @@ impl Plugins {
         log::info!(target: TERMINAL, "{id} {version} is running");
         self.workbench.is_fixed(&name_of(plugin.path()));
         let keys = self.shelf.at(plugin.path()).map(|installed| installed.shortcuts(self.shelf.record(&id)));
-        plugin.bind(keys.unwrap_or_default());
+        plugin.bind(keys.unwrap_or_default(), self.shelf.since(&id));
         self.running.insert(index, plugin);
         self.begin(ctx, index);
         if let Some(entered) = self.happenings.entered(ctx.state).filter(|_| self.running[index].hears(EventKind::RoomEntered)) {

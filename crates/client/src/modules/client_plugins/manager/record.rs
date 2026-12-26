@@ -38,6 +38,8 @@ pub struct Record {
     hosts: Vec<String>,
     pub keys: BTreeMap<String, String>,
     file: Option<String>,
+    since: Option<u64>,
+    lost_keys: Vec<String>,
 }
 
 fn name_of(path: &Path) -> Option<&str> {
@@ -53,6 +55,16 @@ impl Record {
         self.file = name_of(path).map(str::to_owned);
         self.accepted = wants.permissions.iter().map(|permission| permission.name().to_owned()).collect();
         self.hosts.clone_from(&wants.hosts);
+    }
+
+    pub fn since(&self) -> u64 {
+        self.since.unwrap_or(u64::MAX)
+    }
+
+    pub fn loses(&mut self, keys: Vec<String>) -> bool {
+        let is_news = keys.iter().any(|key| !self.lost_keys.contains(key));
+        self.lost_keys = keys;
+        is_news
     }
 
     pub fn accepted(&self) -> Wants {
@@ -73,6 +85,13 @@ pub struct Records {
 }
 
 impl Records {
+    pub fn seat(&mut self, id: &str) {
+        let next = self.plugins.values().filter_map(|record| record.since).max().map_or(0, |last| last + 1);
+        if let Some(record) = self.plugins.get_mut(id) {
+            record.since.get_or_insert(next);
+        }
+    }
+
     fn gather(&mut self, older: Self) {
         self.edition = self.edition.max(older.edition);
         self.looked_ms = self.looked_ms.max(older.looked_ms);

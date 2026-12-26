@@ -25,8 +25,8 @@ use ui::window::Window;
 
 use self::gallery::Gallery;
 use self::icons::Icons;
-pub use self::keys::Bound;
-pub use self::notices::{announce, tell_stopped, tell_useless};
+pub use self::keys::{Bound, Claim, is_of_the_client, shown};
+pub use self::notices::{announce, tell_lost_keys, tell_stopped, tell_useless};
 pub use self::order::{Order, Shown};
 use self::pages::{Content, Page, Sight};
 pub use self::question::Answer;
@@ -149,6 +149,15 @@ impl Manager {
         }
         self.outdate();
         look(shown.shop)
+    }
+
+    pub fn open_at(&mut self, ctx: &mut Ctx, shown: Shown, id: &str) -> Option<Order> {
+        let is_there = shown.shelf.find(id).is_some();
+        let order = self.open(ctx, shown);
+        if is_there {
+            self.visit(ctx, id.to_owned());
+        }
+        order
     }
 
     pub fn rebuild(&mut self, ctx: &mut Ctx, shelf: &Shelf) {
