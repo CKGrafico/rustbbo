@@ -30,18 +30,17 @@ const DESKTOP_MARGIN: i32 = 10;
 struct Entry {
     click: Click,
     name: &'static str,
-    hint: &'static str,
     icon: &'static str,
 }
 
 fn entries(texts: &Texts, is_for_developers: bool) -> Vec<Entry> {
-    let entry = |click, name, hint, icon| Entry { click, name, hint, icon };
+    let entry = |click, name, icon| Entry { click, name, icon };
     let mut entries = vec![
-        entry(Click::Installed, texts.installed, texts.installed_hint, PLUGINS_ICON),
-        entry(Click::Discover, texts.discover, texts.discover_hint, DISCOVER_ICON),
+        entry(Click::Installed, texts.installed, PLUGINS_ICON),
+        entry(Click::Discover, texts.discover, DISCOVER_ICON),
     ];
     if is_for_developers {
-        entries.push(entry(Click::Catalogue, texts.developers, texts.developers_hint, "dialog_icons_keyboard"));
+        entries.push(entry(Click::Catalogue, texts.developers, "dialog_icons_keyboard"));
     }
     entries
 }
@@ -97,7 +96,6 @@ impl ManagerWindow {
             node.name = entry.click.name().into();
             node.rect.y = FIRST_PAGE_Y + index * PAGE_PITCH;
             caption(&mut node, "page_name", entry.name);
-            caption(&mut node, "page_hint", entry.hint);
             picture(&mut node, "page_image", entry.icon);
             node
         }));

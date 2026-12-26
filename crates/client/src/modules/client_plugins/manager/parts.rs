@@ -158,8 +158,8 @@ pub fn switch(click: &Click) -> Element {
     part("plugin-switch", &[("id", &click.name())], Vec::new())
 }
 
-pub fn key(click: &Click, label: &str, look: &str) -> Element {
-    part("plugin-key", &[("id", &click.name()), ("label", label), ("look", look)], Vec::new())
+pub fn key(click: &Click, label: &str, (look, tip): (&str, &str)) -> Element {
+    part("plugin-key", &[("id", &click.name()), ("label", label), ("look", look), ("tip", tip)], Vec::new())
 }
 
 pub fn own_settings() -> Element {

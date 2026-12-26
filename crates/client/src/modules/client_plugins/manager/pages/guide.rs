@@ -25,15 +25,15 @@ fn in_menu(texts: &Texts, menu: Menu) -> &'static str {
     }
 }
 
-fn in_panel(texts: &Texts, panel: Panel) -> &'static str {
-    match panel {
+fn in_panel(texts: &Texts, panel: Panel) -> Option<&'static str> {
+    Some(match panel {
         Panel::User => texts.panel_user,
         Panel::Furni => texts.panel_furni,
         Panel::Pet => texts.panel_pet,
         Panel::Bot => texts.panel_bot,
-        Panel::Bottom => texts.panel_bottom,
+        Panel::Bottom => return None,
         _ => texts.panel_side,
-    }
+    })
 }
 
 impl<'a> Sight<'a> {
@@ -72,7 +72,7 @@ impl<'a> Sight<'a> {
             Place::Command(name) => Some(texts.use_command.fill_param("command", name)),
             Place::Menu { at, label } => named(in_menu(texts, *at), label),
             Place::Toolbar { tip, .. } => named(texts.use_bar, tip),
-            Place::Panel { at, label } => named(in_panel(texts, *at), label),
+            Place::Panel { at, label } => named(in_panel(texts, *at)?, label),
             Place::Tab { at: Page::Settings, label } => named(texts.use_settings, label),
             Place::Tab { label, .. } => named(texts.panel_page, label),
             Place::Window { .. } | Place::Key(_) | Place::Every(_) | Place::Settings | Place::Overlay => None,
@@ -94,7 +94,7 @@ impl<'a> Sight<'a> {
         let first = Click::FirstKey { id: id.into(), slot: bound.slot.clone() };
         let first = bound.is_changed.then(|| parts::button(&first, texts.first_key, Push::Other));
         let (label, look) = if is_waiting { (texts.press_key, "waiting") } else { (key.as_str(), "still") };
-        first.into_iter().chain([parts::key(&Click::Key { id: id.into(), slot: bound.slot.clone() }, label, look)]).collect()
+        first.into_iter().chain([parts::key(&Click::Key { id: id.into(), slot: bound.slot.clone() }, label, (look, texts.change_key))]).collect()
     }
 
     fn entry(&self, id: &str, action: (usize, &Action), keys: &[&Bound], condition: Condition) -> Option<Element> {
@@ -133,9 +133,6 @@ impl<'a> Sight<'a> {
         if rows.len() == 1 {
             return Vec::new();
         }
-        if !bound.is_empty() {
-            rows.insert(1, parts::paragraph(self.texts.change_key));
-        }
         rows
     }
 }
@@ -150,7 +147,7 @@ mod tests {
     fn every_menu_and_every_panel_is_found_in_its_own_way() {
         let texts = for_language(Language::English);
         let mut told: Vec<&str> = Menu::ALL.iter().map(|&menu| in_menu(texts, menu)).collect();
-        told.extend(Panel::ALL.iter().map(|&panel| in_panel(texts, panel)));
+        told.extend(Panel::ALL.iter().filter_map(|&panel| in_panel(texts, panel)));
         let count = told.len();
         told.sort_unstable();
         told.dedup();
