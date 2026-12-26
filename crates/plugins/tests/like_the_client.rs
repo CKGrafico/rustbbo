@@ -132,6 +132,7 @@ thread_local! {
 fn complaint(test: impl FnOnce()) -> (String, u32) {
     static LISTENS: Once = Once::new();
     LISTENS.call_once(|| {
+        let _ = client().did(|| ());
         let usual = panic::take_hook();
         panic::set_hook(Box::new(move |panic| {
             let at = panic.location().filter(|at| at.file().ends_with("like_the_client.rs"));
