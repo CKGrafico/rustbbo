@@ -319,7 +319,7 @@ async fn serve(
                         _ => catalog.send_page(&mut out, page, offer)?,
                     }
                 }
-                name if super::builders_club::HANDLED.contains(&name) => catalog.builders.handle(&mut out, name, &mut r)?,
+                name if super::builders_club::HANDLED.contains(&name) => catalog.builders.handle(&mut out, &mut room, name, &mut r)?,
                 "GetGiftWrappingConfiguration" => catalog.send_wrapping(&mut out)?,
                 "GetBundleDiscountRuleset" => catalog.send_ruleset(&mut out)?,
                 "PurchaseFromCatalogAsGift" => {

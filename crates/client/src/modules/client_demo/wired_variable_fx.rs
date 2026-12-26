@@ -118,6 +118,7 @@ pub fn enter(out: &mut impl Sink, definitions: &[WiredDefinition]) -> Result<(),
             height: 0.0,
             extra: 0,
             stuff: super::special::Stuff::Legacy,
+            is_lent: false,
         };
         out.send("ObjectAdd", |w| {
             DemoRoom::object(w, (id - ROOM_FIRST_ID) as usize, &furni);

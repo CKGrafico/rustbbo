@@ -13,6 +13,9 @@ const SLIDE_MS: i32 = 200;
 const NORTH: i32 = 0;
 const EAST: i32 = 2;
 
+const FIRST_ID: i32 = 1000;
+pub const FIRST_LENT_ID: i32 = i32::MAX - 65535;
+
 #[derive(Clone)]
 pub struct Furni {
     pub type_id: i32,
@@ -29,6 +32,7 @@ pub struct Furni {
     pub height: f64,
     pub extra: i32,
     pub stuff: super::super::special::Stuff,
+    pub is_lent: bool,
 }
 
 impl Furni {
@@ -48,6 +52,7 @@ impl Furni {
             height: f.height,
             extra: 0,
             stuff: super::super::special::Stuff::Legacy,
+            is_lent: false,
         }
     }
 }
@@ -77,13 +82,14 @@ impl DemoRoom {
     }
 
     pub fn object(w: &mut Writer, i: usize, f: &Furni) {
-        w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(f.extra);
+        let first = if f.is_lent { FIRST_LENT_ID } else { FIRST_ID };
+        w.int(first + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(f.extra);
         f.stuff.write(w, &f.state);
         w.int(-1).int(2).int(1);
     }
 
     pub(super) fn index(id: i32) -> usize {
-        (id - 1000).max(0) as usize
+        (id - if id >= FIRST_LENT_ID { FIRST_LENT_ID } else { FIRST_ID }).max(0) as usize
     }
 
     pub fn find(&self, type_id: i32) -> Option<i32> {
@@ -120,6 +126,17 @@ impl DemoRoom {
             } else {
                 w.int(0).str(&state);
             }
+        })
+    }
+
+    pub fn place_lent(&mut self, out: &mut impl Sink, kind: &assets::gamedata::FurniType, (x, y, dir): (i32, i32, i32)) -> Result<(), String> {
+        let furni = Furni { is_lent: true, ..Furni::of(kind, x, y, self.top(x, y), dir, "0") };
+        self.furni.push(furni);
+        let index = self.furni.len() - 1;
+        let f = &self.furni[index];
+        out.send("ObjectAdd", |w| {
+            Self::object(w, index, f);
+            w.str("Demo");
         })
     }
 

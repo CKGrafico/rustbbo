@@ -18,7 +18,7 @@ use self::walking::Posture;
 pub(super) use self::entering::{UnitSpec, unit};
 pub(super) use self::layout::DOOR;
 pub use self::layout::{DOORBELL, MODEL, OVERLAYS};
-pub(super) use self::placed::Furni;
+pub(super) use self::placed::{FIRST_LENT_ID, Furni};
 pub(super) use self::walking::direction;
 pub use self::wired_dialogs::{WIRED_UI, WIRED_UI_CONFIG};
 

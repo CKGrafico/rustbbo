@@ -215,7 +215,7 @@ impl DemoRoom {
         }
         let stock = self.stock.remove(i);
         let kind = stock.kind;
-        let mut placed = Furni::of(&kind, x, y, self.floor(x, y), dir, "0");
+        let mut placed = Furni::of(&kind, x, y, self.top(x, y), dir, "0");
         if stock.guild {
             placed.stuff = Stuff::Strings(&GUILD_VALUES);
         } else if *kind.classname == *LIMITED {

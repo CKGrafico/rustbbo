@@ -7,7 +7,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
-use super::room::Sink;
+use super::room::{DemoRoom, FIRST_LENT_ID, Sink};
 
 pub const HANDLED: [&str; 3] = ["BuildersClubQueryFurniCount", "BuildersClubPlaceRoomItem", "BuildersClubPlaceWallItem"];
 pub const CATALOG_TYPE: &str = "BUILDERS_CLUB";
@@ -17,8 +17,7 @@ const GRACE: i32 = 3 * 24 * 60 * 60;
 const FURNI_LIMIT: i32 = 50;
 const MAX_FURNI_LIMIT: i32 = 100;
 const FIRST_FURNI_COUNT: i32 = 4;
-const MIN_CLUB_FURNI_ID: i32 = i32::MAX - 65535;
-const FIRST_WALL_ID: i32 = MIN_CLUB_FURNI_ID + 30000;
+const FIRST_WALL_ID: i32 = FIRST_LENT_ID + 30000;
 const FLOOR_OFFERS: usize = 12;
 const WALL_OFFERS: usize = 6;
 const FRONT_PAGE: i32 = 9001;
@@ -107,7 +106,7 @@ fn priced_offer(&(id, name, credits, points): &(i32, &str, i32, i32)) -> Catalog
 pub struct DemoBuildersClub {
     index: Arc<CatalogIndex>,
     pages: Arc<Vec<CatalogPage>>,
-    heights: Arc<Vec<(i32, f64)>>,
+    kinds: Arc<Vec<FurniType>>,
     furni_count: i32,
     placed: i32,
 }
@@ -119,7 +118,7 @@ impl DemoBuildersClub {
         kinds.sort_by_key(|(f, wall)| (*wall, f.id));
         let floor: Vec<CatalogOffer> = kinds.iter().filter(|(_, w)| !w).take(FLOOR_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
         let wall: Vec<CatalogOffer> = kinds.iter().filter(|(_, w)| *w).take(WALL_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
-        let heights = kinds.iter().map(|(f, _)| (f.id, f.height)).collect::<Vec<_>>();
+        let lent = kinds.iter().map(|(f, _)| (*f).clone()).collect::<Vec<_>>();
         let try_offers: Vec<CatalogOffer> = floor.iter().take(3).cloned().collect();
         let purchase = |o: &CatalogOffer| {
             let class = o.products.first().map(|p| p.class_id);
@@ -152,7 +151,7 @@ impl DemoBuildersClub {
             page(ADDONS, "builders_club_addons", ADDON_TEXT, addons),
             page(LOYALTY, "builders_club_loyalty", LOYALTY_TEXT, loyalty),
         ];
-        Self { index: index.into(), pages: pages.into(), heights: heights.into(), furni_count: FIRST_FURNI_COUNT, placed: 0 }
+        Self { index: index.into(), pages: pages.into(), kinds: lent.into(), furni_count: FIRST_FURNI_COUNT, placed: 0 }
     }
 
     pub fn send_login(&self, out: &mut impl Sink) -> Result<(), String> {
@@ -180,11 +179,7 @@ impl DemoBuildersClub {
         out.send("CatalogPage", |w| CatalogPage { offer_id, ..page.clone() }.write(w))
     }
 
-    fn class_of(&self, offer_id: i32) -> Option<i32> {
-        self.pages.iter().flat_map(|p| &p.offers).find(|o| o.id == offer_id).and_then(|o| o.products.first()).map(|p| p.class_id)
-    }
-
-    pub fn handle(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {
+    pub fn handle(&mut self, out: &mut impl Sink, room: &mut DemoRoom, name: &str, r: &mut Reader) -> Result<(), String> {
         let placement = match name {
             "BuildersClubQueryFurniCount" => return self.send_count(out),
             "BuildersClubPlaceRoomItem" => parse_builder_place_room_item(r).map(|m| m.placement),
@@ -195,22 +190,16 @@ impl DemoBuildersClub {
         if self.furni_count >= FURNI_LIMIT {
             return self.send_count(out);
         }
-        let Some(type_id) = self.class_of(placement.offer_id) else { return Ok(()) };
+        let Some(kind) = self.kinds.iter().find(|kind| kind.bc_offer_id == placement.offer_id) else { return Ok(()) };
         self.placed += 1;
         match placement.spot {
             BuilderSpot::Floor { x, y, direction } => {
-                let height = self.heights.iter().find(|(id, _)| *id == type_id).map_or(0.0, |h| h.1);
-                let id = MIN_CLUB_FURNI_ID + self.placed;
-                out.send("ObjectAdd", |w| {
-                    w.int(id).int(type_id).int(x).int(y).int(direction).str("0.0").str(&height.to_string()).int(0);
-                    w.int(0).str("0");
-                    w.int(-1).int(2).int(1).str("Demo");
-                })?;
+                room.place_lent(out, kind, (x, y, direction))?;
             }
             BuilderSpot::Wall(location) => {
                 let id = FIRST_WALL_ID + self.placed;
                 out.send("ItemAdd", |w| {
-                    w.str(&id.to_string()).int(type_id).str(&location).str("0").int(-1).int(2).int(1).str("Demo");
+                    w.str(&id.to_string()).int(kind.id).str(&location).str("0").int(-1).int(2).int(1).str("Demo");
                 })?;
             }
         }
