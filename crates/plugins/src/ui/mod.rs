@@ -23,7 +23,7 @@ pub use self::response::{Response, Tab, about};
 #[doc(hidden)]
 pub use self::view::Parts;
 pub use self::view::{ButtonPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
-pub use self::widget::{Change, Image, Kind, Part, PartValue, TabHead, TextLook, Touch, Widget};
+pub use self::widget::{Change, Image, Kind, Part, PartValue, TabHead, TextLook, Touch, Widget, number_text};
 pub use crate::room::Direction;
 
 const SCOPED: u32 = 1 << 31;

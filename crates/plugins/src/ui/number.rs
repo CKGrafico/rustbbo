@@ -1,4 +1,4 @@
-/// A number a slider can change.
+/// A number a slider or a field can change.
 pub trait Number: Copy {
     #[doc(hidden)]
     const STEP: f64;

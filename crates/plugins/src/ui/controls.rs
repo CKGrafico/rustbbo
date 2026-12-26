@@ -6,6 +6,8 @@ use crate::objects::Look;
 
 const NONE: &str = "None";
 
+const DECIMALS: u32 = 2;
+
 impl Ui<'_> {
     /// A paragraph.
     pub fn text(&mut self, text: impl ToString) -> Response<'_, about::Text> {
@@ -83,6 +85,21 @@ impl Ui<'_> {
             false
         };
         self.put(id, Kind::Slider { label: label.to_string(), value: value.to_f64(), least, most, step: N::STEP }, is_touched)
+    }
+
+    /// A field to write a number between two others. It changes when the user presses Enter or leaves the field, and not with each
+    /// digit.
+    pub fn number<N: Number>(&mut self, label: impl ToString, value: &mut N, range: RangeInclusive<N>) -> Response<'_, about::Number> {
+        let (id, change) = self.touched();
+        let (least, most) = (range.start().to_f64(), range.end().to_f64());
+        let is_touched = if let Some(Change::Number(number)) = change {
+            *value = N::from_f64(number.max(least).min(most));
+            true
+        } else {
+            false
+        };
+        let decimals = if N::STEP > 0.0 { 0 } else { DECIMALS };
+        self.put(id, Kind::Number { label: label.to_string(), value: value.to_f64(), least, most, decimals, step: 0.0 }, is_touched)
     }
 
     /// A menu to pick one of an enum: yours with `#[derive(Choice)]`, or one of the client such as `Sound`.

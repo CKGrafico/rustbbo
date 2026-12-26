@@ -160,6 +160,20 @@ pub enum Kind {
         file: Cow<'static, str>,
         parts: Vec<Part>,
     },
+    Number {
+        label: String,
+        value: f64,
+        least: f64,
+        most: f64,
+        decimals: u32,
+        /// How much its arrows add or take. It has none when it is 0.
+        step: f64,
+    },
+}
+
+/// A number as a field shows it.
+pub fn number_text(value: f64, decimals: u32) -> String {
+    format!("{value:.*}", decimals as usize)
 }
 
 impl Widget {

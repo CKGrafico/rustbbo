@@ -23,6 +23,15 @@ pub const STYLE: &str = "
 .amount { width: 44px; font-size: 12px; color: #333333; }
 .field { padding: 3px 4px; --color: #ffffff00; }
 .write { font-size: 12px; color: #000000; }
+.hole { flex-direction: row; align-items: center; }
+.side { flex-direction: row; }
+.wall { width: 1px; height: 17px; background-color: #999999ff; }
+.arrows { width: 13px; }
+.arrow { width: 13px; height: 8px; align-items: center; justify-content: center; }
+.between { width: 13px; height: 1px; background-color: #999999ff; }
+.arrow-ground { position: absolute; width: 13px; height: 8px; background-color: #d9d9d9ff; }
+.tip-of-it { width: 5px; height: 3px; }
+.dot-ink { position: absolute; width: 1px; height: 1px; background-color: #333333ff; }
 .dot { width: 17px; height: 17px; }
 .tabs { flex-direction: row; gap: 4px; }
 .tab-words { font-size: 12px; }
@@ -51,6 +60,16 @@ pub const CARD_STYLE: &str = "
 .tall { --color: #66666600; }
 .whole { --color: #66666600; }
 .box { --color: #66666600; }
+.edge { padding: 1px; }
+.across { position: absolute; top: 1px; background-color: #6b6b6bff; }
+.down { position: absolute; left: 1px; background-color: #6b6b6bff; }
+.hole { background-color: #262626ff; }
+.written { padding: 2px 3px 1px 3px; }
+.wall { background-color: #6b6b6bff; }
+.between { background-color: #6b6b6bff; }
+.dot-ink { background-color: #d0d0d0ff; }
+.arrow-ground { background-color: #3a3a3aff; }
+.write { font-size: 9px; color: #ffffff; }
 ";
 pub const CARD_LETTERS: &str = "9";
 
@@ -64,3 +83,4 @@ pub const TAB_PADDING: i32 = 20;
 pub const LIST_BAR: i32 = 22;
 pub const FRAME_PADDING: i32 = 32;
 pub const LINE_HEIGHT: i32 = 16;
+pub const CARD_LINE_HEIGHT: i32 = 12;

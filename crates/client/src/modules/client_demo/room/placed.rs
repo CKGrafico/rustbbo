@@ -1,6 +1,7 @@
 use proto::messages::{MovePoint, WiredFurniMove, WiredMovements};
 use proto::wire::{Reader, Writer};
 
+use super::super::wired_menu::{STATE, X, Y};
 use super::{DemoRoom, Sink};
 use crate::modules::game_wired::variables::TARGET_FURNI;
 
@@ -144,17 +145,32 @@ impl DemoRoom {
         let (Ok(TARGET_FURNI), Ok(id), Ok(variable), Ok(value)) = (r.int(), r.int(), r.string(), r.int()) else { return Ok(()) };
         let i = Self::index(id);
         let Some((x, y)) = self.furni.get(i).map(|furni| (furni.x, furni.y)) else { return Ok(()) };
-        let top = self.top(x, y);
+        let to = match variable.as_str() {
+            X => (value, y),
+            Y => (x, value),
+            STATE => {
+                self.set_state(id, &value.to_string());
+                return out.send("ObjectDataUpdate", |w| {
+                    w.str(&id.to_string()).int(0).str(&value.to_string());
+                });
+            }
+            _ => (x, y),
+        };
+        if self.map.get(to.0, to.1) < 0 {
+            return Ok(());
+        }
+        let top = self.top(to.0, to.1);
         let furni = &mut self.furni[i];
         let source = MovePoint { x, y, z: furni.z };
         match variable.as_str() {
+            X | Y => (furni.x, furni.y, furni.z) = (to.0, to.1, top),
             ALTITUDE => furni.z = f64::from(value) / HUNDREDTHS,
             ROTATION => (furni.dir, furni.z) = (if value == 0 { NORTH } else { EAST }, top),
             _ => return Ok(()),
         }
         let moved = WiredFurniMove {
             source,
-            target: MovePoint { z: furni.z, ..source },
+            target: MovePoint { x: furni.x, y: furni.y, z: furni.z },
             furni_id: id,
             animation_time: SLIDE_MS,
             rotation: furni.dir,

@@ -172,7 +172,11 @@ impl Phrases {
                     self.change(label);
                     options.iter_mut().for_each(|option| *option = self.say_choice(option));
                 }
-                Kind::Toggle { label, .. } | Kind::Slider { label, .. } | Kind::Color { label, .. } | Kind::Progress { label, .. } => {
+                Kind::Toggle { label, .. }
+                | Kind::Slider { label, .. }
+                | Kind::Number { label, .. }
+                | Kind::Color { label, .. }
+                | Kind::Progress { label, .. } => {
                     self.change(label);
                 }
                 Kind::Group { title, .. } => self.change(title),

@@ -1,5 +1,6 @@
 mod fields;
 mod popup;
+mod spin;
 
 use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
 use render::Quad;
@@ -8,8 +9,9 @@ use ui::param::PARENT_CONTEXT;
 use ui::skin::{Rect, State as Look};
 use ui::window::Window;
 
-use self::fields::fields;
+use self::fields::{Draft, Marked, fields};
 use self::popup::Popup;
+use self::spin::Spin;
 use super::letters::Ground;
 use super::markup::{BODY, OWNER, scroll_name};
 use super::measures::Measures;
@@ -63,7 +65,10 @@ pub struct Board {
     popup: Option<Popup>,
     sliding: Option<Sliding>,
     typed: String,
-    marked: Option<u32>,
+    draft: Option<Draft>,
+    finished: Option<Touch>,
+    spin: Option<Spin>,
+    marked: Marked,
 }
 
 fn visit<'a>(widgets: &'a [Widget], each: &mut impl FnMut(&'a Widget)) {
@@ -114,7 +119,10 @@ impl Board {
             popup: None,
             sliding: None,
             typed: String::new(),
-            marked: None,
+            draft: None,
+            finished: None,
+            spin: None,
+            marked: Marked::default(),
         }
     }
 
@@ -281,7 +289,14 @@ impl Board {
     }
 
     pub fn press(&mut self, places: &dyn Places, path: &[String], x: i32) -> Option<Outcome> {
-        let Some(Name::Slide(id)) = Name::touched(path) else { return None };
+        let id = match Name::touched(path)? {
+            Name::Slide(id) => id,
+            Name::Option(id, arrow) => {
+                self.hold(id, arrow);
+                return None;
+            }
+            _ => return None,
+        };
         if !self.find(id)?.is_enabled {
             return None;
         }
@@ -300,7 +315,11 @@ impl Board {
                 }
                 return self.slide(x as i32);
             }
-            Event::Release { .. } => self.sliding = None,
+            Event::Press { .. } => self.settle_now(),
+            Event::Release { .. } => {
+                self.sliding = None;
+                self.let_go();
+            }
             Event::Wheel { steps, x, y } => {
                 if let Some(popup) = &mut self.popup {
                     panel::wheel(popup.window_mut(), steps, x as i32, y as i32);
@@ -311,6 +330,9 @@ impl Board {
                 return popup.picked(x as i32, y as i32).map(Outcome::Touched);
             }
             Event::Submit { ref focus } | Event::Cancel { ref focus } if self.owns(focus) => {
+                if matches!(event, Event::Cancel { .. }) {
+                    self.draft = None;
+                }
                 ctx.state.focus = None;
             }
             Event::FocusNext { owner: NAME, field, backward } => {
@@ -350,7 +372,7 @@ impl Board {
                 None
             }
             Name::Option(id, index) => {
-                self.find(id).filter(|widget| widget.is_enabled)?;
+                self.find(id).filter(|widget| widget.is_enabled && !matches!(widget.kind, Kind::Number { .. }))?;
                 Some(Outcome::Touched(Touch { id, change: Change::Picked(index) }))
             }
             Name::Widget(id) => {

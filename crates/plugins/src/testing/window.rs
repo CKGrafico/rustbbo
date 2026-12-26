@@ -5,7 +5,7 @@ use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
 use crate::program::Program;
-use crate::ui::{Change, Touch};
+use crate::ui::{Change, Touch, number_text};
 
 /// A window of the plugin that is open. Its things are named by what the user reads beside them, a field without a label by its
 /// placeholder, a row that is clicked whole by its first text, and those of a view written in HTML by their `id`. When there are
@@ -122,6 +122,16 @@ impl<'c, P: Program> Window<'c, P> {
         self
     }
 
+    /// Writes a number in its field, and leaves it. One without a name is called by its tip.
+    #[track_caller]
+    pub fn number(&mut self, label: &str, to: impl Into<f64>) -> &mut Self {
+        let (thing, to) = (self.usable("number", label, |does| matches!(does, Use::Count { .. })), to.into());
+        if let Use::Count { least, most, .. } = thing.does {
+            self.touch(thing.id, Change::Number(to.max(least).min(most)));
+        }
+        self
+    }
+
     /// Picks one of the choices of a menu, by what the user reads.
     #[track_caller]
     pub fn pick(&mut self, label: &str, option: &str) -> &mut Self {
@@ -183,6 +193,7 @@ impl<'c, P: Program> Window<'c, P> {
             Use::Toggle { is_on } => if is_on { "on" } else { "off" }.to_owned(),
             Use::Write { value } => value,
             Use::Slide { value, .. } => value.to_string(),
+            Use::Count { value, decimals, .. } => number_text(value, decimals),
             Use::Pick { options, chosen } => chosen.and_then(|chosen| options.get(chosen as usize).cloned()).unwrap_or_default(),
             Use::Paint { value } => format!("#{:06X}", value.number()),
         }

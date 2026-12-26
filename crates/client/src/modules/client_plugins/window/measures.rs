@@ -8,6 +8,8 @@ use crate::engine::text::TextCache;
 use crate::windows::{text_width, text_within};
 
 const LEAST_SHARE: i32 = 150;
+const LEAST_NUMBER: i32 = 36;
+pub const ARROWS_WIDTH: i32 = 14;
 pub const LEAST_LABEL: i32 = 70;
 pub const MENU_WIDTH: i32 = 166;
 pub const SLIDER_WIDTH: i32 = 140 + 44 + GAP;
@@ -62,6 +64,7 @@ impl Measures<'_> {
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,
             Kind::Column(inside) => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
+            Kind::Number { label, step, .. } if label.is_empty() => LEAST_NUMBER + if *step > 0.0 { ARROWS_WIDTH } else { 0 },
             Kind::Slider { .. } => SLIDER_WIDTH + LEAST_LABEL + ROW_PADDING,
             Kind::Choice { .. } => MENU_WIDTH + LEAST_LABEL + ROW_PADDING,
             _ => LEAST_SHARE,

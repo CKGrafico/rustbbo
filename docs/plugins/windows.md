@@ -99,6 +99,7 @@ impl Goals {
 | `ui.toggle("…", &mut bool)` | a switch |
 | `ui.input("…", &mut String)` | a field. `.placeholder("…")`, `.longest(20)`, `.lines(3)`, `.password()` |
 | `ui.slider("…", &mut number, 0..=100)` | `.step(5.0)` |
+| `ui.number("…", &mut number, 0..=100)` | a field for a number, which changes with Enter or when it is left. `.decimals(1)`, and `.step(1.0)` for two arrows inside |
 | `ui.choice("…", &mut value)`, `ui.radio("…", &mut value)` | one of an enum, in a menu or all at once |
 | `ui.pick("…", &mut Option<Effect>, &Effect::all())` | one of some things with a name, or none: effects, users, friends, texts… `.none("As usual")` says how none reads |
 | `ui.pick_text("…", &mut String, &list)` | one of some texts, always one |

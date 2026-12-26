@@ -105,6 +105,7 @@ A window of the plugin that is open. Its things are named by what the user reads
 | `click(label: &str) -> &mut Self` | Clicks on a button, a link or a picture. If it asks first, `client.say_yes()` goes on. |
 | `write(label: &str, text: &str) -> &mut Self` | Writes a text in a field, instead of the one it has. |
 | `slide(label: &str, to: impl Into<f64>) -> &mut Self` | Moves a slider to a number. |
+| `number(label: &str, to: impl Into<f64>) -> &mut Self` | Writes a number in its field, and leaves it. One without a name is called by its tip. |
 | `pick(label: &str, option: &str) -> &mut Self` | Picks one of the choices of a menu, by what the user reads. |
 | `paint(label: &str, color: Color) -> &mut Self` | Picks a color. |
 | `tab(title: &str) -> &mut Self` | Opens a tab. |

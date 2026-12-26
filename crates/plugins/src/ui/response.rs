@@ -11,6 +11,7 @@ pub mod about {
     pub struct Button;
     pub struct Input;
     pub struct Slider;
+    pub struct Number;
     pub struct Avatar;
     pub struct Picture;
     pub struct Pick;
@@ -155,6 +156,24 @@ impl Response<'_, about::Input> {
     pub fn password(self) -> Self {
         if let Kind::Input { is_secret, .. } = &mut self.widget.kind {
             *is_secret = true;
+        }
+        self
+    }
+}
+
+impl Response<'_, about::Number> {
+    /// How many decimals it has. A whole number has none and the others have two.
+    pub fn decimals(self, count: u32) -> Self {
+        if let Kind::Number { decimals, .. } = &mut self.widget.kind {
+            *decimals = count;
+        }
+        self
+    }
+
+    /// Adds two arrows inside of the field, which add or take this much.
+    pub fn step(self, size: f64) -> Self {
+        if let Kind::Number { step, .. } = &mut self.widget.kind {
+            *step = size;
         }
         self
     }

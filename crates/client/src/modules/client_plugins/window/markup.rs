@@ -4,13 +4,13 @@ use markup::html::Element;
 use plugins::ui::{Kind, TextLook, Widget};
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
-use super::letters::darken;
-use super::measures::{LEAST_LABEL, MENU_WIDTH, Measures, SLIDER_WIDTH, is_flexible};
+use super::letters::{Ground, darken};
+use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, SLIDER_WIDTH, is_flexible};
 use super::names::Name;
 use super::pictures::{ICON, avatar_size};
 use super::shares::{Asked, shares};
 use super::style::{
-    BOX_PADDING, BUTTON_PADDING, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, LIST_BAR, ROW_PADDING, STYLE, WHOLE_PADDING,
+    BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, LIST_BAR, ROW_PADDING, STYLE, WHOLE_PADDING,
 };
 use super::tabs::Tabs;
 use crate::widgets::slider;
@@ -23,8 +23,35 @@ pub const OWNER: &str = "plugin_owner";
 const SWITCH_WIDTH: i32 = 38;
 const SWATCH_WIDTH: i32 = 44;
 const FIELD_WIDTH: i32 = 190;
+const LONGEST_NUMBER: u32 = 16;
+const HOLE_PADDING: i32 = 3;
+pub const MORE: usize = 0;
+const LESS: usize = 1;
 const LONG_INPUT_LABEL: i32 = 130;
 const LEAST_LIST: i32 = 40;
+
+struct InputLook {
+    lines: u32,
+    is_secret: bool,
+    longest: u32,
+    has_arrows: bool,
+}
+
+fn arrow(id: u32, by: usize) -> Element {
+    let dot = |(across, down): (i32, i32)| {
+        let down = if by == LESS { 2 - down } else { down };
+        element("div", "dot-ink").with("tags", "#icon").with("style", format!("left: {across}px; top: {down}px"))
+    };
+    let tip = element("div", "tip-of-it").holding([(2, 0), (1, 1), (3, 1), (0, 2), (4, 2)].map(dot));
+    let ground = element("div", "arrow-ground").with("tags", "#bg");
+    let region = element("ui-region", "arrow dynamic-brightness-and-shadow-under");
+    named(region, Name::Option(id, by as u32)).holding([ground, tip])
+}
+
+fn arrows(id: u32) -> Element {
+    let both = element("div", "arrows").holding([arrow(id, MORE), element("div", "between"), arrow(id, LESS)]);
+    element("div", "side").holding([element("div", "wall"), both])
+}
 
 fn amount(value: f64, step: f64) -> String {
     if step >= 1.0 && value.fract() == 0.0 { format!("{value:.0}") } else { format!("{value:.2}") }
@@ -64,15 +91,22 @@ impl Measures<'_> {
         wide(named(element("button", "push skin-3 button-shiny-regular"), Name::Widget(id)), room).saying(&label)
     }
 
-    fn input(&mut self, id: u32, label: &str, lines: u32, is_secret: bool, longest: u32, width: i32) -> Element {
+    fn input(&mut self, id: u32, label: &str, look: InputLook, width: i32) -> Element {
+        let InputLook { lines, is_secret, longest, has_arrows } = look;
         let inner = width - ROW_PADDING;
         let is_beside = lines == 1 && self.width_of(label, "12", true) <= LONG_INPUT_LABEL && inner >= FIELD_WIDTH + LONG_INPUT_LABEL;
         let room = if is_beside { FIELD_WIDTH } else { inner };
         let is_alone = label.is_empty() && lines == 1;
         let room = if is_alone { width } else { room };
-        let height = lines.min(20) as i32 * LINE_HEIGHT + 2;
-        let class = if lines > 1 { "write skin-3 wrap" } else { "write skin-3" };
-        let mut write = sized(named(element("input", class), Name::Field(id)), (room - 8, height));
+        let is_dark = self.ground == Ground::Card;
+        let height = lines.min(20) as i32 * if is_dark { CARD_LINE_HEIGHT } else { LINE_HEIGHT } + 2;
+        let class = match (is_dark, lines > 1) {
+            (true, false) => "write",
+            (true, true) => "write wrap",
+            (false, false) => "write skin-3",
+            (false, true) => "write skin-3 wrap",
+        };
+        let mut write = sized(named(element("input", class), Name::Field(id)), (room - 8 - if has_arrows { ARROWS_WIDTH } else { 0 }, height));
         if is_secret {
             write = write.with("type", "password");
         }
@@ -82,7 +116,17 @@ impl Measures<'_> {
         if longest > 0 {
             write = write.with("max_chars", longest.to_string());
         }
-        let field = wide(element("ui-border", "field skin-3"), room).holding([write]);
+        let field = if is_dark {
+            let inner = height + HOLE_PADDING;
+            let hole = element("div", "hole").holding([element("div", "written").holding([write])]);
+            let hole = hole.holding(has_arrows.then(|| arrows(id))).with("style", format!("height: {inner}px"));
+            let line = |class, (width, height)| sized(element("div", class), (width, height));
+            let lines = [line("across", (room, inner)), line("down", (room - 2, inner + 2))];
+            wide(element("div", "edge"), room).holding(lines).holding([hole])
+        } else {
+            let arrows = has_arrows.then(|| arrows(id));
+            wide(element("ui-border", "field skin-3"), room).holding([element("div", "hole").holding([write]).holding(arrows)])
+        };
         if is_alone {
             return field;
         }
@@ -214,7 +258,14 @@ impl Measures<'_> {
                 let switch = named(element("input", "switch skin-100"), Name::Widget(id)).with("type", "checkbox");
                 self.setting(label, switch, SWITCH_WIDTH, width)
             }
-            Kind::Input { label, lines, is_secret, longest, .. } => self.input(id, label, *lines, *is_secret, *longest, width),
+            Kind::Input { label, lines, is_secret, longest, .. } => {
+                let look = InputLook { lines: *lines, is_secret: *is_secret, longest: *longest, has_arrows: false };
+                self.input(id, label, look, width)
+            },
+            Kind::Number { label, step, .. } => {
+                let look = InputLook { lines: 1, is_secret: false, longest: LONGEST_NUMBER, has_arrows: *step > 0.0 };
+                self.input(id, label, look, width)
+            }
             Kind::Slider { label, value, step, .. } => self.slider(id, label, *value, *step, width),
             Kind::Choice { label, options, .. } => {
                 let menu = named(element("select", "menu skin-100"), Name::Widget(id));

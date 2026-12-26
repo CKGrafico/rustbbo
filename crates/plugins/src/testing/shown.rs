@@ -10,6 +10,7 @@ pub enum Use {
     Toggle { is_on: bool },
     Write { value: String },
     Slide { value: f64, least: f64, most: f64 },
+    Count { value: f64, least: f64, most: f64, decimals: u32 },
     Pick { options: Vec<String>, chosen: Option<u32> },
     Paint { value: Color },
 }
@@ -21,6 +22,7 @@ impl Use {
             Self::Toggle { .. } => "switch",
             Self::Write { .. } => "field",
             Self::Slide { .. } => "slider",
+            Self::Count { .. } => "number",
             Self::Pick { .. } => "menu",
             Self::Paint { .. } => "color",
         }
@@ -38,7 +40,7 @@ pub struct Thing {
     /// What it is, for whoever reads the list.
     pub what: &'static str,
     pub label: String,
-    /// What a field says while it is empty, which names it when it has nothing written beside it.
+    /// What a field says while it is empty, or over a number, which names it when it has nothing written beside it.
     pub hint: String,
     pub is_enabled: bool,
     pub does: Use,
@@ -75,6 +77,9 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
         Kind::Toggle { label, is_on } => (label, Use::Toggle { is_on: *is_on }),
         Kind::Input { label, value, .. } => (label, Use::Write { value: value.clone() }),
         Kind::Slider { label, value, least, most, .. } => (label, Use::Slide { value: *value, least: *least, most: *most }),
+        Kind::Number { label, value, least, most, decimals, .. } => {
+            (label, Use::Count { value: *value, least: *least, most: *most, decimals: *decimals })
+        }
         Kind::Choice { label, options, chosen } | Kind::Radio { label, options, chosen } => {
             (label, Use::Pick { options: options.clone(), chosen: *chosen })
         }
@@ -92,7 +97,11 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
         }
         _ => return None,
     };
-    let hint = if let Kind::Input { placeholder, .. } = &widget.kind { placeholder.clone() } else { String::new() };
+    let hint = match &widget.kind {
+        Kind::Input { placeholder, .. } => placeholder.clone(),
+        Kind::Number { .. } => widget.tip.clone(),
+        _ => String::new(),
+    };
     let thing = thing(widget.id, widget.is_enabled, does);
     Some(Thing { what: what(&widget.kind).unwrap_or(thing.what), label: label.clone(), hint, ..thing })
 }

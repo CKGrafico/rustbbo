@@ -6,6 +6,21 @@ fn touch(id: u32, change: Change) -> Option<Touch> {
 }
 
 #[test]
+fn a_number_stays_between_its_limits_and_says_its_decimals() {
+    let (mut memory, mut height, mut column) = (Memory::default(), 1.5f32, 3i32);
+    let mut draw = |touch| {
+        Ui::draw(&mut memory, touch, |ui| {
+            ui.number("Height", &mut height, 0.0..=80.0);
+            ui.number("X", &mut column, 0..=11);
+        })
+    };
+    draw(touch(0, Change::Number(2.25)));
+    let shown = draw(touch(1, Change::Number(40.0)));
+    assert!(matches!(shown[0].kind, Kind::Number { value: 2.25, decimals: 2, .. }));
+    assert!(matches!(shown[1].kind, Kind::Number { value: 11.0, decimals: 0, .. }));
+}
+
+#[test]
 fn a_widget_changes_the_value_it_was_given() {
     let (mut is_on, mut name, mut light, mut memory) = (false, String::new(), 80u8, Memory::default());
     let mut draw = |touch| {

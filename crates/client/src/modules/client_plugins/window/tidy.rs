@@ -8,6 +8,7 @@ const LONGEST_TEXT: usize = 10_000;
 const MOST_LETTERS: usize = 200_000;
 const TALLEST: u32 = 2_000;
 const MOST_SPACE: u32 = 400;
+const MOST_DECIMALS: u32 = 6;
 const MOST_LINES: u32 = 100;
 
 struct Room {
@@ -59,7 +60,11 @@ impl Room {
                 self.options -= heads.len();
                 heads.iter_mut().flat_map(|head| [&mut head.title, &mut head.tip]).for_each(|text| self.text(text));
             }
-            Kind::Toggle { label, .. } | Kind::Slider { label, .. } | Kind::Color { label, .. } | Kind::Progress { label, .. } => {
+            Kind::Toggle { label, .. }
+            | Kind::Slider { label, .. }
+            | Kind::Number { label, .. }
+            | Kind::Color { label, .. }
+            | Kind::Progress { label, .. } => {
                 self.text(label)
             }
             Kind::Group { title, .. } => self.text(title),
@@ -95,6 +100,11 @@ fn trim(widgets: &mut Vec<Widget>, room: &mut Room) {
                 [&mut *value, &mut *least, &mut *most, &mut *step].into_iter().for_each(finite);
                 *most = most.max(*least);
                 *value = value.clamp(*least, *most);
+            }
+            Kind::Number { value, least, most, decimals, step, .. } => {
+                [&mut *value, &mut *least, &mut *most, &mut *step].into_iter().for_each(finite);
+                *most = most.max(*least);
+                *decimals = (*decimals).min(MOST_DECIMALS);
             }
             Kind::Space(pixels) => *pixels = (*pixels).min(MOST_SPACE),
             Kind::Input { lines, .. } => *lines = (*lines).min(MOST_LINES),

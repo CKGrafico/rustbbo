@@ -9,6 +9,9 @@ use proto::wire::Reader;
 use super::room::Sink;
 
 pub const HASH: i32 = 4242;
+pub const STATE: &str = "-4";
+pub const X: &str = "-5";
+pub const Y: &str = "-6";
 const DEMO_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
 const REWARD_COMMAND: &str = ":reward";
 const REWARD_LATER_COMMAND: &str = ":reward_later";
@@ -78,7 +81,9 @@ fn variables() -> Vec<WiredVariable> {
         variable("12", "door.locked", 0, 0, 1),
         variable("13", "round", 0, -10, 10),
         position,
-        variable("-4", "@state", 1, 0, 0),
+        variable(STATE, "@state", 1, 0, 0),
+        variable(X, "@position.x", 1, 0, 0),
+        variable(Y, "@position.y", 1, 0, 0),
     ]
     .into_iter()
     .chain(GAME.iter().map(|&(id, name, _)| variable(id, name, 0, 1, 10)))

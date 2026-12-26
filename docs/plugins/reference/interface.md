@@ -30,6 +30,7 @@ Where a view draws.
 | `toggle(label: impl ToString, value: &mut bool) -> Response` | A switch that turns the value on and off. |
 | `input(label: impl ToString, value: &mut String) -> Response` | A field to write a text. |
 | `slider(label: impl ToString, value: &mut N, range: RangeInclusive<N>) -> Response` | A slider for a number between two others. |
+| `number(label: impl ToString, value: &mut N, range: RangeInclusive<N>) -> Response<'_, about::Number>` | A field to write a number between two others. It changes when the user presses Enter or leaves the field, and not with each digit. |
 | `choice(label: impl ToString, value: &mut T) -> Response` | A menu to pick one of an enum: yours with `#[derive(Choice)]`, or one of the client such as `Sound`. |
 | `radio(label: impl ToString, value: &mut T) -> Response` | Shows every value of an enum at once, to pick one. For more than four, `choice` is shorter. |
 | `pick_text(label: impl ToString, value: &mut String, options: &[String]) -> Response` | A menu to pick one of some texts that are only known while it runs, such as names. The value is the text. |
@@ -75,6 +76,13 @@ Only for `input`:
 | `longest(letters: u32) -> Self` | The most letters it takes. |
 | `lines(count: u32) -> Self` | Makes room for several lines. |
 | `password() -> Self` | Hides what is written, for a password. |
+
+Only for `number`:
+
+| Method | What it does |
+|---|---|
+| `decimals(count: u32) -> Self` | How many decimals it has. A whole number has none and the others have two. |
+| `step(size: f64) -> Self` | Adds two arrows inside of the field, which add or take this much. |
 
 Only for `pick`:
 
