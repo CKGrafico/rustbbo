@@ -40,6 +40,7 @@ pub struct Node {
     pub height_limits: (i32, i32),
     pub margins: [i32; 4],
     pub worded: Vec<Worded>,
+    pub height_with_text: Option<i32>,
 }
 
 impl Default for Node {
@@ -71,6 +72,7 @@ impl Default for Node {
             height_limits: (0, 0),
             margins: [0; 4],
             worded: Vec::new(),
+            height_with_text: None,
         }
     }
 }
@@ -165,6 +167,7 @@ impl Node {
             height_limits,
             margins,
             worded: _,
+            height_with_text: _,
         } = self;
         (kind, name, rect, params, style, visible, caption, color, alpha).hash(h);
         let entries = vars.iter().fold(0u64, |sum, entry| {
@@ -263,6 +266,7 @@ impl Node {
             height_limits: (num("height_min") as i32, num("height_max") as i32),
             margins,
             worded,
+            height_with_text: None,
         }
     }
 
@@ -339,9 +343,16 @@ impl Node {
 
     pub fn set_caption(&mut self, text: &str) {
         fn inherited(node: &mut Node, text: &str) {
+            let size = (node.rect.w, node.rect.h);
             for child in node.children.iter_mut().filter(|c| c.has_tag(crate::expand::INTERNAL)) {
                 if child.params & param::INHERIT_CAPTION != 0 {
                     child.caption = text.to_string();
+                    if !text.is_empty()
+                        && let Some(height) = child.height_with_text.take()
+                    {
+                        child.rect.h = height;
+                        child.follow_parent(0, 0, size);
+                    }
                 }
                 inherited(child, text);
             }

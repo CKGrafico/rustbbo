@@ -143,6 +143,7 @@ fn forward_properties(node: &Node, items: &mut Node) {
 fn shrink_empty_label(node: &mut Node) {
     let [left, top, right, bottom] = node.margins;
     if &*node.kind == "label" && node.caption.is_empty() && node.margins != [0; 4] {
+        node.height_with_text = Some(node.rect.h);
         (node.rect.w, node.rect.h) = (left + right + TEXT_GUTTER, top + bottom + TEXT_GUTTER);
     }
 }
@@ -271,6 +272,34 @@ mod tests {
         };
         assert_eq!(laid_out(""), (23, Rect::new(0, 4, 24, 15)));
         assert_eq!(laid_out("Again").0, 28);
+    }
+
+    #[test]
+    fn a_button_that_gets_its_text_later_has_it_in_the_middle() {
+        let descriptions = Descriptions::parse(
+            r#"<skin><windows><window type="button" style="5" renderer="skin" asset="skin" window_layout="button_layout"/></windows></skin>"#,
+        )
+        .unwrap();
+        let mut templates = Templates::default();
+        templates
+            .insert("button_layout", r#"<layout width="20" height="22"><window><label name="_BTN_TEXT" x="0" y="0" width="20" height="22"><params><param name="relative_horizontal_scale_center"/><param name="relative_vertical_scale_center"/><param name="inherit_caption"/><param name="use_parent_graphic_context"/></params><variables><var key="margin_left" value="8" type="int"/><var key="margin_top" value="2" type="int"/><var key="margin_right" value="8" type="int"/><var key="margin_bottom" value="3" type="int"/></variables></label></window></layout>"#)
+            .unwrap();
+        let laid_out = |caption: &str| {
+            let xml = format!(
+                r#"<layout><window><button x="0" y="0" width="140" height="30" params="0" style="5" name="save" caption="{caption}"/></window></layout>"#
+            );
+            let mut root = Layout::parse(&xml, |_| None).unwrap().root;
+            expand(&mut root, &descriptions, &templates);
+            root
+        };
+        let place = |button: &Node| button.find(BUTTON_TEXT).unwrap().rect;
+        let mut button = laid_out("");
+        button.set_caption("");
+        assert_eq!(place(&button).h, 9, "it has no text yet");
+        button.set_caption("Save");
+        assert_eq!(place(&button), place(&laid_out("Save")));
+        button.set_caption("Save it");
+        assert_eq!(place(&button), Rect::new(60, 4, 20, 22));
     }
 
     #[test]
