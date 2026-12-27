@@ -604,6 +604,16 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        let is_played = matches!(event, WindowEvent::MouseInput { .. } | WindowEvent::KeyboardInput { .. });
+        self.received(event_loop, event);
+        if is_played {
+            self.engine.send_at_once();
+        }
+    }
+}
+
+impl App {
+    fn received(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => {
                 self.engine.leave();

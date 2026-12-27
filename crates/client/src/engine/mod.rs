@@ -493,6 +493,12 @@ impl Engine {
         }
     }
 
+    pub fn send_at_once(&mut self) {
+        if self.connection.is_some() {
+            self.flush_outbox();
+        }
+    }
+
     fn flush_outbox(&mut self) {
         let Some(conn) = self.connection.as_mut() else {
             self.modules.bus.outbox.drain(|_, _| {});
