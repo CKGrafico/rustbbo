@@ -9,6 +9,13 @@ pub enum Target {
     Unit(i32),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Substance {
+    #[default]
+    Solid,
+    Glow,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Hit {
     pub target: Target,
@@ -18,11 +25,32 @@ pub struct Hit {
     pub tex: TexRect,
     pub mirrored: bool,
     pub tag: room::furni::SpriteTag,
+    pub substance: Substance,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Marked {
+    solid: u64,
+    bright: u64,
 }
 
 pub struct HitMasks {
     page_size: u32,
-    pages: Vec<Option<Vec<u64>>>,
+    pages: Vec<Option<Vec<Marked>>>,
+}
+
+impl Marked {
+    fn replace(&mut self, touched: u64, found: Self) {
+        self.solid = self.solid & !touched | found.solid;
+        self.bright = self.bright & !touched | found.bright;
+    }
+
+    fn of(self, substance: Substance) -> u64 {
+        match substance {
+            Substance::Solid => self.solid,
+            Substance::Glow => self.bright,
+        }
+    }
 }
 
 impl HitMasks {
@@ -40,34 +68,37 @@ impl HitMasks {
             self.pages.resize(page + 1, None);
         }
         let words = self.words();
-        let bits = self.pages[page].get_or_insert_with(|| vec![0; words]);
+        let bits = self.pages[page].get_or_insert_with(|| vec![Marked::default(); words]);
         let size = self.page_size as usize;
         if rect.w == 0 {
             return;
         }
         for (y, row) in premultiplied.chunks_exact(rect.w as usize * 4).take(rect.h as usize).enumerate() {
             let start = (rect.y as usize + y) * size + rect.x as usize;
-            let (mut word, mut touched, mut opaque) = (start / 64, 0u64, 0u64);
+            let (mut word, mut touched, mut found) = (start / 64, 0u64, Marked::default());
             for (i, pixel) in (start..).zip(row.as_chunks::<4>().0) {
                 if i / 64 != word {
-                    bits[word] = bits[word] & !touched | opaque;
-                    (word, touched, opaque) = (i / 64, 0, 0);
+                    bits[word].replace(touched, found);
+                    (word, touched, found) = (i / 64, 0, Marked::default());
                 }
                 touched |= 1 << (i % 64);
-                opaque |= u64::from(pixel[3] >= OPAQUE) << (i % 64);
+                let is_solid = pixel[3] >= OPAQUE;
+                let is_bright = is_solid && pixel[..3].iter().any(|&channel| channel >= OPAQUE);
+                found.solid |= u64::from(is_solid) << (i % 64);
+                found.bright |= u64::from(is_bright) << (i % 64);
             }
-            bits[word] = bits[word] & !touched | opaque;
+            bits[word].replace(touched, found);
         }
     }
 
-    pub fn opaque(&self, page: u16, x: u32, y: u32) -> bool {
+    pub fn catches(&self, substance: Substance, page: u16, x: u32, y: u32) -> bool {
         let Some(Some(bits)) = self.pages.get(page as usize) else { return false };
         let i = y as usize * self.page_size as usize + x as usize;
-        bits.get(i / 64).is_some_and(|w| w & (1 << (i % 64)) != 0)
+        bits.get(i / 64).is_some_and(|marked| marked.of(substance) & (1 << (i % 64)) != 0)
     }
 
     pub fn resident_bytes(&self) -> usize {
-        self.pages.iter().flatten().count() * self.words() * 8
+        self.pages.iter().flatten().count() * self.words() * size_of::<Marked>()
     }
 
     pub fn near(&self, hit: &Hit, px: f32, py: f32, radius: i32) -> bool {
@@ -88,7 +119,7 @@ impl HitMasks {
             return false;
         }
         let u = if hit.mirrored { hit.tex.w as u32 - 1 - lx as u32 } else { lx as u32 };
-        self.opaque(hit.tex.page, hit.tex.x as u32 + u, hit.tex.y as u32 + ly as u32)
+        self.catches(hit.substance, hit.tex.page, hit.tex.x as u32 + u, hit.tex.y as u32 + ly as u32)
     }
 }
 
@@ -146,7 +177,7 @@ mod tests {
         let mut hits = Hits::default();
         for (sort, id) in [(3.0, 1), (1.0, 2), (1.0, 3), (2.0, 4)] {
             let tex = TexRect::default();
-            let hit = Hit { target: Target::Furni(id), x: 0.0, y: 0.0, size: [0.0; 2], tex, mirrored: false, tag: room::furni::SpriteTag::Plain };
+            let hit = Hit { target: Target::Furni(id), x: 0.0, y: 0.0, size: [0.0; 2], tex, mirrored: false, tag: room::furni::SpriteTag::Plain, substance: Substance::Solid };
             hits.push(sort, hit);
         }
         let ids = |found: Vec<&Hit>| found.into_iter().map(|hit| hit.target).collect::<Vec<_>>();
@@ -170,9 +201,9 @@ mod tests {
         masks.mark(row(60, 140), &pixels(140, &|x| x % 3 == 0));
         for x in 0..256 {
             let expected = !(60..200).contains(&x) || (x - 60) % 3 == 0;
-            assert_eq!(masks.opaque(0, x, 1), expected, "{x}");
+            assert_eq!(masks.catches(Substance::Solid, 0, x, 1), expected, "{x}");
         }
-        assert!(!masks.opaque(0, 0, 0) && !masks.opaque(0, 0, 2));
+        assert!(!masks.catches(Substance::Solid, 0, 0, 0) && !masks.catches(Substance::Solid, 0, 0, 2));
     }
 
     #[test]
@@ -180,10 +211,22 @@ mod tests {
         let mut masks = HitMasks::new(16);
         let rect = TexRect { page: 0, x: 2, y: 3, w: 3, h: 1 };
         masks.mark(rect, &[0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0]);
-        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, size: [f32::from(rect.w), f32::from(rect.h)], tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
+        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, size: [f32::from(rect.w), f32::from(rect.h)], tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain, substance: Substance::Solid };
         assert!(masks.near(&hit, 10.5, 10.5, 0) && !masks.near(&hit, 12.5, 10.5, 1));
         assert!(masks.near(&hit, 12.5, 10.5, 2) && masks.near(&hit, 7.5, 12.5, 3));
         assert!(!masks.near(&hit, 7.5, 12.5, 1));
+    }
+
+    #[test]
+    fn a_glow_is_only_there_where_it_gives_half_of_its_light() {
+        let mut masks = HitMasks::new(16);
+        let rect = TexRect { page: 0, x: 2, y: 3, w: 4, h: 1 };
+        masks.mark(rect, &[0, 0, 0, 255, 127, 90, 0, 255, 0, 128, 0, 255, 90, 90, 90, 100]);
+        let caught = |substance| [2, 3, 4, 5].map(|x| masks.catches(substance, 0, x, 3));
+        assert_eq!(caught(Substance::Solid), [true, true, true, false]);
+        assert_eq!(caught(Substance::Glow), [false, false, true, false]);
+        masks.mark(rect, &[0, 0, 0, 255].repeat(4));
+        assert!(!masks.catches(Substance::Glow, 0, 4, 3), "another picture took its place");
     }
 
     #[test]
@@ -191,13 +234,13 @@ mod tests {
         let mut masks = HitMasks::new(16);
         let rect = TexRect { page: 0, x: 2, y: 3, w: 2, h: 1 };
         masks.mark(rect, &[0, 0, 0, 255, 0, 0, 0, 0]);
-        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, size: [f32::from(rect.w), f32::from(rect.h)], tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
+        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, size: [f32::from(rect.w), f32::from(rect.h)], tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain, substance: Substance::Solid };
         assert!(masks.test(&hit, 10.5, 10.5));
         assert!(!masks.test(&hit, 11.5, 10.5));
         let flipped = Hit { mirrored: true, ..hit };
         assert!(!masks.test(&flipped, 10.5, 10.5));
         assert!(masks.test(&flipped, 11.5, 10.5));
         assert!(!masks.test(&hit, 9.5, 10.5));
-        assert_eq!(masks.resident_bytes(), 32);
+        assert_eq!(masks.resident_bytes(), 64);
     }
 }

@@ -259,7 +259,7 @@ mod clicks {
     use room::furni::SpriteTag;
 
     use super::*;
-    use crate::engine::pick::{Hit, HitMasks};
+    use crate::engine::pick::{Hit, HitMasks, Substance};
     use crate::host::{Modifiers, Placement};
     use crate::modules::game_room::pointing::{clicked_at, picked_at, unit_at, used_at};
 
@@ -277,7 +277,7 @@ mod clicks {
         masks.mark(tex, &[255; 4 * 4 * 4]);
         engine.state.assets.masks = Some(masks);
         for (sort, target) in [(1.0, USER), (2.0, DOOR)] {
-            engine.state.hits.push(sort, Hit { target, x: 0.0, y: 0.0, size: [4.0; 2], tex, mirrored: false, tag: SpriteTag::Plain });
+            engine.state.hits.push(sort, Hit { target, x: 0.0, y: 0.0, size: [4.0; 2], tex, mirrored: false, tag: SpriteTag::Plain, substance: Substance::Solid });
         }
         engine
     }

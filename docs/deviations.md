@@ -436,6 +436,15 @@ These windows open in the centre the first time instead of at a fixed place:
   more the ball stops and starts at every tile.
 - **Code**: `pushable::Rest`.
 
+### Clicks go through the glow of a furni
+
+- **Here**: a layer that adds light catches the mouse only where it gives at least half of its light. The rest of the
+  glow, which is dark or faint, lets clicks, double clicks and names reach what is behind. The other layers of the furni
+  are clicked as always, and a furni made only of light is clicked whole.
+- **Reference**: the whole picture of the glow catches the mouse, also its black pixels, which nobody sees. A lamp takes
+  the clicks meant for what is around it.
+- **Code**: `pick::Substance`, `Painter::draw_layers`.
+
 ### The menu of a furni is as wide as its texts
 
 - **Here**: it grows until its longest button fits, such as the ones of a group furni in Spanish.
