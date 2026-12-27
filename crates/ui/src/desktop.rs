@@ -48,6 +48,7 @@ pub enum Pointer {
     Arrow,
     Hand,
     Text,
+    Write,
     Help,
     Crosshair,
     Move,
@@ -187,6 +188,7 @@ impl Roll {
 pub struct Frame {
     pub mouse: (i32, i32),
     pub pointer: Pointer,
+    pointed: (i32, i32),
     pub down: bool,
     pub pressed: Option<(i32, i32)>,
     wheel: Option<Turn>,
@@ -264,6 +266,12 @@ impl Frame {
         if let Some(claim) = self.claim_at(x, y) {
             self.pointer = claim.pointer.unwrap_or_default();
         }
+        self.pointed = (x, y);
+    }
+
+    pub fn writes_at(&self, x: i32, y: i32) -> bool {
+        let (across, down) = ((x - self.pointed.0).abs(), (y - self.pointed.1).abs());
+        self.pointer == Pointer::Write && across < MOVED && down < MOVED
     }
 
     pub fn press(&mut self, x: i32, y: i32) {
@@ -632,6 +640,20 @@ mod tests {
         assert_eq!(shown((200, 200), None), Pointer::Hand);
         assert_eq!(shown((50, 50), None), Pointer::Arrow);
         assert_eq!(shown((50, 50), Some(Pointer::Hand)), Pointer::Hand);
+    }
+
+    #[test]
+    fn a_press_writes_only_where_a_field_was_under_the_pointer() {
+        let mut frame = Frame { mouse: (50, 50), ..Frame::default() };
+        let mut writes = |pointer: Pointer, at: (i32, i32)| {
+            frame.begin();
+            frame.claim_rect(Rect::new(0, 0, 100, 100), pointer);
+            frame.end();
+            frame.writes_at(at.0, at.1)
+        };
+        assert!(writes(Pointer::Write, (50, 50)) && writes(Pointer::Write, (51, 49)));
+        assert!(!writes(Pointer::Write, (90, 50)), "the pointer went on since the last picture");
+        assert!(!writes(Pointer::Text, (50, 50)) && !writes(Pointer::Hand, (50, 50)));
     }
 
     #[test]

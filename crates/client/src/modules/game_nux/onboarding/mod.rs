@@ -168,7 +168,7 @@ impl Screen {
                 editor.draw(out, &mut state.text, &state.assets, (x, y), &mut self.pad);
                 let at = (x + *name_area + NAME_AT.0, y + NAME_AT.1);
                 dialog.draw(out, &mut state.text, &state.assets, at, look);
-                self.pad.place(Rect::new(at.0 as i32, at.1 as i32, FIELD_WIDTH as i32, FIELD_HEIGHT as i32), Target::Field, Pointer::Text);
+                self.pad.place(Rect::new(at.0 as i32, at.1 as i32, FIELD_WIDTH as i32, FIELD_HEIGHT as i32), Target::Field, Pointer::Write);
             }
             Stage::Rooms => {
                 if let Some(rooms) = &self.rooms {

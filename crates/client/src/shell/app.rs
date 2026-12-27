@@ -370,7 +370,7 @@ impl App {
         let icon = match self.engine.state.ui.pointer {
             Pointer::Arrow | Pointer::Hidden => CursorIcon::Default,
             Pointer::Hand => CursorIcon::Pointer,
-            Pointer::Text => CursorIcon::Text,
+            Pointer::Text | Pointer::Write => CursorIcon::Text,
             Pointer::Help => CursorIcon::Help,
             Pointer::Crosshair => CursorIcon::Crosshair,
             Pointer::Move => CursorIcon::Move,

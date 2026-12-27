@@ -575,3 +575,14 @@ fn a_grid_opens_a_column_whenever_the_item_fits_beside_the_last_one() {
         assert_eq!((window.root.children[1].rect.x, window.root.children[columns].rect.y), (13, 20), "width {width}");
     }
 }
+
+#[test]
+fn a_field_that_only_reads_is_told_from_one_that_writes() {
+    let xml = r#"<layout><window><container x="0" y="0" width="50" height="40" params="0" style="0" name="root"><children>
+        <input x="0" y="0" width="50" height="20" params="1" style="0" name="written"/>
+        <input x="0" y="20" width="50" height="20" params="1" style="0" name="read">
+          <variables><var key="editable" value="false" type="Boolean"/></variables></input>
+        </children></container></window></layout>"#;
+    let w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    assert_eq!([10, 30].map(|y| w.pointer_at(10, y)), [Some(Pointer::Write), Some(Pointer::Text)]);
+}

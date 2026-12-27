@@ -50,6 +50,7 @@ pub struct Engine {
     gpu_memory_clock: f32,
     caret_key: (FieldId, usize, Selection),
     blurred: bool,
+    is_click_given: bool,
     fields: FieldMemory,
     options_file: OptionsFile,
     offered: Option<(Key, bool)>,
@@ -179,6 +180,7 @@ impl Engine {
             gpu_memory_clock: 0.0,
             caret_key: (FieldId::Chat, 0, Selection::default()),
             blurred: false,
+            is_click_given: false,
             fields: FieldMemory::default(),
             offered: None,
             options_file,
@@ -191,6 +193,20 @@ impl Engine {
     }
 
     pub fn emit(&mut self, event: Event) {
+        match event {
+            Event::Press { x, y } => {
+                self.tell(event);
+                self.is_click_given = self.state.ui.writes_at(x as i32, y as i32);
+                if self.is_click_given {
+                    self.tell(Event::Click { x, y });
+                }
+            }
+            Event::Click { .. } if std::mem::take(&mut self.is_click_given) => {}
+            _ => self.tell(event),
+        }
+    }
+
+    fn tell(&mut self, event: Event) {
         match event {
             Event::Press { x, y } => {
                 self.state.ui.press(x as i32, y as i32);

@@ -585,7 +585,8 @@ impl Window {
         let Some(hit) = found(&self.root, self.origin, (x, y)) else { return Some(Pointer::Arrow) };
         Some(match &*hit.kind {
             _ if hit.state == State::Disabled || hit.var("interactive_cursor_disabled") == Some("true") => Pointer::Arrow,
-            "input" | "password" => Pointer::Text,
+            "input" if hit.var("editable") == Some("false") => Pointer::Text,
+            "input" | "password" => Pointer::Write,
             _ if target::shows_hand(hit) || self.scales_at((x, y)) => Pointer::Hand,
             _ => Pointer::Arrow,
         })
