@@ -116,6 +116,12 @@ fn state_snapshots_force_furni_selection() {
     assert!(!find(WiredKind::Condition, 1).unwrap().furni_selection());
 }
 
+#[test]
+fn the_conditions_of_their_logic_are_always_picked() {
+    let spec = find(WiredKind::Addon, 0).unwrap();
+    assert!(spec.furni_selection() && !spec.force_hide_pick_furni);
+}
+
 fn round_trip(kind: WiredKind, code: i32, ints: Vec<i32>, text: &str) -> (Vec<i32>, String, Form, Element) {
     let spec = find(kind, code).unwrap_or_else(|| panic!("{kind:?} {code} is not registered"));
     let mut form = Form::default();

@@ -169,7 +169,7 @@ pub const RULES: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Addon, 10, Kind::FurniSelectorFilter) },
     Spec { force_hide_pick_furni: true, ..custom(Addon, 11, Kind::UserSelectorFilter) },
     custom(Selector, 11, Kind::UsersByName),
-    custom(Addon, 0, Kind::ConditionEvaluation),
+    Spec { force_furni_selection: true, ..custom(Addon, 0, Kind::ConditionEvaluation) },
     Spec { force_hide_pick_furni: true, ..custom(Addon, 22, Kind::JumpStrength) },
     custom(Addon, 1000, Kind::TextConnector),
     custom(Addon, 1003, Kind::AddonShare),
