@@ -2,11 +2,10 @@ use std::hash::{Hash, Hasher};
 
 use ui::edit::{Editor, FieldLayout, Restrict, Rules, Selection, Unit};
 
-use crate::engine::input::{DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP};
+use crate::engine::input::{MOST_CLICKS, REPEATED_CLICK, REPEATED_CLICK_SLOP};
 use crate::host::Access;
 
 const PENDING_FRAMES: u8 = 2;
-const MULTI_CLICKS: u32 = 3;
 const REMEMBERED_FIELDS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -75,11 +74,11 @@ struct Clicks {
 impl Clicks {
     fn press(&mut self, at: (f32, f32), now: f64) -> u32 {
         let repeated = self.last.is_some_and(|(p, t)| {
-            (now - t) * 1000.0 <= DOUBLE_CLICK_MS as f64
-                && (p.0 - at.0).abs() <= DOUBLE_CLICK_SLOP
-                && (p.1 - at.1).abs() <= DOUBLE_CLICK_SLOP
+            now - t <= REPEATED_CLICK.as_secs_f64()
+                && (p.0 - at.0).abs() <= REPEATED_CLICK_SLOP
+                && (p.1 - at.1).abs() <= REPEATED_CLICK_SLOP
         });
-        self.count = if repeated { (self.count + 1).min(MULTI_CLICKS) } else { 1 };
+        self.count = if repeated { (self.count + 1).min(MOST_CLICKS) } else { 1 };
         self.last = Some((at, now));
         self.count
     }

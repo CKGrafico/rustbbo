@@ -28,7 +28,7 @@ use super::stages::Accepts;
 use super::windowing::{self, Windowing};
 use super::{Pacing, STALLS, host, window_title};
 use crate::engine::Engine;
-use crate::engine::input::PointerInput;
+use crate::engine::input::{Clicks, PointerInput, Pressed};
 use crate::engine::keybinds;
 use crate::engine::options::{BackgroundRate, Display, FrameLimit, GraphicsApi, Switch};
 use crate::engine::pace::{Pace, beat};
@@ -116,6 +116,8 @@ pub struct App {
     due: Instant,
     cursor: (f32, f32),
     pointer: PointerInput,
+    on_screen: (f32, f32),
+    clicks: Clicks,
     ctrl: bool,
     shortcut: bool,
     cursor_icon: CursorIcon,
@@ -163,6 +165,8 @@ impl App {
             due: Instant::now(),
             cursor: (0.0, 0.0),
             pointer: PointerInput::default(),
+            on_screen: (0.0, 0.0),
+            clicks: Clicks::default(),
             ctrl: false,
             shortcut: false,
             cursor_icon: CursorIcon::Default,
@@ -674,6 +678,8 @@ impl ApplicationHandler for App {
                 self.engine.state.screen.native_zoom = native_zoom(scale_factor);
             }
             WindowEvent::CursorMoved { position, .. } => {
+                let scale = self.gpu.as_ref().map_or(1.0, |gpu| gpu.window.scale_factor());
+                self.on_screen = ((position.x / scale).floor() as f32, (position.y / scale).floor() as f32);
                 let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
                 self.engine.state.ui.mouse = (p.0 as i32, p.1 as i32);
                 self.engine.emit(Event::Hover { x: p.0, y: p.1 });
@@ -685,6 +691,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button, .. } => match (button, state) {
                 (MouseButton::Left, ElementState::Pressed) => {
                     let (x, y) = self.cursor;
+                    self.clicks.press(Pressed { at: self.on_screen, when: Instant::now(), modifiers: self.engine.state.modifiers });
                     self.engine.blur(x, y);
                     self.engine.state.pointer_captured = false;
                     let over_ui = self.engine.state.over_ui(x, y);
@@ -695,12 +702,13 @@ impl ApplicationHandler for App {
                     let (x, y) = self.cursor;
                     if self.pointer.release() && self.engine.state.ui.completes_click(x as i32, y as i32) {
                         self.engine.emit(Event::Click { x, y });
-                        if self.pointer.double_click((x, y), Instant::now()) {
+                        if self.clicks.is_double() {
                             self.engine.emit(Event::DoubleClick { x, y });
                         }
                     }
                     self.engine.emit(Event::Release { x, y });
                 }
+                (_, ElementState::Pressed) => self.clicks.interrupt(),
                 (MouseButton::Right, ElementState::Released) => {
                     let (x, y) = self.cursor;
                     self.engine.emit(Event::RightClick { x, y });

@@ -1,6 +1,14 @@
+use std::time::Duration;
+
+use platform::clock::Instant;
+
+use crate::host::Modifiers;
+
 pub const ROOM_DRAG_THRESHOLD: f32 = 15.0;
-pub const DOUBLE_CLICK_MS: u128 = 400;
-pub const DOUBLE_CLICK_SLOP: f32 = 4.0;
+pub const REPEATED_CLICK: Duration = Duration::from_millis(500);
+pub const REPEATED_CLICK_SLOP: f32 = 2.0;
+pub const MOST_CLICKS: u32 = 3;
+const DOUBLE: u32 = 2;
 
 #[derive(Debug, Clone, Copy)]
 struct Press {
@@ -10,10 +18,45 @@ struct Press {
     dragging: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pressed {
+    pub at: (f32, f32),
+    pub when: Instant,
+    pub modifiers: Modifiers,
+}
+
+impl Pressed {
+    fn repeats(&self, last: &Self) -> bool {
+        self.when.duration_since(last.when) <= REPEATED_CLICK
+            && (self.at.0 - last.at.0).abs() <= REPEATED_CLICK_SLOP
+            && (self.at.1 - last.at.1).abs() <= REPEATED_CLICK_SLOP
+            && self.modifiers == last.modifiers
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Clicks {
+    last: Option<(Pressed, u32)>,
+}
+
+impl Clicks {
+    pub fn press(&mut self, now: Pressed) {
+        let before = self.last.filter(|(last, _)| now.repeats(last)).map_or(0, |(_, count)| count);
+        self.last = Some((now, (before + 1).min(MOST_CLICKS)));
+    }
+
+    pub fn interrupt(&mut self) {
+        self.last = None;
+    }
+
+    pub fn is_double(&self) -> bool {
+        self.last.is_some_and(|(_, count)| count == DOUBLE)
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct PointerInput {
     press: Option<Press>,
-    last_click: Option<((f32, f32), platform::clock::Instant)>,
 }
 
 impl PointerInput {
@@ -39,16 +82,6 @@ impl PointerInput {
     pub fn release(&mut self) -> bool {
         self.press.take().is_some_and(|p| !p.dragging)
     }
-
-    pub fn double_click(&mut self, at: (f32, f32), now: platform::clock::Instant) -> bool {
-        let double = self.last_click.is_some_and(|(p, t)| {
-            now.duration_since(t).as_millis() <= DOUBLE_CLICK_MS
-                && (p.0 - at.0).abs() <= DOUBLE_CLICK_SLOP
-                && (p.1 - at.1).abs() <= DOUBLE_CLICK_SLOP
-        });
-        self.last_click = if double { None } else { Some((at, now)) };
-        double
-    }
 }
 
 #[cfg(test)]
@@ -66,12 +99,38 @@ mod tests {
         input.press((100.0, 100.0), false);
         assert_eq!(input.moved((104.0, 100.0)), None);
         assert!(input.release());
-        let now = platform::clock::Instant::now();
-        assert!(!input.double_click((5.0, 5.0), now));
-        assert!(input.double_click((6.0, 5.0), now + std::time::Duration::from_millis(200)));
-        assert!(!input.double_click((6.0, 5.0), now + std::time::Duration::from_millis(300)));
         input.press((100.0, 100.0), true);
         assert_eq!(input.moved((200.0, 100.0)), None);
         assert!(input.release());
+    }
+
+    #[test]
+    fn a_double_click_is_the_second_press_within_the_time_and_the_place_of_the_browsers() {
+        let start = Instant::now();
+        let none = Modifiers::default();
+        let counted = |presses: &[(u64, f32, Modifiers)]| -> Vec<bool> {
+            let mut clicks = Clicks::default();
+            let press = |&(ms, x, modifiers): &(u64, f32, Modifiers)| {
+                clicks.press(Pressed { at: (x, 5.0), when: start + Duration::from_millis(ms), modifiers });
+                clicks.is_double()
+            };
+            presses.iter().map(press).collect()
+        };
+        assert_eq!(counted(&[(0, 5.0, none), (500, 7.0, none)]), [false, true]);
+        assert_eq!(counted(&[(0, 5.0, none), (501, 5.0, none), (700, 5.0, none)]), [false, false, true]);
+        assert_eq!(counted(&[(0, 5.0, none), (100, 8.0, none)]), [false, false]);
+        assert_eq!(counted(&[(0, 5.0, none), (100, 5.0, Modifiers { shift: true, ..none })]), [false, false]);
+        assert_eq!(counted(&[0, 100, 200, 300, 400].map(|ms| (ms, 5.0, none))), [false, true, false, false, false]);
+        assert_eq!(counted(&[0, 100, 700, 800].map(|ms| (ms, 5.0, none))), [false, true, false, true]);
+    }
+
+    #[test]
+    fn another_button_between_two_clicks_breaks_the_double_one() {
+        let mut clicks = Clicks::default();
+        let now = Pressed { at: (5.0, 5.0), when: Instant::now(), modifiers: Modifiers::default() };
+        clicks.press(now);
+        clicks.interrupt();
+        clicks.press(now);
+        assert!(!clicks.is_double());
     }
 }
