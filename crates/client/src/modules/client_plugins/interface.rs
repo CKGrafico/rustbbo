@@ -12,6 +12,7 @@ use super::desk::Wish;
 use super::pages::{self, Turned};
 use super::roster::running_named;
 use super::running::Cause;
+use super::sight::Sight;
 use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes};
 use super::{NAME, Plugins};
 use crate::additions::AdditionUse;
@@ -43,6 +44,7 @@ pub struct Interface {
     redrawn: f64,
     carried: Option<Placement>,
     selected: Option<Target>,
+    sight: Sight,
 }
 
 impl Interface {
@@ -359,6 +361,8 @@ impl Plugins {
             for window in (0..self.interface.windows.len()).rev() {
                 self.touch(ctx, View::Window(window), None);
             }
+        } else if self.draws_over() && self.interface.sight.has_changed(ctx.state) {
+            self.follow_sight(ctx);
         }
         is_time
     }

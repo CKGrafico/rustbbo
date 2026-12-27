@@ -1,3 +1,4 @@
+use platform::clock::Duration;
 use plugins::actions::{Argument, Menu, Place};
 use plugins::windows::Page;
 use proto::messages::UnitKind;
@@ -6,6 +7,7 @@ use super::Plugins;
 use super::desk::things::{bot_of, furni_of, pet_of};
 use super::interface::{Seat, View};
 use super::people::{self, user_of};
+use super::running::Running;
 use super::window::Embedded;
 use crate::additions::{AddedTab, AdditionUse, MenuOwner, ToolbarAddition, menu_label};
 use crate::engine::pick::Target;
@@ -13,6 +15,7 @@ use crate::host::{Ctx, Event, State};
 
 const TAB_WIDTH: i32 = 458;
 const ACTION_BITS: u32 = 16;
+const MOST_FOLLOWING: Duration = Duration::from_millis(200);
 
 #[derive(Default)]
 pub struct OpenMenu {
@@ -132,8 +135,23 @@ impl Plugins {
         self.touch(ctx, View::Inside(Seat::SettingsTab), None);
     }
 
+    pub(super) fn draws_over(&self) -> bool {
+        self.running.iter().flat_map(Running::places).any(|(_, _, place)| matches!(place, Place::Overlay))
+    }
+
     fn settle_overlays(&mut self, ctx: &mut Ctx) {
+        self.draw_over(ctx, |_| true);
+    }
+
+    pub(super) fn follow_sight(&mut self, ctx: &mut Ctx) {
+        self.draw_over(ctx, |plugin| plugin.effort() < MOST_FOLLOWING);
+    }
+
+    fn draw_over(&mut self, ctx: &mut Ctx, is_drawn: impl Fn(&Running) -> bool) {
         for spot in self.spots(|place| matches!(place, Place::Overlay)) {
+            if !is_drawn(&self.running[spot.plugin]) {
+                continue;
+            }
             let plugin = &mut self.running[spot.plugin];
             let is_shown = ctx.state.room.is_some() && plugin.offer(ctx, spot.action, spot.place, Argument::Nothing).is_shown;
             let marks = if is_shown { plugin.overlay(ctx, spot.action) } else { Vec::new() };

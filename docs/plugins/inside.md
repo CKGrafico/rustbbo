@@ -70,7 +70,8 @@ an empty part to its list (`game_infostand/added.rs`), and any other window with
 (`lengthened`), without knowing it. `ui::guests` says how much each one has to grow, and keeps the panel right over it.
 
 A view runs when something may have changed and returns a list of controls. The window is only built again when that list
-is different. Overlays are the same, and the client places their marks in every frame.
+is different. Overlays are the same, and the client places their marks in every frame. They also run in the frame where what is under the
+pointer, what goes with it, the held keys, the zoom or the heights of the room change (`sight.rs`), unless the plugin already takes long.
 
 ## In the client
 

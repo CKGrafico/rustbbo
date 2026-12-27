@@ -329,6 +329,8 @@ fn marks(&mut self, over: &mut Overlay) {
 }
 ```
 
+It runs several times each second, and at once when the pointer goes over something else, so what you draw beside it follows it.
+
 First say where, then what, then how it looks. A tile is its two numbers, `(4, 7)`, or a `Tile` that the client gave you.
 This is so everywhere: `Me.walk((4, 7))`, `Me.walk(furni_tile)`.
 

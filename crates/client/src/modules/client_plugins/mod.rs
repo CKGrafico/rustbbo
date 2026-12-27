@@ -35,6 +35,7 @@ mod roster;
 mod routes;
 mod running;
 mod scenery;
+mod sight;
 mod signals;
 mod store;
 mod strides;
