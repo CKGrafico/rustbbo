@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2726 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 380 555 |
+| files | 6411 | 2734 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 383 209 |
 | largest file | | 1273 lines; 12 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) the terminal of Windows and what only the system knows about the process (memory, time and priority, on Windows and macOS) |
 
@@ -30,7 +30,7 @@ its own client never uses: the [dead messages](dead-messages.md) and the [dead w
 | protocol | 1195 | 1195 | 100.0 |
 | interfaces (window layouts the reference uses, ported as views) | 562 | 562 | 100.0 |
 | port (overall: messages and windows) | 1757 | 1757 | 100.0 |
-| roadmap items checked (only what has been planned so far) | 294 | 313 | 93.9 |
+| roadmap items checked (only what has been planned so far) | 297 | 315 | 94.3 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):

@@ -1,4 +1,4 @@
-1.3.0 1 8
+1.4.0 1 9
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -238,6 +238,20 @@ Asked Currency[6] SeasonalTwo
 Asked Currency[7] SeasonalThree
 Asked Currency[8] SeasonalFour
 Asked Currency[9] SeasonalFive
+Asked Cursor[0] Usual
+Asked Cursor[10] NotAllowed
+Asked Cursor[11] ZoomIn
+Asked Cursor[12] ZoomOut
+Asked Cursor[13] Hidden
+Asked Cursor[1] Arrow
+Asked Cursor[2] Hand
+Asked Cursor[3] Text
+Asked Cursor[4] Help
+Asked Cursor[5] Crosshair
+Asked Cursor[6] Move
+Asked Cursor[7] Grab
+Asked Cursor[8] Grabbing
+Asked Cursor[9] Wait
 Asked Dance[0] Stop
 Asked Dance[1] Normal
 Asked Dance[2] PogoMogo
@@ -427,6 +441,11 @@ Asked FurnitureCall[19] Recolor { id: FurniId, color: Color }
 Asked FurnitureCall[1] Named { name: text }
 Asked FurnitureCall[20] States { code: text }
 Asked FurnitureCall[21] CarryLike { look: FurniLook }
+Asked FurnitureCall[22] Fits { code: text, tile: Tile, direction: Direction }
+Asked FurnitureCall[23] CarryAnywhere {  }
+Asked FurnitureCall[24] CarryWhereItFits {  }
+Asked FurnitureCall[25] SetStackHeight { id: FurniId, height: f32 }
+Asked FurnitureCall[26] CarriedSpot {  }
 Asked FurnitureCall[2] Near { tile: Tile, distance: i32 }
 Asked FurnitureCall[3] Selected {  }
 Asked FurnitureCall[4] UnderPointer {  }
@@ -1109,6 +1128,8 @@ Asked InventoryCall[17] PlaceLent { name: text }
 Asked InventoryCall[18] PlaceManyLent { name: text }
 Asked InventoryCall[19] StopPlacing {  }
 Asked InventoryCall[1] Furni {  }
+Asked InventoryCall[20] PlaceLooking { furni: i32, tile: Tile, direction: Direction }
+Asked InventoryCall[21] PlaceLentAt { name: text, tile: Tile, look: FurniLook }
 Asked InventoryCall[2] Kinds {  }
 Asked InventoryCall[3] Find { name: text }
 Asked InventoryCall[4] Count { name: text }
@@ -1209,6 +1230,7 @@ Asked Kind[24] Number { label: text, value: f64, least: f64, most: f64, decimals
 Asked Kind[25] Slot(SlotLook)
 Asked Kind[26] FurniView { name: text, look: FurniLook }
 Asked Kind[27] Popup([Widget])
+Asked Kind[28] RightClick
 Asked Kind[2] Separator
 Asked Kind[3] Space(u32)
 Asked Kind[4] Button { label: text, question: text }
@@ -1291,6 +1313,8 @@ Asked MyRoomCall[2] AskRights {  }
 Asked MyRoomCall[3] TakeAllRights {  }
 Asked MyRoomCall[4] AskBans {  }
 Asked MyRoomCall[5] Unban { id: i32 }
+Asked NameTag[0] Hover
+Asked NameTag[1] Friend
 Asked NavigatorCall[0] Ask { look_in: LookIn, words: text }
 Asked NavigatorCall[1] AskList { list: RoomList }
 Asked NavigatorCall[2] Open { list: RoomList }
@@ -2097,6 +2121,8 @@ Asked SceneryCall[1] Clean { things: Things }
 Asked SceneryCall[20] RemoveLights {  }
 Asked SceneryCall[21] SetAtmosphere { atmosphere: Atmosphere }
 Asked SceneryCall[22] UsualAtmosphere {  }
+Asked SceneryCall[23] ShowName { things: Things, tag: NameTag, is_shown: bool }
+Asked SceneryCall[24] Cursor { things: Things, cursor: Cursor }
 Asked SceneryCall[2] CleanAll {  }
 Asked SceneryCall[3] Light { color: Color, brightness: u8 }
 Asked SceneryCall[4] UsualLight {  }
@@ -3174,6 +3200,7 @@ Told Camera.set_zoom -> ()
 Told Camera.set_zoom_percent -> ()
 Told Camera.stop_following -> ()
 Told Camera.zoom -> Zoom
+Told CarriedSpot { class: FurniClass, tile: Tile, direction: Direction, height: f32, fits: bool }
 Told Carried[0] Furni(FurniClass)
 Told Carried[1] Lent { class: FurniClass, color: ?Color }
 Told Carried[2] Bot(i32)
@@ -3392,11 +3419,15 @@ Told FurniId { number: i32, on_wall: bool }
 Told FurniShape { height: f32, directions: [Direction] }
 Told FurniValue { name: text, value: text }
 Told Furniture.all -> [Furni]
+Told Furniture.carried_spot -> ?CarriedSpot
+Told Furniture.carry_anywhere -> ()
 Told Furniture.carry_at -> ()
 Told Furniture.carry_like -> ()
+Told Furniture.carry_where_it_fits -> ()
 Told Furniture.class_named -> ?FurniClass
 Told Furniture.click -> ()
 Told Furniture.color -> ?Color
+Told Furniture.fits -> bool
 Told Furniture.move_to -> ()
 Told Furniture.named -> [Furni]
 Told Furniture.near -> [Furni]
@@ -3407,6 +3438,7 @@ Told Furniture.pick_up -> ()
 Told Furniture.recolor -> ()
 Told Furniture.search_classes -> [FurniClass]
 Told Furniture.selected -> ?Furni
+Told Furniture.set_stack_height -> ()
 Told Furniture.shape -> ?FurniShape
 Told Furniture.states -> [i32]
 Told Furniture.turn -> ()
@@ -3476,6 +3508,8 @@ Told Inventory.place -> ()
 Told Inventory.place_at -> ()
 Told Inventory.place_bot -> ()
 Told Inventory.place_lent -> ()
+Told Inventory.place_lent_at -> ()
+Told Inventory.place_looking -> ()
 Told Inventory.place_many -> ()
 Told Inventory.place_many_lent -> ()
 Told Inventory.place_pet -> ()
@@ -3599,6 +3633,7 @@ Told Scenery.change_ghost -> ()
 Told Scenery.change_light -> ()
 Told Scenery.clean -> ()
 Told Scenery.clean_all -> ()
+Told Scenery.cursor -> ()
 Told Scenery.hide_floor -> ()
 Told Scenery.hide_walls -> ()
 Told Scenery.light -> ()
@@ -3613,6 +3648,7 @@ Told Scenery.remove_lights -> ()
 Told Scenery.set_atmosphere -> ()
 Told Scenery.show_floor -> ()
 Told Scenery.show_ghost -> ()
+Told Scenery.show_name -> ()
 Told Scenery.show_walls -> ()
 Told Scenery.usual_atmosphere -> ()
 Told Scenery.usual_background -> ()
