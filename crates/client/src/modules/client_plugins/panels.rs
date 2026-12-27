@@ -144,7 +144,7 @@ impl Plugins {
                 Some(found) => self.interface.windows[window].given = found.given,
                 None => {
                     let closed = self.interface.windows.remove(window);
-                    self.remember_strip(&closed);
+                    self.remember(&closed.plugin, closed.action, closed.kept_place());
                     closed.leave(ctx);
                 }
             }
@@ -161,15 +161,6 @@ impl Plugins {
             if !wishes.is_empty() {
                 self.grant(ctx, plugin, wishes);
             }
-        }
-    }
-
-    pub(super) fn remember_strip(&mut self, window: &PluginWindow) {
-        if window.home != Some(Home::Bottom) {
-            return;
-        }
-        if let Some(index) = self.index_of(&window.plugin) {
-            self.running[index].remember_window(window.action, window.strip.saved());
         }
     }
 

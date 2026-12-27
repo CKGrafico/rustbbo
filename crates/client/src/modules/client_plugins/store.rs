@@ -24,6 +24,9 @@ pub struct Change {
 }
 
 async fn changed_at(entry: &folder::Entry) -> Option<SystemTime> {
+    if entry.is_folder && platform::RUNS_IN_A_PAGE {
+        return None;
+    }
     if entry.is_folder {
         return Some(folder::find(&entry.path.join(PROGRAM)).await?.changed);
     }

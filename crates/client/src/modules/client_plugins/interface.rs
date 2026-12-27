@@ -6,6 +6,7 @@ use plugins::events::{Closed, EventKind, Opened, Opening};
 use plugins::limits::{MOST_QUESTIONS, REDRAW};
 use plugins::ui::{Change, Kind, Touch, Widget};
 use plugins::windows::Page;
+use ui::skin::Rect;
 
 use super::cover::Cover;
 use super::desk::Wish;
@@ -150,12 +151,21 @@ impl Plugins {
     fn shut(&mut self, ctx: &mut Ctx, window: usize) {
         let window = self.interface.windows.remove(window);
         window.leave(ctx);
-        if window.home.is_some() {
-            self.remember_strip(&window);
-            return;
+        self.remember(&window.plugin, window.action, window.kept_place());
+    }
+
+    pub(super) fn remember(&mut self, plugin: &str, action: usize, place: Option<Rect>) {
+        if let Some((index, place)) = self.index_of(plugin).zip(place) {
+            self.running[index].remember_window(action, place);
         }
-        if let Some(index) = self.index_of(&window.plugin) {
-            self.running[index].remember_window(window.action, window.place());
+    }
+
+    fn remember_places(&mut self) {
+        for window in &self.interface.windows {
+            let plugin = self.running.iter_mut().find(|running| running.about().id == window.plugin);
+            if let Some((plugin, place)) = plugin.zip(window.kept_place()) {
+                plugin.remember_window(window.action, place);
+            }
         }
     }
 
@@ -358,6 +368,9 @@ impl Plugins {
             self.interface.redrawn = now;
             self.settle_fixtures(ctx);
             self.settle_own_settings(ctx);
+            if !ctx.state.ui.down {
+                self.remember_places();
+            }
             for window in (0..self.interface.windows.len()).rev() {
                 self.touch(ctx, View::Window(window), None);
             }

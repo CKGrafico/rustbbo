@@ -368,6 +368,14 @@ impl PluginWindow {
         Rect::new(x, y, self.size.0, self.size.1)
     }
 
+    pub fn kept_place(&self) -> Option<Rect> {
+        match self.home {
+            None => Some(self.place()),
+            Some(Home::Bottom) => Some(self.strip.saved()),
+            Some(_) => None,
+        }
+    }
+
     pub fn show(&mut self, ctx: &mut Ctx, plugin: &Cover, widgets: Vec<Widget>) {
         if !self.board.shows(&widgets) {
             self.board.fill(ctx, plugin, widgets);
