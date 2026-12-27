@@ -695,9 +695,10 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ### Leaderboards in the room
 
-- **Here**: the variable leaderboard and the high score table stay under the chat bubbles, keep their size at every zoom
-  and turn with a mirrored room.
-- **Reference**: they are over the chat, shrink with the zoom and go a whole screen away in a mirrored room.
+- **Here**: the variable leaderboard and the high score table stay under the chat bubbles and turn with a mirrored room. The
+  leaderboard grows with the zoom and keeps its size in a zoomed out room.
+- **Reference**: they are over the chat and go a whole screen away in a mirrored room, and the leaderboard is scaled by 0.5 in a
+  zoomed out room.
 
 ### Conditions of the context menu
 

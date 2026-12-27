@@ -107,6 +107,11 @@ impl View {
         Self { window, header, row, choice, extra, dropdown: false, hovered_choice: None, selection: None, figures: Vec::new() }
     }
 
+    pub fn seen_size(&self) -> (i32, i32) {
+        let bounds = self.window.bounds();
+        (bounds.w, bounds.h)
+    }
+
     pub fn present(
         &mut self,
         d: &LeaderboardDescriptor,

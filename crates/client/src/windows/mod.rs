@@ -14,6 +14,7 @@ pub mod lazy_list;
 mod lines;
 pub mod link_color;
 pub mod lists;
+pub mod magnify;
 pub mod menu;
 pub mod modal;
 mod painter;

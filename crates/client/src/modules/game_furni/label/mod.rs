@@ -9,7 +9,7 @@ use proto::messages::{FurnitureLabel, LABEL_VISIBILITY_EVERYONE};
 use self::settings::{Click, LabelSettings};
 use self::view::LabelView;
 use crate::windows::dropdown::DropPopup;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, magnify};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Access, Focus, Frame, State};
 
@@ -290,7 +290,7 @@ impl FurniLabelWidget {
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let ui = &boot.content.ui;
-        let scale = view::label_scale(view.geometry.scale(), state.screen.room_zoom);
+        let scale = magnify::with_the_room(view.geometry.scale(), state.screen.room_zoom);
         for (&id, label) in self.views.iter_mut() {
             if !label.needs_position() {
                 continue;

@@ -1,5 +1,5 @@
 use proto::messages::FurnitureLabel;
-use render::{Clip, DrawList};
+use render::DrawList;
 use room::furni::Layer;
 use ui::layout::Node;
 use ui::window::{Frame as UiFrame, Pointer, Window};
@@ -8,18 +8,14 @@ use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
 use crate::windows::WindowPainter;
+use crate::windows::magnify::scale_quads;
 
 const PREVIEW_BLEND: f32 = 0.7;
 const LABEL_MARGIN_TOP: f64 = 4.0;
 const TEXT_FIELD_PADDING: i32 = 4;
-const BASE_GEOMETRY_SCALE: f64 = 64.0;
 const INPUT: &str = "input";
 const SCROLLBAR: &str = "scrollbar";
 const PLACEHOLDER: &str = "placeholder";
-
-pub fn label_scale(geometry_scale: f64, zoom: u32) -> i32 {
-    ((geometry_scale / BASE_GEOMETRY_SCALE) * zoom.max(1) as f64).round().max(1.0) as i32
-}
 
 pub fn rows(layers: &[Layer]) -> Option<(i32, i32)> {
     layers.iter().map(|l| (l.y, l.y + i32::from(l.frame.h))).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
@@ -223,27 +219,11 @@ impl LabelView {
         window.origin = (x - r.x, y - r.y);
         let start = out.quads.len();
         WindowPainter::new(ui, assets, text, out).paint_tree(&window.root, window.origin);
-        scale_quads(&mut out.quads[start..], (x as f32, y as f32), self.scale as f32);
+        scale_quads(&mut out.quads[start..], (x as f32, y as f32), self.scale);
         if interactive {
             let s = self.scale;
             frame.claim_rect(ui::skin::Rect::new(x, y, r.w * s, r.h * s), Pointer::Arrow);
         }
-    }
-}
-
-fn scale_quads(quads: &mut [render::Quad], (ox, oy): (f32, f32), s: f32) {
-    if s == 1.0 {
-        return;
-    }
-    for q in quads {
-        q.origin = [ox + (q.origin[0] - ox) * s, oy + (q.origin[1] - oy) * s];
-        q.axis_x = [q.axis_x[0] * s, q.axis_x[1] * s];
-        q.axis_y = [q.axis_y[0] * s, q.axis_y[1] * s];
-        q.clip = match q.clip {
-            Clip::Rect { x, y, w, h } => Clip::Rect { x: ox + (x - ox) * s, y: oy + (y - oy) * s, w: w * s, h: h * s },
-            Clip::Circle { cx, cy, r } => Clip::Circle { cx: ox + (cx - ox) * s, cy: oy + (cy - oy) * s, r: r * s },
-            Clip::None => Clip::None,
-        };
     }
 }
 
@@ -305,12 +285,5 @@ mod tests {
         v.set_focused(false);
         v.apply(label("again"), true);
         assert_eq!(v.input(), "again");
-    }
-
-    #[test]
-    fn integer_label_scale_follows_room_size_and_zoom() {
-        assert_eq!(label_scale(64.0, 1), 1);
-        assert_eq!(label_scale(64.0, 2), 2);
-        assert_eq!(label_scale(32.0, 1), 1);
     }
 }

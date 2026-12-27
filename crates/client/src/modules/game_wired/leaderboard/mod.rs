@@ -25,7 +25,7 @@ use self::view::{Action, View};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::modules::game_wired::leaderboard_edit::LeaderboardEdit;
 use crate::imaging::portrait::{Faces, face_crop};
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, magnify};
 
 const NAME: &str = "game_wired_leaderboard";
 const VIEW: &str = "variable_leaderboard_panel";
@@ -227,14 +227,14 @@ impl VariableLeaderboards {
     fn drag_to(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(drag) = self.drag.as_ref() else { return };
         let size = match (drag.key, self.edited_view()) {
-            (key, Some((k, view))) if key == k => (view.window.root.rect.w, view.window.root.rect.h),
+            (key, Some((k, view))) if key == k => view.seen_size(),
             _ => return,
         };
         let state = &mut *ctx.state;
         let Some(room) = state.room.as_ref() else { return };
-        let center = projector::center(&state.screen);
-        let anchor = projector::seen(projector::screen_anchor((x - drag.grab.0, y - drag.grab.1), size), &state.screen);
-        let Some(location) = projector::unproject(&room.geometry, anchor, center) else { return };
+        let anchor = projector::screen_anchor((x - drag.grab.0, y - drag.grab.1), size);
+        let anchor = state.screen.room_point(anchor.x as f32, anchor.y as f32);
+        let Some(location) = projector::unproject(&room.geometry, anchor.into()) else { return };
         if let Some(edit) = state.leaderboard_edit.as_mut().filter(|e| e.draft.location != location) {
             edit.draft.location = location;
             edit.dragged = Some(location);
@@ -281,16 +281,16 @@ impl VariableLeaderboards {
         let count = figures.len();
         let state = &mut *ctx.state;
         let (Some(boot), Some(room)) = (state.boot.clone(), state.room.as_ref()) else { return };
-        let center = projector::center(&state.screen);
-        let anchor = projector::seen(projector::project(&room.geometry, location, center), &state.screen);
+        let anchor = state.screen.on_screen(projector::project(&room.geometry, location).into());
+        let magnified = magnify::with_the_room(room.geometry.scale(), state.screen.room_zoom);
         let view = match key {
             DRAFT => self.draft.as_mut().and_then(|(_, v)| v.as_mut()),
             id => self.views.iter_mut().find(|(v, _)| *v == id).map(|(_, v)| v),
         };
         let Some(view) = view else { return };
         view.figures = figures;
-        let size = (view.window.root.rect.w, view.window.root.rect.h);
-        view.window.origin = projector::window_position(anchor, size);
+        view.window.magnified = magnified;
+        view.window.origin = projector::window_position(anchor.into(), view.seen_size());
         view.window.root.blend = if faded { FADED } else { 1.0 };
         let slots: Vec<(&str, &[Quad])> =
             self.slot_names[..count].iter().map(String::as_str).zip(self.faces.iter().map(Vec::as_slice)).collect();

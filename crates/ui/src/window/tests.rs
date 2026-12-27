@@ -81,6 +81,20 @@ fn a_window_that_lets_clicks_through_keeps_only_its_buttons() {
 }
 
 #[test]
+fn a_magnified_window_takes_the_clicks_where_it_is_seen() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.origin = (300, 400);
+    let button = w.rect_at(&["sit", "button"]).unwrap();
+    let path = w.hit(310, 415);
+    w.magnified = 2;
+    assert_eq!(w.bounds(), Rect::new(300, 400, 200, 400));
+    assert_eq!(w.rect_at(&["sit", "button"]), Some(Rect::new(300, 420, 2 * button.w, 2 * button.h)));
+    assert!(path.is_some() && w.hit(320, 430) == path && w.hit(321, 431) == path);
+    w.hover(i32::MIN, i32::MIN, false);
+    assert_eq!((w.hit(310, 415), w.pointer_at(320, 430), w.pointer_at(499, 799)), (None, Some(Pointer::Hand), Some(Pointer::Arrow)));
+}
+
+#[test]
 fn a_window_does_not_cover_its_empty_corner() {
     let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
     w.empty_corner = Some((40, 30));

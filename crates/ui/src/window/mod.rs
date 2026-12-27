@@ -177,6 +177,7 @@ pub struct Window {
     pub context: Context,
     pub added_height: i32,
     pub empty_corner: Option<(i32, i32)>,
+    pub magnified: i32,
     id: WindowId,
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
@@ -210,6 +211,7 @@ impl Window {
             context: Context::default(),
             added_height: 0,
             empty_corner: None,
+            magnified: 1,
             id: WindowId::next(),
             lift: None,
             scale: None,
@@ -299,7 +301,7 @@ impl Window {
 
     fn placed(&self, path: &[&str]) -> Option<Rect> {
         let area = self.root.rect_at(path)?;
-        Some(Rect::new(self.origin.0 + area.x, self.origin.1 + area.y, area.w, area.h))
+        Some(self.enlarged(Rect::new(self.origin.0 + area.x, self.origin.1 + area.y, area.w, area.h)))
     }
 
     pub fn node_at(&self, path: &[&str]) -> Option<&Node> {
@@ -322,7 +324,7 @@ impl Window {
         if path.is_empty() {
             return None;
         }
-        self.placed(path).or_else(|| walk(&self.root, self.origin, path))
+        self.placed(path).or_else(|| walk(&self.root, self.origin, path).map(|rect| self.enlarged(rect)))
     }
 
     pub fn autosize(&mut self, styles: &TextStyles, fonts: u64, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
@@ -354,6 +356,7 @@ impl Window {
             return false;
         }
         self.is_scrolled = true;
+        let (x, y) = self.within((x, y));
         if self.visible
             && let Some(Hit { target, .. }) = self.scrollbar_under(x, y)
         {
@@ -373,7 +376,7 @@ impl Window {
         if !self.visible || !self.reached(x, y) {
             return false;
         }
-        let Some(drag) = target::under(&self.root, self.origin, (x, y)).and_then(|t| target::drag_target(&self.root, &t)) else {
+        let Some(drag) = target::under(&self.root, self.origin, self.within((x, y))).and_then(|t| target::drag_target(&self.root, &t)) else {
             return false;
         };
         !scrollbar::is_lift(scrollbar::at_path(&self.root, &drag))
@@ -396,16 +399,17 @@ impl Window {
             self.pressed = None;
             return;
         }
+        let mouse = self.within(frame.mouse);
         if self.scale.is_some() {
             if frame.down {
-                self.drag_scale(frame.mouse);
+                self.drag_scale(mouse);
             } else {
                 self.scale = None;
             }
         }
         if let Some(drag) = self.lift.clone() {
             if frame.down {
-                self.drag_lift(&drag, frame.mouse.1);
+                self.drag_lift(&drag, mouse.1);
             } else {
                 self.lift = None;
             }
@@ -413,18 +417,19 @@ impl Window {
         if let Some((x, y)) = frame.pressed
             && frame.receives(self.id, x, y)
         {
+            let (x, y) = self.within((x, y));
             let target = target::under(&self.root, self.origin, (x, y));
             if let Some(t) = &target {
                 frame.activate_pressed(self.id);
                 self.scale = ScaleDrag::begin(&self.root, t, (x, y));
                 if let Some(element) = press::rect_at(&self.root, self.origin, t) {
-                    frame.hold(self.id, element);
+                    frame.hold(self.id, self.enlarged(element));
                 }
             }
             self.press_down(target);
             self.press_scrollbar(x, y);
         }
-        self.track_press(frame.mouse, frame.down);
+        self.track_press(mouse, frame.down);
         self.report_tip(frame);
     }
 
@@ -433,7 +438,7 @@ impl Window {
         if !self.contains(x, y) || !frame.receives(self.id, x, y) {
             return;
         }
-        if !target::under_into(&self.root, self.origin, (x, y), &mut self.scratch) {
+        if !target::under_into(&self.root, self.origin, self.within((x, y)), &mut self.scratch) {
             return;
         }
         let node = scrollbar::at_path(&self.root, &self.scratch);
@@ -446,7 +451,25 @@ impl Window {
     }
 
     pub fn bounds(&self) -> Rect {
-        Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h + self.added_height)
+        let Rect { x, y, w, h } = self.root.rect;
+        self.enlarged(Rect::new(self.origin.0 + x, self.origin.1 + y, w, h + self.added_height))
+    }
+
+    fn corner(&self) -> (i32, i32) {
+        (self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y)
+    }
+
+    fn enlarged(&self, rect: Rect) -> Rect {
+        let ((left, top), by) = (self.corner(), self.magnified);
+        Rect::new(left + (rect.x - left) * by, top + (rect.y - top) * by, rect.w * by, rect.h * by)
+    }
+
+    fn within(&self, (x, y): (i32, i32)) -> (i32, i32) {
+        if self.magnified == 1 {
+            return (x, y);
+        }
+        let ((left, top), by) = (self.corner(), self.magnified);
+        (left + x.saturating_sub(left).div_euclid(by), top + y.saturating_sub(top).div_euclid(by))
     }
 
     pub fn center(&mut self, desktop: (i32, i32)) {
@@ -511,7 +534,7 @@ impl Window {
             }
             node.children.iter().find_map(|c| walk(c, (r.x, r.y), is_wanted))
         }
-        walk(&self.root, self.origin, &is_wanted)
+        walk(&self.root, self.origin, &is_wanted).map(|rect| self.enlarged(rect))
     }
 
     pub fn close_button(&self) -> Option<Rect> {
@@ -539,17 +562,18 @@ impl Window {
             return None;
         }
         let mut path = Vec::new();
-        find(&self.root, self.origin, (x, y), &mut path).then(|| path.into_iter().map(str::to_string).collect())
+        find(&self.root, self.origin, self.within((x, y)), &mut path).then(|| path.into_iter().map(str::to_string).collect())
     }
 
     pub fn is_disabled_at(&self, x: i32, y: i32) -> bool {
-        found(&self.root, self.origin, (x, y)).is_some_and(|node| node.state == State::Disabled)
+        found(&self.root, self.origin, self.within((x, y))).is_some_and(|node| node.state == State::Disabled)
     }
 
     pub fn pointer_at(&self, x: i32, y: i32) -> Option<Pointer> {
         if !self.contains(x, y) {
             return None;
         }
+        let (x, y) = self.within((x, y));
         let Some(hit) = found(&self.root, self.origin, (x, y)) else { return Some(Pointer::Arrow) };
         Some(match &*hit.kind {
             _ if hit.state == State::Disabled || hit.var("interactive_cursor_disabled") == Some("true") => Pointer::Arrow,

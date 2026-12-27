@@ -10,6 +10,7 @@ use ui::window::{Look, Print, Tree};
 
 use super::words::{MarkedText, Reader, Surface, marked_texts, reading_of};
 use super::{draw_html, read_words};
+use super::magnify::scale_quads;
 use super::lines::{autosize, draw_text, fitted, push, push_with_alpha};
 use super::repaint::{Colors, is_framed, lengthened};
 use crate::content::UiContent;
@@ -125,6 +126,8 @@ impl<'a> WindowPainter<'a> {
             }
             self.out.quads.extend_from_slice(self.content);
             self.read_texts(window);
+            let bounds = window.bounds();
+            scale_quads(&mut self.out.quads[start..], (bounds.x as f32, bounds.y as f32), window.magnified);
             fade(&mut self.out.quads[start..], look.transparency);
             window.claim(frame, start..self.out.quads.len());
             self.text.words.spots.point(frame, window.id());
