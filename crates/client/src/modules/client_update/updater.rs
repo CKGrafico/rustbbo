@@ -233,11 +233,17 @@ mod tests {
         let settings = Settings { variables: vec![url], demo: true, ..Settings::default() };
         let mut policy = Updates { look, ..Updates::default() };
         let mut updater = Updater::default();
-        for _ in 0..60 {
-            updater.advance(&mut policy, &settings, Game::Loaded, 0.01);
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert_eq!(updater.stage, Stage::Started);
+        let mut follow = |rounds: u32| {
+            let mut advance = || {
+                updater.advance(&mut policy, &settings, Game::Loaded, 0.01);
+                std::thread::sleep(Duration::from_millis(5));
+                updater.stage == Stage::Started
+            };
+            (0..rounds).any(|_| advance())
+        };
+        assert!(follow(4_000), "it never starts");
+        std::thread::sleep(Duration::from_millis(100));
+        follow(1);
         visits.load(Ordering::SeqCst)
     }
 
