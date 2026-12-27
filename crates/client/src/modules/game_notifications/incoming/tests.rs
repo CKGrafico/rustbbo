@@ -20,7 +20,7 @@ fn gamedata() -> Gamedata {
         resources: Default::default(),
         pets: Default::default(),
     };
-    g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled\nwired_transactions.notification.trade_error=Trade error: %error%\nwired_transactions.notification.trade_error.2=Full chest\ntreasure_hunt.maze.name=The maze\ntreasure_hunt.won.desc=Won %hunt_name%\ntreasure_hunt.progress.desc=%current%/%total% of %hunt_name%\ntreasure_hunt.level_fail.desc=%level% or %level_paying%\ntreasure_hunt.winner.desc=%user_name% won %hunt_name%\nnotification.nft.emerald_convert_failed=No emeralds\nnotification.chatstyles.added=New bubble\nclaim_product.name.lamp=Lamp\nclaim_product.result.1=%claim_name% again");
+    g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled\nwired_transactions.notification.trade_error=Trade error: %error%\nwired_transactions.notification.trade_error.2=Full chest\ntreasure_hunt.maze.name=The maze\ntreasure_hunt.won.desc=Won %hunt_name%\ntreasure_hunt.progress.desc=%current%/%total% of %hunt_name%\ntreasure_hunt.level_fail.desc=%level% or %level_paying%\ntreasure_hunt.winner.desc=%user_name% won %hunt_name%\nnotification.nft.emerald_convert_failed=No emeralds\nnotification.chatstyles.added=New bubble\nclaim_product.name.lamp=Lamp\nclaim_product.result.1=%claim_name% again\nnotification.demo.plan.title=Not valid\nnotification.demo.plan.message=%ERRORS%\nnotification.demo.plan.message.general=General\nnotification.demo.plan.message.no_tile=The door has no tile");
     g.variables.extend("notification.items.enabled=true\nnotification.demo.toast={\"display\":\"BUBBLE\"}");
     g
 }
@@ -179,4 +179,12 @@ fn dialogs_follow_their_display_setting() {
     assert!(matches!(&cfh[0], Outcome::Alert(a) if a.title == "${help.cfh.sent.title}" && a.summary == "thanks"));
     let Outcome::Alert(Alert { kind: AlertKind::Notice(notice), .. }) = &cfh[0] else { panic!("the reply is not a notice: {cfh:?}") };
     assert_eq!((notice.illustration, notice.link.as_ref().map(|link| link.url.as_str())), (Some(FRANK), Some("/help")));
+}
+
+#[test]
+fn what_the_hotel_leaves_to_the_client_in_a_dialog_is_said_in_its_language() {
+    let popup = handle("NotificationDialog", |w| {
+        w.str("demo.plan").int(1).str("errors").str("(%%%general%%%): %%%no_tile%%%");
+    });
+    assert!(matches!(&popup[0], Outcome::Popup(p) if p.title == "Not valid" && p.message == "(General): The door has no tile"), "{popup:?}");
 }

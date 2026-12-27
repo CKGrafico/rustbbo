@@ -1,3 +1,5 @@
+const OWN_WORD: &str = "%%%";
+
 fn find_ignore_case(haystack: &str, needle: &str, from: usize) -> Option<usize> {
     let lower = haystack.to_ascii_lowercase();
     lower[from..].find(&needle.to_ascii_lowercase()).map(|i| i + from)
@@ -44,6 +46,24 @@ pub fn fill(text: &str, name: &str, value: &str) -> String {
     if find_ignore_case(&filled, &format!("%{{{name}"), 0).is_some() { plural(&filled, name, value) } else { filled }
 }
 
+pub fn with_own_words(text: String, key: &str, word: impl Fn(&str) -> Option<String>) -> String {
+    let mut parts = text.split(OWN_WORD);
+    let Some(first) = parts.next().filter(|first| first.len() < text.len()) else { return text };
+    let mut out = first.to_owned();
+    let mut rest = parts.peekable();
+    while let Some(name) = rest.next() {
+        let is_name = !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        if is_name && let Some(after) = rest.next() {
+            out.push_str(&word(&format!("{key}.{name}")).unwrap_or_else(|| name.to_owned()));
+            out.push_str(after);
+        } else {
+            out.push_str(OWN_WORD);
+            out.push_str(name);
+        }
+    }
+    out
+}
+
 pub fn locale_time(ms: i64, zone: &jiff::tz::TimeZone) -> String {
     jiff::Timestamp::from_millisecond(ms)
         .map(|t| t.to_zoned_datetime(zone.clone()).strftime("%-m/%-d/%Y, %-I:%M:%S %p").to_string())
@@ -63,6 +83,15 @@ impl Params for str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_words_a_text_leaves_to_the_client_are_looked_for_under_its_key() {
+        let word = |key: &str| (key == "notice.message.general").then(|| "General".to_string());
+        let said = |text: &str| with_own_words(text.into(), "notice.message", word);
+        assert_eq!(said("(%%%general%%%): %%%no_tile%%%"), "(General): no_tile");
+        assert_eq!(said("%%%general%%% and %%%general%%%!"), "General and General!");
+        assert_eq!((said("100% of it"), said("%%%two words%%%"), said("%%%left")), ("100% of it".into(), "%%%two words%%%".into(), "%%%left".into()));
+    }
 
     #[test]
     fn parameters_match_any_case_and_pick_plurals() {

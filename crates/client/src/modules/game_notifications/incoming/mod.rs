@@ -14,7 +14,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
-use crate::content::localization::{fill, locale_time};
+use crate::content::localization::{fill, locale_time, with_own_words};
 use crate::host::{ConfirmAction, Notice};
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::badges::badge_name;
@@ -85,7 +85,8 @@ impl Incoming<'_> {
     }
 
     fn with(&self, key: &str, params: &[(&str, &str)]) -> String {
-        params.iter().fold(self.text(key), |t, (k, v)| fill(&t, k, v))
+        let text = params.iter().fold(self.text(key), |t, (k, v)| fill(&t, k, v));
+        with_own_words(text, key, |key| self.gamedata.texts.get(key))
     }
 
     fn after(&self, seconds: i32) -> String {
@@ -274,7 +275,8 @@ impl Incoming<'_> {
         if text.is_none() && !required {
             return None;
         }
-        Some(params.iter().fold(text.unwrap_or(text_key), |t, (k, v)| fill(&t, k, v)))
+        let text = params.iter().fold(text.unwrap_or_else(|| text_key.clone()), |t, (k, v)| fill(&t, k, v));
+        Some(with_own_words(text, &text_key, |key| self.gamedata.texts.get(key)))
     }
 
     pub fn dialog(&self, dialog: &NotificationDialog) -> Outcome {
