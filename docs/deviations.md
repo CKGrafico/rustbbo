@@ -329,7 +329,7 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: the camera frames the floor of the main group of tiles, so tiles far away, towers and stretched walls do not
   move it. Tiles that touch on the screen are one island, and islands of at least half of the largest are framed with it
   when they fit. The floor rests a little under the middle, up to 3 units, and over the chat input. An avatar on a far
-  island is followed, and the room is framed again when it comes back.
+  island is followed, and the room is framed again when it comes back. Hiding or showing an area does not move the view.
 - **Reference**: it frames the rectangle of every floor and wall, and in a room that does not fit it only moves half of
   the way up or down.
 - **Code**: `game_room::framing`, `game_room::camera`.

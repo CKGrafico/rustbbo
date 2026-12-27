@@ -58,7 +58,10 @@ impl Room {
                 view.camera_init = m.camera_init.map(|(x, y, z)| DVec3::new(f64::from(x), f64::from(y), z));
                 view.set_area_hides(&m.area_hides);
             }
-            "AreaHide" => view.update_area_hide(AreaHide::parse(r)?),
+            "AreaHide" => {
+                view.update_area_hide(AreaHide::parse(r)?);
+                self.manual = true;
+            }
             "HeightMap" => view.set_stack(HeightMap::parse(r)?),
             "HeightMapUpdate" => {
                 for _ in 0..(r.byte()? as u8) {

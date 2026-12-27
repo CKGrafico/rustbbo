@@ -97,6 +97,7 @@ pub struct RoomView {
     concealed: Concealed,
     bounds: [f32; 4],
     islands: Islands,
+    area_changes: u32,
     furnished: Vec<i16>,
     holes: Vec<FloorHole>,
     furni_holes: Vec<FloorHole>,
@@ -151,6 +152,7 @@ impl RoomView {
             concealed: Concealed::default(),
             bounds: [0.0; 4],
             islands: Islands::default(),
+            area_changes: 0,
             furnished: Vec::new(),
             legacy: None,
             holes: Vec::new(),
@@ -259,6 +261,7 @@ impl RoomView {
 
     pub fn update_area_hide(&mut self, hide: AreaHide) {
         self.apply_area_hide(hide);
+        self.area_changes = self.area_changes.wrapping_add(1);
         self.rebuild();
     }
 
@@ -484,7 +487,7 @@ impl RoomView {
     pub fn camera_scene(&self, target: DVec3, screen: (i32, i32)) -> Option<Scene<'_>> {
         let seen = (screen.0 as f32, screen.1 as f32);
         let bounds = self.islands.frame(&self.geometry, seen, Some(target)).unwrap_or(self.bounds);
-        (bounds[0] <= bounds[2]).then_some(Scene { geometry: &self.geometry, bounds, screen, target })
+        (bounds[0] <= bounds[2]).then_some(Scene { geometry: &self.geometry, bounds, area_changes: self.area_changes, screen, target })
     }
 
     pub fn center_offset(&self) -> [f32; 2] {

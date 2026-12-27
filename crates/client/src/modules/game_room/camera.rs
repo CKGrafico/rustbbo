@@ -23,6 +23,7 @@ pub enum Following {
 pub struct Scene<'a> {
     pub geometry: &'a RoomGeometry,
     pub bounds: [f32; 4],
+    pub area_changes: u32,
     pub screen: (i32, i32),
     pub target: DVec3,
 }
@@ -44,6 +45,7 @@ pub struct Camera {
     scale: f64,
     screen: (i32, i32),
     bounds: [f32; 4],
+    area_changes: u32,
     followed: Option<DVec3>,
     settled: bool,
     held: bool,
@@ -196,6 +198,9 @@ impl Camera {
     }
 
     fn frame(&mut self, scene: &Scene, pan: DVec2, following: Following) {
+        if std::mem::replace(&mut self.area_changes, scene.area_changes) != scene.area_changes && self.settled {
+            self.bounds = scene.bounds;
+        }
         if self.is_outside(scene, pan) {
             self.reset();
         }
@@ -247,7 +252,7 @@ mod tests {
         let corner = |x: i32, y: i32| geometry.screen_point(DVec3::new(f64::from(x) - 0.5, f64::from(y) - 0.5, 0.0));
         let (top, right, bottom, left) = (corner(0, 0), corner(size, 0), corner(size, size), corner(0, size));
         let bounds = [left.x as f32, top.y as f32, right.x as f32, bottom.y as f32];
-        Scene { geometry, bounds, screen: SCREEN, target }
+        Scene { geometry, bounds, area_changes: 0, screen: SCREEN, target }
     }
 
     fn settle(camera: &mut Camera, scene: &Scene, pan: [f32; 2], following: Following) -> [f32; 2] {
@@ -338,6 +343,21 @@ mod tests {
         settle(&mut camera, &hall(DVec3::new(23.0, 17.0, 0.0)), [0.0; 2], Following::Off);
         camera.released([40.0, -90.0], 1.0);
         assert_eq!(settle(&mut camera, &main, [40.0, -90.0], Following::Off), [40.0, -90.0], "the player moved the view");
+    }
+
+    #[test]
+    fn hiding_or_showing_an_area_does_not_move_the_view() {
+        let (room, at) = (RoomGeometry::new(RoomGeometry::ZOOMED_IN), DVec3::new(4.0, 6.0, 1.0));
+        for following in [Following::On, Following::Off] {
+            let mut camera = Camera::default();
+            let whole = Scene { bounds: [-320.0, 32.0, 416.0, 784.0], ..scene(&room, 8, at) };
+            let start = settle(&mut camera, &whole, [0.0; 2], following);
+            let hidden = Scene { bounds: [-320.0, 32.0, 416.0, 320.0], area_changes: 1, ..scene(&room, 8, at) };
+            let after = settle(&mut camera, &hidden, start, following);
+            assert_eq!(after, start, "{following:?}");
+            let shown = Scene { area_changes: 2, bounds: whole.bounds, ..scene(&room, 8, at) };
+            assert_eq!(settle(&mut camera, &shown, after, following), start, "{following:?}");
+        }
     }
 
     #[test]
