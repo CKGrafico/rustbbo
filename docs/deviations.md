@@ -608,6 +608,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: they are sorted.
 - **Reference**: they come in any order.
 
+### The whole name of a traded item
+
+- **Here**: a name that does not fit in the card that appears over an item of a trade goes on in another line. The picture
+  moves down and leaves some room under the name.
+- **Reference**: it is one line, cut at both sides.
+- **Code**: `ItemPopup::call`.
+
 ## Collectibles
 
 ### A button that asks again

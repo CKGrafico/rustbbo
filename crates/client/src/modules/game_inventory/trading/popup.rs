@@ -1,6 +1,7 @@
 use assets::gamedata::color_index;
 use proto::messages::{CollectibleItem, TradeItem};
 use render::{Clip, Quad};
+use ui::layout::Node;
 use ui::skin::Rect;
 use ui::window::Window;
 
@@ -18,7 +19,7 @@ use crate::imaging::photos::data::{PhotoData, PhotoSource};
 use crate::imaging::photos::extra_data::ExtraDataRequest;
 use crate::modules::game_inventory::Inventory;
 use crate::modules::game_sound::song_info;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, text_height};
 
 const VIEW: &str = "item_popup";
 const NAME: &str = "item_name_text";
@@ -30,8 +31,10 @@ const PLAQUE: &str = "unique_item_overlay_widget";
 const TOKEN_IMAGE: &str = "nft_image";
 const TOKEN_ICON: &str = "nft_overlay_icon";
 const TOKEN_SLOT: &str = "item_popup_token";
+const UNDER_THE_NAME: [&str; 4] = [IMAGE, PLAQUE, TOKEN_IMAGE, TOKEN_ICON];
 const TOKEN_MARGIN: i32 = 28;
 const IMAGE_MARGIN: i32 = 10;
+const NAME_GAP: i32 = 6;
 const BOUNDS_MARGIN: i32 = -5;
 const MAX_WIDTH: i32 = 180;
 const MAX_HEIGHT: i32 = 200;
@@ -69,6 +72,7 @@ struct Content {
 
 pub struct ItemPopup {
     window: Option<Window>,
+    lowered: i32,
     hovered: Option<Cell>,
     shown: Option<Cell>,
     picture: Picture,
@@ -85,6 +89,7 @@ impl Default for ItemPopup {
     fn default() -> Self {
         Self {
             window: None,
+            lowered: 0,
             hovered: None,
             shown: None,
             picture: Picture::Empty,
@@ -154,9 +159,29 @@ impl ItemPopup {
             if let Some(widget) = root.find_mut(TOKEN_IMAGE) {
                 ProductPreview::build(state, widget, TOKEN_SLOT);
             }
+            if let Some(name) = root.find_mut(NAME) {
+                name.vars.insert("word_wrap".into(), "true".into());
+                name.vars.insert("multiline".into(), "true".into());
+            }
             self.window = Some(Window::new(root));
         }
         self.window.as_mut()
+    }
+
+    fn call(&mut self, state: &mut State, name: String) {
+        let Some(boot) = state.boot.clone() else { return };
+        let Some(window) = self.window.as_mut() else { return };
+        window.caption(NAME, name);
+        let Some(name) = window.root.find(NAME) else { return };
+        let line = Node { caption: String::new(), ..name.clone() };
+        let mut height = |node: &Node| text_height(&boot.content.ui, &mut state.text, node);
+        let lowered = NAME_GAP + (height(name) - height(&line)).max(0);
+        let by = lowered - std::mem::replace(&mut self.lowered, lowered);
+        for part in UNDER_THE_NAME {
+            if let Some(node) = window.node_mut(part) {
+                node.rect.y += by;
+            }
+        }
     }
 
     fn show_part(&mut self, token: bool) {
@@ -173,8 +198,8 @@ impl ItemPopup {
         self.show_part(true);
         self.plaque_lost = true;
         self.picture = Picture::Token;
+        self.call(state, name);
         let Some(window) = self.window.as_mut() else { return };
-        window.caption(NAME, name);
         window.show(PLAQUE, false);
         if let Some(widget) = window.node_mut(TOKEN_IMAGE) {
             self.token.show(widget, state, item);
@@ -193,8 +218,8 @@ impl ItemPopup {
         self.awaited_song = content.awaited_song;
         self.painted = None;
         self.quads.clear();
+        self.call(state, content.name);
         let Some(window) = self.window.as_mut() else { return };
-        window.caption(NAME, content.name);
         if let (Some(overlays), Some(widget)) = (overlays, window.node_mut(PLAQUE)) {
             overlays.mark(widget, content.mark.filter(|_| !self.plaque_lost));
         }
@@ -336,9 +361,8 @@ impl Inventory {
         if let Some(song) = popup.awaited_song.filter(|song| ctx.state.sound.songs.contains_key(song)) {
             popup.awaited_song = None;
             let label = song_label(&boot, ctx, song).unwrap_or_default();
-            if let Some(window) = popup.window.as_mut() {
-                window.caption(NAME, label);
-            }
+            popup.call(ctx.state, label);
+            popup.painted = None;
         }
         popup.paint(ctx.state, &boot, now_ms);
         popup.place(anchor);
