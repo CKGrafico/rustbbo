@@ -34,6 +34,14 @@ impl Ui<'_> {
         self.hold(view, |inside| Kind::Group { title: title.to_string(), inside });
     }
 
+    /// A tab of `Panel::Bottom` that is behind the one of `ui.group`, which is the open one: `if ui.tab_behind("Walls").clicked() { … }`. Draw
+    /// each one in its place, before or after the group. Elsewhere it is a row with its name.
+    pub fn tab_behind(&mut self, name: impl ToString) -> Response<'_> {
+        let name = name.to_string();
+        let tab = self.hold(|ui| _ = ui.text(&name), |inside| Kind::Group { title: String::new(), inside });
+        tab.whole()
+    }
+
     /// A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the
     /// player clicks elsewhere: `ui.popup(&mut self.is_open, |ui| …)`. In the settings, it is drawn in its place.
     pub fn popup(&mut self, is_open: &mut bool, view: impl FnOnce(&mut Self)) {

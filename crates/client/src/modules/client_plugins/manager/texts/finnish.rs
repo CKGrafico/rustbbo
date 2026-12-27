@@ -112,6 +112,7 @@ pub const TEXTS: Texts = Texts {
     panel_pet: "Napsauta lemmikkiä, niin näet: \"%name%\"",
     panel_bot: "Napsauta bottia, niin näet: \"%name%\"",
     fold_bar: "Pienennä",
+    turn_bar: "Pysty tai vaaka",
     panel_page: "\"%name%\" on yhdessä ohjelman ikkunoista",
     enlarge: "Suurenna",
     picture_lost: "Kuvaa ei voitu ladata",

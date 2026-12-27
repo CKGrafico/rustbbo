@@ -253,7 +253,8 @@ impl Plugins {
                 Some(Home::Bottom) => {
                     window.follow_fold(now);
                     window.put(window.strip_origin(strips.0, strips.1, screen));
-                    if window.strip.corner.is_none() {
+                    window.lean_inside(screen);
+                    if window.strip.corner.is_none() && !window.is_upright() {
                         strips.1 -= window.size().1 + STRIP_GAP;
                     }
                 }
@@ -293,8 +294,8 @@ mod tests {
     #[test]
     fn a_strip_comes_back_where_and_how_it_was_left() {
         for corner in [None, Some((40, 700)), Some((0, 0))] {
-            for is_folded in [false, true] {
-                let place = StripPlace { corner, is_folded };
+            for (is_folded, is_upright) in [(false, false), (true, false), (false, true), (true, true)] {
+                let place = StripPlace { corner, is_folded, is_upright };
                 assert_eq!(StripPlace::read(place.saved()), place);
             }
         }

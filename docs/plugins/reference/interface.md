@@ -17,6 +17,7 @@ Where a view draws.
 | `grid(columns: u32, view: impl FnOnce(&mut Self))` | Puts what it draws in rows of so many equal columns. |
 | `list(height: u32, view: impl FnOnce(&mut Self))` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
 | `group(title: impl ToString, view: impl FnOnce(&mut Self))` | A box with a title around what it draws. |
+| `tab_behind(name: impl ToString) -> Response` | A tab of `Panel::Bottom` that is behind the one of `ui.group`, which is the open one: `if ui.tab_behind("Walls").clicked() { … }`. Draw each one in its place, before or after the group. Elsewhere it is a row with its name. |
 | `popup(is_open: &mut bool, view: impl FnOnce(&mut Self))` | A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the player clicks elsewhere: `ui.popup(&mut self.is_open, \|ui\| …)`. In the settings, it is drawn in its place. |
 | `right_clicked() -> bool` | Whether the player has just clicked with the right button what is drawn just before it, or something inside of it: `ui.group("Page 1", \|ui\| …); if ui.right_clicked() { … }`. A slot says it in `touched()`. In the settings, it is never true. |
 | `enabled(condition: bool, view: impl FnOnce(&mut Self))` | Draws something that can only be used while the condition is true, and is grey otherwise. |

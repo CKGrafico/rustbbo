@@ -201,7 +201,7 @@ fn points(&mut self, ui: &mut Ui, user: User) {
 | `Panel::Pet`, `Panel::Bot` | the same for a pet or a bot. It can receive the `Pet` or the `Bot` |
 | `Panel::Furni` | inside the information of a furni of the floor, while it is selected. It can receive the `Furni` |
 | `Panel::Side` | always, in the column on the right |
-| `Panel::Bottom` | always, in a strip over the chat box that the player can move and fold to a small tab. A `ui.title` is written above it, a `ui.separator` is a vertical line, and a `ui.group` goes in a tab joined to it |
+| `Panel::Bottom` | always, in a strip over the chat box that the player can move, fold to a small tab and turn to have it vertical. A `ui.title` is written above it, a `ui.separator` is a line, a `ui.grid` of slots has its rows as columns when it is vertical, and a `ui.group` goes in a tab joined to it. With several tabs, the open one is a `ui.group` and the others are `ui.tab_behind("…")` |
 | `Page::Friends`, or any other `Page` | at the end of that window of the client, while it is open. In `Page::Profile` it can receive the `User` |
 
 The window grows to make room for it. When the screen has no more room, what you draw scrolls. The information of who is

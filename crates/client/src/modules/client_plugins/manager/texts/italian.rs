@@ -112,6 +112,7 @@ pub const TEXTS: Texts = Texts {
     panel_pet: "Clicca su un animale per vedere \"%name%\"",
     panel_bot: "Clicca su un bot per vedere \"%name%\"",
     fold_bar: "Riduci",
+    turn_bar: "Verticale o orizzontale",
     panel_page: "\"%name%\" è dentro una delle finestre del client",
     enlarge: "Ingrandisci",
     picture_lost: "Impossibile caricare l'immagine",

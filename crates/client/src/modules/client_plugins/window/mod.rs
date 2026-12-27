@@ -33,6 +33,7 @@ use self::folding::Folding;
 use self::names::Name;
 use self::popover::{Anchor, Bar, Popover};
 use self::stretching::Stretching;
+use self::strip::Lean;
 pub use self::markup::FRAME;
 pub use self::pictures::{Painter, Subject, avatar_size};
 pub use self::question::{Answer, Asker, Purpose, Writes};
@@ -52,6 +53,8 @@ const INLAY_WIDTH: i32 = 170;
 const SECTION_FRAME: i32 = 42;
 const SETTINGS_WIDTH: i32 = 380;
 const ABOVE_GAP: i32 = 5;
+const UPRIGHT_LEFT: i32 = 12;
+const UPRIGHT_FLOOR: i32 = 236;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Home {
@@ -65,16 +68,22 @@ pub enum Home {
 pub struct StripPlace {
     pub corner: Option<(i32, i32)>,
     pub is_folded: bool,
+    pub is_upright: bool,
 }
+
+const FOLDED: i32 = 1;
+const UPRIGHT: i32 = 2;
 
 impl StripPlace {
     pub fn read(saved: Rect) -> Self {
-        Self { corner: (saved.h == 0).then_some((saved.x, saved.y)), is_folded: saved.w != 0 }
+        let corner = (saved.h == 0).then_some((saved.x, saved.y));
+        Self { corner, is_folded: saved.w & FOLDED != 0, is_upright: saved.w & UPRIGHT != 0 }
     }
 
     pub fn saved(self) -> Rect {
         let (x, y) = self.corner.unwrap_or_default();
-        Rect::new(x, y, self.is_folded.into(), self.corner.is_none().into())
+        let shape = if self.is_folded { FOLDED } else { 0 } | if self.is_upright { UPRIGHT } else { 0 };
+        Rect::new(x, y, shape, self.corner.is_none().into())
     }
 }
 
@@ -101,6 +110,7 @@ pub struct PluginWindow {
     left: Option<Touch>,
     grab: Option<(i32, i32)>,
     pub strip: StripPlace,
+    lean: Lean,
     unfolded: i32,
     is_stale: bool,
     folding: Option<Folding>,
@@ -156,6 +166,7 @@ impl PluginWindow {
             left: None,
             grab: None,
             strip: StripPlace::default(),
+            lean: Lean::default(),
             unfolded: 0,
             is_stale: false,
             folding: None,
@@ -211,18 +222,49 @@ impl PluginWindow {
     }
 
     fn leave_the_corner_empty(&mut self) {
-        let ear = self.frame.window.root.find(strip::EAR).map(|ear| ear.rect.w);
-        self.frame.window.empty_corner = ear.map(|across| (across, self.above_the_bar()));
+        let root = &self.frame.window.root;
+        let (whole, above) = (root.rect, self.above_the_bar());
+        let below = root.find(strip::ASIDE).filter(|aside| aside.rect.h > 0).map_or(strip::EAR_HEIGHT, |aside| aside.rect.y + aside.rect.h);
+        let corner = root.find(strip::EAR).zip(root.find(strip::BAR)).map(|(ear, bar)| match self.lean {
+            _ if !self.is_upright() => Rect::new(ear.rect.w, 0, whole.w - ear.rect.w, above),
+            Lean::Right => Rect::new(bar.rect.w, below, whole.w - bar.rect.w, whole.h - below),
+            Lean::Left => Rect::new(0, below, bar.rect.x, whole.h - below),
+        });
+        self.frame.window.empty_corner = corner.filter(|corner| corner.w > 0 && corner.h > 0);
+    }
+
+    pub fn is_upright(&self) -> bool {
+        self.strip.is_upright && !self.strip.is_folded
+    }
+
+    fn left_of_the_bar(&self) -> i32 {
+        self.frame.window.root.find(strip::BAR).map_or(0, |bar| bar.rect.x)
+    }
+
+    pub fn lean_inside(&mut self, screen: (i32, i32)) {
+        let middle = self.frame.window.origin.0 + self.left_of_the_bar() + self.bar_width().unwrap_or_default() / 2;
+        let lean = if middle > screen.0 / 2 { Lean::Left } else { Lean::Right };
+        self.is_stale |= self.is_upright() && lean != self.lean;
+        self.lean = lean;
+    }
+
+    fn turn(&mut self) {
+        self.strip = StripPlace { corner: None, is_folded: false, is_upright: !self.strip.is_upright };
+        (self.folding, self.stretching, self.is_stale) = (None, None, true);
     }
 
     pub fn settle_strip(&mut self, place: StripPlace) {
-        self.is_stale = self.strip.is_folded != place.is_folded;
+        self.is_stale = self.strip != place;
         self.strip = place;
     }
 
     fn fold(&mut self, now: f64) {
         let was_folded = self.strip.is_folded;
         self.strip.is_folded = !was_folded;
+        if self.strip.is_upright {
+            self.is_stale = true;
+            return;
+        }
         let folded = self.folding.as_ref().map_or(f64::from(u8::from(was_folded)), Folding::folded);
         self.folding = Some(if was_folded { Folding::opening(folded, now) } else { Folding::closing(folded, now) });
         self.is_stale = true;
@@ -250,7 +292,13 @@ impl PluginWindow {
 
     pub fn strip_origin(&self, middle: i32, bottom: i32, screen: (i32, i32)) -> (i32, i32) {
         let (width, height) = self.size();
-        let (left, bottom) = self.strip.corner.unwrap_or((middle - self.unfolded / 2, bottom));
+        let default = if self.is_upright() {
+            (UPRIGHT_LEFT, (screen.1 - UPRIGHT_FLOOR).min((screen.1 + height) / 2))
+        } else {
+            (middle - self.unfolded / 2, bottom)
+        };
+        let (left, bottom) = self.strip.corner.unwrap_or(default);
+        let left = left - self.left_of_the_bar();
         (left.min(screen.0 - width).max(0), (bottom.min(screen.1) - height).max(0))
     }
 
@@ -290,6 +338,7 @@ impl PluginWindow {
             Some(Home::Stand(_)) => return self.board.inlay(ctx, plugin, &self.title, INLAY_WIDTH),
             Some(Home::Page(_)) => return self.section(ctx, plugin),
             Some(Home::Bottom) if self.strip.is_folded && self.folding.is_none() => return self.board.folded(ctx, plugin, &self.title),
+            Some(Home::Bottom) if self.strip.is_upright => return self.board.upright_strip(ctx, plugin, self.lean),
             Some(Home::Bottom) => return self.board.strip(ctx, plugin),
             None => {}
         }
@@ -337,7 +386,7 @@ impl PluginWindow {
         self.frame.resettle();
         self.leave_the_corner_empty();
         self.stretching = None;
-        let widths = before.zip(self.bar_width()).filter(|(before, now)| before != now && self.folding.is_none() && !self.strip.is_folded);
+        let widths = before.zip(self.bar_width()).filter(|(before, now)| before != now && self.folding.is_none() && !self.strip.is_folded && !self.strip.is_upright);
         if let Some(widths) = widths
             && let Some(strip) = self.frame.window.root.find_mut(markup::FRAME)
         {
@@ -357,17 +406,19 @@ impl PluginWindow {
         self.hang(ctx, plugin);
     }
 
+    fn rect_of(&self, id: u32) -> Option<Rect> {
+        [Name::Widget(id), Name::Held(id)].iter().find_map(|name| self.frame.window.rect_of(&name.to_string()))
+    }
+
     fn anchor(&self) -> Option<Anchor> {
         let from = self.board.hanging()?.from;
         let window = &self.frame.window;
         let (x, y) = window.origin;
         let whole = Rect::new(x, y, window.root.rect.w, window.root.rect.h);
-        let ear = window.empty_corner.map_or(0, |(across, _)| across);
+        let ear = window.root.find(strip::EAR).map_or(0, |ear| ear.rect.w);
         let bar = window.rect_of(strip::BAR).filter(|_| self.home == Some(Home::Bottom)).map(|rect| Bar { rect, ear });
-        let is_tab = bar.is_some() && from.is_some_and(|id| self.board.is_a_tab(id));
-        let rect_of = |id: u32| [Name::Widget(id), Name::Held(id)].iter().find_map(|name| window.rect_of(&name.to_string()));
-        let thing = if is_tab { window.rect_of(strip::EAR) } else { from.and_then(rect_of) }.unwrap_or(whole);
-        Some(Anchor { thing, bar })
+        let thing = from.and_then(|id| self.rect_of(id)).unwrap_or(whole);
+        Some(Anchor { thing, bar, lean: self.is_upright().then_some(self.lean) })
     }
 
     fn hang(&mut self, ctx: &mut Ctx, plugin: &Cover) {
@@ -413,7 +464,7 @@ impl PluginWindow {
     fn right_click(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Outcome> {
         let window = &self.frame.window;
         let is_seen = self.home == Some(Home::Bottom) && window.accepts(&ctx.state.ui, x, y);
-        let is_on_the_tab = is_seen && window.rect_of(strip::EAR).is_some_and(|tab| tab.contains(x, y));
+        let is_on_the_tab = |id| is_seen && self.rect_of(id).is_some_and(|tab| tab.contains(x, y));
         self.board.right_click(self.path_at(ctx, x, y).as_deref(), is_on_the_tab)
     }
 
@@ -424,7 +475,7 @@ impl PluginWindow {
                 let path = self.path_at(ctx, at.0, at.1);
                 if path.as_ref().is_some_and(|path| path.iter().any(|name| name == strip::GRIP)) {
                     let (left, top) = self.frame.window.origin;
-                    self.grab = Some((at.0 - left, at.1 - top - self.size().1));
+                    self.grab = Some((at.0 - left - self.left_of_the_bar(), at.1 - top - self.size().1));
                 }
                 self.board.press_slot(ctx, path.as_deref(), at);
                 None
@@ -488,6 +539,10 @@ impl PluginWindow {
             self.fold(ctx.time());
             return Step::Nothing;
         }
+        if path.iter().any(|name| name == strip::TURN) {
+            self.turn();
+            return Step::Nothing;
+        }
         self.board.click(ctx, &self.frame.window, &path).map_or(Step::Nothing, Step::Did)
     }
 
@@ -532,13 +587,21 @@ impl PluginWindow {
     }
 
     fn draw_above(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let ((left, top), width) = (self.frame.window.origin, self.size().0);
-        let top = top + self.above_the_bar();
-        let after_the_ear = self.frame.window.empty_corner.map_or(0, |(across, _)| left + across + ABOVE_GAP);
+        let ((left, top), (width, height)) = (self.frame.window.origin, self.size());
+        let is_upright = self.is_upright();
+        let ear = self.frame.window.root.find(strip::EAR).filter(|_| !is_upright).map(|ear| ear.rect.w);
+        let after_the_ear = ear.map_or(0, |across| left + across + ABOVE_GAP);
+        let (above_the_bar, below) = (self.above_the_bar(), top + height + ABOVE_GAP);
         let state = &mut *ctx.state;
         let (Some(above), Some(boot)) = (&mut self.above, state.boot.as_ref()) else { return };
         let size = above.root.rect;
-        above.origin = ((left + (width - size.w) / 2).max(after_the_ear), top - size.h - ABOVE_GAP);
+        let is_beside_the_ear = !is_upright && after_the_ear + size.w <= left + width;
+        let middle = left + (width - size.w) / 2;
+        let over = top - size.h - ABOVE_GAP;
+        above.origin = match is_beside_the_ear {
+            true => (middle.max(after_the_ear), over + above_the_bar),
+            false => (middle.max(0), if over < 0 { below } else { over }),
+        };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).passive(above, &mut state.ui);
     }
 }

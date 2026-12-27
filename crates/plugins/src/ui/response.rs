@@ -66,6 +66,11 @@ impl<'u, About> Response<'u, About> {
         Self { widget, is_touched, about: PhantomData }
     }
 
+    pub(super) fn whole(self) -> Self {
+        self.widget.is_whole = true;
+        self
+    }
+
     /// Shows this text while the mouse is over it.
     pub fn tip(self, text: impl ToString) -> Self {
         self.widget.tip = text.to_string();
@@ -79,7 +84,7 @@ impl<'u, About> Response<'u, About> {
             self.widget.kind,
             Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
         );
-        self.widget.is_whole = is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_));
+        self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_));
         self.is_touched
     }
 

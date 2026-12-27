@@ -22,10 +22,10 @@ use super::page::Page;
 use super::pictures::{Pictures, Subject};
 use super::seat::Seat;
 use super::popover::{hanging, right_clicks, without_popups};
-use super::strip::{Joint, title_of};
+use super::strip::{Joint, Lean, Tips, title_of};
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
-use crate::host::{Ctx, Event, Frame};
+use crate::host::{Ctx, Event, Frame, State};
 use crate::modules::client_plugins::NAME;
 use crate::modules::client_plugins::cover::Cover;
 use crate::modules::client_plugins::manager::texts;
@@ -125,6 +125,11 @@ fn stepped(position: f32, least: f64, most: f64, step: f64) -> f64 {
     value.clamp(least.min(most), most.max(least))
 }
 
+fn tips(state: &State) -> Tips<'static> {
+    let texts = texts(state);
+    Tips { fold: texts.fold_bar, turn: texts.turn_bar }
+}
+
 impl Board {
     pub fn new() -> Self {
         Self {
@@ -217,9 +222,9 @@ impl Board {
         self.widgets.iter().any(|widget| widget.id == id && matches!(widget.kind, Kind::Group { .. }))
     }
 
-    pub fn right_click(&self, path: Option<&[String]>, is_on_the_tab: bool) -> Option<Outcome> {
+    pub fn right_click(&self, path: Option<&[String]>, is_on_the_tab: impl Fn(u32) -> bool) -> Option<Outcome> {
         let held = path.and_then(Name::held);
-        let mut asked = self.right_clicks.iter().filter(|(of, _)| held.map_or(is_on_the_tab && self.is_a_tab(*of), |held| held == *of));
+        let mut asked = self.right_clicks.iter().filter(|(of, _)| held == Some(*of) || (self.is_a_tab(*of) && is_on_the_tab(*of)));
         let touch = asked.next().map(|&(_, id)| Outcome::Touched(Touch { id, change: Change::Clicked }));
         self.right_click_slot(path).or(touch)
     }
@@ -243,8 +248,15 @@ impl Board {
     }
 
     pub fn strip(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<Node> {
-        let tip = texts(ctx.state).fold_bar;
-        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.quick_bar(&without_popups(widgets), tip))
+        let tips = tips(ctx.state);
+        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.quick_bar(&without_popups(widgets), tips))
+    }
+
+    pub fn upright_strip(&self, ctx: &mut Ctx, plugin: &Cover, lean: Lean) -> Option<Node> {
+        let tips = tips(ctx.state);
+        let loose = self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.loose_upright_bar(&without_popups(widgets), tips))?;
+        let size = (loose.rect.w, loose.rect.h);
+        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.upright_bar(&without_popups(widgets), tips, size, lean))
     }
 
     pub fn folded(&self, ctx: &mut Ctx, plugin: &Cover, title: &str) -> Option<Node> {

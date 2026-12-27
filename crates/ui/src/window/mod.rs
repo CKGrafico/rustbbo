@@ -176,7 +176,7 @@ pub struct Window {
     pub lets_clicks_through: bool,
     pub context: Context,
     pub added_height: i32,
-    pub empty_corner: Option<(i32, i32)>,
+    pub empty_corner: Option<Rect>,
     pub magnified: i32,
     id: WindowId,
     lift: Option<LiftDrag>,
@@ -198,6 +198,14 @@ fn claim_parts(node: &Node, at: (i32, i32), frame: &mut Frame) {
             claim_parts(child, (rect.x, rect.y), frame);
         }
     }
+}
+
+fn around(empty: Rect, (width, height): (i32, i32)) -> impl Iterator<Item = Rect> {
+    let below = empty.y + empty.h;
+    let beside = if empty.x > 0 { Rect::new(0, empty.y, empty.x, empty.h) } else { Rect::new(empty.w, empty.y, width - empty.w, empty.h) };
+    let bands = [Rect::new(0, 0, width, empty.y), beside, Rect::new(0, below, width, height - below)];
+    let is_nothing = height <= 0;
+    bands.into_iter().filter(move |band| band.h > 0 || is_nothing).take(if is_nothing { 1 } else { 3 })
 }
 
 impl Window {
@@ -492,7 +500,7 @@ impl Window {
 
     fn is_in_the_empty_corner(&self, x: i32, y: i32) -> bool {
         let bounds = self.bounds();
-        self.empty_corner.is_some_and(|(across, down)| x >= bounds.x + across && y < bounds.y + down)
+        self.empty_corner.is_some_and(|corner| corner.contains(x - bounds.x, y - bounds.y))
     }
 
     pub fn contains(&self, x: i32, y: i32) -> bool {
@@ -507,11 +515,11 @@ impl Window {
         if self.visible {
             let pointer = self.pointer_at(frame.mouse.0, frame.mouse.1);
             let bounds = self.bounds();
-            let (across, down) = self.empty_corner.unwrap_or_default();
-            if down > 0 {
-                frame.claim_window(self.id, self.context, Rect::new(bounds.x, bounds.y, across, down), pointer, 0..0);
+            let mut bands = around(self.empty_corner.unwrap_or_default(), (bounds.w, bounds.h)).peekable();
+            while let Some(band) = bands.next() {
+                let quads = if bands.peek().is_none() { quads.clone() } else { 0..0 };
+                frame.claim_window(self.id, self.context, Rect::new(bounds.x + band.x, bounds.y + band.y, band.w, band.h), pointer, quads);
             }
-            frame.claim_window(self.id, self.context, Rect::new(bounds.x, bounds.y + down, bounds.w, bounds.h - down), pointer, quads);
             if let Some(button) = self.close_button() {
                 frame.closable(self.id, button);
             }

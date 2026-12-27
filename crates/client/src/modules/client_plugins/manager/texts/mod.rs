@@ -175,6 +175,7 @@ pub struct Texts {
     pub panel_pet: &'static str,
     pub panel_bot: &'static str,
     pub fold_bar: &'static str,
+    pub turn_bar: &'static str,
     pub panel_page: &'static str,
     pub enlarge: &'static str,
     pub picture_lost: &'static str,

@@ -325,7 +325,7 @@ impl Measures<'_> {
             Kind::FurniView { .. } => self.picture(widget, FURNI_VIEW, width),
             Kind::Slot(look) => self.slot(id, look),
             Kind::Furni { .. } | Kind::Badge { .. } => self.picture(widget, (ICON, ICON), width),
-            Kind::Row(_) | Kind::Column(_) if widget.is_whole => self.whole(widget, width),
+            Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => self.whole(widget, width),
             Kind::Row(inside) | Kind::Column(inside) => self.held(inside, &widget.kind, width),
             Kind::Grid { columns, cells } => self.grid(*columns, cells, width),
             Kind::List { height, rows } => {

@@ -97,7 +97,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
             let label = image.file().to_owned();
             return Some(Thing { what: "picture", label, ..thing(widget.id, widget.is_enabled, click()) });
         }
-        Kind::Row(_) | Kind::Column(_) if widget.is_whole => {
+        Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => {
             let label = Shown::of(widget.kind.inside()).texts().next().unwrap_or_default().to_owned();
             return Some(Thing { what: ROW, label, ..thing(widget.id, widget.is_enabled, click()) });
         }

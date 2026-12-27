@@ -112,6 +112,7 @@ pub const TEXTS: Texts = Texts {
     panel_pet: "Klicke auf ein Haustier, um \"%name%\" zu sehen",
     panel_bot: "Klicke auf einen Bot, um \"%name%\" zu sehen",
     fold_bar: "Minimieren",
+    turn_bar: "Senkrecht oder waagerecht",
     panel_page: "\"%name%\" ist in einem der Fenster des Clients",
     enlarge: "Vergrößern",
     picture_lost: "Das Bild konnte nicht geladen werden",

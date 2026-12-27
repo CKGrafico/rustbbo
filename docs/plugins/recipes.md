@@ -1199,7 +1199,7 @@ fn a_stroke_is_taken_back() {
 
 ## A bar with slots
 
-`Panel::Bottom` is a strip over the chat box, without a title, that the player can move and fold. The slots receive what the
+`Panel::Bottom` is a strip over the chat box, without a title, that the player can move, fold and turn. The slots receive what the
 player drags to them. In a window they look like those of the inventory, and `ui.grid` puts them together. This one remembers
 three furni and places them:
 

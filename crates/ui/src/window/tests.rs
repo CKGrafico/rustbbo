@@ -97,7 +97,7 @@ fn a_magnified_window_takes_the_clicks_where_it_is_seen() {
 #[test]
 fn a_window_does_not_cover_its_empty_corner() {
     let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
-    w.empty_corner = Some((40, 30));
+    w.empty_corner = Some(Rect::new(40, 0, 60, 30));
     let mut frame = Frame::default();
     frame.begin();
     w.claim(&mut frame, 0..0);
@@ -107,6 +107,22 @@ fn a_window_does_not_cover_its_empty_corner() {
     assert_eq!(covered(60, 10), (false, false));
     frame.press(10, 10);
     assert!(frame.completes_click(12, 11), "each part of it is clicked");
+}
+
+#[test]
+fn the_empty_corner_can_be_in_any_side() {
+    let covered = |empty: Rect, at: [(i32, i32); 3]| {
+        let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+        w.empty_corner = Some(empty);
+        let mut frame = Frame::default();
+        frame.begin();
+        w.claim(&mut frame, 0..0);
+        frame.end();
+        at.map(|(x, y)| (w.contains(x, y), frame.covers(x, y)))
+    };
+    let (there, not) = ((true, true), (false, false));
+    assert_eq!(covered(Rect::new(40, 30, 60, 170), [(90, 10), (10, 90), (90, 90)]), [there, there, not]);
+    assert_eq!(covered(Rect::new(0, 30, 60, 170), [(10, 10), (90, 90), (10, 90)]), [there, there, not]);
 }
 
 #[test]

@@ -9,7 +9,7 @@ use ui::skin::Rect;
 use ui::window::{Context, Window};
 
 use super::board::{Board, Hanging};
-use super::strip::{CURVE, Joint};
+use super::strip::{CURVE, EAR_HEIGHT, Joint, Lean};
 use crate::host::{Ctx, Frame};
 use crate::modules::client_plugins::cover::Cover;
 use crate::windows::view_panel::Panel;
@@ -30,6 +30,7 @@ pub struct Bar {
 pub struct Anchor {
     pub thing: Rect,
     pub bar: Option<Bar>,
+    pub lean: Option<Lean>,
 }
 
 pub struct Popover {
@@ -83,13 +84,28 @@ fn joined_to(bar: Bar, thing: Rect, (width, height): (i32, i32)) -> Option<(Join
     Some((Joint::Flush, rect.x))
 }
 
+fn beside(bar: Rect, lean: Lean, thing: Rect, (width, height): (i32, i32), screen: (i32, i32)) -> (i32, i32) {
+    let left = match lean {
+        Lean::Right => bar.x + bar.w + LOOSE_GAP,
+        Lean::Left => bar.x - width - LOOSE_GAP,
+    };
+    let is_the_tab = thing.w > bar.w;
+    let top = if is_the_tab { thing.y + thing.h } else { thing.y + (thing.h - height) / 2 };
+    (left.min(screen.0 - width).max(0), top.min(screen.1 - height).max(0))
+}
+
 fn place(anchor: Anchor, size: (i32, i32), screen: (i32, i32)) -> (Joint, (i32, i32)) {
-    let Anchor { thing, bar } = anchor;
-    if let Some((bar, (joint, left))) = bar.and_then(|bar| Some((bar, joined_to(bar, thing, size)?))) {
+    let Anchor { thing, bar, lean } = anchor;
+    if let Some((Bar { rect, .. }, lean)) = bar.zip(lean) {
+        return (Joint::Loose, beside(rect, lean, thing, size, screen));
+    }
+    let is_far = |bar: &Bar| bar.ear > size.0 + CURVE && thing.x + thing.w > bar.rect.x + size.0;
+    if let Some((bar, (joint, left))) = bar.filter(|bar| !is_far(bar)).and_then(|bar| Some((bar, joined_to(bar, thing, size)?))) {
         return (joint, (left, bar.rect.y - size.1));
     }
     let around = bar.map_or(thing, |bar| bar.rect);
-    let above = around.y - size.1 - LOOSE_GAP;
+    let tabs = bar.map_or(0, |bar| if bar.ear > 0 { EAR_HEIGHT } else { 0 });
+    let above = around.y - tabs - size.1 - LOOSE_GAP;
     let top = if above >= 0 { above } else { around.y + around.h + LOOSE_GAP };
     (Joint::Loose, ((thing.x + (thing.w - size.0) / 2).min(screen.0 - size.0).max(0), top))
 }
@@ -155,7 +171,8 @@ impl Popover {
     pub fn follow(&mut self, anchor: Anchor, screen: (i32, i32), now: f64) {
         let (_, (left, top)) = place(anchor, self.size, screen);
         let hidden = self.growing.shape(&mut self.frame.window.root, self.size.1, now);
-        self.frame.window.origin = (left, if top < anchor.thing.y { top + hidden } else { top });
+        let grows_up = anchor.lean.is_none() && top < anchor.thing.y;
+        self.frame.window.origin = (left, if grows_up { top + hidden } else { top });
     }
 
     pub fn path_at(&self, ctx: &Ctx, (x, y): (i32, i32)) -> Option<Vec<String>> {
@@ -178,7 +195,7 @@ mod tests {
     const SIZE: (i32, i32) = (160, 200);
 
     fn over(thing: i32, ear: i32) -> (Joint, (i32, i32)) {
-        place(Anchor { thing: Rect::new(thing, 506, 40, 40), bar: Some(Bar { rect: BAR, ear }) }, SIZE, SCREEN)
+        place(Anchor { thing: Rect::new(thing, 506, 40, 40), bar: Some(Bar { rect: BAR, ear }), lean: None }, SIZE, SCREEN)
     }
 
     #[test]
@@ -197,10 +214,21 @@ mod tests {
     #[test]
     fn without_room_above_it_goes_loose_below() {
         let bar = Bar { rect: Rect { y: 60, ..BAR }, ear: 0 };
-        let high = Anchor { thing: Rect::new(400, 66, 40, 40), bar: Some(bar) };
+        let high = Anchor { thing: Rect::new(400, 66, 40, 40), bar: Some(bar), lean: None };
         assert_eq!(place(high, SIZE, SCREEN), (Joint::Loose, (340, 116)));
-        let button = Anchor { thing: Rect::new(980, 300, 20, 20), bar: None };
+        let button = Anchor { thing: Rect::new(980, 300, 20, 20), bar: None, lean: None };
         assert_eq!(place(button, SIZE, SCREEN), (Joint::Loose, (840, 96)), "it stays in the screen");
+    }
+
+    #[test]
+    fn it_comes_out_of_the_side_of_an_upright_bar_where_there_is_room() {
+        let from = |x: i32, thing: Rect, lean| {
+            let bar = Bar { rect: Rect::new(x, 50, 52, 500), ear: 0 };
+            place(Anchor { thing, bar: Some(bar), lean: Some(lean) }, SIZE, SCREEN).1
+        };
+        assert_eq!(from(10, Rect::new(16, 300, 40, 40), Lean::Right), (66, 220));
+        assert_eq!(from(900, Rect::new(906, 60, 40, 40), Lean::Left), (736, 0), "it stays in the screen");
+        assert_eq!(from(10, Rect::new(10, 29, 120, 30), Lean::Right), (66, 59), "the tab is not covered");
     }
 
     #[test]

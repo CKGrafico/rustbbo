@@ -33,6 +33,7 @@ impl Spread {
 
     pub fn sized<'n>(&self, bar: &'n mut Node, (width, height): (i32, i32)) -> Option<&'n mut Node> {
         (bar.rect.w, bar.rect.h) = (width, height);
+        bar.clipping = height < self.size.1;
         let plate = bar.children.first_mut()?;
         (plate.rect.w, plate.rect.h) = (width, height);
         let [back, shine, row] = &mut plate.children[..] else { return None };

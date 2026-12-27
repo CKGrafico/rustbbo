@@ -451,6 +451,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] the switches of the settings are one table (`engine::options::Switch`) for the client, its window and the plugins (`ClientSetting`), lent while a plugin runs; avatars and furni can be made clickable or not and shown with another side, dance or state (`Guise`)
 - [x] guide in chapters, recipes and a reference written from the code, with every example compiled
 - [x] a bar over the chat (`Panel::Bottom`) and slots for furni, images, badges and heads that take what is dragged to them, several furni of the inventory placed in a row, and fields to write a number
+- [x] the bar over the chat can be turned to have it vertical, with its slots in one or two rows and several tabs (`ui.tab_behind`), and anything a plugin draws can take a right click (`ui.right_clicked`)
 - [x] a plugin leaves furni where the hotel does not let them be: `Furniture.carry_anywhere`, `fits`, `carried_spot`, `set_stack_height`, `Inventory.place_looking` and `place_lent_at`; the demo room blocks its tiles and obeys the stacking tiles
 - [x] a key runs one plugin: the one the player chose it for, then the client, then the plugin installed first; the one left without it is told once with a notification that opens its page
 - [ ] first list published (needs a published client with plugins and the public repository)
