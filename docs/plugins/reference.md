@@ -4,12 +4,12 @@ Everything the API has. These pages are written from the code, so they are never
 
 | Page | What it has |
 |---|---|
-| [Calls](reference/calls.md) | 317 calls in 40 areas: what you can ask of the client |
+| [Calls](reference/calls.md) | 319 calls in 40 areas: what you can ask of the client |
 | [Events](reference/events.md) | 125 events: what you can listen to, change and stop |
 | [Places and attributes](reference/places.md) | where a method appears and what goes over a struct or a field |
 | [Windows and drawings](reference/interface.md) | the controls of a window and what is drawn over the room |
 | [Things](reference/things.md) | users, furni, rooms, looks…: their fields and what can be done with them |
-| [Choices](reference/choices.md) | 53 enums: sounds, keys, bubbles, windows… |
+| [Choices](reference/choices.md) | 55 enums: sounds, keys, bubbles, windows… |
 | [Permissions](reference/permissions.md) | 31 permissions and what needs each one |
 | [Messages](reference/messages.md) | 1246 messages between the client and the hotel |
 | [The pretend client](reference/testing.md) | what the tests of a plugin can do and ask |

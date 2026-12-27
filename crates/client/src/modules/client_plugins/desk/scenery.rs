@@ -1,7 +1,7 @@
 use plugins::api::SceneryHost;
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::{Atmosphere, Direction, Ghost, GhostId, Guise, Light as Lamp, LightId, Paint, Things};
+use plugins::room::{Atmosphere, Cursor, Direction, Ghost, GhostId, Guise, Light as Lamp, LightId, NameTag, Paint, Things};
 
 use super::Desk;
 use crate::scene::dressing::{Light, Visibility};
@@ -97,5 +97,13 @@ impl SceneryHost for Desk<'_, '_> {
 
     fn usual_atmosphere(&mut self) {
         self.kept.decor.atmosphere(Atmosphere::new());
+    }
+
+    fn show_name(&mut self, things: &Things, tag: NameTag, is_shown: bool) {
+        self.kept.decor.show_name(things, tag, is_shown);
+    }
+
+    fn cursor(&mut self, things: &Things, cursor: Cursor) {
+        self.kept.decor.cursor(things, cursor);
     }
 }

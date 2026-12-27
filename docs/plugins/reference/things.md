@@ -813,6 +813,11 @@ What can be seen in another way, only by you, until the plugin stops. The last p
 | `opacity(percent: u8)` | Makes it transparent, from 0 (it cannot be seen) to 100. |
 | `click_through()` | Lets the clicks go through it, to what is behind: `Things::Me.click_through()`. |
 | `clickable()` | Makes the clicks stop at it, also when the player has chosen to click through the avatars. |
+| `hide_name()` | Does not write its name when the pointer is on it: `Things::Users.hide_name()`. For users, bots and pets. |
+| `show_name()` | Writes its name again when the pointer is on it: `Things::Friends.show_name()` after `Things::Users.hide_name()`. |
+| `hide_friend_name()` | Does not write the green name of a friend in the room: `Things::Friends.hide_friend_name()`. |
+| `show_friend_name()` | Writes the green name of a friend in the room again. |
+| `cursor(cursor: Cursor)` | Changes the pointer while it is on it: `Things::Pets.cursor(Cursor::Help)`. `Cursor::Usual` leaves the one of the client. |
 | `pretend(guise: Guise)` | Shows it as something it is not, until `clean`. Only you see it, and where it is and what it does are the same. |
 | `pretend_direction(direction: Direction)` | Shows it looking to another side: `Things::Users.pretend_direction(Direction::South)`. Not for pets nor what is on a wall. |
 | `pretend_dance(dance: Dance)` | Shows it dancing: `Things::Friends.pretend_dance(Dance::Rollie)`. Not for pets nor furni. |

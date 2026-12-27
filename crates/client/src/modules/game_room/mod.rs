@@ -36,7 +36,7 @@ use proto::wire::Reader;
 use crate::host::{Client, Ctx, Event, Frame};
 use camera::Camera;
 pub use planes::{PlaneCache, PlanePainter};
-use pointing::pointer_wanted;
+use pointing::pointer_over;
 pub use pointing::{clicked_at, picked_at, unit_at};
 pub use state::{Concealed, RoomView};
 use tile_cursor::TileCursor;
@@ -124,8 +124,8 @@ impl Module<Client> for Room {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
-        if pointer_wanted(state) {
-            state.ui.pointer = ui::window::Pointer::Hand;
+        if let Some(pointer) = pointer_over(state) {
+            state.ui.pointer = pointer;
         }
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
             return;

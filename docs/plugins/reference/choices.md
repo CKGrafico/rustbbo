@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every enum. All of them have `ALL`, a list with every choice, and `name()` and `description()`. They can be settings, and `ui.choice` and `ui.radio` show them.
 
-[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
+[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Cursor](#cursor) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NameTag](#nametag) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
 
 ## Again
 
@@ -215,6 +215,27 @@ A kind of money.
 | `Currency::SeasonalThree` | The third currency of the season. |
 | `Currency::SeasonalFour` | The fourth currency of the season. |
 | `Currency::SeasonalFive` | The fifth currency of the season. |
+
+## Cursor
+
+The pointer of the mouse over something of the room.
+
+| Choice | What it is |
+|---|---|
+| `Cursor::Usual` | The one the client puts there. |
+| `Cursor::Arrow` | The arrow. |
+| `Cursor::Hand` | The hand of what can be clicked. |
+| `Cursor::Text` | The bar of what can be written. |
+| `Cursor::Help` | The arrow with a question mark. |
+| `Cursor::Crosshair` | A thin cross, to aim. |
+| `Cursor::Move` | The four arrows of what can be moved. |
+| `Cursor::Grab` | An open hand. |
+| `Cursor::Grabbing` | A closed hand. |
+| `Cursor::Wait` | The clock of what is not ready. |
+| `Cursor::NotAllowed` | The sign of what cannot be done. |
+| `Cursor::ZoomIn` | A magnifier with a plus. |
+| `Cursor::ZoomOut` | A magnifier with a minus. |
+| `Cursor::Hidden` | None at all. |
 
 ## Dance
 
@@ -495,6 +516,15 @@ A key held while another one is pressed.
 | `Modifier::Ctrl` | The Ctrl key, Cmd on a Mac. |
 | `Modifier::Alt` | The Alt key, Option on a Mac. |
 | `Modifier::Shift` | The Shift key. |
+
+## NameTag
+
+A name the client writes over a user, a bot or a pet.
+
+| Choice | What it is |
+|---|---|
+| `NameTag::Hover` | The dark one, with the pointer on them or after a click. |
+| `NameTag::Friend` | The green one of a friend who comes in or was already there. |
 
 ## NotificationKind
 

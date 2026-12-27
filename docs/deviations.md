@@ -783,6 +783,14 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: a click on a bubble selects who said it, one on a note writes in it, and the others do nothing.
 - **Code**: `windows::words`, `text_shown`, `message_shown` and `words_clicked` of the plugin library.
 
+### The names and the pointer a plugin changes
+
+- **Here**: a plugin can take away the name that appears over an avatar under the pointer and the green one of a friend in the
+  room, and give another pointer to what it chooses. Over a window the pointer is always the usual one. Everything goes back
+  when the plugin stops.
+- **Reference**: both names are always shown, and the pointer is an arrow or a hand.
+- **Code**: `hide_name`, `hide_friend_name` and `cursor` of the plugin library.
+
 ### What a plugin paints
 
 - **Here**: it goes back when the plugin stops. Painted tiles lie under what stands on them and are not in photos, and

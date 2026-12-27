@@ -1,5 +1,5 @@
 use plugins::objects::Dance;
-use plugins::room::{Atmosphere, Direction, Ghost, Guise, Light as Lamp, Paint, Things};
+use plugins::room::{Atmosphere, Cursor, Direction, Ghost, Guise, Light as Lamp, NameTag, Paint, Things};
 
 use crate::scene::dressing::{Light, Visibility};
 
@@ -28,6 +28,9 @@ pub struct Costume {
     pub direction: Option<Direction>,
     pub dance: Option<Dance>,
     pub state: Option<i32>,
+    pub has_hover_name: Option<bool>,
+    pub has_friend_name: Option<bool>,
+    pub cursor: Option<Cursor>,
 }
 
 impl Costume {
@@ -46,6 +49,9 @@ impl Costume {
             direction: last.direction.or(self.direction),
             dance: last.dance.or(self.dance),
             state: last.state.or(self.state),
+            has_hover_name: last.has_hover_name.or(self.has_hover_name),
+            has_friend_name: last.has_friend_name.or(self.has_friend_name),
+            cursor: last.cursor.or(self.cursor),
         }
     }
 }
@@ -89,6 +95,19 @@ impl Decor {
 
     pub fn pretend(&mut self, things: &Things, guise: Guise) {
         self.dress(things, Costume::default().wearing(guise));
+    }
+
+    pub fn show_name(&mut self, things: &Things, tag: NameTag, is_shown: bool) {
+        let costume = match tag {
+            NameTag::Hover => Costume { has_hover_name: Some(is_shown), ..Costume::default() },
+            NameTag::Friend => Costume { has_friend_name: Some(is_shown), ..Costume::default() },
+            _ => return,
+        };
+        self.dress(things, costume);
+    }
+
+    pub fn cursor(&mut self, things: &Things, cursor: Cursor) {
+        self.dress(things, Costume { cursor: Some(cursor), ..Costume::default() });
     }
 
     fn dress(&mut self, things: &Things, costume: Costume) {

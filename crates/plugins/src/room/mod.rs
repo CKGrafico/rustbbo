@@ -13,5 +13,5 @@ pub use self::furni::{CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniL
 pub use self::ghost::{Ghost, GhostId};
 pub use self::info::RoomInfo;
 pub use self::light::{Atmosphere, Light, LightId};
-pub use self::paint::{Guise, Paint, Painted, Things};
+pub use self::paint::{Cursor, Guise, NameTag, Paint, Painted, Things};
 pub use self::target::{Held, Target};

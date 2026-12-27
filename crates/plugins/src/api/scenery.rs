@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{Atmosphere, Direction, Ghost, GhostId, Guise, Light, LightId, Paint, Things};
+use crate::room::{Atmosphere, Cursor, Direction, Ghost, GhostId, Guise, Light, LightId, NameTag, Paint, Things};
 
 /// How you see the room. Nobody else sees it, and everything goes back when the plugin stops.
 #[plugin_macros::calls(Scenery)]
@@ -77,4 +77,10 @@ pub trait SceneryHost {
 
     /// Goes back to the air the player has.
     fn usual_atmosphere(&mut self);
+
+    /// Writes one of the names of some users, bots or pets, or does not. `Things::Users.hide_name()` does the same.
+    fn show_name(&mut self, things: &Things, tag: NameTag, is_shown: bool);
+
+    /// Changes the pointer while it is on some things. `Things::Pets.cursor(Cursor::Help)` does the same.
+    fn cursor(&mut self, things: &Things, cursor: Cursor);
 }

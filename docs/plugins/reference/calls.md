@@ -450,6 +450,8 @@ How you see the room. Nobody else sees it, and everything goes back when the plu
 | `Scenery.remove_lights()` | Turns off the lights of the plugin. |  |
 | `Scenery.set_atmosphere(atmosphere: &Atmosphere)` | Gives this air to the room: its darkness, its lamps and its colours. `atmosphere.show()` does the same. |  |
 | `Scenery.usual_atmosphere()` | Goes back to the air the player has. |  |
+| `Scenery.show_name(things: &Things, tag: NameTag, is_shown: bool)` | Writes one of the names of some users, bots or pets, or does not. `Things::Users.hide_name()` does the same. |  |
+| `Scenery.cursor(things: &Things, cursor: Cursor)` | Changes the pointer while it is on some things. `Things::Pets.cursor(Cursor::Help)` does the same. |  |
 
 ## Shop
 

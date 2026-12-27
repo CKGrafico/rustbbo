@@ -5,8 +5,9 @@ use glam::DVec3;
 use plugins::color::Color;
 use plugins::objects::{Dance, Gender, Look};
 use plugins::overlay::Anchor;
-use plugins::room::{Atmosphere, FurniId, Light as Lamp, Things};
+use plugins::room::{Atmosphere, Cursor, FurniId, Light as Lamp, Things};
 use proto::messages::UnitKind;
+use ui::window::Pointer;
 
 pub use self::decor::Decor;
 use self::decor::{Costume, GhostFurni, Layer};
@@ -72,8 +73,31 @@ fn steps_of(dance: Dance) -> Option<u8> {
     (dance != Dance::Stop).then_some(dance as u8)
 }
 
+fn pointer(cursor: Cursor) -> Option<Pointer> {
+    Some(match cursor {
+        Cursor::Arrow => Pointer::Arrow,
+        Cursor::Hand => Pointer::Hand,
+        Cursor::Text => Pointer::Text,
+        Cursor::Help => Pointer::Help,
+        Cursor::Crosshair => Pointer::Crosshair,
+        Cursor::Move => Pointer::Move,
+        Cursor::Grab => Pointer::Grab,
+        Cursor::Grabbing => Pointer::Grabbing,
+        Cursor::Wait => Pointer::Wait,
+        Cursor::NotAllowed => Pointer::NotAllowed,
+        Cursor::ZoomIn => Pointer::ZoomIn,
+        Cursor::ZoomOut => Pointer::ZoomOut,
+        Cursor::Hidden => Pointer::Hidden,
+        _ => return None,
+    })
+}
+
+fn seen_unless(is_shown: Option<bool>) -> Visibility {
+    if is_shown == Some(false) { Visibility::Hidden } else { Visibility::Shown }
+}
+
 fn dress(costume: Costume, now_ms: f64) -> Dress {
-    let Costume { paint, direction, dance, state } = costume;
+    let Costume { paint, direction, dance, state, has_hover_name, has_friend_name, cursor } = costume;
     Dress {
         visibility: if paint.hidden == Some(true) { Visibility::Hidden } else { Visibility::Shown },
         touch: paint.untouchable.map_or(Touch::Usual, |is_through| if is_through { Touch::Through } else { Touch::Solid }),
@@ -84,6 +108,9 @@ fn dress(costume: Costume, now_ms: f64) -> Dress {
         direction: direction.map(degrees),
         dance: dance.map(steps_of),
         state,
+        hover_name: seen_unless(has_hover_name),
+        friend_name: seen_unless(has_friend_name),
+        pointer: cursor.and_then(pointer),
         carried: paint.hand_item.map(|id| CarriedItem::received(i32::try_from(id).unwrap_or(0), now_ms)),
     }
 }
@@ -316,7 +343,7 @@ impl Scenery {
 
 #[cfg(test)]
 mod tests {
-    use plugins::room::{Guise, Paint};
+    use plugins::room::{Guise, NameTag, Paint};
 
     use super::*;
 
@@ -353,6 +380,27 @@ mod tests {
         decor.clean(&Things::One(3));
         assert_eq!(worn(&[&decor]), None);
         assert_eq!([Dance::Stop, Dance::Normal, Dance::Rollie].map(steps_of), [None, Some(1), Some(4)]);
+    }
+
+    #[test]
+    fn the_names_and_the_pointer_of_somebody_are_changed_apart() {
+        let mut decor = Decor::default();
+        decor.show_name(&Things::Users, NameTag::Hover, false);
+        decor.show_name(&Things::Users, NameTag::Friend, false);
+        decor.cursor(&Things::Users, Cursor::Help);
+        let worn = |decor: &Decor| dress(worn(&[decor]).expect("they are painted"), 0.0);
+        let all = worn(&decor);
+        assert_eq!((all.hover_name, all.friend_name, all.pointer), (Visibility::Hidden, Visibility::Hidden, Some(Pointer::Help)));
+        decor.show_name(&Things::One(3), NameTag::Hover, true);
+        decor.cursor(&Things::One(3), Cursor::Usual);
+        let one = worn(&decor);
+        assert_eq!((one.hover_name, one.friend_name, one.pointer), (Visibility::Shown, Visibility::Hidden, None));
+    }
+
+    #[test]
+    fn every_cursor_but_the_usual_one_is_a_pointer_of_the_client() {
+        let left: Vec<Cursor> = Cursor::ALL.iter().copied().filter(|&cursor| pointer(cursor).is_none()).collect();
+        assert_eq!(left, [Cursor::Usual]);
     }
 
     #[test]

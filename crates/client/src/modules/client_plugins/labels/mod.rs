@@ -63,6 +63,8 @@ mod tests {
                 missing::<Page>(&said),
                 missing::<ScreenPart>(&said),
                 missing::<ClientSetting>(&said),
+                missing::<Cursor>(&said),
+                missing::<NameTag>(&said),
                 missing::<Zoom>(&said),
                 missing::<RoomShow>(&said),
                 missing::<Corner>(&said),

@@ -5,6 +5,50 @@ use crate::color::Color;
 use crate::objects::{Dance, Effect, HandItem, Look, User};
 use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, Pet};
 
+choices! {
+    /// The pointer of the mouse over something of the room.
+    Cursor {
+        /// The one the client puts there.
+        Usual,
+        /// The arrow.
+        Arrow,
+        /// The hand of what can be clicked.
+        Hand,
+        /// The bar of what can be written.
+        Text,
+        /// The arrow with a question mark.
+        Help,
+        /// A thin cross, to aim.
+        Crosshair,
+        /// The four arrows of what can be moved.
+        Move,
+        /// An open hand.
+        Grab,
+        /// A closed hand.
+        Grabbing,
+        /// The clock of what is not ready.
+        Wait,
+        /// The sign of what cannot be done.
+        NotAllowed,
+        /// A magnifier with a plus.
+        ZoomIn,
+        /// A magnifier with a minus.
+        ZoomOut,
+        /// None at all.
+        Hidden,
+    }
+}
+
+choices! {
+    /// A name the client writes over a user, a bot or a pet.
+    NameTag {
+        /// The dark one, with the pointer on them or after a click.
+        Hover,
+        /// The green one of a friend who comes in or was already there.
+        Friend,
+    }
+}
+
 /// Which things of the room. What enters later and fits is one of them too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Things {
@@ -202,6 +246,31 @@ pub trait Painted {
     /// Makes the clicks stop at it, also when the player has chosen to click through the avatars.
     fn clickable(&self) {
         self.paint(&Paint::new().clickable());
+    }
+
+    /// Does not write its name when the pointer is on it: `Things::Users.hide_name()`. For users, bots and pets.
+    fn hide_name(&self) {
+        Scenery.show_name(&self.things(), NameTag::Hover, false);
+    }
+
+    /// Writes its name again when the pointer is on it: `Things::Friends.show_name()` after `Things::Users.hide_name()`.
+    fn show_name(&self) {
+        Scenery.show_name(&self.things(), NameTag::Hover, true);
+    }
+
+    /// Does not write the green name of a friend in the room: `Things::Friends.hide_friend_name()`.
+    fn hide_friend_name(&self) {
+        Scenery.show_name(&self.things(), NameTag::Friend, false);
+    }
+
+    /// Writes the green name of a friend in the room again.
+    fn show_friend_name(&self) {
+        Scenery.show_name(&self.things(), NameTag::Friend, true);
+    }
+
+    /// Changes the pointer while it is on it: `Things::Pets.cursor(Cursor::Help)`. `Cursor::Usual` leaves the one of the client.
+    fn cursor(&self, cursor: Cursor) {
+        Scenery.cursor(&self.things(), cursor);
     }
 
     /// Shows it as something it is not, until `clean`. Only you see it, and where it is and what it does are the same.

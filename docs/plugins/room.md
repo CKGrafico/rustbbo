@@ -120,6 +120,9 @@ later is included: with `Things::Bots.hide()` a bot that comes in ten minutes is
 | `pretend_effect(&effect)`, `pretend_hand_item(&item)` | something you do not need to have |
 | `pretend_direction(direction)`, `pretend_dance(dance)` | looking to another side, or dancing |
 | `pretend_state(1)` | a furni in another state, such as on or open |
+| `hide_name()`, `show_name()` | the name over a user, bot or pet when the pointer is on it |
+| `hide_friend_name()`, `show_friend_name()` | the green name of a friend in the room |
+| `cursor(Cursor::Help)` | another pointer when the mouse is on it |
 | `clean()` | as usual again |
 
 **The last one wins.** This hides everybody but one:

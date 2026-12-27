@@ -45,7 +45,10 @@ impl FriendNames {
     }
 
     pub fn draw(&mut self, state: &mut State, frame: &mut Frame, now_ms: f64) {
-        self.tags.retain_mut(|(_, t)| tag::paint(t, state, frame, now_ms));
+        self.tags.retain_mut(|(_, t)| match state.dressing.hides_friend_name(t.index) {
+            true => t.blend(now_ms) > 0.0,
+            false => tag::paint(t, state, frame, now_ms),
+        });
     }
 
     #[cfg(test)]

@@ -3,6 +3,7 @@ use assets::gamedata::color_index;
 use glam::DVec3;
 use room::furni::{FurniState, FurniVisualization};
 use room::wired_effect::{HighlightLook, HighlightType, Look};
+use ui::window::Pointer;
 
 use super::lighting::{Air, OwnLamp};
 use super::painter::UNDYED;
@@ -40,6 +41,9 @@ pub struct Dress {
     pub dance: Option<Option<u8>>,
     pub state: Option<i32>,
     pub carried: Option<Option<CarriedItem>>,
+    pub hover_name: Visibility,
+    pub friend_name: Visibility,
+    pub pointer: Option<Pointer>,
 }
 
 impl Default for Dress {
@@ -55,6 +59,9 @@ impl Default for Dress {
             dance: None,
             state: None,
             carried: None,
+            hover_name: Visibility::Shown,
+            friend_name: Visibility::Shown,
+            pointer: None,
         }
     }
 }
@@ -163,6 +170,14 @@ impl Dressing {
     pub fn hides(&self, target: Target) -> bool {
         (matches!(target, Target::WallItem(_)) && self.walls == Visibility::Hidden)
             || self.of(target).is_some_and(|dress| dress.visibility == Visibility::Hidden)
+    }
+
+    pub fn hides_hover_name(&self, index: i32) -> bool {
+        self.of(Target::Unit(index)).is_some_and(|dress| dress.hover_name == Visibility::Hidden)
+    }
+
+    pub fn hides_friend_name(&self, index: i32) -> bool {
+        self.of(Target::Unit(index)).is_some_and(|dress| dress.friend_name == Visibility::Hidden)
     }
 
     pub fn stops_clicks(&self, target: Target) -> bool {

@@ -48,6 +48,16 @@ pub enum Pointer {
     Arrow,
     Hand,
     Text,
+    Help,
+    Crosshair,
+    Move,
+    Grab,
+    Grabbing,
+    Wait,
+    NotAllowed,
+    ZoomIn,
+    ZoomOut,
+    Hidden,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

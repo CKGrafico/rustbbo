@@ -91,6 +91,9 @@ impl AvatarMenu {
         let now = ctx.time() * 1000.0;
         let menu_open = self.window.is_some();
         let Some(tag) = self.name_tag.as_mut() else { return };
+        if !menu_open && ctx.state.dressing.hides_hover_name(tag.index) {
+            return;
+        }
         if menu_open || !paint(tag, ctx.state, frame, now) {
             self.name_tag = None;
         }

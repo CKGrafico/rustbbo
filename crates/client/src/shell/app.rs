@@ -368,16 +368,26 @@ impl App {
         self.rhythm.enter(Stage::Draw);
         self.engine.draw(&mut gpu.renderer, dt);
         let icon = match self.engine.state.ui.pointer {
-            Pointer::Arrow => CursorIcon::Default,
+            Pointer::Arrow | Pointer::Hidden => CursorIcon::Default,
             Pointer::Hand => CursorIcon::Pointer,
             Pointer::Text => CursorIcon::Text,
+            Pointer::Help => CursorIcon::Help,
+            Pointer::Crosshair => CursorIcon::Crosshair,
+            Pointer::Move => CursorIcon::Move,
+            Pointer::Grab => CursorIcon::Grab,
+            Pointer::Grabbing => CursorIcon::Grabbing,
+            Pointer::Wait => CursorIcon::Wait,
+            Pointer::NotAllowed => CursorIcon::NotAllowed,
+            Pointer::ZoomIn => CursorIcon::ZoomIn,
+            Pointer::ZoomOut => CursorIcon::ZoomOut,
         };
         if icon != self.cursor_icon {
             self.cursor_icon = icon;
             gpu.window.set_cursor(icon);
         }
-        if self.engine.state.screen.mouse_hidden != self.cursor_hidden {
-            self.cursor_hidden = self.engine.state.screen.mouse_hidden;
+        let is_hidden = self.engine.state.screen.mouse_hidden || self.engine.state.ui.pointer == Pointer::Hidden;
+        if is_hidden != self.cursor_hidden {
+            self.cursor_hidden = is_hidden;
             gpu.window.set_cursor_visible(!self.cursor_hidden);
         }
         let composes = ACCENTS_NEED_IME && self.engine.state.takes_text();

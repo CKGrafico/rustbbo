@@ -1,6 +1,7 @@
 use glam::{DVec2, DVec3};
 use proto::messages::UnitKind;
 use room::scene::WallItemSize;
+use ui::window::Pointer;
 
 use super::Room;
 use super::click::{self, Operation, Surface};
@@ -159,15 +160,19 @@ pub(super) fn active_surface(state: &State, id: i32, local: DVec2) -> Option<DVe
     click::active_surface(surface, view.geometry.scale(), (local.x - sx, local.y - sy))
 }
 
-pub(super) fn pointer_wanted(state: &State) -> bool {
+pub(super) fn pointer_over(state: &State) -> Option<Pointer> {
     let (x, y) = state.ui.mouse;
     let controls = state.controller_level() >= ROOM_CONTROLLER;
-    match picked_at(state, x as f32, y as f32) {
-        Some(Target::Unit(index)) => state.units.get(index).is_some_and(|unit| unit.info.kind != UnitKind::Pet),
-        Some(Target::Furni(id)) => controls && actions::logic_of(state, id).is_some_and(is_button),
-        Some(Target::WallItem(id)) => controls && actions::wall_logic_of(state, id).is_some_and(is_button),
-        None => false,
+    let target = picked_at(state, x as f32, y as f32)?;
+    if let Some(pointer) = state.dressing.of(target).and_then(|dress| dress.pointer) {
+        return Some(pointer);
     }
+    let shows_hand = match target {
+        Target::Unit(index) => state.units.get(index).is_some_and(|unit| unit.info.kind != UnitKind::Pet),
+        Target::Furni(id) => controls && actions::logic_of(state, id).is_some_and(is_button),
+        Target::WallItem(id) => controls && actions::wall_logic_of(state, id).is_some_and(is_button),
+    };
+    shows_hand.then_some(Pointer::Hand)
 }
 
 fn is_button(logic: &str) -> bool {
