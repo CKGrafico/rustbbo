@@ -86,12 +86,18 @@ impl StripCache {
             self.epoch = assets.epoch();
             self.keep(assets);
         }
+        self.turn(assets, texture);
         let version = Some((version, self.losses));
-        if texture.version != version && !bitmap.bounds().is_empty() {
+        let is_waiting = !texture.next.pieces.is_empty() && texture.version.is_some_and(|(_, losses)| losses == self.losses);
+        if texture.version != version && !is_waiting && !bitmap.bounds().is_empty() {
             self.let_go(&mut texture.next);
             self.lay(assets, bitmap, &mut texture.next);
             texture.version = version;
+            self.turn(assets, texture);
         }
+    }
+
+    fn turn(&mut self, assets: &AssetStore, texture: &mut StripTexture) {
         if !texture.next.pieces.is_empty() && self.is_ready(assets, &texture.next) {
             std::mem::swap(&mut texture.shown, &mut texture.next);
             self.let_go(&mut texture.next);
@@ -293,6 +299,28 @@ mod tests {
             renderer.free(whole);
         }
         assert!(cache.images.len() > 1);
+    }
+
+    #[test]
+    fn a_bar_that_changes_every_frame_is_shown_one_frame_later() {
+        let Some(mut renderer) = render::headless() else { return };
+        let (mut cache, mut assets) = (StripCache::default(), assets());
+        let mut texture = StripTexture::default();
+        let coloured = |version: u32| {
+            let mut bitmap = Bitmap::new(30, 4);
+            bitmap.fill(Rect::new(0, 0, 30, 4), 0xFF00_0000 | version);
+            bitmap
+        };
+        for version in 1..12u32 {
+            cache.show(&mut assets, &mut texture, &coloured(version), (0, version));
+            if version > 1 {
+                let mut previous = Layout::default();
+                cache.lay(&mut assets, &coloured(version - 1), &mut previous);
+                assert_eq!(texture.shown.pieces, previous.pieces, "frame {version}");
+                cache.let_go(&mut previous);
+            }
+            assets.pump(&mut renderer);
+        }
     }
 
     #[test]

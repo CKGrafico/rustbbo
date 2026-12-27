@@ -60,21 +60,6 @@ pub struct Uploader<'a> {
 
 impl Uploader<'_> {
     pub fn upload(&mut self, owner: fmt::Arguments, texture: &mut Texture, frame: Option<(&super::bitmap::Bitmap, (u32, u32))>) {
-        if let Some((bitmap, version)) = frame
-            && texture.version != Some(version)
-            && bitmap.width > 0
-            && bitmap.height > 0
-        {
-            if let Some(stale) = texture.pending.take() {
-                self.assets.release(&stale);
-            }
-            *self.generation += 1;
-            self.key.clear();
-            let _ = write!(self.key, "{KEY_PREFIX}:{owner}:{}", self.generation);
-            self.assets.adopt(self.key, Decoded::Image(bitmap.to_premultiplied()));
-            texture.pending = Some(self.key.clone());
-            texture.version = Some(version);
-        }
         if let Some(pending) = texture.pending.as_ref()
             && let Some(tex) = self.assets.peek_image(pending)
         {
@@ -83,6 +68,19 @@ impl Uploader<'_> {
             }
             texture.current = Some((pending.clone(), tex));
             texture.pending = None;
+        }
+        if let Some((bitmap, version)) = frame
+            && texture.pending.is_none()
+            && texture.version != Some(version)
+            && bitmap.width > 0
+            && bitmap.height > 0
+        {
+            *self.generation += 1;
+            self.key.clear();
+            let _ = write!(self.key, "{KEY_PREFIX}:{owner}:{}", self.generation);
+            self.assets.adopt(self.key, Decoded::Image(bitmap.to_premultiplied()));
+            texture.pending = Some(self.key.clone());
+            texture.version = Some(version);
         }
     }
 
