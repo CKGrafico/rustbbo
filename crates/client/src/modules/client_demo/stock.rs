@@ -17,7 +17,7 @@ const GIFT: &str = "present_wrap*";
 const WRAPPINGS: [i32; 6] = [1010, 5003, 8010, 3007, 2, 6001];
 const BADGE_DISPLAY: &str = "badge_display";
 const DISPLAYED: [&str; 4] = ["0", "ACH_Login5", "Alma", "21-12-2026"];
-const STOCK: [(&str, usize); 17] = [
+const STOCK: [(&str, usize); 19] = [
     (BADGE_DISPLAY, 1),
     ("hween13_roombg", 1),
     ("present_wrap*1", 2),
@@ -35,6 +35,8 @@ const STOCK: [(&str, usize); 17] = [
     ("chair_norja*2", 2),
     ("classic1_pillar", 1),
     ("nft_hologram1", 1),
+    ("tile_stackmagic", 1),
+    ("tile_stackmagic2", 1),
 ];
 const GUILD_STOCK: [(&str, usize); 7] = [
     ("gld_pennant", 1),
@@ -210,7 +212,7 @@ impl DemoRoom {
         let mut parts = command.split(' ').map(|p| p.parse::<i32>().unwrap_or(-1));
         let (Some(id), Some(x), Some(y), Some(dir)) = (parts.next(), parts.next(), parts.next(), parts.next()) else { return Ok(()) };
         let Some(i) = self.stock.iter().position(|s| s.id == id && !s.wall) else { return Ok(()) };
-        if self.map.get(x, y) < 0 || self.furni.iter().any(|f| f.covers(x, y) && !f.stand) {
+        if !self.takes(&Furni::of(&self.stock[i].kind, x, y, 0.0, dir, "0"), None) {
             return Ok(());
         }
         let stock = self.stock.remove(i);
@@ -230,6 +232,7 @@ impl DemoRoom {
             Self::object(w, index, f);
             w.str("Demo");
         })?;
+        self.send_heights(out, f)?;
         out.send("FurniListRemove", |w| {
             w.int(id);
         })

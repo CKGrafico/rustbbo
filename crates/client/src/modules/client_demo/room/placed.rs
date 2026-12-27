@@ -7,6 +7,7 @@ use super::{DemoRoom, Sink};
 use crate::modules::game_wired::variables::TARGET_FURNI;
 
 const STACK_STEP: f64 = 0.5;
+const STACKING_TILE: &str = "tile_stackmagic";
 const ALTITUDE: &str = "-123";
 const ROTATION: &str = "-122";
 const HUNDREDTHS: f64 = 100.0;
@@ -34,6 +35,7 @@ pub struct Furni {
     pub extra: i32,
     pub stuff: super::super::special::Stuff,
     pub is_lent: bool,
+    pub is_stacking_tile: bool,
 }
 
 impl Furni {
@@ -54,14 +56,24 @@ impl Furni {
             extra: 0,
             stuff: super::super::special::Stuff::Legacy,
             is_lent: false,
+            is_stacking_tile: f.classname.starts_with(STACKING_TILE),
         }
     }
 }
 
 impl Furni {
+    fn size(&self) -> (i32, i32) {
+        if self.dir % 4 == 2 { (self.length, self.width) } else { (self.width, self.length) }
+    }
+
     pub fn covers(&self, x: i32, y: i32) -> bool {
-        let (w, l) = if self.dir % 4 == 2 { (self.length, self.width) } else { (self.width, self.length) };
+        let (w, l) = self.size();
         (self.x..self.x + w).contains(&x) && (self.y..self.y + l).contains(&y)
+    }
+
+    pub fn tiles(&self) -> impl Iterator<Item = (i32, i32)> + use<> {
+        let ((w, l), (left, top)) = (self.size(), (self.x, self.y));
+        (top..top + l).flat_map(move |y| (left..left + w).map(move |x| (x, y)))
     }
 }
 
@@ -89,7 +101,7 @@ impl DemoRoom {
         w.int(-1).int(2).int(1);
     }
 
-    pub(super) fn index(id: i32) -> usize {
+    pub(in super::super) fn index(id: i32) -> usize {
         (id - if id >= FIRST_LENT_ID { FIRST_LENT_ID } else { FIRST_ID }).max(0) as usize
     }
 
@@ -137,31 +149,32 @@ impl DemoRoom {
 
     pub fn place_lent(&mut self, out: &mut impl Sink, kind: &assets::gamedata::FurniType, stuff: Stuff, (x, y, dir): (i32, i32, i32)) -> Result<(), String> {
         let furni = Furni { is_lent: true, stuff, ..Furni::of(kind, x, y, self.top(x, y), dir, "0") };
+        if !self.takes(&furni, None) {
+            return Ok(());
+        }
         self.furni.push(furni);
         let index = self.furni.len() - 1;
         let f = &self.furni[index];
         out.send("ObjectAdd", |w| {
             Self::object(w, index, f);
             w.str("Demo");
-        })
+        })?;
+        self.send_heights(out, f)
     }
 
     pub fn move_furni(&mut self, out: &mut impl Sink, id: i32, x: i32, y: i32, dir: i32) -> Result<(), String> {
         let i = Self::index(id);
         let Some(f) = self.furni.get(i) else { return Ok(()) };
-        let moved = Furni { x, y, dir, z: self.floor(x, y), ..f.clone() };
-        let blocked =
-            self.map.get(x, y) < 0 || self.me == (x, y) || self.furni.iter().enumerate().any(|(j, o)| j != i && o.covers(x, y) && !o.stand);
-        if blocked {
+        let z = if f.is_stacking_tile { f.z } else { self.top_without(x, y, Some(i)) };
+        let moved = Furni { x, y, dir, z, ..f.clone() };
+        if self.me == (x, y) || !self.takes(&moved, Some(i)) {
             return Ok(());
         }
-        self.furni[i] = moved;
+        let before = std::mem::replace(&mut self.furni[i], moved);
         let f = &self.furni[i];
-        out.send("ObjectUpdate", |w| Self::object(w, i, f))
-    }
-
-    pub fn top(&self, x: i32, y: i32) -> f64 {
-        self.furni.iter().filter(|furni| furni.covers(x, y)).map(|furni| furni.z + furni.height).fold(self.floor(x, y), f64::max)
+        out.send("ObjectUpdate", |w| Self::object(w, i, f))?;
+        self.send_heights(out, &before)?;
+        self.send_heights(out, f)
     }
 
     pub fn obey_the_wired(&mut self, out: &mut impl Sink, r: &mut Reader) -> Result<(), String> {
@@ -206,9 +219,11 @@ impl DemoRoom {
 
     pub fn pickup(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {
         let Some(f) = self.furni.get_mut(Self::index(id)) else { return Ok(()) };
+        let before = f.clone();
         f.x = -100;
         out.send("ObjectRemove", |w| {
             w.str(&id.to_string()).bool(false).int(1).int(0).bool(false);
-        })
+        })?;
+        self.send_heights(out, &before)
     }
 }

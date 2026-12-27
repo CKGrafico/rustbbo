@@ -275,12 +275,13 @@ impl DemoFurniDialogs {
 
 impl DemoRoom {
     fn lift(&mut self, out: &mut impl Sink, id: i32, height: impl FnOnce(f64) -> f64, several: Option<bool>) -> Result<(), String> {
-        let Some(index) = usize::try_from(id - 1000).ok().filter(|index| *index < self.furni.len()) else { return Ok(()) };
-        let furni = &mut self.furni[index];
+        let index = Self::index(id);
+        let Some(furni) = self.furni.get_mut(index) else { return Ok(()) };
         furni.z = height(furni.z);
         furni.extra = several.map_or(furni.extra, i32::from);
         let furni = &self.furni[index];
-        out.send("ObjectUpdate", |w| Self::object(w, index, furni))
+        out.send("ObjectUpdate", |w| Self::object(w, index, furni))?;
+        self.send_heights(out, furni)
     }
 
     fn dress(&mut self, out: &mut impl Sink, id: i32, key: &str, value: &str) -> Result<(), String> {

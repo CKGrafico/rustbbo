@@ -67,8 +67,7 @@ impl DemoRoom {
             w.int(width).int(width * height);
             for y in 0..height {
                 for x in 0..width {
-                    let h = self.map.get(x, y);
-                    w.short(if h < 0 { -1 } else { (h * 256) as i16 });
+                    w.short(self.cell(x, y));
                 }
             }
         })?;
