@@ -92,9 +92,8 @@ impl FurniLayer {
             }
             let wired = state.dressing.look(Target::Furni(id), state.wired_effects.look(EffectTarget::Floor(id)));
             f.visual.set_wired_look(wired);
-            let before = f.motion.position();
             f.motion.update(now as i64);
-            if f.pushable && f.motion.position() == before {
+            if f.pushable && f.rest.is_still(&f.motion, now) {
                 f.visual.settle_state(pushable::ANIMATION_NOT_MOVING);
             }
             if state.dressing.hides(Target::Furni(id)) {

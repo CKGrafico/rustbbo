@@ -415,6 +415,13 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ## Furni
 
+### A ball rolls the same at any frame rate
+
+- **Here**: its animation stops when it has been still for 41 ms, a step of the animations.
+- **Reference**: it stops on the first frame in which it does not move. That is right at the 60 frames it draws, but with
+  more the ball stops and starts at every tile.
+- **Code**: `pushable::Rest`.
+
 ### The menu of a furni is as wide as its texts
 
 - **Here**: it grows until its longest button fits, such as the ones of a group furni in Spanish.

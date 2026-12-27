@@ -3,6 +3,7 @@ use assets::gamedata::color_index;
 use glam::DVec3;
 use proto::messages::FloorObject;
 use room::furni::bounce::Bounce;
+use room::furni::pushable::Rest;
 use room::furni::{FurniState, FurniVisualization, gift};
 use room::motion::MovingObject;
 use room::planes::FloorHole;
@@ -23,6 +24,7 @@ pub struct Furni {
     pub label_logic: LabelLogic,
     pub received_ms: f64,
     pub pushable: bool,
+    pub rest: Rest,
     pub is_lamp: bool,
     pub is_window: bool,
     pub is_walked_on: bool,
@@ -54,6 +56,7 @@ impl Furni {
             label_logic: LabelLogic::Other,
             received_ms,
             pushable: false,
+            rest: Rest::default(),
             is_lamp: false,
             is_window: false,
             is_walked_on: false,
