@@ -123,7 +123,13 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
     window.show("relationship_status_container", content.relationships_enabled);
 }
 
-pub fn relationships(window: &mut Window, info: Option<&RelationshipStatusInfo>, gamedata: &Gamedata) {
+pub fn relationships(
+    window: &mut Window,
+    info: Option<&RelationshipStatusInfo>,
+    gamedata: &Gamedata,
+    ui: &UiContent,
+    text: &mut TextCache,
+) {
     if let Some(container) = window.node_mut("relationship_status_container") {
         container.set_loading(info.is_none());
     }
@@ -135,6 +141,11 @@ pub fn relationships(window: &mut Window, info: Option<&RelationshipStatusInfo>,
         window.show(&format!("{name}_others"), entry.friend_count > 1);
         let others = gamedata.texts.get(&format!("infostand.relstatus.{name}.others")).unwrap_or_default();
         window.caption(&format!("{name}_others"), others.fill_param("amount", &(entry.friend_count - 1).to_string()));
+        for part in ["randomusername", "others"] {
+            if let Some(node) = window.node_mut(&format!("{name}_{part}")) {
+                node.rect.w = crate::windows::fitting_width(ui, text, node);
+            }
+        }
     }
 }
 

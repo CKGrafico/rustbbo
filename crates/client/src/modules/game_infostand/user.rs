@@ -507,7 +507,7 @@ impl UserStand {
                 }
                 _ => {
                     user_view::apply(window, &content, &boot.content.ui, &mut state.text);
-                    user_view::relationships(window, self.relationships.as_ref(), &boot.gamedata);
+                    user_view::relationships(window, self.relationships.as_ref(), &boot.gamedata, &boot.content.ui, &mut state.text);
                     user_view::fit(window);
                 }
             }
