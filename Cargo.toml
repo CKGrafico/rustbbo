@@ -25,3 +25,15 @@ opt-level = "s"
 lto = "fat"
 panic = "abort"
 strip = "debuginfo"
+
+[profile.web.package.wasmi]
+opt-level = 3
+
+[profile.web.package.wasmi_collections]
+opt-level = 3
+
+[profile.web.package.wasmi_core]
+opt-level = 3
+
+[profile.web.package.wasmi_ir]
+opt-level = 3

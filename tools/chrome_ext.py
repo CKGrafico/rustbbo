@@ -105,7 +105,7 @@ def validate_extension(require_wasm=False):
         if not (ext_dir / rel).is_file():
             missing.append(rel)
 
-    for extra in ("client.js", "client.css", "popup.js", "popup.css"):
+    for extra in ("client.js", "client.css", "popup.js", "popup.css", "plugin_folder.js", "plugins.html", "plugins.js", "plugins.css"):
         if not (ext_dir / extra).is_file():
             missing.append(extra)
 

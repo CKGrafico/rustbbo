@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use platform::folder;
 use plugins::files::{LARGEST, is_name, refusal};
 
 use crate::modules::client_plugins::disk::Disk;
@@ -12,17 +13,16 @@ pub struct Storage {
     disk: Disk,
 }
 
-pub fn read(folder: &Path) -> BTreeMap<String, Vec<u8>> {
-    let mut left = LARGEST as u64;
-    let entries = folder.read_dir().into_iter().flatten().flatten();
-    let files = entries.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()));
+pub async fn read(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut left = LARGEST;
+    let mut files = BTreeMap::new();
+    for entry in folder::list(folder).await.unwrap_or_default().into_iter().filter(|entry| !entry.is_folder) {
+        let Some(name) = entry.path.file_name().and_then(|name| name.to_str()).filter(|name| is_name(name)) else { continue };
+        let Ok(bytes) = folder::read(&entry.path, left).await else { continue };
+        left -= bytes.len();
+        files.insert(name.to_owned(), bytes);
+    }
     files
-        .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok().filter(|name| is_name(name))?;
-            left = left.checked_sub(entry.metadata().ok()?.len())?;
-            Some((name, std::fs::read(entry.path()).ok()?))
-        })
-        .collect()
 }
 
 impl Storage {
@@ -84,7 +84,7 @@ mod tests {
     use super::*;
 
     fn open(folder: &Path) -> Storage {
-        Storage::new(folder.into(), super::read(folder), Disk::default())
+        Storage::new(folder.into(), platform::task::block_on(super::read(folder)), Disk::default())
     }
 
     #[test]

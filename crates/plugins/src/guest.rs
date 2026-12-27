@@ -8,11 +8,11 @@ use crate::wire;
 
 #[doc(hidden)]
 pub trait Gate {
-    #[cfg(target_family = "wasm")]
+    #[cfg(all(target_family = "wasm", not(feature = "host")))]
     fn cross(call: &[u8]) -> usize;
 }
 
-#[cfg(target_family = "wasm")]
+#[cfg(all(target_family = "wasm", not(feature = "host")))]
 #[doc(hidden)]
 pub fn request<G: Gate, C: Serialize, R: DeserializeOwned>(call: &C) -> R {
     #[link(wasm_import_module = "client")]
@@ -29,7 +29,7 @@ pub fn request<G: Gate, C: Serialize, R: DeserializeOwned>(call: &C) -> R {
 }
 
 /// What cannot be answered breaks the test on the line of the plugin that asked for it.
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
 #[track_caller]
 pub fn request<G: Gate, C: Serialize, R: DeserializeOwned>(call: &C) -> R {
@@ -45,7 +45,7 @@ pub fn request<G: Gate, C: Serialize, R: DeserializeOwned>(call: &C) -> R {
 }
 
 /// Runs a plugin outside of the client, for its tests.
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 pub mod native {
     use std::cell::RefCell;
 
@@ -73,7 +73,7 @@ pub mod native {
 }
 
 /// Tells the client why the plugin breaks, before it does.
-#[cfg(target_family = "wasm")]
+#[cfg(all(target_family = "wasm", not(feature = "host")))]
 #[doc(hidden)]
 pub fn explain_panics() {
     #[link(wasm_import_module = "client")]

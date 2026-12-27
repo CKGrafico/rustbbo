@@ -10,6 +10,7 @@ pub const TEXTS: Texts = Texts {
     about_title: "Mikä on lisäosa?",
     about_detail: "Toisen pelaajan tekemä lisä, joka muuttaa tai laajentaa ohjelmaa.",
     open_folder: "Avaa kansio",
+    add_file: "Lisää tiedosto",
     folder_detail: "Asenna .plugin-tiedosto kopioimalla se kansioon.",
     drop_file: "Asenna .plugin-tiedosto vetämällä se tähän.",
     from_file: "Kukaan ei ole tarkistanut tätä tiedostoa. Asenna se vain, jos luotat antajaan.",

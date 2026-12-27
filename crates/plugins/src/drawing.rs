@@ -53,13 +53,13 @@ pub(crate) fn leaves_out(call: &str) -> bool {
     true
 }
 
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[track_caller]
 fn complain(text: &str, _: &Location) {
     panic!("{text}");
 }
 
-#[cfg(target_family = "wasm")]
+#[cfg(all(target_family = "wasm", not(feature = "host")))]
 fn complain(text: &str, at: &Location) {
     use std::cell::RefCell;
 

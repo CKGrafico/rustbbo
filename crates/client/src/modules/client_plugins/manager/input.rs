@@ -52,6 +52,7 @@ impl Manager {
             }
             Click::Catalogue => ctx.emit(Event::ClientLink(CATALOGUE_LINK.into())),
             Click::OpenFolder => return Some(Order::OpenFolder),
+            Click::AddFile => return Some(Order::AddFile),
             Click::LookAgain => return Some(Order::Look),
             Click::LookDaily => return Some(Order::LookDaily),
             Click::Develop => return Some(Order::Develop),

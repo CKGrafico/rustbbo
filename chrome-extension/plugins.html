@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rustbbo plugins</title>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="plugins.css">
+<script type="module" src="plugins.js"></script>
+</head>
+<body>
+<main class="page">
+<header class="top">
+<img class="logo" src="icons/icon48.png" alt="" width="22" height="22">
+<h1 class="name">Where plugins are kept</h1>
+</header>
+<p id="place" role="status"></p>
+<div class="actions">
+<button class="button main" type="button" id="allow" hidden>Allow access</button>
+<button class="button" type="button" id="pick">Use a folder</button>
+<button class="button" type="button" id="forget" hidden>Keep them in the browser</button>
+</div>
+<div id="steps" hidden>
+<p>To keep the folder open for good:</p>
+<ol>
+<li>Close this tab and reload the hotel.</li>
+<li>Press <b>Allow access</b> in the message that appears over the hotel, and again on this page.</li>
+<li>When Chrome asks, choose <b>Allow on every visit</b>.</li>
+</ol>
+</div>
+<p class="note">A folder without plugins gets a copy of the ones you have in the browser, with their settings. Going back to the browser copies nothing.</p>
+<p class="note">Any .plugin file you copy into the folder shows up in the Plugins window, where you choose whether to turn it on.</p>
+</main>
+</body>
+</html>

@@ -161,7 +161,7 @@ impl Plugins {
 
     pub(super) fn let_go(&mut self) {
         if let Some(handed) = self.handed.take() {
-            handed.file.discard();
+            self.files.discard(handed.file);
         }
     }
 
@@ -222,13 +222,14 @@ impl Plugins {
             }
             Order::Add(answer) => match (self.handed.take(), answer) {
                 (Some(handed), Answer::Yes) => self.install(handed.file),
-                (Some(handed), Answer::No) => handed.file.discard(),
+                (Some(handed), Answer::No) => self.files.discard(handed.file),
                 (None, _) => {}
             },
             Order::Visit { name, address } => self.visit(ctx, &name, address),
             Order::Look => self.shop.look(&mut self.shelf.records),
             Order::LookDaily => self.shelf.records.looks_daily = !self.shelf.records.looks_daily,
             Order::OpenFolder => self.files.show(),
+            Order::AddFile => platform::handed::ask(),
             Order::Develop => {
                 self.shelf.records.is_developer = !self.shelf.records.is_developer;
                 self.follow_developer(ctx);
@@ -324,8 +325,8 @@ impl Plugins {
         match self.target(&fetched.id) {
             Some(path) => self.files.place(fetched, path),
             None => {
-                fetched.discard();
                 self.manager.tell_problem(&fetched.id, Some(Problem::Files));
+                self.files.discard(fetched);
             }
         }
     }

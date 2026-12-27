@@ -10,6 +10,7 @@ pub const TEXTS: Texts = Texts {
     about_title: "Wat is een plugin?",
     about_detail: "Een extra van een andere speler dat de client verandert of uitbreidt.",
     open_folder: "Map openen",
+    add_file: "Bestand toevoegen",
     folder_detail: "Kopieer een .plugin-bestand naar de map om te installeren.",
     drop_file: "Sleep een .plugin-bestand hierheen om het te installeren.",
     from_file: "Niemand heeft dit bestand nagekeken. Installeer het alleen als je de gever vertrouwt.",

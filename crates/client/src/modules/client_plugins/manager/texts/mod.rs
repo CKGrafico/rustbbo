@@ -73,6 +73,7 @@ pub struct Texts {
     pub about_title: &'static str,
     pub about_detail: &'static str,
     pub open_folder: &'static str,
+    pub add_file: &'static str,
     pub folder_detail: &'static str,
     pub drop_file: &'static str,
     pub from_file: &'static str,

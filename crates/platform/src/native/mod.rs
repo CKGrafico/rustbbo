@@ -6,6 +6,8 @@ pub mod deeplink;
 mod disk;
 pub mod faults;
 pub mod files;
+pub mod folder;
+pub mod handed;
 pub mod http;
 pub mod language;
 pub mod local;

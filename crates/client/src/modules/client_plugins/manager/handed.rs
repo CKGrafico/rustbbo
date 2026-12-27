@@ -7,6 +7,7 @@ use super::shelf::{Trouble, Trust};
 use super::shop::{Fetched, Problem};
 use super::summary::Summary;
 use crate::modules::client_plugins::opened::Opened;
+use crate::modules::client_plugins::store;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Useless {
@@ -24,12 +25,12 @@ pub fn is_plugin(path: &Path) -> bool {
     path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case(EXTENSION))
 }
 
-pub fn take(path: &Path, folder: &Path, language: &str) -> Result<Handed, Useless> {
+pub async fn take(path: &Path, folder: &Path, language: &str) -> Result<Handed, Useless> {
     let damaged = |error: &dyn std::fmt::Display| {
         log::info!("{} is not added: {error}", path.display());
         Useless::Trouble(Trouble::Damaged)
     };
-    let bytes = Package::bytes_of(path).map_err(|e| damaged(&e))?;
+    let bytes = store::bytes_of(path).await.map_err(|e| damaged(&e))?;
     let opened = Opened::new(&Engine::default(), Package::from_bytes(&bytes), Trust::OfThePlayer);
     let Opened { package, machine, .. } = opened.map_err(|e| {
         log::info!("{} is not added: {e}", path.display());
@@ -37,7 +38,7 @@ pub fn take(path: &Path, folder: &Path, language: &str) -> Result<Handed, Useles
     })?;
     let summary = Summary::of(&package, &machine, language);
     let wants: Wants = summary.wants();
-    let file = Fetched::keep(&summary.about.id, wants, &bytes, folder).map_err(Useless::Problem)?;
+    let file = Fetched::keep(&summary.about.id, wants, &bytes, folder).await.map_err(Useless::Problem)?;
     Ok(Handed { summary, file })
 }
 
@@ -57,7 +58,7 @@ mod tests {
         std::fs::create_dir_all(&folder).expect("a folder");
         let file = folder.join("fake.plugin");
         std::fs::write(&file, b"nothing").expect("a file");
-        let taken = take(&file, &folder.join("plugins"), "en").map(|handed| handed.summary);
+        let taken = platform::task::block_on(take(&file, &folder.join("plugins"), "en")).map(|handed| handed.summary);
         assert_eq!(taken, Err(Useless::Trouble(Trouble::Damaged)));
         assert!(!folder.join("plugins").exists());
         std::fs::remove_dir_all(&folder).expect("the folder of the test");

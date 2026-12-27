@@ -10,6 +10,7 @@ pub const TEXTS: Texts = Texts {
     about_title: "Was ist ein Plugin?",
     about_detail: "Ein Extra von anderen Spielern, das den Client ändert oder erweitert.",
     open_folder: "Ordner öffnen",
+    add_file: "Datei hinzufügen",
     folder_detail: "Neue .plugin-Dateien kommen in diesen Ordner.",
     drop_file: "Zieh eine .plugin-Datei hierher, um sie zu installieren.",
     from_file: "Diese Datei hat niemand geprüft. Installiere sie nur, wenn du der Person vertraust, von der du sie hast.",

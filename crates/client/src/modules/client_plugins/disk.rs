@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 use platform::clock::Duration;
-use platform::task;
+use platform::{folder, task};
 use plugin_host::Engine;
 
 use super::manager::handed::{self, Handed, Useless};
@@ -45,6 +45,7 @@ enum Job {
     Again(PathBuf),
     Write { path: PathBuf, bytes: Option<Vec<u8>> },
     Place { fetched: Fetched, path: PathBuf },
+    Discard(Fetched),
     Take { file: PathBuf, language: &'static str },
     Delete(PathBuf),
     Show,
@@ -53,13 +54,13 @@ enum Job {
 
 #[derive(Clone, Default)]
 pub struct Disk {
-    jobs: Option<Sender<Job>>,
+    jobs: Option<async_channel::Sender<Job>>,
 }
 
-fn write(path: &Path, bytes: Option<&[u8]>) {
+async fn write(path: &Path, bytes: Option<&[u8]>) {
     let written = match bytes {
-        Some(bytes) => path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| platform::files::replace(path, bytes)),
-        None => std::fs::remove_file(path),
+        Some(bytes) => folder::write(path, bytes).await,
+        None => folder::remove(path).await,
     };
     if let Err(e) = written {
         log::warn!("{} is not saved: {e}", path.display());
@@ -69,15 +70,16 @@ fn write(path: &Path, bytes: Option<&[u8]>) {
 impl Disk {
     fn give(&self, job: Job) {
         if let Some(jobs) = &self.jobs {
-            let _ = jobs.send(job);
+            let _ = jobs.try_send(job);
         }
     }
 
     pub fn write(&self, path: PathBuf, bytes: Option<Vec<u8>>) {
-        match &self.jobs {
-            Some(_) => self.give(Job::Write { path, bytes }),
-            None => write(&path, bytes.as_deref()),
+        #[cfg(test)]
+        if self.jobs.is_none() {
+            return task::block_on(write(&path, bytes.as_deref()));
         }
+        self.give(Job::Write { path, bytes });
     }
 }
 
@@ -94,18 +96,21 @@ impl Worker {
         let _ = self.news.send(news);
     }
 
-    fn look(&mut self) {
-        for change in self.watched.changes(&self.folder) {
+    async fn look(&mut self) {
+        for change in self.watched.changes(&self.folder).await {
             self.tell(match change.package {
                 Some(package) => {
                     let plugin = Opened::new(&self.engine, package, self.trust);
-                    News::Arrived(Box::new(Arrival { saved: Saved::read(&change.path), plugin, path: change.path }))
+                    News::Arrived(Box::new(Arrival { saved: Saved::read(&change.path).await, plugin, path: change.path }))
                 }
                 None => News::Gone(change.path),
             });
         }
-        let sizes = self.watched.paths().map(|path| (path.to_owned(), store::saved_size(path))).collect();
-        let mistakes = if self.trust == Trust::Given { workbench::mistakes(&self.folder) } else { Mistakes::new() };
+        let mut sizes = BTreeMap::new();
+        for path in self.watched.paths() {
+            sizes.insert(path.to_owned(), store::saved_size(path).await);
+        }
+        let mistakes = if self.trust == Trust::Given { workbench::mistakes(&self.folder).await } else { Mistakes::new() };
         self.tell(News::Looked { sizes, mistakes });
     }
 
@@ -117,28 +122,29 @@ impl Worker {
         }
     }
 
-    fn work(mut self, jobs: &Receiver<Job>) {
-        for job in jobs {
+    async fn work(mut self, jobs: async_channel::Receiver<Job>) {
+        while let Ok(job) = jobs.recv().await {
             match job {
-                Job::Look => self.look(),
+                Job::Look => self.look().await,
                 Job::Again(path) => {
                     self.watched.forget(&path);
-                    self.look();
+                    self.look().await;
                 }
-                Job::Write { path, bytes } => write(&path, bytes.as_deref()),
+                Job::Write { path, bytes } => write(&path, bytes.as_deref()).await,
                 Job::Place { fetched, path } => {
-                    let result = fetched.place(&path);
+                    let result = fetched.place(&path).await;
                     self.tell(News::Placed { fetched, result });
-                    self.look();
+                    self.look().await;
                 }
+                Job::Discard(fetched) => fetched.discard().await,
                 Job::Take { file, language } => {
-                    self.look();
-                    self.tell(News::Handed(handed::take(&file, &self.folder, language).map(Box::new)));
+                    self.look().await;
+                    self.tell(News::Handed(handed::take(&file, &self.folder, language).await.map(Box::new)));
                 }
                 Job::Delete(path) => {
-                    let result = store::delete(&path);
+                    let result = store::delete(&path).await;
                     self.tell(News::Deleted { path, result });
-                    self.look();
+                    self.look().await;
                 }
                 Job::Show => self.show(),
                 Job::Finish(done) => {
@@ -158,10 +164,10 @@ pub struct Files {
 
 impl Files {
     pub fn open(folder: PathBuf, trust: Trust) -> Self {
-        let (jobs, asked) = unbounded();
+        let (jobs, asked) = async_channel::unbounded();
         let (told, news) = unbounded();
         let worker = Worker { engine: Engine::default(), folder, trust, watched: Watched::default(), news: told };
-        task::spawn("plugin-files", async move || worker.work(&asked));
+        task::spawn("plugin-files", async move || worker.work(asked).await);
         Self { disk: Disk { jobs: Some(jobs) }, news: Some(news), is_looking: false }
     }
 
@@ -182,6 +188,10 @@ impl Files {
 
     pub fn place(&self, fetched: Fetched, path: PathBuf) {
         self.disk.give(Job::Place { fetched, path });
+    }
+
+    pub fn discard(&self, fetched: Fetched) {
+        self.disk.give(Job::Discard(fetched));
     }
 
     pub fn take(&self, file: PathBuf, language: &'static str) {
@@ -205,6 +215,9 @@ impl Files {
     }
 
     pub fn finish(&self) {
+        if platform::RUNS_IN_A_PAGE {
+            return;
+        }
         let (done, finished) = bounded(1);
         self.disk.give(Job::Finish(done));
         if self.news.is_some() && finished.recv_timeout(LONGEST_GOODBYE).is_err() {

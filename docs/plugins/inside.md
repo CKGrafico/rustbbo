@@ -106,7 +106,9 @@ It is started and its open windows are drawn first. If that breaks, the old one 
 
 ## What is saved
 
-What the player accepted is in `plugins.json`, beside the folder of the plugins. The demo hotel reads it and never writes it.
+What the player accepted is in `plugins.json`, beside the folder of the plugins. In a browser the files go through `platform::folder`
+to the private storage of the page, or to the folder the player picked in the Chrome extension, and what was accepted always stays in
+the browser. The demo hotel reads it and never writes it.
 
 Settings and `Storage.save` are JSON written by `crates/plugins/src/settings/`, and not by `serde_json`, which refuses a map
 whose keys are not texts and forgets `Some(None)` and the numbers that are not one. Whatever is not a text, a number or a

@@ -123,6 +123,8 @@ It is sent as JSON, the way of writing data as text that most pages understand. 
   missing, `cargo plugin check` says which one to add, and so does the terminal when the plugin asks for it.
 - Not the computer of the player, nor what is at home with it: `localhost`, `127.0.0.1` or `192.168.1.1` never answer, although
   you write them in `hosts`. To talk with a program of yours, put it on a page of the internet.
+- In the Chrome version, only the pages that let other sites read them (with CORS), because the browser decides it. What works in
+  the native client may fail there with an answer that did not arrive.
 - Four pages at the same time. An answer can have 2 MB, and what you send 256 KB.
 - The page knows nothing about the player unless you tell it. Say in your description what you send and why.
 

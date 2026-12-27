@@ -12,6 +12,7 @@ use crate::host::{Ctx, State};
 use crate::windows::dialog::{Caret, show_input};
 use crate::windows::lists;
 
+const FOLDER_BUTTON: &str = "open_folder";
 const VIEW: &str = "plugins_window";
 const PAGE: &str = "plugin_page";
 const ROWS: &str = "rows";
@@ -82,11 +83,15 @@ impl ManagerWindow {
             (VIEW, texts.title.to_string()),
             (TIP_TITLE, texts.about_title.to_string()),
             (TIP_TEXT, texts.about_detail.to_string()),
-            ("open_folder", texts.open_folder.to_string()),
+            (FOLDER_BUTTON, if platform::RUNS_IN_A_PAGE { texts.add_file } else { texts.open_folder }.to_string()),
             ("back", texts.back.to_string()),
         ];
         let mut window = state.views.window(VIEW, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &captions)?;
-        window.show(&Click::OpenFolder.name(), is_for_developers);
+        if platform::RUNS_IN_A_PAGE {
+            window.node_mut(FOLDER_BUTTON)?.name = Click::AddFile.name().into();
+        } else {
+            window.show(FOLDER_BUTTON, is_for_developers);
+        }
         let entries = entries(texts, is_for_developers);
         let navigation = window.node_mut("navigation")?;
         let at = navigation.children.iter().position(|child| &*child.name == PAGE_TEMPLATE)?;

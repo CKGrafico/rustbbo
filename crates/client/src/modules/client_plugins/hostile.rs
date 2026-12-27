@@ -240,7 +240,7 @@ fn one_that_does_more_than_it_says_does_not_open_wherever_it_comes_from() {
     let dropped = folder.join("evil.plugin");
     let taken = |permissions: serde_json::Value| {
         std::fs::write(&dropped, packed(&trader(), &permissions)).expect("a file");
-        let handed = handed::take(&dropped, &folder.join("plugins"), "en");
+        let handed = platform::task::block_on(handed::take(&dropped, &folder.join("plugins"), "en"));
         let mut files = Files::open(folder.clone(), Trust::OfThePlayer);
         files.look();
         files.finish();

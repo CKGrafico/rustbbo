@@ -1,4 +1,7 @@
+use std::path::PathBuf;
 use std::time::Duration;
+
+use crate::clock::SystemTime;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RequestError {
@@ -146,4 +149,12 @@ pub struct Fault {
     pub code: u32,
     pub module: String,
     pub offset: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FolderEntry {
+    pub path: PathBuf,
+    pub is_folder: bool,
+    pub length: u64,
+    pub changed: SystemTime,
 }

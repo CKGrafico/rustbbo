@@ -1,3 +1,5 @@
+import { saved_folder, folder_access } from "./plugin_folder.js";
+
 const host_to_hotel = {
     "www.habbo.com": "com",
     "www.habbo.com.br": "com.br",
@@ -130,6 +132,17 @@ const parse_launch = () => {
 
 const launch = parse_launch();
 
+const folder_check_ms = 3000;
+const folder_notice = document.getElementById("folder-notice");
+const folder_notice_text = document.getElementById("folder-notice-text");
+const folder_notice_allow = document.getElementById("folder-notice-allow");
+const folder_notice_reload = document.getElementById("folder-notice-reload");
+
+folder_notice_allow.addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("plugins.html") }));
+document.getElementById("folder-notice-close").addEventListener("click", () => {
+    folder_notice.hidden = true;
+});
+
 for (const btn of document.querySelectorAll('[data-action="reload"]')) {
     btn.addEventListener("click", () => window.location.reload());
 }
@@ -247,6 +260,44 @@ const disable_webgpu = () => {
             configurable: true,
         });
     } catch {
+    }
+};
+
+const folder_notices = {
+    waiting: (name) => `Chrome needs your permission to open your plugins folder "${name}". The plugins you see now are the ones kept in the browser.`,
+    lost: (name) => `Chrome closed your plugins folder "${name}". Changes to plugins are not saved until you allow access again.`,
+    ready: (name) => `Your plugins folder "${name}" is open again. Reload to use it.`,
+};
+
+const show_folder_notice = (state, name) => {
+    folder_notice.hidden = !state;
+    if (!state) return;
+    folder_notice_text.textContent = folder_notices[state](name);
+    folder_notice_allow.hidden = state === "ready";
+    folder_notice_reload.hidden = state !== "ready";
+};
+
+const watch_plugin_folder = (folder, is_used) => {
+    let shown = "";
+    const look = async () => {
+        const is_open = (await folder_access(folder)) === "granted";
+        const state = is_used ? (is_open ? "" : "lost") : is_open ? "ready" : "waiting";
+        if (state === shown) return;
+        shown = state;
+        show_folder_notice(state, folder.name);
+    };
+    const keep_looking = () => look().catch((err) => console.warn("the plugins folder is not watched", err));
+    keep_looking();
+    window.setInterval(keep_looking, folder_check_ms);
+};
+
+const find_plugin_folder = async () => {
+    try {
+        const folder = await saved_folder();
+        return folder ? { folder, is_open: (await folder_access(folder)) === "granted" } : null;
+    } catch (err) {
+        console.warn("the plugins folder is not used", err);
+        return null;
     }
 };
 
@@ -392,7 +443,10 @@ const boot = async () => {
         document.body.dataset.statsTop = "54";
     }
     preboot.stop();
+    const plugins = await find_plugin_folder();
     await wasm_js.default({ module_or_path: wasm_mod });
+    if (plugins?.is_open) wasm_js.use_plugin_folder(plugins.folder);
+    if (plugins) watch_plugin_folder(plugins.folder, plugins.is_open);
     if (typeof wasm_js.set_stats === "function") {
         set_wasm_stats = wasm_js.set_stats;
     }

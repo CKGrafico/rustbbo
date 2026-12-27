@@ -155,8 +155,11 @@ impl RecordsFile {
             return;
         }
         self.stored.clone_from(records);
-        if let (Some(path), Ok(text)) = (&self.path, serde_json::to_vec_pretty(records)) {
-            disk.write(path.clone(), Some(text));
+        let (Some(path), Ok(text)) = (&self.path, serde_json::to_string_pretty(records)) else { return };
+        if platform::RUNS_IN_A_PAGE {
+            storage::save(path.parent(), FILE, text);
+        } else {
+            disk.write(path.clone(), Some(text.into_bytes()));
         }
     }
 }

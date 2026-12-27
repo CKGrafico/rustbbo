@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use assets::image::{Rgba, averaged};
 use crossbeam_channel::{Receiver, bounded};
+use platform::task::Portable;
 use platform::{clock, task};
 use plugin_host::{ListedPicture, PackedPicture};
 
@@ -52,17 +53,17 @@ impl Default for Shop {
     }
 }
 
-fn run<T: Send + 'static>(name: &'static str, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+fn run<T: Portable + 'static>(name: &'static str, work: impl AsyncFnOnce() -> T + Portable + 'static) -> Receiver<T> {
     let (sender, done) = bounded(1);
     task::spawn(name, async move || {
-        let _ = sender.send(work());
+        let _ = sender.send(work().await);
     });
     done
 }
 
 pub fn packed_picture(file: PathBuf, picture: PackedPicture, times: u32) -> Receiver<Result<Rgba, Problem>> {
-    run("plugin-picture", move || {
-        let image = counter::packed_picture(&file, &picture)?;
+    run("plugin-picture", async move || {
+        let image = counter::packed_picture(&file, &picture).await?;
         Ok(if times > 1 { averaged(&image, times) } else { image })
     })
 }
@@ -114,7 +115,7 @@ impl Shop {
         }
         records.looked_ms = Some(clock::unix_millis());
         let (source, seen) = (self.source.clone(), records.edition);
-        self.look = Some(run("plugin-list", move || counter::look(&source, seen)));
+        self.look = Some(run("plugin-list", async move || counter::look(&source, seen).await));
         self.list = List::Looking;
     }
 
@@ -130,13 +131,14 @@ impl Shop {
         }
         let Some(offer) = self.offer(id).filter(|offer| offer.fit == Fit::Fits).cloned() else { return };
         let (source, folder): (Source, PathBuf) = (self.source.clone(), folder.into());
-        self.errands.push(Errand { id: id.into(), done: run("plugin-download", move || counter::fetch(&source, &offer, &folder)) });
+        self.errands
+            .push(Errand { id: id.into(), done: run("plugin-download", async move || counter::fetch(&source, &offer, &folder).await) });
     }
 
     pub fn picture(&self, picture: &ListedPicture, times: u32) -> Receiver<Result<Rgba, Problem>> {
         let (source, picture) = (self.source.clone(), picture.clone());
-        run("plugin-picture", move || {
-            let image = counter::picture(&source, &picture)?;
+        run("plugin-picture", async move || {
+            let image = counter::picture(&source, &picture).await?;
             Ok(if times > 1 { averaged(&image, times) } else { image })
         })
     }

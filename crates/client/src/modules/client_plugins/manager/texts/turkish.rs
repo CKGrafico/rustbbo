@@ -10,6 +10,7 @@ pub const TEXTS: Texts = Texts {
     about_title: "Eklenti nedir?",
     about_detail: "Başka bir oyuncunun istemciyi değiştiren veya geliştiren eki.",
     open_folder: "Klasörü aç",
+    add_file: "Dosya ekle",
     folder_detail: "Yüklemek için .plugin dosyasını klasöre kopyala.",
     drop_file: "Yüklemek için bir .plugin dosyasını buraya sürükle.",
     from_file: "Bu dosyayı kimse incelemedi. Yalnızca sana verene güveniyorsan yükle.",

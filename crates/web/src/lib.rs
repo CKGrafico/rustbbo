@@ -4,6 +4,7 @@
 mod console;
 
 use wasm_bindgen::prelude::wasm_bindgen;
+use web_sys::FileSystemDirectoryHandle;
 
 #[wasm_bindgen(start)]
 pub fn start() {
@@ -15,4 +16,9 @@ pub fn start() {
 #[wasm_bindgen]
 pub fn set_stats(show: bool) {
     client::shell::set_stats(show);
+}
+
+#[wasm_bindgen]
+pub fn use_plugin_folder(folder: FileSystemDirectoryHandle) {
+    client::shell::use_plugin_folder(folder);
 }
