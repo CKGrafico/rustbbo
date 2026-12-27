@@ -6,8 +6,10 @@ use super::drawing::{FloorDrawing, Image, Sprite};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 
+const BUNDLE: &str = "user-defined-room-events-com";
 const TILE: &str = "floor_editor_tile_base_png";
 const ROOT_TILE: &str = "floor_editor_tile_entry_png";
+const ROOT_KEY: &str = "wired_floor_editor_tile_entry";
 const BORDERS: [&str; 8] = [
     "fp_border_N_png",
     "fp_border_NE_png",
@@ -65,9 +67,12 @@ impl FloorBitmap {
         }
         self.reset();
         self.name = Hit::Floor(control).name();
-        let texture = |image| {
-            let name = asset(image);
-            assets.image(name, || ui.url(name))
+        let texture = |image| match image {
+            Image::Root => assets.image(ROOT_KEY, || ui.url_in(BUNDLE, ROOT_TILE)),
+            _ => {
+                let name = asset(image);
+                assets.image(name, || ui.url_in(BUNDLE, name))
+            }
         };
         if paint(drawing, form.metrics().advanced_background_color, white, texture, &mut self.quads) {
             self.key = Some(key);

@@ -131,6 +131,10 @@ impl UiContent {
         self.sprites.get(name)
     }
 
+    pub fn url_in(&self, folder: &str, name: &str) -> Option<String> {
+        self.bundles.iter().find(|bundle| bundle.is_of(folder))?.url(name)
+    }
+
     pub fn url(&self, name: &str) -> Option<String> {
         if name.starts_with("http://") || name.starts_with("https://") {
             return Some(name.to_string());

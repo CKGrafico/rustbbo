@@ -88,6 +88,11 @@ impl Bundle {
         &self.base
     }
 
+    pub(super) fn is_of(&self, folder: &str) -> bool {
+        let file = self.base.rsplit('/').next().unwrap_or_default();
+        file == folder || file.strip_prefix(ARCHIVE_PREFIX).and_then(|name| name.strip_suffix(".hab")) == Some(folder)
+    }
+
     pub fn files(&self) -> &AHashMap<Box<str>, Box<str>> {
         &self.files
     }
