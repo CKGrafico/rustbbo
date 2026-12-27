@@ -344,4 +344,21 @@ mod tests {
         assert_eq!(inventory.items.iter().map(|i| i.id).collect::<Vec<_>>(), [2]);
         assert_eq!(inventory.groups.len(), 1);
     }
+
+    #[test]
+    fn a_series_goes_on_with_its_furni_when_the_placed_ones_leave() {
+        const LAMP: i32 = 8;
+        let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |_| {});
+        let item = |id: i32, type_id: i32| InventoryItem { id, type_id, groupable: true, ..InventoryItem::default() };
+        let items = vec![item(1, 7), item(2, LAMP), item(3, LAMP), item(4, LAMP)];
+        let mut inventory = Inventory { items, loaded: true, ..Inventory::default() };
+        let mut bus = framework::Bus::default();
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
+        inventory.refresh(&mut ctx);
+        inventory.place_series(&mut ctx, 2);
+        for placed in [4, 3] {
+            inventory.remove_furni(&mut ctx, &[placed]);
+            assert_eq!(inventory.groups[inventory.selected].type_id, LAMP);
+        }
+    }
 }

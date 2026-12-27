@@ -22,7 +22,8 @@ impl Inventory {
 
     pub(super) fn place_series(&mut self, ctx: &mut Ctx, id: i32) {
         let Some(group) = self.groups.iter().position(|group| group.items.iter().any(|item| item.id == id)) else { return };
-        (self.selected, self.item_index, self.is_quiet_series) = (group, None, true);
+        self.select_group(group);
+        (self.item_index, self.is_quiet_series) = (None, true);
         self.request_placement(ctx, false, true);
     }
 
