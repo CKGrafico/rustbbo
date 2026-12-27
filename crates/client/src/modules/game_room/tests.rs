@@ -318,3 +318,28 @@ mod clicks {
         assert_eq!(unit_at(&engine.state, AT.0, AT.1), Some(0));
     }
 }
+
+#[test]
+fn clicking_where_a_furni_does_not_fit_leaves_it_without_walking() {
+    use crate::host::Placement;
+    use crate::modules::game_walk::Walk;
+
+    let mut engine = Engine::new(Settings::default(), |m| {
+        m.register::<Room>().register::<FurniLayer>().register::<Walk>();
+    });
+    for name in ["game_room", "game_walk"] {
+        engine.modules.load(&mut engine.state, name).unwrap();
+    }
+    room_ready(&mut engine, ROOM);
+    load_content(&mut engine);
+    let view = engine.state.room.as_ref().unwrap();
+    let (x, y, _) = view.screen(glam::DVec3::new(3.0, 3.0, 0.0)).unwrap();
+    let [middle_x, middle_y] = engine.state.screen.center();
+    let click = Event::Click { x: x as f32 + middle_x, y: y as f32 + middle_y };
+    sent(&mut engine);
+    engine.state.placing = Some(Placement::Inventory { item: 9, type_id: 13, wall: false, extra: 0 });
+    engine.modules.emit(&mut engine.state, click.clone());
+    assert_eq!((engine.state.placing, sent(&mut engine)), (None, Vec::new()));
+    engine.modules.emit(&mut engine.state, click);
+    assert_eq!(sent(&mut engine), ["MoveAvatar"], "without anything it walks");
+}

@@ -142,7 +142,7 @@ fn place(ctx: &mut Ctx, Spot { floor, wall }: Spot) {
         Some(Placement::Pet(_) | Placement::Bot(_)) => floor.is_some(),
         _ => floor.is_some_and(ghost),
     };
-    if let (false, Some((x, y))) = (hangs, floor) {
+    if let (false, true, Some((x, y))) = (hangs, placeable, floor) {
         ctx.emit(Event::TileClicked { x, y });
     }
     if !placeable {
