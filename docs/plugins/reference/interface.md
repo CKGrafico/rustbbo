@@ -18,6 +18,7 @@ Where a view draws.
 | `list(height: u32, view: impl FnOnce(&mut Self))` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
 | `group(title: impl ToString, view: impl FnOnce(&mut Self))` | A box with a title around what it draws. |
 | `popup(is_open: &mut bool, view: impl FnOnce(&mut Self))` | A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the player clicks elsewhere: `ui.popup(&mut self.is_open, \|ui\| …)`. In the settings, it is drawn in its place. |
+| `right_clicked() -> bool` | Whether the player has just clicked with the right button what is drawn just before it, or something inside of it: `ui.group("Page 1", \|ui\| …); if ui.right_clicked() { … }`. A slot says it in `touched()`. In the settings, it is never true. |
 | `enabled(condition: bool, view: impl FnOnce(&mut Self))` | Draws something that can only be used while the condition is true, and is grey otherwise. |
 | `id(key: impl Hash, view: impl FnOnce(&mut Self) -> R) -> R` | Tells apart the things of a list that can change, by something of each one that does not: `for user in Users.all() { ui.id(user.id, \|ui\| …); }`. It gives back what is drawn last, such as a row to ask `.clicked()`. |
 | `open_tab(title: impl ToString)` | Goes to the tab with this title, among the ones that are drawn after it. |

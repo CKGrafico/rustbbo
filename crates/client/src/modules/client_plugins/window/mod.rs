@@ -364,7 +364,9 @@ impl PluginWindow {
         let whole = Rect::new(x, y, window.root.rect.w, window.root.rect.h);
         let ear = window.empty_corner.map_or(0, |(across, _)| across);
         let bar = window.rect_of(strip::BAR).filter(|_| self.home == Some(Home::Bottom)).map(|rect| Bar { rect, ear });
-        let thing = from.and_then(|id| window.rect_of(&Name::Widget(id).to_string())).unwrap_or(whole);
+        let is_tab = bar.is_some() && from.is_some_and(|id| self.board.is_a_tab(id));
+        let rect_of = |id: u32| [Name::Widget(id), Name::Held(id)].iter().find_map(|name| window.rect_of(&name.to_string()));
+        let thing = if is_tab { window.rect_of(strip::EAR) } else { from.and_then(rect_of) }.unwrap_or(whole);
         Some(Anchor { thing, bar })
     }
 
@@ -389,8 +391,7 @@ impl PluginWindow {
                 return Some(self.board.click(ctx, &popover.frame.window, &path).map_or(Step::Nothing, Step::Did));
             }
             Event::RightClick { x, y } if !popover.frame.window.contains(x as i32, y as i32) => {
-                let slot = self.board.right_click_slot(self.path_at(ctx, x as i32, y as i32).as_deref());
-                return Some(Step::Did(slot.unwrap_or(Outcome::Touched(left))));
+                return Some(Step::Did(self.right_click(ctx, x as i32, y as i32).unwrap_or(Outcome::Touched(left))));
             }
             _ => {}
         }
@@ -407,6 +408,13 @@ impl PluginWindow {
     fn path_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Vec<String>> {
         let window = &self.frame.window;
         window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten()
+    }
+
+    fn right_click(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Outcome> {
+        let window = &self.frame.window;
+        let is_seen = self.home == Some(Home::Bottom) && window.accepts(&ctx.state.ui, x, y);
+        let is_on_the_tab = is_seen && window.rect_of(strip::EAR).is_some_and(|tab| tab.contains(x, y));
+        self.board.right_click(self.path_at(ctx, x, y).as_deref(), is_on_the_tab)
     }
 
     fn follow_slots(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Outcome> {
@@ -430,7 +438,7 @@ impl PluginWindow {
                 self.board.hover_slot(ctx, path.as_deref(), at);
                 if self.frame.window.contains(at.0, at.1) { None } else { self.board.pull_out() }
             }
-            Event::RightClick { x, y } => self.board.right_click_slot(self.path_at(ctx, x as i32, y as i32).as_deref()),
+            Event::RightClick { x, y } => self.right_click(ctx, x as i32, y as i32),
             Event::Release { x, y } => {
                 self.grab = None;
                 if self.board.drops_in_the_room(ctx, (x, y)) {

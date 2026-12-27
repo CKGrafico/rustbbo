@@ -139,6 +139,22 @@ fn one_of_some_things_or_none_is_picked_by_its_name() {
 }
 
 #[test]
+fn a_right_click_is_told_where_it_is_asked() {
+    let mut memory = Memory::default();
+    let mut draw = |touch| {
+        let mut is_clicked = false;
+        let shown = Ui::draw(&mut memory, touch, |ui| {
+            ui.group("Page", |ui| _ = ui.text("One"));
+            is_clicked = ui.right_clicked();
+        });
+        (shown, is_clicked)
+    };
+    let (shown, is_clicked) = draw(None);
+    assert!(matches!(shown[1].kind, Kind::RightClick) && !is_clicked);
+    assert!(draw(touch(shown[1].id, Change::Clicked)).1);
+}
+
+#[test]
 fn a_popup_closes_when_it_is_left_and_the_rest_keep_their_place() {
     let (mut memory, mut is_open, mut clicks) = (Memory::default(), true, 0);
     let mut draw = |touch| {

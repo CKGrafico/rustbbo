@@ -1,6 +1,6 @@
 use std::panic::Location;
 
-use super::shown::{Shown, Thing, Use};
+use super::shown::{Shown, Thing, Use, right_click_on};
 use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
@@ -129,6 +129,17 @@ impl<'c, P: Program> Window<'c, P> {
     #[track_caller]
     pub fn right_click_slot(&mut self, number: u32) -> &mut Self {
         self.touch_slot(number, Change::Slot(SlotTouch::ClickedRight))
+    }
+
+    /// Clicks with the right button where this is read, for what asks `ui.right_clicked()`.
+    #[track_caller]
+    pub fn right_click(&mut self, text: &str) -> &mut Self {
+        let given = self.given();
+        let Some(id) = right_click_on(&self.client.view(self.action, given, None), text) else {
+            panic!("nothing with \"{text}\" waits for a right click. {}", self.whole_story());
+        };
+        self.touch(id, Change::Clicked);
+        self
     }
 
     /// Leaves something on a slot, as if it went with the pointer.

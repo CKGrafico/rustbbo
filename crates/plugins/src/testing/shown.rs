@@ -164,6 +164,16 @@ struct Spot {
     is_line: bool,
 }
 
+/// What a right click where this is read touches: the closest thing around it that is asked for one.
+pub fn right_click_on(widgets: &[Widget], text: &str) -> Option<u32> {
+    let inside = widgets.iter().find_map(|widget| right_click_on(widget.kind.inside(), text));
+    inside.or_else(|| {
+        let mut pairs = widgets.windows(2);
+        let is_asked = |pair: &&[Widget]| matches!(pair[1].kind, Kind::RightClick) && Shown::of(&pair[..1]).says(text);
+        pairs.find(is_asked).map(|pair| pair[1].id)
+    })
+}
+
 /// What a window shows.
 #[derive(Default)]
 pub struct Shown {

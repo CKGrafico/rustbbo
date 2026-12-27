@@ -107,6 +107,7 @@ A window of the plugin that is open. Its things are named by what the user reads
 | `write(label: &str, text: &str) -> &mut Self` | Writes a text in a field, instead of the one it has. |
 | `click_slot(number: u32) -> &mut Self` | Clicks a slot, by its number. |
 | `right_click_slot(number: u32) -> &mut Self` | Clicks a slot with the right button, by its number. |
+| `right_click(text: &str) -> &mut Self` | Clicks with the right button where this is read, for what asks `ui.right_clicked()`. |
 | `drop_on_slot(number: u32, what: Carried) -> &mut Self` | Leaves something on a slot, as if it went with the pointer. |
 | `move_slot(from: u32, to: u32) -> &mut Self` | Drags a slot to another one, by their numbers. |
 | `pull_slot(number: u32) -> &mut Self` | Drags a slot out of the view, by its number. |

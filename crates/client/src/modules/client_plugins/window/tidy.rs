@@ -99,7 +99,7 @@ impl Room {
                     }
                 }
             }
-            Kind::Separator | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) => {}
+            Kind::Separator | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
         }
     }
 }

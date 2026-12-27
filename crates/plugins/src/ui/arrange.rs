@@ -45,6 +45,14 @@ impl Ui<'_> {
         }
     }
 
+    /// Whether the player has just clicked with the right button what is drawn just before it, or something inside of it:
+    /// `ui.group("Page 1", |ui| …); if ui.right_clicked() { … }`. A slot says it in `touched()`. In the settings, it is never true.
+    pub fn right_clicked(&mut self) -> bool {
+        let (id, change) = self.touched();
+        self.put::<()>(id, Kind::RightClick, false);
+        change.is_some()
+    }
+
     /// Draws something that can only be used while the condition is true, and is grey otherwise.
     pub fn enabled(&mut self, condition: bool, view: impl FnOnce(&mut Self)) {
         let before = self.is_enabled;

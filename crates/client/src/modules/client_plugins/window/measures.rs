@@ -25,6 +25,7 @@ pub struct Measures<'a> {
     pub view: &'a dyn Fn(u32) -> Option<(i32, i32)>,
     pub is_part: bool,
     pub is_bare: bool,
+    pub held: Vec<u32>,
     pub ground: Ground,
 }
 
@@ -67,6 +68,7 @@ impl Measures<'_> {
             Kind::Text { text, look } => self.word_room(text, look).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
             Kind::Space(pixels) => *pixels as i32,
+            Kind::RightClick => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,

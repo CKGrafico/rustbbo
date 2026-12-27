@@ -21,7 +21,7 @@ use super::names::Name;
 use super::page::Page;
 use super::pictures::{Pictures, Subject};
 use super::seat::Seat;
-use super::popover::{hanging, without_popups};
+use super::popover::{hanging, right_clicks, without_popups};
 use super::strip::{Joint, title_of};
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
@@ -72,6 +72,7 @@ pub struct Board {
     seat: Seat,
     widgets: Vec<Widget>,
     fields: Vec<u32>,
+    right_clicks: Vec<(u32, u32)>,
     pictures: Pictures,
     pages: Vec<(u32, Page)>,
     popup: Option<Popup>,
@@ -130,6 +131,7 @@ impl Board {
             seat: Seat::take(),
             widgets: Vec::new(),
             fields: Vec::new(),
+            right_clicks: Vec::new(),
             pictures: Pictures::default(),
             pages: Vec::new(),
             popup: None,
@@ -167,6 +169,7 @@ impl Board {
                 }
             }
         });
+        self.right_clicks = right_clicks(&self.widgets);
         self.fields = fields(&self.widgets).iter().map(|field| field.id).collect();
     }
 
@@ -180,8 +183,16 @@ impl Board {
         let boot = ctx.state.boot.clone()?;
         let picture = |file: &str| plugin.images().size(file);
         let view = |id: u32| self.pages.iter().find(|(page, _)| *page == id).map(|(_, page)| (page.node.rect.w, page.node.rect.h));
-        let mut measures =
-            Measures { ui: &boot.content.ui, text: &mut ctx.state.text, picture: &picture, view: &view, is_part: false, is_bare: false, ground };
+        let mut measures = Measures {
+            ui: &boot.content.ui,
+            text: &mut ctx.state.text,
+            picture: &picture,
+            view: &view,
+            is_part: false,
+            is_bare: false,
+            held: self.right_clicks.iter().map(|&(held, _)| held).collect(),
+            ground,
+        };
         let elements = write(&mut measures, &self.widgets);
         match ctx.state.views.compose(elements, &boot.content.ui, &mut ctx.state.text) {
             Ok(mut root) => {
@@ -200,6 +211,17 @@ impl Board {
         let name = plugin.name();
         let is_told = title.contains(name) || !asks_for_a_password(&self.widgets, |file| plugin.package().view(file));
         if is_told { title.to_owned() } else { format!("{name}: {title}") }
+    }
+
+    pub fn is_a_tab(&self, id: u32) -> bool {
+        self.widgets.iter().any(|widget| widget.id == id && matches!(widget.kind, Kind::Group { .. }))
+    }
+
+    pub fn right_click(&self, path: Option<&[String]>, is_on_the_tab: bool) -> Option<Outcome> {
+        let held = path.and_then(Name::held);
+        let mut asked = self.right_clicks.iter().filter(|(of, _)| held.map_or(is_on_the_tab && self.is_a_tab(*of), |held| held == *of));
+        let touch = asked.next().map(|&(_, id)| Outcome::Touched(Touch { id, change: Change::Clicked }));
+        self.right_click_slot(path).or(touch)
     }
 
     pub fn hanging(&self) -> Option<Hanging<'_>> {
@@ -452,7 +474,7 @@ impl Board {
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }
-            Name::Slide(_) | Name::Picture(_) | Name::TabIcon(..) | Name::Rows(_) | Name::View(_) => None,
+            Name::Slide(_) | Name::Picture(_) | Name::TabIcon(..) | Name::Rows(_) | Name::View(_) | Name::Held(_) => None,
         }
     }
 

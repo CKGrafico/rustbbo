@@ -178,6 +178,8 @@ pub enum Kind {
     },
     /// It goes over what is drawn before it.
     Popup(#[serde(deserialize_with = "shallow")] Vec<Widget>),
+    /// It has no picture: a right click on what is drawn before it touches this.
+    RightClick,
 }
 
 /// What a slot of `ui.slot` shows in the middle.

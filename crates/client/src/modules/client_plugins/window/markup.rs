@@ -337,6 +337,7 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
+            Kind::RightClick => element("div", ""),
             Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
                 let mut lines = self.strip(id, heads, *chosen, width);
@@ -347,6 +348,10 @@ impl Measures<'_> {
         };
         if !widget.tip.is_empty() {
             drawn = drawn.with("title", widget.tip.as_str());
+        }
+        if self.held.contains(&id) {
+            let around = named(element("ui-region", "tight"), Name::Held(id)).with("interactive_cursor_disabled", "true");
+            return around.holding([drawn]);
         }
         drawn
     }

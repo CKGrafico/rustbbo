@@ -96,18 +96,36 @@ fn place(anchor: Anchor, size: (i32, i32), screen: (i32, i32)) -> (Joint, (i32, 
 
 pub fn hanging(widgets: &[Widget]) -> Option<Hanging<'_>> {
     widgets.iter().enumerate().find_map(|(at, widget)| match &widget.kind {
-        Kind::Popup(inside) => Some(Hanging { id: widget.id, from: at.checked_sub(1).map(|before| widgets[before].id), inside }),
+        Kind::Popup(inside) => {
+            let before = widgets[..at].iter().rev().find(|widget| !matches!(widget.kind, Kind::RightClick));
+            Some(Hanging { id: widget.id, from: before.map(|before| before.id), inside })
+        }
         kind => hanging(kind.inside()),
     })
 }
 
+pub fn right_clicks(widgets: &[Widget]) -> Vec<(u32, u32)> {
+    let mut found: Vec<_> = widgets.iter().flat_map(|widget| right_clicks(widget.kind.inside())).collect();
+    let pairs = widgets.windows(2).filter(|pair| matches!(pair[1].kind, Kind::RightClick));
+    found.extend(pairs.map(|pair| (pair[0].id, pair[1].id)));
+    found
+}
+
+fn takes_a_place(widget: &Widget) -> bool {
+    !matches!(widget.kind, Kind::Popup(_) | Kind::RightClick)
+}
+
 fn drop_popups(widgets: &mut Vec<Widget>) {
-    widgets.retain(|widget| !matches!(widget.kind, Kind::Popup(_)));
+    widgets.retain(takes_a_place);
     widgets.iter_mut().filter_map(|widget| widget.kind.inside_mut()).for_each(drop_popups);
 }
 
+fn all_take_a_place(widgets: &[Widget]) -> bool {
+    widgets.iter().all(|widget| takes_a_place(widget) && all_take_a_place(widget.kind.inside()))
+}
+
 pub fn without_popups(widgets: &[Widget]) -> Cow<'_, [Widget]> {
-    if hanging(widgets).is_none() {
+    if all_take_a_place(widgets) {
         return Cow::Borrowed(widgets);
     }
     let mut left = widgets.to_vec();
@@ -196,6 +214,17 @@ mod tests {
         assert!((1..200).contains(&hidden) && root.children[0].rect.h == 206 - hidden);
         assert_eq!(growing.shape(&mut root, 200, 2.0), 0);
         assert_eq!((root.rect.h, root.children[2].rect.y, root.children[3].rect.h), (206, 200, 200));
+    }
+
+    #[test]
+    fn a_right_click_is_of_what_is_before_it() {
+        let text = |id| Widget::new(id, Kind::Separator);
+        let mark = |id| Widget::new(id, Kind::RightClick);
+        let popup = Widget::new(6, Kind::Popup(vec![text(7)]));
+        let widgets = [Widget::new(1, Kind::Row(vec![text(2), mark(3)])), mark(4), popup];
+        assert_eq!(right_clicks(&widgets), [(2, 3), (1, 4)]);
+        assert_eq!(hanging(&widgets).and_then(|found| found.from), Some(1));
+        assert_eq!(*without_popups(&widgets), [Widget::new(1, Kind::Row(vec![text(2)]))]);
     }
 
     #[test]

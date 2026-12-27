@@ -111,6 +111,7 @@ impl Goals {
 | `ui.furni_view("…", look)` | a furni as it is in the room, turned, with a state and painted as its `FurniLook` says |
 | `ui.slot(1)` | a square for one thing, which can be clicked, dragged to another and receive what goes with the pointer: `.furni("…")`, `.color(…)`, `.furni_view("…", look)`, `.image(…)`, `.badge("…")`, `.head(&look)`, `.label("1")`, `.count(3)`, `.active(true)`. It answers `touched()` |
 | `ui.popup(&mut is_open, \|ui\| …)` | a small menu that comes out of what is drawn just before it, such as a slot. It closes when the player clicks elsewhere |
+| `ui.right_clicked()` | whether what is drawn just before it has just been clicked with the right button, such as a `ui.group` or a row. With a `ui.popup` after it, it is a menu |
 
 All of them take `.tip("…")`, a text for when the pointer is over them. All the ones that can be touched have
 `.clicked()` or `.changed()`. The [reference](reference/interface.md) has the details.

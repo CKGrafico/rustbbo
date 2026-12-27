@@ -10,6 +10,7 @@ pub enum Name {
     Field(u32),
     Rows(u32),
     View(u32),
+    Held(u32),
 }
 
 const WIDGET: &str = "widget";
@@ -20,6 +21,7 @@ const ICON: &str = "tab_icon";
 const FIELD: &str = "field";
 const ROWS: &str = "rows";
 const VIEW: &str = "view";
+const HELD: &str = "held";
 
 impl fmt::Display for Name {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -32,6 +34,7 @@ impl fmt::Display for Name {
             Self::Field(id) => write!(f, "{FIELD}-{id}"),
             Self::Rows(id) => write!(f, "{ROWS}-{id}"),
             Self::View(id) => write!(f, "{VIEW}-{id}"),
+            Self::Held(id) => write!(f, "{HELD}-{id}"),
         }
     }
 }
@@ -48,13 +51,18 @@ impl Name {
             (FIELD, None) => Self::Field(id),
             (ROWS, None) => Self::Rows(id),
             (VIEW, None) => Self::View(id),
+            (HELD, None) => Self::Held(id),
             _ => return None,
         })
     }
 
     pub fn touched(path: &[String]) -> Option<Self> {
         let mut names = path.iter().rev().filter_map(|name| Self::parse(name));
-        names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_)))
+        names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_) | Self::Held(_)))
+    }
+
+    pub fn held(path: &[String]) -> Option<u32> {
+        path.iter().rev().find_map(|name| if let Some(Self::Held(id)) = Self::parse(name) { Some(id) } else { None })
     }
 }
 
@@ -64,11 +72,13 @@ mod tests {
 
     #[test]
     fn a_node_says_which_widget_it_shows() {
-        for name in [Name::Widget(7), Name::Option(9, 2), Name::Slide(1), Name::Field(u32::MAX), Name::Picture(4), Name::Rows(3)] {
+        for name in [Name::Widget(7), Name::Option(9, 2), Name::Slide(1), Name::Field(u32::MAX), Name::Picture(4), Name::Rows(3), Name::Held(2)] {
             assert_eq!(Name::parse(&name.to_string()), Some(name));
         }
         let path = |names: &[&str]| -> Vec<String> { names.iter().map(|name| (*name).to_owned()).collect() };
         assert_eq!(Name::touched(&path(&["rows-3", "widget-7", "_BTN_TEXT"])), Some(Name::Widget(7)));
         assert_eq!(Name::touched(&path(&["rows-3", "widget-x", "option-1"])), None);
+        let inside = path(&["held-8", "widget-7", "held-9", "text"]);
+        assert_eq!((Name::touched(&inside), Name::held(&inside)), (Some(Name::Widget(7)), Some(9)));
     }
 }
