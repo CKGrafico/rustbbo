@@ -163,7 +163,7 @@ impl WiredDialogs {
                 c.show(ui, texts, &mut ctx.state.text, data, room);
             }
             View::Keyboard(k) => {
-                k.show(ui, texts, data, ctx.state.preferences.keyboard_layout, screen);
+                k.show(ui, texts, &mut ctx.state.text, data, ctx.state.preferences.keyboard_layout, screen);
                 ctx.state.focus = Some(Focus::keys(NAME, KEYBOARD_FOCUS));
             }
         }
@@ -228,7 +228,7 @@ impl WiredDialogs {
                 {
                     k.toggle_transparency();
                     if let Some(boot) = ctx.state.boot.clone() {
-                        k.render(&boot.content.ui);
+                        k.render(&boot.content.ui, &mut ctx.state.text);
                     }
                 }
                 None
@@ -260,10 +260,10 @@ impl WiredDialogs {
         })
     }
 
-    fn rerender(&mut self, ctx: &Ctx) {
+    fn rerender(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         if let Some((_, k)) = self.keyboard() {
-            k.render(&boot.content.ui);
+            k.render(&boot.content.ui, &mut ctx.state.text);
         }
     }
 
@@ -483,7 +483,7 @@ impl Module<Client> for WiredDialogs {
             }
             let layout = ctx.state.preferences.keyboard_layout;
             if let Some((_, k)) = self.keyboard() {
-                k.set_layout(&boot.content.ui, layout);
+                k.set_layout(&boot.content.ui, &mut ctx.state.text, layout);
             }
         }
         self.keyboard_update(ctx);

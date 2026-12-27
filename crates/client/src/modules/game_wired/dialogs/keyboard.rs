@@ -6,6 +6,7 @@ use ui::window::{Context, Window};
 
 use super::keyboard_layout::{self as layout, ARROWS, CHAT_KEY, ROWS, WASD};
 use crate::content::UiContent;
+use crate::engine::text::TextCache;
 
 const KEY_WIDTH: i32 = 34;
 const KEY_HEIGHT: i32 = 30;
@@ -117,7 +118,7 @@ impl Keyboard {
         if self.data.bind_wasd_to_arrows { swap(code, self.layout) } else { code }
     }
 
-    pub fn show(&mut self, ui: &UiContent, texts: &Variables, data: WiredUiConfiguration, layout: i32, desktop: (i32, i32)) {
+    pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, layout: i32, desktop: (i32, i32)) {
         self.reset();
         self.data = data;
         self.layout = layout;
@@ -130,17 +131,17 @@ impl Keyboard {
         let title = if self.data.title.is_empty() { texts.get("wired.ui.default.title.3").unwrap_or_default() } else { self.data.title.clone() };
         self.window.root.set_caption(&title);
         self.layout_keys();
-        self.render(ui);
+        self.render(ui, cache);
         self.window.center(desktop);
         self.window.origin.0 = (desktop.0 - self.window.root.rect.w - RIGHT_MARGIN).max(0) - self.window.root.rect.x;
         self.window.visible = true;
     }
 
-    pub fn set_layout(&mut self, ui: &UiContent, layout: i32) {
+    pub fn set_layout(&mut self, ui: &UiContent, cache: &mut TextCache, layout: i32) {
         if self.layout != layout {
             self.reset();
             self.layout = layout;
-            self.render(ui);
+            self.render(ui, cache);
         }
     }
 
@@ -226,7 +227,7 @@ impl Keyboard {
         self.held.iter().any(|&c| self.target(c) == target)
     }
 
-    pub fn render(&mut self, _ui: &UiContent) {
+    pub fn render(&mut self, ui: &UiContent, cache: &mut TextCache) {
         let mut nodes = Vec::new();
         for key in self.keys.iter().filter(|k| k.shown) {
             let mut node = self.template.clone();
@@ -264,7 +265,7 @@ impl Keyboard {
             content.children.extend(nodes);
         }
         self.window.root.blend = if self.translucent { TRANSLUCENT } else { 1.0 };
-        self.window.arrange();
+        crate::windows::autosize(&mut self.window, ui, cache);
     }
 
     pub fn clicked(&self, path: &[String]) -> Option<Click> {
