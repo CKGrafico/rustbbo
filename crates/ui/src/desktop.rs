@@ -201,7 +201,10 @@ pub struct Frame {
 
 impl Frame {
     pub fn aim(&self, x: i32, y: i32) {
-        let window = self.claims.iter().rev().filter(|c| c.rect.contains(x, y)).find_map(|c| c.window.as_ref().map(|w| w.id));
+        let mut under = self.claims.iter().rev().filter(|c| c.rect.contains(x, y)).peekable();
+        let is_covered = under.peek().is_some_and(|top| top.window.is_none());
+        let first = under.find_map(|c| c.window.as_ref());
+        let window = first.filter(|w| !(is_covered && w.context == Context::Room)).map(|w| w.id);
         AIM.set(Some(Aim { at: (x, y), window }));
     }
 
@@ -564,6 +567,27 @@ mod tests {
         let mut scratch = Vec::new();
         frame.restack(&mut quads, &mut scratch);
         quads
+    }
+
+    #[test]
+    fn what_covers_a_window_of_the_room_takes_the_click() {
+        let (mut frame, history) = (Frame::default(), WindowId::next());
+        let tools = WindowId::next();
+        let mut takes = |context: Context| {
+            frame.begin();
+            frame.claim_window(history, context, Rect::new(0, 0, 100, 100), None, 0..0);
+            frame.claim_rect(Rect::new(0, 60, 40, 40), Pointer::Hand);
+            frame.end();
+            let reached = |x, y| {
+                frame.aim(x, y);
+                let reached = reaches(tools, x, y);
+                frame.unaim();
+                reached
+            };
+            (reached(10, 70), reached(10, 10))
+        };
+        assert_eq!(takes(Context::Room), (true, false));
+        assert_eq!(takes(Context::Desktop), (false, false));
     }
 
     #[test]
