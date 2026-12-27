@@ -161,7 +161,7 @@ impl LabelView {
             return;
         }
         let mut root = ui.furniture_label.root.clone();
-        root.color = Some(self.data.bubble_color as u32 & 0xFF_FFFF);
+        root.colorize(self.data.bubble_color as u32 & 0xFF_FFFF);
         root.blend = if self.shown() { 1.0 } else { PREVIEW_BLEND };
         let placeholder = self.shown() && self.can_modify && self.input.is_empty();
         if let Some(n) = root.find_mut(PLACEHOLDER) {
