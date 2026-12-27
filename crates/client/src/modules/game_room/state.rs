@@ -98,6 +98,7 @@ pub struct RoomView {
     bounds: [f32; 4],
     islands: Islands,
     area_changes: u32,
+    height_changes: u32,
     furnished: Vec<i16>,
     holes: Vec<FloorHole>,
     furni_holes: Vec<FloorHole>,
@@ -153,6 +154,7 @@ impl RoomView {
             bounds: [0.0; 4],
             islands: Islands::default(),
             area_changes: 0,
+            height_changes: 0,
             furnished: Vec::new(),
             legacy: None,
             holes: Vec::new(),
@@ -344,7 +346,12 @@ impl RoomView {
             (x >= 0 && x < self.stack_width).then(|| (y * self.stack_width + x) as usize).and_then(|i| self.stack.get_mut(i))
         {
             *cell = value;
+            self.height_changes = self.height_changes.wrapping_add(1);
         }
+    }
+
+    pub fn height_changes(&self) -> u32 {
+        self.height_changes
     }
 
     pub fn can_place(&self, x: i32, y: i32, width: i32, length: i32) -> bool {

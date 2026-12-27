@@ -5,7 +5,7 @@ use super::icons::{IconKey, IconSlot};
 use super::model::{Group, group};
 use super::view::{Category, Phase, icon_slot, thumb_name};
 use super::{GRID, Inventory, model, owned, view};
-use crate::host::Ctx;
+use crate::host::{Ctx, Placement};
 
 impl Inventory {
     pub(super) fn remove_furni(&mut self, ctx: &mut Ctx, ids: &[i32]) {
@@ -13,6 +13,20 @@ impl Inventory {
         self.items.retain(|i| !ids.contains(&i.id));
         if self.items.len() != before {
             self.refresh(ctx);
+            self.carry_another_if_lost(ctx, ids);
+        }
+    }
+
+    fn carry_another_if_lost(&mut self, ctx: &mut Ctx, gone: &[i32]) {
+        let Some(Placement::Inventory { item, type_id, wall, .. }) = ctx.state.placing else { return };
+        if !gone.contains(&item) {
+            return;
+        }
+        ctx.state.placing = None;
+        let is_there_another = self.groups.get(self.selected).is_some_and(|group| (group.type_id, group.wall) == (type_id, wall));
+        if !std::mem::take(&mut self.single_placement) && is_there_another {
+            self.item_index = None;
+            self.carry_next(ctx);
         }
     }
 

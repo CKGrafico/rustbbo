@@ -27,6 +27,10 @@ impl Inventory {
         self.request_placement(ctx, false, true);
     }
 
+    pub(super) fn carry_next(&mut self, ctx: &mut Ctx) {
+        self.request_placement(ctx, false, true);
+    }
+
     fn request_placement(&mut self, ctx: &mut Ctx, dragged: bool, from_last: bool) -> bool {
         if self.groups.get(self.selected).is_none() || self.unlocked_count(self.selected) == 0 {
             return false;
@@ -176,7 +180,7 @@ impl Inventory {
             _ => {}
         }
         let Some(Placement::Inventory { item, wall: false, .. }) = ctx.state.placing else { return };
-        let Some(ghost) = crate::scene::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y)) else {
+        let Some(ghost) = crate::scene::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y) && g.fits) else {
             return;
         };
         ctx.state.placing = None;

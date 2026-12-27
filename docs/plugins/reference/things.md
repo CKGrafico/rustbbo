@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -80,6 +80,18 @@ What goes with the pointer until the player says where to put it: in the room, o
 | Method | What it does |
 |---|---|
 | `class() -> Option<&FurniClass>` | What it is, when it is a furni. |
+
+## CarriedSpot
+
+Where a furni that goes with the pointer would be left.
+
+| Field | What it is |
+|---|---|
+| `class: FurniClass` | What it is. |
+| `tile: Tile` | The tile under the pointer. |
+| `direction: Direction` | Where it looks. |
+| `height: f32` | How high it is shown, in tiles. |
+| `fits: bool` | Whether the hotel lets it be there. |
 
 ## Collectible
 
@@ -329,6 +341,8 @@ It also has the methods of [Painted](things.md#painted).
 | `palette() -> Vec<Color>` | The colours it can be painted with. It is empty when it cannot change its colour. |  |
 | `color() -> Option<Color>` | The colour it is painted with, when it is one that can change it. |  |
 | `recolor(color: Color)` | Paints it with a colour of its palette, when you have rights. It does nothing with any other colour. | [furni](permissions.md#furni) |
+| `set_stack_height(height: f32)` | Gives it its height, from 0 to 80, when it is a stacking or walking tile and you may. What is left on it stays at that height. | [furni](permissions.md#furni) |
+| `is_lent() -> bool` | Whether it is of the Builders Club. |  |
 | `pick_up()` | Picks it up, when it is yours or you can. | [furni](permissions.md#furni) |
 | `now() -> Option<Self>` | How it is now, when it is still in the room. |  |
 
@@ -737,6 +751,7 @@ A furni of the inventory, as it was when you asked.
 |---|---|---|
 | `place()` | Takes it with the pointer, to choose where it goes. | [use_inventory](permissions.md#use_inventory) |
 | `place_at(tile: impl Into<Tile>)` | Puts it on a tile of the room. It is only for furni of the floor. | [use_inventory](permissions.md#use_inventory) |
+| `place_looking(tile: impl Into<Tile>, direction: Direction)` | Puts it on a tile of the room, looking there. It is only for furni of the floor. | [use_inventory](permissions.md#use_inventory) |
 | `offer()` | Adds it to the open trade. | [trade](permissions.md#trade) |
 
 ## OwnedKind

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::api::Furniture;
 use crate::objects::Tile;
 use crate::room::{Direction, Furni, FurniClass};
 
@@ -41,7 +42,8 @@ pub struct UseFurni {
     pub furni: Furni,
 }
 
-/// You are about to put a furni of the inventory in the room.
+/// You are about to put a furni of the inventory or of the Builders Club in the room. After `Furniture.carry_anywhere()`, it can be on
+/// a tile where it does not fit, and then nothing is left there.
 #[plugin_macros::cancellable]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlaceFurni {
@@ -51,6 +53,14 @@ pub struct PlaceFurni {
     pub tile: Option<Tile>,
     /// Where it will look.
     pub direction: Direction,
+}
+
+impl PlaceFurni {
+    /// Whether the hotel lets it be there. On a wall it always does.
+    pub fn fits(&self) -> bool {
+        let Some((class, tile)) = self.class.as_ref().zip(self.tile) else { return true };
+        Furniture.fits(&class.code, tile, self.direction)
+    }
 }
 
 /// You are about to move or turn a furni of the floor.

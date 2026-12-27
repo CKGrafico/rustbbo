@@ -3,17 +3,17 @@ use assets::gamedata::base_class;
 use plugins::api::{FurnitureHost, RoomHost, Vote};
 use plugins::objects::Tile;
 use plugins::color::Color;
-use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Pet, Photo, RoomInfo};
+use plugins::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Pet, Photo, RoomInfo};
 
 use super::Desk;
 use super::clock::date_of;
 use super::things::{EIGHTH, bot_of, class_of, degrees, everybody, furni_id, furni_of, kind_named, kinds_with, object_of, pet_of, poster, room_of};
 use crate::engine::pick::Target;
-use crate::host::{Event, State, ToolbarIcon};
+use crate::host::{Event, Placement, State, ToolbarIcon};
 use crate::imaging::photos::data::{PhotoData, PhotoKind, PhotoSource};
 use crate::modules::game_furni::actions::{self, UseFrom};
 use crate::modules::game_furni::carried::CarriedLike;
-use crate::modules::game_furni::moving::FurniMove;
+use crate::modules::game_furni::moving::{CUSTOM_STACK_HEIGHT, FurniMove, Reach, oriented};
 use crate::modules::game_furni::recolor;
 use crate::modules::game_navigator::open_room;
 use crate::modules::game_room::click::Touched;
@@ -22,6 +22,9 @@ use crate::modules::game_walk;
 use proto::messages;
 
 const FULL_TURN: i32 = 360;
+const HIGHEST_STACK: f32 = 80.0;
+const CENTIMETERS: f32 = 100.0;
+const STACKING_TILES: [&str; 2] = ["tile_stackmagic", "tile_walkmagic"];
 
 impl Desk<'_, '_> {
     pub(super) fn can_touch(&self, target: Target) -> bool {
@@ -33,6 +36,20 @@ impl Desk<'_, '_> {
         };
         is_there && state.clickable(target) && !state.spectator.is_watching()
     }
+}
+
+struct Footprint {
+    size: (i32, i32),
+    is_stacking_tile: bool,
+}
+
+// The logic of a furni is only known once its pictures have arrived, and a plugin moves a stacking tile as soon as it is placed.
+fn footprint_of(state: &State, code: &str) -> Option<Footprint> {
+    let kind = state.boot.as_ref()?.gamedata.furnidata.find_floor(code)?;
+    let model = state.assets.peek(base_class(code)).and_then(|loaded| loaded.library.furni.as_ref());
+    let is_named_so = || STACKING_TILES.iter().any(|name| code.starts_with(name));
+    let is_stacking_tile = model.map_or_else(is_named_so, |model| &*model.logic_type == CUSTOM_STACK_HEIGHT);
+    Some(Footprint { size: (kind.xdim.max(1) as i32, kind.ydim.max(1) as i32), is_stacking_tile })
 }
 
 impl Desk<'_, '_> {
@@ -78,7 +95,7 @@ impl RoomHost for Desk<'_, '_> {
 
     fn height(&mut self, Tile { x, y }: Tile) -> Option<f32> {
         let view = self.ctx.state.room.as_ref()?;
-        view.room_tile_height(x, y).map(|_| view.floor_z(x, y) as f32)
+        view.room_tile_height(x, y).map(|floor| floor.max(view.tile_height(x, y)) as f32)
     }
 
     fn tiles(&mut self) -> Vec<Tile> {
@@ -267,6 +284,48 @@ impl FurnitureHost for Desk<'_, '_> {
         self.ctx.state.furni.carried_like = Some(CarriedLike::asked(direction.map(degrees), state, color.map(Color::number)));
     }
 
+    fn fits(&mut self, code: &str, tile: Tile, direction: Direction) -> bool {
+        let state = &*self.ctx.state;
+        let (Some(Footprint { size, is_stacking_tile }), Some(view)) = (footprint_of(state, code), state.room.as_ref()) else {
+            return false;
+        };
+        view.validate_location((tile.x, tile.y), oriented(size, degrees(direction)), (0, 0), (0, 0), is_stacking_tile)
+    }
+
+    fn carry_anywhere(&mut self) {
+        self.kept.loans.reach(self.ctx, Reach::Anywhere);
+    }
+
+    fn carry_where_it_fits(&mut self) {
+        self.kept.loans.reach(self.ctx, Reach::WhereItFits);
+    }
+
+    fn carried_spot(&mut self) -> Option<CarriedSpot> {
+        let state = &*self.ctx.state;
+        let (shown, class) = match (&state.furni.placing, &state.furni.moving) {
+            (Some(placing), _) => {
+                let kind = state.placing.and_then(Placement::insert).filter(|insert| !insert.wall)?;
+                (placing, class_of(state.boot.as_ref()?.gamedata.furnidata.floor(kind.type_id)?, false))
+            }
+            (None, Some(moving)) => (moving, furni_of(state, moving.id.into())?.class),
+            (None, None) => return None,
+        };
+        let height = state.furni.carried_at.unwrap_or(shown.location.z) as f32;
+        let tile = Tile { x: shown.location.x.trunc() as i32, y: shown.location.y.trunc() as i32 };
+        shown.valid.then(|| CarriedSpot { class, tile, direction: Direction::of_degrees(shown.direction), height, fits: shown.fits })
+    }
+
+    fn set_stack_height(&mut self, id: FurniId, height: f32) {
+        let state = &*self.ctx.state;
+        let class = state.furni.floor.get(&id.number).map(|furni| &*furni.class);
+        let is_tile = class.and_then(|class| footprint_of(state, class)).is_some_and(|footprint| footprint.is_stacking_tile);
+        let may_change = actions::controls_room(state) || actions::is_owner(state, id.number);
+        if !id.on_wall && is_tile && may_change && height.is_finite() {
+            let centimeters = (height.clamp(0.0, HIGHEST_STACK) * CENTIMETERS).round() as i32;
+            self.ctx.post(&messages::SetCustomStackingHeight { furni_id: id.number, centimeters, multi_walk: None });
+        }
+    }
+
     fn recolor(&mut self, id: FurniId, color: Color) {
         if !id.on_wall {
             recolor::paint(self.ctx, id.number, color.number());
@@ -278,15 +337,23 @@ impl FurnitureHost for Desk<'_, '_> {
         if id.on_wall || !state.may_modify_objects() || !actions::can_manipulate(state, object_of(id)) {
             return;
         }
-        let (Some(furni), Some(model), Some(view)) = (state.furni.floor.get(&id.number), actions::model_of(state, id.number), &state.room)
-        else {
-            return;
+        let (Some(furni), Some(view)) = (state.furni.floor.get(&id.number), &state.room) else { return };
+        let place = (tile.x, tile.y);
+        let turned = match actions::model_of(state, id.number) {
+            Some(model) => {
+                let dragged = FurniMove::start(id.number, furni.motion.position(), degrees(direction), model);
+                let target = dragged.target(view, Some(place));
+                target.valid.then_some(target.direction)
+            }
+            None => footprint_of(state, &furni.class).and_then(|Footprint { size, is_stacking_tile }| {
+                let size = oriented(size, degrees(direction));
+                let from = (furni.object.x, furni.object.y);
+                view.validate_location(place, size, from, size, is_stacking_tile).then_some(degrees(direction))
+            }),
         };
-        let dragged = FurniMove::start(id.number, furni.motion.position(), degrees(direction), model);
-        let target = dragged.target(view, Some((tile.x, tile.y)));
-        if target.valid {
+        if let Some(turned) = turned {
             self.ctx.send("MoveObject", |w| {
-                w.int(id.number).int(tile.x).int(tile.y).int(target.direction.rem_euclid(FULL_TURN) / EIGHTH);
+                w.int(id.number).int(tile.x).int(tile.y).int(turned.rem_euclid(FULL_TURN) / EIGHTH);
             });
         }
     }

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::{Inventory, Trade};
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::FurniClass;
+use crate::room::{Direction, FurniClass};
 
 choices! {
     /// A part of the inventory.
@@ -51,6 +51,12 @@ impl OwnedFurni {
     #[track_caller]
     pub fn place_at(&self, tile: impl Into<Tile>) {
         Inventory.place_at(self.id, tile);
+    }
+
+    /// Puts it on a tile of the room, looking there. It is only for furni of the floor.
+    #[track_caller]
+    pub fn place_looking(&self, tile: impl Into<Tile>, direction: Direction) {
+        Inventory.place_looking(self.id, tile, direction);
     }
 
     /// Adds it to the open trade.

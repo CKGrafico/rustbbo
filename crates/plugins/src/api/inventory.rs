@@ -1,6 +1,6 @@
 use crate::belongings::{Belongings, Carried, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
 use crate::objects::Tile;
-use crate::room::FurniClass;
+use crate::room::{Direction, FurniClass, FurniLook};
 
 /// What you have. Each part is asked to the hotel the first time you want it: until it arrives the list is empty.
 #[plugin_macros::calls(Inventory)]
@@ -83,4 +83,13 @@ pub trait InventoryHost {
     /// Leaves what goes with the pointer.
     #[needs(UseInventory)]
     fn stop_placing(&mut self);
+
+    /// Puts a furni on a tile of the room, looking there. `furni.place_looking((4, 7), Direction::East)` does the same.
+    #[needs(UseInventory)]
+    fn place_looking(&mut self, furni: i32, tile: Tile, direction: Direction);
+
+    /// Puts a furni of the Builders Club with this name or class on a tile of the room. It looks to the `North` when the look does not
+    /// say it, and the hotel gives it its own state.
+    #[needs(UseInventory)]
+    fn place_lent_at(&mut self, name: &str, tile: Tile, look: FurniLook);
 }

@@ -20,7 +20,7 @@ use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
 use crate::rhythm::{self, Rhythm};
 use crate::color::Color;
-use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
+use crate::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
 
@@ -443,6 +443,8 @@ impl World {
             Call::Furniture(FurnitureCall::Shape { .. }) => {
                 wire::encode(&Some(FurniShape { height: 1.0, directions: vec![Direction::North, Direction::East] }))
             }
+            Call::Furniture(FurnitureCall::Fits { .. }) => wire::encode(&true),
+            Call::Furniture(FurnitureCall::CarriedSpot {}) => wire::encode(&None::<CarriedSpot>),
             Call::Furniture(FurnitureCall::Color { .. }) => wire::encode(&None::<Color>),
             Call::Furniture(FurnitureCall::Palette { .. }) => wire::encode(&Vec::<Color>::new()),
             Call::Furniture(FurnitureCall::States { .. }) => wire::encode(&[0i32]),

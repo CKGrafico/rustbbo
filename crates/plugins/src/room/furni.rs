@@ -6,6 +6,9 @@ use crate::api::{Date, Furniture, Me};
 use crate::color::Color;
 use crate::objects::Tile;
 
+/// The hotel numbers the furni of the Builders Club from here.
+const FIRST_LENT: i32 = i32::MAX - 0xFFFF;
+
 /// What tells a furni from the others of the room.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct FurniId {
@@ -122,6 +125,21 @@ pub struct FurniLook {
     pub state: Option<i32>,
     /// Its colour, when it is a block of the Builders Club and this is one of its palette.
     pub color: Option<Color>,
+}
+
+/// Where a furni that goes with the pointer would be left.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CarriedSpot {
+    /// What it is.
+    pub class: FurniClass,
+    /// The tile under the pointer.
+    pub tile: Tile,
+    /// Where it looks.
+    pub direction: Direction,
+    /// How high it is shown, in tiles.
+    pub height: f32,
+    /// Whether the hotel lets it be there.
+    pub fits: bool,
 }
 
 impl FurniClass {
@@ -251,6 +269,17 @@ impl Furni {
     #[track_caller]
     pub fn recolor(&self, color: Color) {
         Furniture.recolor(self.id, color);
+    }
+
+    /// Gives it its height, from 0 to 80, when it is a stacking or walking tile and you may. What is left on it stays at that height.
+    #[track_caller]
+    pub fn set_stack_height(&self, height: f32) {
+        Furniture.set_stack_height(self.id, height);
+    }
+
+    /// Whether it is of the Builders Club.
+    pub fn is_lent(&self) -> bool {
+        !self.id.on_wall && self.id.number >= FIRST_LENT
     }
 
     /// Picks it up, when it is yours or you can.

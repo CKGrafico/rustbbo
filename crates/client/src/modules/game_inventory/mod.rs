@@ -346,6 +346,27 @@ mod tests {
     }
 
     #[test]
+    fn what_goes_with_the_pointer_is_changed_for_another_when_it_leaves_the_inventory() {
+        const MAP: &str = "00\r00";
+        let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |_| {});
+        let mut view = crate::modules::game_room::RoomView::new(1, "test".into());
+        view.set_floor(room::heightmap::FloorMap::parse(MAP, false, -1));
+        engine.state.room = Some(view);
+        let item = |id: i32, type_id: i32| InventoryItem { id, type_id, groupable: true, ..InventoryItem::default() };
+        let mut inventory = Inventory { items: vec![item(1, 7), item(2, 8), item(3, 8)], loaded: true, ..Inventory::default() };
+        let mut bus = framework::Bus::default();
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
+        inventory.refresh(&mut ctx);
+        let carried = |item: i32| Some(crate::host::Placement::Inventory { item, type_id: 8, wall: false, extra: 0 });
+        ctx.state.placing = carried(3);
+        inventory.select_group(1);
+        inventory.remove_furni(&mut ctx, &[2]);
+        assert_eq!(ctx.state.placing, carried(3), "it is still there");
+        inventory.remove_furni(&mut ctx, &[3]);
+        assert_eq!(ctx.state.placing, None, "there are no more like it");
+    }
+
+    #[test]
     fn a_series_goes_on_with_its_furni_when_the_placed_ones_leave() {
         const LAMP: i32 = 8;
         let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |_| {});

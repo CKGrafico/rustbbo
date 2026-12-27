@@ -3,19 +3,24 @@ use plugins::api::InventoryHost;
 use plugins::belongings::{Belongings, Carried, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::FurniClass;
-use proto::messages::{MAX_WORN_BADGES, write_activated_badges};
+use plugins::room::{Direction, FurniClass, FurniLook};
+use proto::messages::{BuilderPlaceMessage, BuilderSpot, MAX_WORN_BADGES, write_activated_badges};
 
 use super::Desk;
-use super::things::{class_with_type, kind_named, kinds_with};
+use super::things::{EIGHTH, class_with_type, degrees, kind_named, kinds_with};
 use crate::host::{Ctx, Event, Placement, State};
 use crate::imaging::recolor_palette::colour_of;
 use crate::modules::client_plugins::records::inventory::Inventory;
+use crate::modules::game_furni::recolor;
 use crate::modules::game_furni::widget::OwnedItem;
 use crate::scene::placement::insert_class;
-use crate::session::builders_club::{Sample, room_facts, take_one, take_series};
+use crate::session::builders_club::{Sample, placement_at, room_facts, take_one, take_series};
 
 const NORTH: i32 = 0;
+
+fn side(direction: Direction) -> i32 {
+    degrees(direction) / EIGHTH
+}
 
 impl Desk<'_, '_> {
     fn owned<T: Default>(&mut self, part: Belongings, read: impl FnOnce(&Inventory, &State) -> T) -> T {
@@ -167,6 +172,27 @@ impl InventoryHost for Desk<'_, '_> {
         if let Some((offer, kind)) = lent(self.ctx.state, name).filter(|_| self.is_lent(name)) {
             take_series(self.ctx.state, offer, kind, Sample::default());
             self.ctx.state.quiet_placing = self.ctx.state.placing;
+        }
+    }
+
+    fn place_looking(&mut self, furni: i32, tile: Tile, direction: Direction) {
+        if self.owned(Belongings::Furni, |inventory, _| inventory.is_wall(furni)) == Some(false) {
+            self.ctx.send("PlaceObject", |w| {
+                w.str(&format!("{furni} {} {} {}", tile.x, tile.y, side(direction)));
+            });
+        }
+    }
+
+    fn place_lent_at(&mut self, name: &str, tile: Tile, look: FurniLook) {
+        let state = &*self.ctx.state;
+        let Some((offer, (_, false))) = lent(state, name) else { return };
+        if !state.builders_club.can_place(room_facts(state), self.ctx.time()) {
+            return;
+        }
+        let colour = look.color.map(Color::number).filter(|&colour| recolor::takes(state, name, colour));
+        let spot = BuilderSpot::Floor { x: tile.x, y: tile.y, direction: side(look.direction.unwrap_or_default()) };
+        if let BuilderPlaceMessage::Floor(message) = placement_at(offer, colour, spot).place_message(false) {
+            self.ctx.post(&message);
         }
     }
 

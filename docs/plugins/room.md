@@ -86,6 +86,13 @@ Inventory.place_many("throne");
 Furniture.carry_like(FurniLook { direction: Some(Direction::South), ..FurniLook::default() });
 ```
 
+`Furniture.carry_anywhere()` also shows it where the hotel does not let it be, and a click there tells `place_furni` without leaving
+anything. `place.fits()` says whether it fits. With a stacking tile it can be left there: `tile.move_to(place)` takes the tile,
+`tile.set_stack_height(1.5)` gives it its height, and `owned.place_looking(place, direction)` puts the furni on it.
+`Furniture.carried_spot()` says where what goes with the pointer would be left now, and how high.
+`Inventory.place_lent_at(name, place, look)` does the same with one of the Builders Club. The hotel answers each step with
+`furni_moved` or `furni_added`.
+
 `furni.class` is its kind: its name, its code, its size. The name changes with the language of the hotel and the code
 does not, so save the code. `FurniClass::named("throne")` finds any kind of the hotel, even when there is none in the
 room.

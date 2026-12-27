@@ -10,7 +10,7 @@ use room::planes::FloorHole;
 
 use super::carried::CarriedLike;
 use super::furni_labels::LabelLogic;
-use super::moving;
+use super::moving::{self, Reach};
 use crate::scene::arrival::{Arrival, Arrivals, Present};
 
 const HOLE_STATE: i32 = 0;
@@ -130,6 +130,7 @@ pub struct FurniRegistry {
     pub placing: Option<moving::FurniMove>,
     pub confirmed: Option<ConfirmedMove>,
     pub carried_at: Option<f64>,
+    pub reach: Reach,
     pub carried_like: Option<CarriedLike>,
     pub photo_icon: Option<PhotoIcon>,
     floor_order: Arrivals,

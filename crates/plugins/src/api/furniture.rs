@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Photo};
+use crate::room::{CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Photo};
 
 /// The furni of the room.
 #[plugin_macros::calls(Furniture)]
@@ -79,4 +79,24 @@ pub trait FurnitureHost {
     /// another that takes one. It is placed so. The state only changes how it is seen until then: the hotel gives it its own.
     #[needs(UseInventory)]
     fn carry_like(&mut self, look: FurniLook);
+
+    /// Whether a kind of furni can be left on a tile, looking there: all of it is on the floor of the room, at the same height, and
+    /// nothing under it refuses to have things on it. `place.fits()` says it of what is about to be placed.
+    fn fits(&mut self, code: &str, tile: Tile, direction: Direction) -> bool;
+
+    /// Shows what goes with the pointer also where it does not fit, until `carry_where_it_fits`. A click there tells `place_furni` and
+    /// leaves nothing: it goes on with the pointer.
+    fn carry_anywhere(&mut self);
+
+    /// Shows what goes with the pointer only where it fits, as always.
+    fn carry_where_it_fits(&mut self);
+
+    /// Gives a stacking or walking tile its height, from 0 to 80. What is left on it stays at that height. `furni.set_stack_height(1.5)`
+    /// does the same.
+    #[needs(Furni)]
+    fn set_stack_height(&mut self, id: FurniId, height: f32);
+
+    /// Where the furni that goes with the pointer would be left now, to place it or to move it. Nothing when there is none or it is not
+    /// shown in the room.
+    fn carried_spot(&mut self) -> Option<CarriedSpot>;
 }

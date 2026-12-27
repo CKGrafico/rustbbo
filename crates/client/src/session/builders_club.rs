@@ -1,4 +1,4 @@
-use proto::messages::{BuildersClubSubscriptionStatus, StuffValues, UnitKind};
+use proto::messages::{BuilderPlacement, BuilderSpot, BuildersClubSubscriptionStatus, StuffValues, UnitKind};
 
 use crate::host::{CarriedLook, Placement, State};
 use crate::imaging::recolor_palette::{channels, recoloured};
@@ -197,6 +197,11 @@ fn take(state: &mut State, insert: BuilderInsert, look: CarriedLook, (type_id, w
     state.placing_look = look;
     state.placing = Some(Placement::Builder { offer_id: insert.offer_id, type_id, wall });
     state.builders_club.insert = Some(insert);
+}
+
+pub fn placement_at(offer_id: i32, colour: Option<u32>, spot: BuilderSpot) -> BuilderPlacement {
+    let BuilderInsert { page_id, offer_id, extra, .. } = insert_of(offer_id);
+    BuilderPlacement { page_id, offer_id, extra: colour.map_or(extra, channels), spot }
 }
 
 pub fn take_one(state: &mut State, offer_id: i32, kind: (i32, bool)) {

@@ -202,13 +202,17 @@ mod moves {
     use glam::DVec3;
     use proto::messages::HeightMap;
 
-    use super::super::moving::FurniMove;
+    use super::super::moving::{FurniMove, Pointed, Reach};
     use crate::modules::game_room::RoomView;
 
     const FLAT: i16 = 0;
     const RAISED: i16 = 256;
     const BLOCKED: i16 = 0x4000;
     const VOID: i16 = -1;
+
+    fn at(tile: (i32, i32)) -> Pointed {
+        Pointed { hover: Some(tile), ..Pointed::default() }
+    }
 
     fn view(rows: &[&[i16]]) -> RoomView {
         let mut view = RoomView::new(1, "model_test".into());
@@ -283,9 +287,10 @@ mod moves {
         let t = m.target(&view, Some((1, 0)));
         assert!(t.valid);
         assert_eq!(t.location, DVec3::new(1.0, 0.0, 1.0));
-        m.apply(Some((1, 0)), None, t);
-        assert!(!m.needs_update(Some((1, 0)), None));
-        assert!(m.needs_update(Some((2, 0)), None));
+        m.apply(at((1, 0)), t);
+        assert!(!m.needs_update(at((1, 0))));
+        assert!(m.needs_update(at((2, 0))));
+        assert!(m.needs_update(Pointed { heights: 1, ..at((1, 0)) }), "something was left there");
         assert_eq!((m.location, m.direction, m.valid), (DVec3::new(1.0, 0.0, 1.0), 0, true));
     }
 
@@ -294,14 +299,32 @@ mod moves {
         let view = view(&[&[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT]]);
         let mut m = FurniMove::start(5, DVec3::ZERO, 0, &model(2.0, 1.0, &[0, 90, 180, 270], ""));
         let t = m.target(&view, Some((1, 1)));
-        m.apply(Some((1, 1)), None, t);
+        m.apply(at((1, 1)), t);
         assert!(m.rotate(&view, true));
         assert_eq!((m.direction, m.origin, m.origin_direction), (90, DVec3::new(1.0, 1.0, 0.0), 90));
-        assert!(m.needs_update(Some((1, 1)), None));
+        assert!(m.needs_update(at((1, 1))));
         let t = m.target(&view, Some((1, 1)));
         assert_eq!((t.location, t.direction, t.valid), (DVec3::new(1.0, 1.0, 0.0), 90, true));
         assert!(m.rotate(&view, false));
         assert_eq!(m.direction, 0);
+    }
+
+    #[test]
+    fn what_reaches_any_tile_is_shown_where_it_does_not_fit_and_only_out_of_the_room_is_refused() {
+        let view = view(&[&[FLAT, BLOCKED, FLAT], &[FLAT, RAISED, VOID]]);
+        let mut p = FurniMove::place(77, 0, &model(1.0, 1.0, &[0, 90], ""));
+        let blocked = Pointed { reach: Reach::Anywhere, ..at((1, 0)) };
+        assert!(!p.target_within(&view, blocked.hover, Reach::WhereItFits).valid);
+        let shown = p.target_within(&view, blocked.hover, blocked.reach);
+        assert_eq!((shown.valid, shown.fits), (true, false));
+        p.apply(blocked, shown);
+        assert!(p.rotate(&view, true) && p.needs_update(blocked));
+        let turned = p.target_within(&view, blocked.hover, blocked.reach);
+        assert_eq!((turned.direction, turned.valid, turned.fits), (90, true, false), "turning it does not make it fit");
+        assert!(p.target_within(&view, Some((1, 1)), Reach::Anywhere).fits);
+        assert!(!p.target_within(&view, Some((2, 1)), Reach::Anywhere).valid);
+        let wide = FurniMove::place(78, 0, &model(2.0, 1.0, &[0], ""));
+        assert!(!wide.target_within(&view, Some((1, 1)), Reach::Anywhere).valid, "half of it is out of the room");
     }
 
     #[test]

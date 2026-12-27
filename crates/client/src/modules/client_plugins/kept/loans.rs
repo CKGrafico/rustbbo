@@ -1,5 +1,6 @@
 use crate::engine::options::{Switch, Lent};
 use crate::host::{Ctx, Event};
+use crate::modules::game_furni::moving::Reach;
 use crate::modules::game_sound::{SoundRequest, VolumeKind};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -8,6 +9,7 @@ pub struct Loans {
     volumes: [Option<f32>; VolumeKind::ALL.len()],
     settings: Lent,
     height: Option<f64>,
+    reach: Reach,
 }
 
 impl Loans {
@@ -24,6 +26,11 @@ impl Loans {
     pub fn carry_at(&mut self, ctx: &mut Ctx, height: Option<f64>) {
         self.height = height;
         ctx.state.furni.carried_at = height;
+    }
+
+    pub fn reach(&mut self, ctx: &mut Ctx, reach: Reach) {
+        self.reach = reach;
+        ctx.state.furni.reach = reach;
     }
 
     pub fn set(&mut self, ctx: &mut Ctx, setting: Switch, is_on: bool) {
@@ -45,6 +52,10 @@ impl Loans {
         }
         if self.height.is_some() {
             ctx.state.furni.carried_at = others.clone().filter_map(|other| other.height).last();
+        }
+        if self.reach == Reach::Anywhere {
+            let is_wanted = others.clone().any(|other| other.reach == Reach::Anywhere);
+            ctx.state.furni.reach = if is_wanted { Reach::Anywhere } else { Reach::WhereItFits };
         }
         for kind in VolumeKind::ALL.into_iter().filter(|&kind| self.volumes[kind as usize].is_some()) {
             let other = others.clone().filter_map(|other| other.volumes[kind as usize]).last();
@@ -88,6 +99,9 @@ mod tests {
         first.carry_at(ctx, Some(2.5));
         first.give_back(ctx, [].iter());
         assert_eq!(ctx.state.furni.carried_at, None);
+        first.reach(ctx, Reach::Anywhere);
+        first.give_back(ctx, [].iter());
+        assert_eq!(ctx.state.furni.reach, Reach::WhereItFits);
         first.set(ctx, Switch::Performance, true);
         ctx.state.show_performance(false);
         first.give_back(ctx, [second].iter());

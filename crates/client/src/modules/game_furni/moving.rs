@@ -3,13 +3,22 @@ use glam::DVec3;
 
 use crate::modules::game_room::RoomView;
 
-const CUSTOM_STACK_HEIGHT: &str = "furniture_custom_stack_height";
+pub const CUSTOM_STACK_HEIGHT: &str = "furniture_custom_stack_height";
 pub const PLACEMENT_ORIGIN: DVec3 = DVec3::new(-100.0, -100.0, 0.0);
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Pointed {
-    hover: Option<(i32, i32)>,
-    carried_at: Option<f64>,
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Reach {
+    #[default]
+    WhereItFits,
+    Anywhere,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Pointed {
+    pub hover: Option<(i32, i32)>,
+    pub carried_at: Option<f64>,
+    pub reach: Reach,
+    pub heights: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -20,6 +29,7 @@ pub struct FurniMove {
     pub location: DVec3,
     pub direction: i32,
     pub valid: bool,
+    pub fits: bool,
     size: (i32, i32),
     directions: Vec<i32>,
     always_stackable: bool,
@@ -31,6 +41,7 @@ pub struct MoveTarget {
     pub location: DVec3,
     pub direction: i32,
     pub valid: bool,
+    pub fits: bool,
 }
 
 fn positive(v: f32) -> i32 {
@@ -59,6 +70,7 @@ impl FurniMove {
             location: origin,
             direction,
             valid: false,
+            fits: false,
             size: (positive(model.dimensions[0]), positive(model.dimensions[1])),
             directions,
             always_stackable: &*model.logic_type == CUSTOM_STACK_HEIGHT,
@@ -82,8 +94,8 @@ impl FurniMove {
         }
     }
 
-    pub fn needs_update(&self, hover: Option<(i32, i32)>, carried_at: Option<f64>) -> bool {
-        self.applied != Some(Pointed { hover, carried_at })
+    pub fn needs_update(&self, pointed: Pointed) -> bool {
+        self.applied != Some(pointed)
     }
 
     fn validate(&self, view: &RoomView, tile: (i32, i32), direction: i32) -> Option<DVec3> {
@@ -99,27 +111,43 @@ impl FurniMove {
     pub fn target(&self, view: &RoomView, hover: Option<(i32, i32)>) -> MoveTarget {
         if let Some(tile) = hover {
             if let Some(location) = self.validate(view, tile, self.origin_direction) {
-                return MoveTarget { location, direction: self.origin_direction, valid: true };
+                return MoveTarget { location, direction: self.origin_direction, valid: true, fits: true };
             }
             let next = rotate_direction(&self.directions, self.origin_direction, true);
             if let Some(location) = self.validate(view, tile, next) {
-                return MoveTarget { location, direction: next, valid: true };
+                return MoveTarget { location, direction: next, valid: true, fits: true };
             }
         }
-        MoveTarget { location: self.origin, direction: self.origin_direction, valid: false }
+        MoveTarget { location: self.origin, direction: self.origin_direction, valid: false, fits: false }
     }
 
-    pub fn apply(&mut self, hover: Option<(i32, i32)>, carried_at: Option<f64>, target: MoveTarget) {
-        self.applied = Some(Pointed { hover, carried_at });
+    pub fn target_within(&self, view: &RoomView, hover: Option<(i32, i32)>, reach: Reach) -> MoveTarget {
+        let target = self.target(view, hover);
+        let Some(tile) = hover.filter(|_| reach == Reach::Anywhere && !target.valid) else { return target };
+        let direction = self.origin_direction;
+        let is_floor = view.validate_location(tile, oriented(self.size, direction), tile_of(self.origin), (0, 0), true);
+        if !is_floor {
+            return target;
+        }
+        let location = DVec3::new(f64::from(tile.0), f64::from(tile.1), view.tile_height(tile.0, tile.1));
+        MoveTarget { location, direction, valid: true, fits: false }
+    }
+
+    pub fn apply(&mut self, pointed: Pointed, target: MoveTarget) {
+        self.applied = Some(pointed);
         self.location = target.location;
         self.direction = target.direction;
-        self.valid = target.valid;
+        (self.valid, self.fits) = (target.valid, target.fits);
     }
 
     pub fn rotate(&mut self, view: &RoomView, forward: bool) -> bool {
         let next = rotate_direction(&self.directions, self.direction, forward);
         if next == self.direction {
             return false;
+        }
+        if self.valid && !self.fits {
+            self.turn_to(next);
+            return true;
         }
         let tile = tile_of(self.location);
         let fits = next % 180 == self.direction % 180

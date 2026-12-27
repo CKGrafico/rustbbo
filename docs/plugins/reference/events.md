@@ -560,6 +560,10 @@ You are about to put a furni in the room. `cancel()` stops it.
 | `tile: Option<Tile>` | The tile where it will be. Nothing when it goes on a wall. |
 | `direction: Direction` | Where it will look. |
 
+| Method | What it does |
+|---|---|
+| `fits() -> bool` | Whether the hotel lets it be there. On a wall it always does. |
+
 ### move_furni
 
 ```

@@ -159,6 +159,11 @@ The furni of the room.
 | `Furniture.recolor(id: FurniId, color: Color)` | Paints one with a colour of its palette, when you have rights. `furni.recolor(color)` does the same. | [furni](permissions.md#furni) |
 | `Furniture.states(code: impl ToString) -> Vec<i32>` | The states a kind of furni has pictures for, by its code. `class.states()` does the same. |  |
 | `Furniture.carry_like(look: FurniLook)` | Turns and paints the furni that goes with the pointer, and the next ones like it: ask for it after `Inventory.place_many(…)` or another that takes one. It is placed so. The state only changes how it is seen until then: the hotel gives it its own. | [use_inventory](permissions.md#use_inventory) |
+| `Furniture.fits(code: impl ToString, tile: impl Into<Tile>, direction: Direction) -> bool` | Whether a kind of furni can be left on a tile, looking there: all of it is on the floor of the room, at the same height, and nothing under it refuses to have things on it. `place.fits()` says it of what is about to be placed. |  |
+| `Furniture.carry_anywhere()` | Shows what goes with the pointer also where it does not fit, until `carry_where_it_fits`. A click there tells `place_furni` and leaves nothing: it goes on with the pointer. |  |
+| `Furniture.carry_where_it_fits()` | Shows what goes with the pointer only where it fits, as always. |  |
+| `Furniture.set_stack_height(id: FurniId, height: f32)` | Gives a stacking or walking tile its height, from 0 to 80. What is left on it stays at that height. `furni.set_stack_height(1.5)` does the same. | [furni](permissions.md#furni) |
+| `Furniture.carried_spot() -> Option<CarriedSpot>` | Where the furni that goes with the pointer would be left now, to place it or to move it. Nothing when there is none or it is not shown in the room. |  |
 
 ## Groups
 
@@ -220,6 +225,8 @@ What you have. Each part is asked to the hotel the first time you want it: until
 | `Inventory.place_lent(name: impl ToString)` | Takes a furni of the Builders Club with this name or class with the pointer, to choose where it goes. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.place_many_lent(name: impl ToString)` | The same as `place_lent`, but when it is placed another one is taken, until the player presses Escape. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.stop_placing()` | Leaves what goes with the pointer. | [use_inventory](permissions.md#use_inventory) |
+| `Inventory.place_looking(furni: i32, tile: impl Into<Tile>, direction: Direction)` | Puts a furni on a tile of the room, looking there. `furni.place_looking((4, 7), Direction::East)` does the same. | [use_inventory](permissions.md#use_inventory) |
+| `Inventory.place_lent_at(name: impl ToString, tile: impl Into<Tile>, look: FurniLook)` | Puts a furni of the Builders Club with this name or class on a tile of the room. It looks to the `North` when the look does not say it, and the hotel gives it its own state. | [use_inventory](permissions.md#use_inventory) |
 
 ## Keyboard
 

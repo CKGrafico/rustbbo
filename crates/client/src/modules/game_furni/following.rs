@@ -1,7 +1,7 @@
 use assets::gamedata::base_class;
 
 use super::registry::{FurniRegistry, floor_hole, object_location};
-use super::moving::MoveTarget;
+use super::moving::{MoveTarget, Pointed};
 use super::{FurniLayer, carried, moving};
 use crate::host::{Placement, State};
 
@@ -41,18 +41,20 @@ impl FurniLayer {
             None => target,
         };
         let Some(view) = state.room.as_ref() else { return };
-        if let Some(m) = state.furni.moving.as_mut().filter(|m| m.needs_update(hover, carried_at)) {
+        let dragged = Pointed { hover, carried_at, ..Pointed::default() };
+        let inserted = Pointed { reach: state.furni.reach, heights: view.height_changes(), ..dragged };
+        if let Some(m) = state.furni.moving.as_mut().filter(|m| m.needs_update(dragged)) {
             let target = m.target(view, hover);
-            m.apply(hover, carried_at, target);
+            m.apply(dragged, target);
             let target = raised(target);
             if let Some(f) = state.furni.floor.get_mut(&m.id) {
                 f.motion.set_location(target.location);
                 f.visual.set_direction(target.direction);
             }
         }
-        if let Some(p) = state.furni.placing.as_mut().filter(|p| p.needs_update(hover, carried_at)) {
-            let target = raised(p.target(view, hover));
-            p.apply(hover, carried_at, target);
+        if let Some(p) = state.furni.placing.as_mut().filter(|p| p.needs_update(inserted)) {
+            let target = raised(p.target_within(view, hover, inserted.reach));
+            p.apply(inserted, target);
         }
     }
 

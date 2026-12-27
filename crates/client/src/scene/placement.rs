@@ -13,6 +13,7 @@ pub struct FloorGhost {
     pub x: i32,
     pub y: i32,
     pub direction: i32,
+    pub fits: bool,
 }
 
 impl FloorGhost {
@@ -66,7 +67,8 @@ pub fn insert_class(state: &State) -> Option<&str> {
 
 pub fn floor_ghost(state: &State) -> Option<FloorGhost> {
     let preview = state.furni.placing.as_ref().filter(|p| p.valid)?;
-    Some(FloorGhost { x: preview.location.x.trunc() as i32, y: preview.location.y.trunc() as i32, direction: preview.direction })
+    let (x, y) = (preview.location.x.trunc() as i32, preview.location.y.trunc() as i32);
+    Some(FloorGhost { x, y, direction: preview.direction, fits: preview.fits })
 }
 
 pub fn look_through(layers: &mut [Layer]) {
