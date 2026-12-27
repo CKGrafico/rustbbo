@@ -72,11 +72,15 @@ fn pet(state: &State, pet: &PetData) -> OwnedPet {
 #[derive(Default, Clone, Copy)]
 struct Arrival {
     asked: Option<f64>,
+    is_arriving: bool,
     is_loaded: bool,
 }
 
 impl Arrival {
     fn wants(&mut self, now: f64) -> bool {
+        if std::mem::take(&mut self.is_arriving) {
+            self.asked = Some(now);
+        }
         let is_wanted = !self.is_loaded && self.asked.is_none_or(|asked| now - asked > PATIENCE);
         if is_wanted {
             self.asked = Some(now);
@@ -85,7 +89,7 @@ impl Arrival {
     }
 
     fn arrive(&mut self) {
-        *self = Self { asked: None, is_loaded: true };
+        *self = Self { is_loaded: true, ..Self::default() };
     }
 }
 
@@ -119,6 +123,12 @@ impl Inventory {
 
     pub fn is_loaded(&self, part: Belongings) -> bool {
         place(part).is_none_or(|part| self.arrivals[part].is_loaded)
+    }
+
+    fn go_on_arriving(&mut self, part: Belongings) {
+        if let Some(part) = place(part) {
+            self.arrivals[part].is_arriving = true;
+        }
     }
 
     fn arrive(&mut self, part: Belongings, happened: &mut Vec<Event>) {
@@ -210,6 +220,8 @@ impl Inventory {
                 if let Some(items) = self.furni_parts.add(part.total, part.index, part.items) {
                     self.furni = items.iter().map(|item| (item.id, item.into())).collect();
                     self.arrive(Belongings::Furni, happened);
+                } else {
+                    self.go_on_arriving(Belongings::Furni);
                 }
             }
             "FurniListAddOrUpdate" if self.is_loaded(Belongings::Furni) => {
@@ -241,6 +253,8 @@ impl Inventory {
                     let owners = |badge: &Badge| Some(badge.owner_count).filter(|count| *count > 0);
                     self.badges = badges.into_iter().map(|badge| (badge.code.clone(), owners(&badge))).collect();
                     self.arrive(Belongings::Badges, happened);
+                } else {
+                    self.go_on_arriving(Belongings::Badges);
                 }
             }
             "UserBadges" => {
@@ -273,6 +287,8 @@ impl Inventory {
                 if let Some(pets) = self.pet_parts.add(part.total, part.index, part.pets) {
                     self.pets = pets.into_iter().map(|pet| (pet.id, pet)).collect();
                     self.arrive(Belongings::Pets, happened);
+                } else {
+                    self.go_on_arriving(Belongings::Pets);
                 }
             }
             "PetAddedToInventory" => {
@@ -309,6 +325,21 @@ mod tests {
         assert_eq!(loaded, [InventoryLoaded { part: Belongings::Bots }.into()]);
         assert!(inventory.is_loaded(Belongings::Bots) && !inventory.wants(Belongings::Bots, 99.0));
         assert!(!inventory.is_loaded(Belongings::Furni));
+    }
+
+    #[test]
+    fn what_is_still_arriving_is_not_asked_for_again() {
+        let mut inventory = Inventory::default();
+        assert!(inventory.wants(Belongings::Furni, 0.0));
+        let part = |index| body_of(move |w| _ = w.int(3).int(index).int(0));
+        assert!(hear(&mut inventory, "FurniList", &part(0)).is_empty());
+        assert!(!inventory.wants(Belongings::Furni, PATIENCE + 1.0), "a part has just come");
+        assert!(!inventory.wants(Belongings::Furni, 2.0 * PATIENCE));
+        assert!(inventory.wants(Belongings::Furni, 2.0 * PATIENCE + 2.0), "the rest does not come");
+        for index in [1, 2] {
+            hear(&mut inventory, "FurniList", &part(index));
+        }
+        assert!(inventory.is_loaded(Belongings::Furni));
     }
 
     #[test]
