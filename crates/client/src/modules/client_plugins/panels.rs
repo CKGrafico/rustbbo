@@ -77,9 +77,9 @@ fn given_in(state: &State, home: Home) -> Option<Argument> {
     }
 }
 
-fn over_the_chat(state: &State) -> (i32, i32) {
-    let (width, height) = state.screen.size();
-    (width / 2, height - CHAT_TOP - STRIP_GAP)
+fn over_the_chat((width, height): (i32, i32), chat: Option<(Rect, i32)>) -> (i32, i32) {
+    let (middle, top) = chat.map_or((width / 2, height - CHAT_TOP), |(input, top)| (input.x + input.w / 2, top));
+    (middle, top.min(height - BAR) - STRIP_GAP)
 }
 
 fn height_of<'w>(windows: impl Iterator<Item = &'w PluginWindow>) -> i32 {
@@ -221,7 +221,8 @@ impl Plugins {
             .collect();
         let mut seated = Vec::new();
         let now = ctx.time();
-        let (mut strips, screen) = (over_the_chat(ctx.state), ctx.state.screen.size());
+        let (screen, hud) = (ctx.state.screen.size(), &ctx.state.hud);
+        let mut strips = over_the_chat(screen, hud.chat_input.zip(hud.chat_top));
         for window in &mut self.interface.windows {
             let height = window.size().1 + GAP;
             match window.home {
@@ -280,6 +281,14 @@ impl Plugins {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_strip_begins_over_the_chat_wherever_it_is() {
+        let (screen, chat) = ((1700, 950), |x: i32, top: i32| Some((Rect::new(x, top - 60, 471, 100), top)));
+        assert_eq!(over_the_chat(screen, chat(615, 850)), (850, 842));
+        assert_eq!(over_the_chat(screen, chat(540, 904)), (775, 892), "the bar of the bottom is left free");
+        assert_eq!(over_the_chat(screen, None), (850, 842));
+    }
 
     #[test]
     fn a_strip_comes_back_where_and_how_it_was_left() {
