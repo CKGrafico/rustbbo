@@ -26,6 +26,7 @@ pub(super) enum Origin {
     Palette { library: Box<str>, palette: i32 },
     Sheet,
     Pixels(Rgba),
+    Piece,
 }
 
 impl AssetStore {
@@ -53,7 +54,7 @@ impl AssetStore {
                     _ => None,
                 },
                 (Origin::Sheet, Content::Library(loaded)) => loaded.source.as_ref().and_then(SheetSource::pixels),
-                (Origin::Sheet, Content::Image { .. }) => None,
+                (Origin::Sheet | Origin::Piece, _) => None,
             };
             match drawn.filter(|image| fits(image, region)) {
                 Some(image) => renderer.refill(region, &image.pixels),

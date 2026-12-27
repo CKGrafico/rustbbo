@@ -1,23 +1,26 @@
 use render::TexRect;
 use room::furni::FurniVisualization;
 
-use crate::engine::assets::AssetStore;
+use crate::engine::assets::{AssetStore, PlacedPiece};
 
-pub fn branded_image(assets: &mut AssetStore, visual: &mut FurniVisualization) -> Option<TexRect> {
-    let (full, image) = {
+pub fn branded_image(assets: &mut AssetStore, visual: &mut FurniVisualization, pieces: &mut Vec<PlacedPiece>) -> Option<TexRect> {
+    pieces.clear();
+    let (size, image) = {
         let branding = visual.branding()?;
         let url = branding.url()?;
+        assets.ask_again_for_lost_pieces(url);
         assets.request_image(url, || Some(url.to_string()));
-        let full = assets.peek_image(url);
-        let image = if visual.branding_half() {
+        let shown = if visual.branding_half() {
             let key = branding.half_key();
+            assets.ask_again_for_lost_pieces(key);
             assets.request_half_image(key, || Some(url.to_string()));
-            assets.peek_image(key)
+            key
         } else {
-            full
+            url
         };
-        (full, image)
+        pieces.extend(assets.pieces(shown));
+        (assets.picture_size(url), assets.peek_image(shown))
     };
-    visual.set_branding_image(full.map(|t| (t.w as u32, t.h as u32)));
+    visual.set_branding_image(size);
     image
 }

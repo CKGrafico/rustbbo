@@ -1,7 +1,9 @@
 use assets::furni::Ink;
+use assets::library::AssetFrame;
 use render::{Blend, Darkness, DrawList, Filter, Quad, SceneFilter, Surface, TexRect};
 
 use super::lighting::{self, Lights};
+use crate::engine::assets::PlacedPiece;
 use crate::engine::pick::{Hit, Hits, Target};
 use room::furni::{Layer, SpriteTag};
 use room::planes::PlaneKind;
@@ -273,6 +275,27 @@ impl Painter {
                 self.tagged_hit(depth + l.relative_depth, t, &quad, l.tag);
             }
             self.add_owned(depth + l.relative_depth, quad, target.map(Owner::Object).or(self.owner));
+        }
+    }
+
+    pub fn draw_pieces(
+        &mut self,
+        pieces: &[PlacedPiece],
+        at: [f32; 2],
+        depth: f64,
+        layers: &[Layer],
+        target: Option<Target>,
+        filter: Option<&Filter>,
+    ) {
+        if pieces.is_empty() {
+            return;
+        }
+        for layer in layers.iter().filter(|layer| layer.external) {
+            for piece in pieces {
+                let frame = AssetFrame { x: 0, y: 0, w: piece.tex.w, h: piece.tex.h, ..layer.frame };
+                let part = Layer { frame, x: layer.x + piece.x, y: layer.y + piece.y, ..*layer };
+                self.draw_layers(piece.tex, Some(piece.tex), at, depth, &[part], target, filter);
+            }
         }
     }
 

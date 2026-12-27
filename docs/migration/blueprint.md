@@ -359,7 +359,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] confirmation before picking up Builders Club furni that left the warehouse
 - [x] drag to buy from the normal catalog (requestSelectedItemToMover, PlacedObjectPurchaseData)
 - [x] furnidata reload after CatalogPublished (newFurniDataHash)
-- [x] branding fields in the furni infostand (SetObjectData, staff or sandbox only)
+- [x] branding fields in the furni infostand (SetObjectData, staff or sandbox only); room backgrounds larger than an atlas page are cut in pieces (`engine::assets::pieces`)
 - [x] avatar editor and wardrobe (`avatar-editor-com`)
 - [x] NFT collectibles window (collector view, `collectible_view` and related, game_collectibles)
 - [x] group management: the Manage buttons open the management window (GuildManagementWindowCtrl, badge editor, colours, settings) and the catalog starts group creation (game_group::manage)

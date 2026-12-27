@@ -13,9 +13,12 @@ use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
 
 use self::origin::{Origin, SheetSource};
+pub use self::pieces::PlacedPiece;
+use self::pieces::{Piece, fits_a_page};
 use super::pick::HitMasks;
 
 mod origin;
+mod pieces;
 
 const BODY_PARTS: &str = "hh_human";
 const IDLE_FRAMES: u64 = 1800;
@@ -102,6 +105,7 @@ fn offset_in(sheet: TexRect, tex: TexRect) -> Option<(u16, u16)> {
 enum Content {
     Library(Box<Loaded>),
     Image { rect: TexRect, average: u32 },
+    Pieces { size: (u32, u32), pieces: Vec<Piece> },
 }
 
 const UPLOAD_TIME: Duration = Duration::from_millis(6);
@@ -383,13 +387,20 @@ impl AssetStore {
                         let region = pixels.as_ref().and_then(|p| upload(p, renderer));
                         if let (None, Some(p)) = (&region, &pixels) {
                             log::warn!("asset {key}: its sheet of {}x{} does not fit in the graphics memory", p.width, p.height);
-                            self.homeless.push(key.clone());
+                            if fits_a_page(p) {
+                                self.homeless.push(key.clone());
+                            }
                         }
                         if let (Some(r), Some(p)) = (&region, &pixels) {
                             self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
                         }
                         let sheet = region.as_ref().map(|r| r.rect);
                         (Content::Library(Box::new(Loaded { library: *library, sheet, source })), region, known.unwrap_or(Origin::Sheet))
+                    }
+                    Decoded::Image(pixels) if !fits_a_page(&pixels) => {
+                        let pieces = self.adopt_pieces(&key, &pixels);
+                        let content = Content::Pieces { size: (pixels.width, pixels.height), pieces };
+                        (content, None, known.unwrap_or(Origin::Piece))
                     }
                     Decoded::Image(pixels) => {
                         let region = upload(&pixels, renderer);

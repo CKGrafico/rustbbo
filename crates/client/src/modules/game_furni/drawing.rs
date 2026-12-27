@@ -44,6 +44,7 @@ impl FurniLayer {
             if key.is_empty() {
                 continue;
             }
+            self.pieces.clear();
             let image = if f.visual.badge().is_some() {
                 self.composed.badge(&mut state.assets, &boot.content.ui, id, &mut f.visual)
             } else if f.visual.guild().is_some() {
@@ -51,7 +52,7 @@ impl FurniLayer {
             } else if f.video {
                 self.screens.image(&mut state.assets, &boot.gamedata.variables, id, &f.object.data.values, &mut f.visual)
             } else {
-                branding::branded_image(&mut state.assets, &mut f.visual)
+                branding::branded_image(&mut state.assets, &mut f.visual, &mut self.pieces)
             };
             let Some(content) = state.assets.furni(&f.class, &boot.gamedata) else {
                 continue;
@@ -215,6 +216,7 @@ impl FurniLayer {
                     self.layers.extend_from_slice(f.visual.layers());
                     crate::scene::placement::fade(&mut self.layers);
                     frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
+                    frame.painter.draw_pieces(&self.pieces, at, depth, &self.layers, None, filter.as_ref());
                     frame.painter.stand(Surface::UNLIT);
                     continue;
                 }
@@ -223,8 +225,12 @@ impl FurniLayer {
                     self.layers.extend_from_slice(f.visual.layers());
                     crate::scene::placement::look_through(&mut self.layers);
                     frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
+                    frame.painter.draw_pieces(&self.pieces, at, depth, &self.layers, target, filter.as_ref());
                 }
-                None => frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref()),
+                None => {
+                    frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref());
+                    frame.painter.draw_pieces(&self.pieces, at, depth, f.visual.layers(), target, filter.as_ref());
+                }
             }
             if doll.is_some()
                 && let Some(layer) = f.visual.layers().iter().find(|layer| layer.external && !layer.ignore_mouse)

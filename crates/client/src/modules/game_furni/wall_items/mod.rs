@@ -12,7 +12,7 @@ use room::motion::{Move, MovingObject};
 use room::scene::{WallLocation, WallSpot};
 
 use crate::engine::pick::Target;
-use crate::engine::assets::Loaded;
+use crate::engine::assets::{Loaded, PlacedPiece};
 use crate::scene::lighting::{Footprint, before_wall, glows_of, is_lamp, is_lit, is_window};
 use crate::scene::painter::UNDYED;
 use crate::scene::placement::PurchaseSpot;
@@ -54,6 +54,7 @@ pub struct WallItems {
     items: AHashMap<i32, Item>,
     visualizer: Visualizer,
     layers: Vec<Layer>,
+    pieces: Vec<PlacedPiece>,
     glow: GlowScratch,
     last_frame: i64,
     images: crate::imaging::furni_image::FurniImages,
@@ -283,6 +284,7 @@ impl Module<Client> for WallItems {
             if key.is_empty() {
                 continue;
             }
+            self.pieces.clear();
             let photo = item.class.contains(EXTERNAL_IMAGE).then(|| state.furni.wall.get(&id).map(|w| &*w.data)).flatten();
             let image = match photo {
                 Some(data) => {
@@ -291,7 +293,7 @@ impl Module<Client> for WallItems {
                     item.visual.set_thumbnail(shown.size);
                     shown.tex
                 }
-                None => crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual),
+                None => crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual, &mut self.pieces),
             };
             let facing = if item.spot.direction() == LEFT_WALL { DVec3::X } else { DVec3::Y };
             let mask = item.mask.as_deref().filter(|_| frame.painter.room_lights.is_on());
@@ -395,6 +397,7 @@ impl Module<Client> for WallItems {
                     crate::scene::placement::look_through(&mut self.layers);
                 }
                 frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
+                frame.painter.draw_pieces(&self.pieces, at, depth, &self.layers, target, filter.as_ref());
                 frame.painter.stand(Surface::UNLIT);
                 continue;
             }
@@ -414,6 +417,7 @@ impl Module<Client> for WallItems {
                 });
             }
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
+            frame.painter.draw_pieces(&self.pieces, at, depth, item.visual.layers(), target, filter.as_ref());
             frame.painter.stand(Surface::UNLIT);
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);

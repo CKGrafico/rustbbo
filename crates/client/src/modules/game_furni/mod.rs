@@ -58,6 +58,7 @@ use proto::wire::Reader;
 use room::furni::{Layer, Visualizer};
 use room::planes::FloorHole;
 
+use crate::engine::assets::PlacedPiece;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::imaging::furni_image::FurniImages;
 use crate::imaging::mannequin_image::MannequinImages;
@@ -96,6 +97,7 @@ const DIALOGS: &[&str] = &[
 pub struct FurniLayer {
     visualizer: Visualizer,
     layers: Vec<Layer>,
+    pieces: Vec<PlacedPiece>,
     removals: Vec<(f64, ObjectRemove)>,
     opening_presents: Vec<i32>,
     glow: GlowScratch,
