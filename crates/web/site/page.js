@@ -1,5 +1,5 @@
 const BROWSER_KEYS = new Set(["F5", "F12"]);
-const BROWSER_SHORTCUTS = new Set(["l", "n", "r", "t", "w"]);
+const BROWSER_SHORTCUTS = new Set(["l", "n", "r", "t", "v", "w"]);
 
 const canvas = document.getElementById("screen");
 
