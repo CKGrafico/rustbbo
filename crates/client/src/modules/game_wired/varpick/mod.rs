@@ -61,6 +61,13 @@ pub enum PickerEvent {
     Focus(String),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Listed {
+    tab: Tab,
+    text: String,
+    hover: Vec<usize>,
+}
+
 #[derive(Debug, Clone)]
 pub struct VariablePicker {
     templates: Option<Templates>,
@@ -82,6 +89,7 @@ pub struct VariablePicker {
     tab: Tab,
     hovered_tab: Option<usize>,
     hover: Vec<usize>,
+    listed: Option<Listed>,
     pub popup: Option<Window>,
     room: i32,
     recent: Vec<String>,
@@ -110,6 +118,7 @@ impl VariablePicker {
             tab: Tab::UserCreated,
             hovered_tab: None,
             hover: Vec::new(),
+            listed: None,
             popup: None,
             room: 0,
             recent: Vec::new(),
@@ -361,6 +370,36 @@ mod tests {
 
     pub(super) fn var(id: &str, name: &str, kind: i32) -> WiredVariable {
         WiredVariable { id: id.into(), name: name.into(), variable_type: kind, can_create_and_delete: true, ..Default::default() }
+    }
+
+    const TEMPLATE: &str = r#"<layout><window><container x="0" y="0" width="200" height="400" params="0" style="0" name="picker"><children>
+        <container x="0" y="0" width="200" height="400" params="0" style="0" name="expanded_view_wrapper"><children>
+        <container x="0" y="0" width="200" height="340" params="0" style="0" name="expanded_view"><children>
+            <region x="0" y="0" width="20" height="20" params="0" style="0" name="button_template"/>
+            <container x="0" y="0" width="200" height="300" params="0" style="0" name="variable_overview_template"><children>
+                <container x="0" y="0" width="200" height="300" params="0" style="0" name="nodes_list"><children>
+                    <itemlist_vertical x="0" y="0" width="191" height="300" params="0" style="0" name="rows" tags="_ITEMLIST"/>
+                </children></container></children></container>
+            <region x="0" y="0" width="200" height="20" params="1" style="0" name="node_template"/>
+            <container x="0" y="40" width="200" height="300" params="0" style="0" name="content_box"/>
+        </children></container></children></container></children></container></window></layout>"#;
+
+    #[test]
+    fn the_list_stays_where_the_wheel_left_it_while_the_pointer_goes_over_it() {
+        let all: Vec<WiredVariable> = (0..40).map(|i| var(&i.to_string(), &format!("name{i:02}"), 0)).collect();
+        let template = ui::layout::Layout::parse(TEMPLATE, |_| None).unwrap().root;
+        let mut picker = VariablePicker::new(&template, 200);
+        picker.init(&all, PickFilter::default(), "", 0);
+        let texts = |key: &str| key.to_string();
+        picker.expand_below(Rect::new(0, 0, 200, 0), &texts);
+        let scroll = |picker: &VariablePicker| picker.popup.as_ref().unwrap().root.find("rows").unwrap().scroll;
+        assert!(picker.popup.as_mut().unwrap().scroll_at(50, 100, 63));
+        assert!(picker.hover(50, 100));
+        picker.rebuild_popup(&texts);
+        assert_eq!((scroll(&picker), picker.hover.as_slice()), (63, &[6][..]), "the row is the one that is seen there");
+        assert!(picker.typed("name"));
+        picker.rebuild_popup(&texts);
+        assert_eq!(scroll(&picker), 0, "it is another list");
     }
 
     #[test]

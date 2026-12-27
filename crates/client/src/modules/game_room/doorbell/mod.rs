@@ -7,7 +7,7 @@ use ui::window::{Context, Window};
 
 use crate::content::UiContent;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, panel};
 
 const NAME: &str = "game_room_doorbell";
 const MAX_USERS: usize = 50;
@@ -174,6 +174,11 @@ impl Module<Client> for RoomDoorbell {
                 }
             }
             Event::Release { .. } => self.drag = None,
+            Event::Wheel { steps, x, y } => {
+                if let Some(window) = self.window.as_mut().filter(|w| w.accepts(&ctx.state.ui, x as i32, y as i32)) {
+                    panel::wheel(window, steps, x as i32, y as i32);
+                }
+            }
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
                     let (px, py) = (x as i32, y as i32);

@@ -181,6 +181,7 @@ pub struct Window {
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
     resized: (i32, i32),
+    is_scrolled: bool,
     pressed: Option<(Vec<usize>, State)>,
     scratch: Vec<usize>,
     settled: Option<(Print, u64)>,
@@ -213,6 +214,7 @@ impl Window {
             lift: None,
             scale: None,
             resized: (0, 0),
+            is_scrolled: false,
             pressed: None,
             scratch: Vec::new(),
             settled: None,
@@ -351,6 +353,7 @@ impl Window {
         if !self.reached(x, y) {
             return false;
         }
+        self.is_scrolled = true;
         if self.visible
             && let Some(Hit { target, .. }) = self.scrollbar_under(x, y)
         {
@@ -382,6 +385,11 @@ impl Window {
     }
 
     pub fn pointer(&mut self, frame: &mut Frame) {
+        let turn = frame.take_turn(self.id).filter(|_| !self.is_scrolled);
+        if let Some(((x, y), delta)) = turn {
+            self.scroll_at(x, y, delta);
+        }
+        self.is_scrolled = false;
         if !self.visible {
             self.lift = None;
             self.scale = None;

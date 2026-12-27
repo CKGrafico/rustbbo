@@ -353,7 +353,8 @@ impl Module<Client> for Wired {
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Wheel { steps, x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                if self.wheel_popups(ctx, x, y, -steps * WHEEL_STEP) {
+                let is_over_picker = self.popup_picker().is_some_and(|picker| picker.contains(x, y));
+                if is_over_picker || self.wheel_popups(ctx, x, y, -steps * WHEEL_STEP) {
                     return;
                 }
                 if let Some(surface) = self.surface_under(x, y)

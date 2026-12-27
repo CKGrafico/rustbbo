@@ -82,6 +82,13 @@ struct Held {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Turn {
+    popup: WindowId,
+    at: (i32, i32),
+    delta: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Grip {
     at: (i32, i32),
     held: Option<Held>,
@@ -172,6 +179,7 @@ pub struct Frame {
     pub pointer: Pointer,
     pub down: bool,
     pub pressed: Option<(i32, i32)>,
+    wheel: Option<Turn>,
     grip: Option<Grip>,
     pub time: f64,
     pub desktop: (i32, i32),
@@ -237,6 +245,7 @@ impl Frame {
     pub fn end(&mut self) {
         self.drawing = false;
         self.pressed = None;
+        self.wheel = None;
         self.tips.settle(self.time);
         let claims = &self.claims;
         self.helps.retain(|help| claims.iter().any(|c| c.window.as_ref().is_some_and(|w| w.id == help.window)));
@@ -254,6 +263,15 @@ impl Frame {
         let held =
             self.claim_at(x, y).map(|c| Held { window: c.window.as_ref().map(|w| w.id), surface: c.rect, element: None });
         self.grip = Some(Grip { at: (x, y), held });
+    }
+
+    pub fn turn_wheel(&mut self, at: (i32, i32), delta: i32) {
+        let popup = self.claim_at(at.0, at.1).and_then(|c| c.window.as_ref()).filter(|w| w.context == Context::Popups).map(|w| w.id);
+        self.wheel = popup.map(|popup| Turn { popup, at, delta });
+    }
+
+    pub(crate) fn take_turn(&mut self, id: WindowId) -> Option<((i32, i32), i32)> {
+        self.wheel.take_if(|turn| turn.popup == id).map(|turn| (turn.at, turn.delta))
     }
 
     pub fn hold(&mut self, id: WindowId, element: Rect) {

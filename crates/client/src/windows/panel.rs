@@ -1,6 +1,6 @@
 use ui::window::{Frame, Window};
 
-const WHEEL_STEP: i32 = 21;
+pub const WHEEL_STEP: i32 = 21;
 const CLOSE: &str = "header_button_close";
 
 #[derive(Default)]

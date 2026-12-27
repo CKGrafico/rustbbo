@@ -27,6 +27,7 @@ use crate::scene::lighting::{Wishes, projection, turn_on};
 use self::options::{InterfaceScale, Switch, Options, OptionsFile};
 use crate::host::{Access, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
 use crate::windows::editing::{FieldId, FieldMemory};
+use crate::windows::panel::WHEEL_STEP;
 use ui::edit::Selection;
 
 const GPU_MEMORY_PERIOD: f32 = 0.5;
@@ -200,6 +201,7 @@ impl Engine {
                 self.state.ui.release();
                 self.state.text.field.release();
             }
+            Event::Wheel { steps, x, y } => self.state.ui.turn_wheel((x as i32, y as i32), -steps * WHEEL_STEP),
             _ => {}
         }
         let aimed = match event {

@@ -5,7 +5,7 @@ use ui::window::{Context, Window};
 
 use super::super::variables::{TYPE_CUSTOM, TYPE_DYNAMIC, TYPE_INTERNAL};
 use super::tree::{TreeNode, tree};
-use super::{ILLUMINA_STYLE, INPUT, PickerEvent, Tab, VariablePicker};
+use super::{ILLUMINA_STYLE, INPUT, Listed, PickerEvent, Tab, VariablePicker};
 
 const TYPE_REFERENCE: i32 = 2;
 const MAX_LIST_HEIGHT: i32 = 300;
@@ -19,6 +19,12 @@ const TAB_NONE: (u32, u32) = (16448250, 4292730333);
 const DISABLED_BLEND: f32 = 0.55;
 const TAB_PREFIX: &str = "vp_tab_";
 const NODE_PREFIX: &str = "vp_node_";
+const LIST_PREFIX: &str = "vp_list_";
+const ITEM_LIST: &str = "_ITEMLIST";
+
+fn list_name(level: usize) -> String {
+    format!("{LIST_PREFIX}{level}")
+}
 
 #[derive(Debug, Clone)]
 pub(super) struct Templates {
@@ -74,8 +80,18 @@ impl VariablePicker {
         !self.selectable(n) && n.children.iter().all(|c| self.disabled(c))
     }
 
+    fn kept_scroll(&self, level: usize) -> i32 {
+        let is_same = self
+            .listed
+            .as_ref()
+            .is_some_and(|last| last.tab == self.tab && last.text == self.text && last.hover.get(..level) == self.hover.get(..level));
+        let before = self.popup.as_ref().filter(|_| is_same).and_then(|popup| popup.root.find(&list_name(level)));
+        before.and_then(|list| list.find_tag(ITEM_LIST)).map_or(0, |list| list.scroll)
+    }
+
     fn list_node(&self, t: &Templates, nodes: &[TreeNode], level: usize, width: i32, root: bool, texts: &impl Fn(&str) -> String) -> Node {
         let mut list = t.overview.clone();
+        list.name = list_name(level).into();
         if !root {
             list.style = 12;
         }
@@ -132,13 +148,16 @@ impl VariablePicker {
                 if let Some(bar) = items.children.iter_mut().find(|c| ui::scrollbar::is_scrollbar(c)) {
                     bar.visible = false;
                 }
-                if let Some(inner) = items.find_tag_mut("_ITEMLIST") {
+                if let Some(inner) = items.find_tag_mut(ITEM_LIST) {
                     let h = inner.rect.h;
                     inner.resize(w - inner.rect.x, h);
                 }
             }
-            match items.find_tag_mut("_ITEMLIST") {
-                Some(inner) => inner.children = rows,
+            match items.find_tag_mut(ITEM_LIST) {
+                Some(inner) => {
+                    inner.children = rows;
+                    inner.scroll = self.kept_scroll(level);
+                }
                 None => items.children = rows,
             }
         }
@@ -243,7 +262,7 @@ impl VariablePicker {
             let row_h = t.node.rect.h;
             let mut list = self.list_node(t, &n.children, level + 1, content_w, false, texts);
             list.rect.x = x;
-            list.rect.y = y + 3 + i as i32 * row_h;
+            list.rect.y = y + 3 + i as i32 * row_h - self.kept_scroll(level);
             y = list.rect.y - 3;
             x += content_w;
             extra_lists.push(list);
@@ -257,6 +276,7 @@ impl VariablePicker {
         window.root = std::mem::take(&mut root).into();
         window.arrange();
         let (w, h) = window.root.children.iter().fold((0, 0), |(w, h), c| (w.max(c.rect.x + c.rect.w), h.max(c.rect.y + c.rect.h)));
+        self.listed = Some(Listed { tab: self.tab, text: self.text.clone(), hover: self.hover.clone() });
         window.root.rect = Rect::new(0, 0, w, h);
         window.origin = origin;
         self.popup = Some(window);
