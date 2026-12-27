@@ -36,7 +36,7 @@ impl Spread {
 
     pub fn sized<'n>(&self, bar: &'n mut Node, (width, height): (i32, i32)) -> Option<&'n mut Node> {
         (bar.rect.w, bar.rect.h) = (width, height);
-        bar.clipping = height < self.size.1;
+        bar.clipping = height < self.size.1 || width < self.size.0;
         let plate = bar.children.first_mut()?;
         (plate.rect.w, plate.rect.h) = (width, height);
         let [back, shine, row] = &mut plate.children[..] else { return None };
@@ -167,6 +167,7 @@ pub mod tests {
         folding.shape(&mut node);
         let half = places(&node);
         assert!(node.rect.w < 300 && node.rect.w > FOLDED.0 && half[5] < homes[5] && half[..2] == homes[..2]);
+        assert!(node.children[0].clipping, "what does not fit yet stays inside");
         assert!(folding.advance(1.0));
         folding.shape(&mut node);
         assert_eq!(((node.rect.w, node.rect.h), cells(&node)[5].blend), (FOLDED, 0.0));
