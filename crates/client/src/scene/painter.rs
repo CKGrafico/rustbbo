@@ -181,11 +181,12 @@ impl Painter {
         self.tagged_hit(sort, target, quad, SpriteTag::Plain);
     }
 
+    pub fn hit_only_to_drag(&mut self, sort: f64, target: Target, quad: &Quad) {
+        self.hits.push_only_dragged(sort, hit_of(target, quad, SpriteTag::Plain));
+    }
+
     pub fn tagged_hit(&mut self, sort: f64, target: Target, quad: &Quad, tag: SpriteTag) {
-        let mirrored = quad.repeat[0] < 0.0;
-        let side = |drawn: f32, texels: u16| if drawn == 0.0 { f32::from(texels) } else { drawn.abs() };
-        let size = [side(quad.axis_x[0], quad.tex.w), side(quad.axis_y[1], quad.tex.h)];
-        self.hits.push(sort, Hit { target, x: quad.origin[0], y: quad.origin[1], size, tex: quad.tex, mirrored, tag });
+        self.hits.push(sort, hit_of(target, quad, tag));
     }
 
     pub fn take_hits(&mut self, out: &mut Hits) {
@@ -346,6 +347,12 @@ impl Painter {
         }
         list.quads.extend(self.colors.colorizer);
     }
+}
+
+fn hit_of(target: Target, quad: &Quad, tag: SpriteTag) -> Hit {
+    let side = |drawn: f32, texels: u16| if drawn == 0.0 { f32::from(texels) } else { drawn.abs() };
+    let size = [side(quad.axis_x[0], quad.tex.w), side(quad.axis_y[1], quad.tex.h)];
+    Hit { target, x: quad.origin[0], y: quad.origin[1], size, tex: quad.tex, mirrored: quad.repeat[0] < 0.0, tag }
 }
 
 fn zoomed(mut quad: Quad, pivot: [f32; 2], z: f32) -> Quad {

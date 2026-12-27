@@ -253,3 +253,68 @@ fn the_details_of_a_room_wait_for_it() {
     guest_room_result(&mut engine, false, false);
     assert_eq!(name(&engine), None);
 }
+
+mod clicks {
+    use render::TexRect;
+    use room::furni::SpriteTag;
+
+    use super::*;
+    use crate::engine::pick::{Hit, HitMasks};
+    use crate::host::{Modifiers, Placement};
+    use crate::modules::game_room::pointing::{clicked_at, picked_at, unit_at, used_at};
+
+    const USER: Target = Target::Unit(0);
+    const DOOR: Target = Target::Furni(501);
+    const AT: (f32, f32) = (1.5, 1.5);
+
+    fn door_behind_a_user() -> Engine {
+        let mut engine = engine();
+        engine.modules.load(&mut engine.state, "game_avatar").unwrap();
+        room_ready(&mut engine, ROOM);
+        load_content(&mut engine);
+        let tex = TexRect { page: 0, x: 0, y: 0, w: 4, h: 4 };
+        let mut masks = HitMasks::new(16);
+        masks.mark(tex, &[255; 4 * 4 * 4]);
+        engine.state.assets.masks = Some(masks);
+        for (sort, target) in [(1.0, USER), (2.0, DOOR)] {
+            engine.state.hits.push(sort, Hit { target, x: 0.0, y: 0.0, size: [4.0; 2], tex, mirrored: false, tag: SpriteTag::Plain });
+        }
+        engine
+    }
+
+    fn reached(engine: &Engine) -> [Option<Target>; 3] {
+        let (state, (x, y)) = (&engine.state, AT);
+        [clicked_at(state, x, y).map(|hit| hit.target), used_at(state, x, y).map(|hit| hit.target), picked_at(state, x, y)]
+    }
+
+    #[test]
+    fn clicks_and_double_clicks_pass_the_avatars_only_with_the_setting() {
+        let mut engine = door_behind_a_user();
+        assert_eq!(reached(&engine), [Some(USER); 3]);
+        engine.state.options.click_through_avatars = true;
+        assert_eq!(reached(&engine), [Some(DOOR), Some(DOOR), Some(USER)]);
+        engine.state.modifiers = Modifiers { shift: true, ..Modifiers::default() };
+        assert_eq!(reached(&engine), [Some(USER); 3], "a key held down is for the avatar");
+        engine.state.modifiers = Modifiers::default();
+        engine.state.placing = Some(Placement::Bot(3));
+        assert_eq!(reached(&engine), [Some(USER); 3]);
+    }
+
+    #[test]
+    fn in_a_game_a_double_click_uses_the_furni_behind_an_avatar() {
+        let mut engine = door_behind_a_user();
+        engine.state.room.as_mut().unwrap().playing_game = true;
+        assert_eq!(reached(&engine), [Some(USER), Some(DOOR), Some(USER)]);
+    }
+
+    #[test]
+    fn the_effect_of_an_avatar_is_dragged_but_never_clicked() {
+        let mut engine = door_behind_a_user();
+        let effect = Hit { target: USER, ..*engine.state.hits.first(|_| true).unwrap() };
+        engine.state.hits.clear();
+        engine.state.hits.push(2.0, Hit { target: DOOR, ..effect });
+        engine.state.hits.push_only_dragged(1.0, effect);
+        assert_eq!(reached(&engine), [Some(DOOR); 3]);
+        assert_eq!(unit_at(&engine.state, AT.0, AT.1), Some(0));
+    }
+}

@@ -85,7 +85,7 @@ pub fn state_of(state: &State, id: i32) -> i32 {
 }
 
 pub fn single_click(ctx: &mut Ctx, x: f32, y: f32) {
-    let Some(&crate::engine::pick::Hit { target: Target::Furni(id), tag, .. }) = crate::modules::game_room::hit_at(ctx.state, x, y) else {
+    let Some(&crate::engine::pick::Hit { target: Target::Furni(id), tag, .. }) = crate::modules::game_room::clicked_at(ctx.state, x, y) else {
         return;
     };
     super::billboard::click(ctx, id);

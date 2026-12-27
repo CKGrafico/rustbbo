@@ -219,7 +219,9 @@ impl AvatarPainter<'_> {
                 .blend(blend)
                 .opacity(self.wired.alpha_multiplier as f32);
             self.painter.push(depth + s.depth, quad);
-            self.touch(unit, depth + s.depth, &quad);
+            if !self.wired.click_through {
+                self.painter.hit_only_to_drag(depth + s.depth, Target::Unit(unit.info.index), &quad);
+            }
         }
     }
 

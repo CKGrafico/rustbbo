@@ -5,7 +5,6 @@ use room::scene::WallItemSize;
 use super::Room;
 use super::click::{self, Operation, Surface};
 use super::tile_cursor::TileCursor;
-use crate::engine::options::Switch;
 use crate::engine::pick::{Hit, Target};
 use crate::host::{Ctx, Placement, State};
 use crate::modules::game_furni::actions;
@@ -91,7 +90,7 @@ fn placed_wall_item(state: &State) -> Option<WallItemSize> {
     }))
 }
 
-pub fn hit_at(state: &State, x: f32, y: f32) -> Option<&Hit> {
+pub(super) fn hit_at(state: &State, x: f32, y: f32) -> Option<&Hit> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
     state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target))
@@ -101,10 +100,23 @@ pub fn picked_at(state: &State, x: f32, y: f32) -> Option<Target> {
     hit_at(state, x, y).map(|h| h.target)
 }
 
+pub fn clicked_at(state: &State, x: f32, y: f32) -> Option<&Hit> {
+    let (px, py) = state.screen.unzoom(x, y);
+    let masks = state.assets.masks.as_ref()?;
+    state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target) && !state.passes_clicks(h.target))
+}
+
+pub(super) fn used_at(state: &State, x: f32, y: f32) -> Option<&Hit> {
+    let (px, py) = state.screen.unzoom(x, y);
+    let masks = state.assets.masks.as_ref()?;
+    let is_passed = |target| state.passes_clicks(target) || (state.is_playing_game() && matches!(target, Target::Unit(_)));
+    state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target) && !is_passed(h.target))
+}
+
 pub fn unit_at(state: &State, x: f32, y: f32) -> Option<i32> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
-    let hit = state.hits.first(|hit| matches!(hit.target, Target::Unit(_)) && masks.test(hit, px, py))?;
+    let hit = state.hits.first_to_drag(|hit| matches!(hit.target, Target::Unit(_)) && masks.test(hit, px, py))?;
     if let Target::Unit(index) = hit.target { Some(index) } else { None }
 }
 
@@ -120,16 +132,8 @@ pub(super) fn object_at(state: &State, x: f32, y: f32, gesture: Gesture) -> Opti
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
     let op = operation(state.placing);
-    let users_through = gesture == Gesture::Click
-        && state.modifiers.none()
-        && state.is_on(Switch::ClickThrough)
-        && op == Operation::Idle
-        && !state.is_playing_game();
     let reachable = |target| match target {
-        Target::Unit(index) => {
-            let is_let_through = users_through && !state.dressing.stops_clicks(target);
-            op == Operation::Idle && !(is_let_through && state.units.get(index).is_some_and(|u| u.info.kind == UnitKind::User))
-        }
+        Target::Unit(_) => op == Operation::Idle && !(gesture == Gesture::Click && state.passes_clicks(target)),
         _ => true,
     };
     state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target) && reachable(h.target)).map(|h| h.target)

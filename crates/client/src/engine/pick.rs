@@ -93,29 +93,45 @@ impl HitMasks {
 }
 
 #[derive(Debug, Default)]
-pub struct Hits(Vec<(f64, Hit)>);
+pub struct Hits {
+    clickable: Vec<(f64, Hit)>,
+    only_dragged: Vec<(f64, Hit)>,
+}
+
+fn nearest<'a>(entries: impl Iterator<Item = &'a (f64, Hit)>, wanted: impl Fn(&Hit) -> bool) -> Option<&'a Hit> {
+    let mut nearest: Option<&(f64, Hit)> = None;
+    for entry in entries {
+        if nearest.is_none_or(|(sort, _)| entry.0.total_cmp(sort).is_lt()) && wanted(&entry.1) {
+            nearest = Some(entry);
+        }
+    }
+    nearest.map(|(_, hit)| hit)
+}
 
 impl Hits {
     pub fn clear(&mut self) {
-        self.0.clear();
+        self.clickable.clear();
+        self.only_dragged.clear();
     }
 
     pub fn push(&mut self, sort: f64, hit: Hit) {
-        self.0.push((sort, hit));
+        self.clickable.push((sort, hit));
+    }
+
+    pub fn push_only_dragged(&mut self, sort: f64, hit: Hit) {
+        self.only_dragged.push((sort, hit));
     }
 
     pub fn first(&self, wanted: impl Fn(&Hit) -> bool) -> Option<&Hit> {
-        let mut nearest: Option<&(f64, Hit)> = None;
-        for entry in &self.0 {
-            if nearest.is_none_or(|(sort, _)| entry.0.total_cmp(sort).is_lt()) && wanted(&entry.1) {
-                nearest = Some(entry);
-            }
-        }
-        nearest.map(|(_, hit)| hit)
+        nearest(self.clickable.iter(), wanted)
+    }
+
+    pub fn first_to_drag(&self, wanted: impl Fn(&Hit) -> bool) -> Option<&Hit> {
+        nearest(self.clickable.iter().chain(&self.only_dragged), wanted)
     }
 
     pub fn from_nearest(&self, wanted: impl Fn(&Hit) -> bool) -> Vec<&Hit> {
-        let mut found: Vec<&(f64, Hit)> = self.0.iter().filter(|(_, hit)| wanted(hit)).collect();
+        let mut found: Vec<&(f64, Hit)> = self.clickable.iter().filter(|(_, hit)| wanted(hit)).collect();
         found.sort_by(|a, b| a.0.total_cmp(&b.0));
         found.into_iter().map(|(_, hit)| hit).collect()
     }
@@ -138,8 +154,11 @@ mod tests {
         assert_eq!(hits.first(|_| true).map(|hit| hit.target), Some(Target::Furni(2)));
         assert_eq!(hits.first(|hit| hit.target != Target::Furni(2)).map(|hit| hit.target), Some(Target::Furni(3)));
         assert!(hits.first(|_| false).is_none());
+        hits.push_only_dragged(0.5, Hit { target: Target::Unit(9), ..*hits.first(|_| true).unwrap() });
+        assert_eq!(hits.first(|_| true).map(|hit| hit.target), Some(Target::Furni(2)));
+        assert_eq!(hits.first_to_drag(|_| true).map(|hit| hit.target), Some(Target::Unit(9)));
         hits.clear();
-        assert!(hits.first(|_| true).is_none());
+        assert!(hits.first_to_drag(|_| true).is_none());
     }
 
     #[test]

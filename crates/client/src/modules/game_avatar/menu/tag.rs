@@ -44,7 +44,7 @@ impl AvatarMenu {
             true => None,
             false if ctx.state.is_decorating() => None,
             false => match crate::modules::game_room::picked_at(ctx.state, x, y) {
-                Some(Target::Unit(index)) => Some(index),
+                Some(target @ Target::Unit(index)) if !ctx.state.passes_clicks(target) => Some(index),
                 _ => None,
             },
         };

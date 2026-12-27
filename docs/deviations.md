@@ -392,6 +392,20 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Reference**: it has no picture to sit towards a corner, so it draws the avatar standing although it is still seated.
 - **Code**: `Unit::facing`.
 
+### Names while clicks go through the avatars
+
+- **Here**: with the option on, the name of a user does not appear when the pointer passes over them. It appears with Ctrl,
+  Shift or Alt held down, when clicks reach the avatar again.
+- **Reference**: the clicks go through, but the name still covers what is behind.
+- **Option**: Settings, Room, click through avatars.
+- **Code**: `State::passes_clicks`.
+
+### Turning the avatar by its effect
+
+- **Here**: dragging an effect turns the avatar that wears it. Clicks go through the effect to what is behind.
+- **Reference**: an effect cannot be dragged or clicked.
+- **Code**: `Hits::first_to_drag`.
+
 ### Dancing while sitting
 
 - **Here**: the own menu does not offer to dance while the avatar sits or lies, as it already does while riding.

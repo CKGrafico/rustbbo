@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
+use proto::messages::UnitKind;
 use proto::protocol::Protocol;
 use render::Lights;
 use ui::edit::Selection;
@@ -217,6 +218,15 @@ impl State {
 
     pub fn clickable(&self, target: Target) -> bool {
         self.cinematic.clickable(target) && self.wired_clicks.clickable(target)
+    }
+
+    pub fn passes_clicks(&self, target: Target) -> bool {
+        self.is_on(Switch::ClickThrough)
+            && self.modifiers.none()
+            && self.placing.is_none()
+            && !self.is_playing_game()
+            && !self.dressing.stops_clicks(target)
+            && matches!(target, Target::Unit(index) if self.units.get(index).is_some_and(|unit| unit.info.kind == UnitKind::User))
     }
 
     pub fn pans_with_a_press(&self) -> bool {

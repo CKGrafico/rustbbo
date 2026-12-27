@@ -37,7 +37,7 @@ use crate::host::{Client, Ctx, Event, Frame};
 use camera::Camera;
 pub use planes::{PlaneCache, PlanePainter};
 use pointing::pointer_wanted;
-pub use pointing::{hit_at, picked_at, unit_at};
+pub use pointing::{clicked_at, picked_at, unit_at};
 pub use state::{Concealed, RoomView};
 use tile_cursor::TileCursor;
 use viewport::Dragging;

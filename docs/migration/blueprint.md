@@ -166,7 +166,7 @@ Phase C, interface
 - [x] navigator tiles, quick links, saved searches
 - [x] inventory furni tab: grouping, icons, preview (the reference RoomPreviewer mini room clipped to `furni_preview_widget`, floor items without walls, wall items with walls, wallpaper and floor surfaces), floor and wall placement; thumbnails pin their assets and are rebuilt after an asset eviction; furni descriptions follow `furni.descriptions.enabled` (FurnitureDataParser); text alignment follows `auto_size` only (`on_resize_align_*` positions the node) and empty auto-sized captions keep only the text gutter, matching the preview name spacing
 - [x] me menu
-- [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use, drag to rotate the own avatar, look at users, system cursors
+- [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use (through avatars with the click through setting, and through anybody in a game), drag to rotate the own avatar, look at users, system cursors
 - [x] catalog: index, tabs, tree, default 3x3 pages, room previewer, purchases, alerts
 - [x] avatar side of the product preview (ProductViewCatalogWidget, RoomPreviewer.addAvatarIntoRoom): purchasable clothing (furnidata category 23, the customParams sets valid for the gender) and avatar effects worn by the own figure in the preview room; rotate, the action button (stand, walk, dance, sit, lay, wave, skipping what the direction does not allow) and the zoom button; the preview is repainted only when its pose, camera or images change
 - [ ] still avatar picture of an effect on catalog pages without a preview room (getEffectPreviewImage)

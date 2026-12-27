@@ -1,6 +1,6 @@
 use super::Room;
 use super::click_outcome::{click, touch};
-use super::pointing::{hit_at, picked_at};
+use super::pointing::{picked_at, used_at};
 use super::viewport::Dragging;
 use super::zoom;
 use crate::engine::pick::{Hit, Target};
@@ -68,7 +68,7 @@ impl Room {
                 }
             }
             Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {
-                if let Some(&Hit { target: target @ (Target::Furni(_) | Target::WallItem(_)), tag, .. }) = hit_at(ctx.state, x, y) {
+                if let Some(&Hit { target: target @ (Target::Furni(_) | Target::WallItem(_)), tag, .. }) = used_at(ctx.state, x, y) {
                     ctx.emit(Event::UseObject { target, from: actions::UseFrom::Room(tag) });
                 }
             }
