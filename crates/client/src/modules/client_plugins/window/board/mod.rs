@@ -341,7 +341,6 @@ impl Board {
                 }
                 return self.slide(x as i32);
             }
-            Event::Press { .. } => self.settle_now(),
             Event::Release { .. } => {
                 self.sliding = None;
                 self.let_go();

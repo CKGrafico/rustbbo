@@ -7,28 +7,34 @@ const DELAY: f64 = 0.4;
 const SLOW: f64 = 0.08;
 const QUICK: f64 = 0.03;
 const SLOW_STEPS: u32 = 12;
-const SETTLE: f64 = 0.3;
 const LONGEST_ANSWER: f64 = 1.5;
+const SAME: f64 = 1e-6;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Phase {
     Held { arrow: u32, next: Option<f64>, steps: u32 },
-    Settling { until: Option<f64> },
-    Told { until: Option<f64>, before: f64 },
+    Left { until: Option<f64> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spin {
     pub id: u32,
-    known: f64,
+    from: f64,
+    told: f64,
     value: f64,
     phase: Phase,
 }
 
 impl Spin {
-    fn touch(&self) -> Option<Touch> {
-        let is_new = !matches!(self.phase, Phase::Told { .. }) && self.value != self.known;
+    fn tell(&mut self) -> Option<Touch> {
+        let is_new = self.value != self.told;
+        self.told = self.value;
         is_new.then_some(Touch { id: self.id, change: Change::Number(self.value) })
+    }
+
+    fn is_answered(&self, shown: f64) -> bool {
+        let is_on_the_way = shown >= self.from.min(self.value) && shown <= self.from.max(self.value);
+        (shown - self.value).abs() < SAME || !is_on_the_way
     }
 }
 
@@ -46,35 +52,26 @@ impl Board {
 
     pub(super) fn hold(&mut self, id: u32, arrow: u32) {
         let Some((_, shown)) = self.number(id) else { return };
-        let before = self.spin.take();
-        if let Some(other) = before.filter(|spin| spin.id != id) {
-            self.finished = other.touch();
+        let mut before = self.spin.take();
+        if let Some(mut other) = before.take_if(|spin| spin.id != id) {
+            self.finished = other.tell();
         }
-        let (known, value) = before.filter(|spin| spin.id == id).map_or((shown, shown), |spin| {
-            let known = if matches!(spin.phase, Phase::Told { .. }) { spin.value } else { spin.known };
-            (known, spin.value)
-        });
-        let value = self.drafted(id).unwrap_or(value);
+        let phase = Phase::Held { arrow, next: None, steps: 0 };
+        let spin = before.map_or(Spin { id, from: shown, told: shown, value: shown, phase }, |spin| Spin { phase, ..spin });
+        let value = self.drafted(id).unwrap_or(spin.value);
         let Some((kind, _)) = self.number(id) else { return };
-        let value = stepped(kind, value, arrow);
-        self.spin = Some(Spin { id, known, value, phase: Phase::Held { arrow, next: None, steps: 0 } });
+        self.spin = Some(Spin { value: stepped(kind, value, arrow), ..spin });
     }
 
     pub(super) fn let_go(&mut self) {
         if let Some(Spin { phase: phase @ Phase::Held { .. }, .. }) = &mut self.spin {
-            *phase = Phase::Settling { until: None };
-        }
-    }
-
-    pub(super) fn settle_now(&mut self) {
-        if let Some(Spin { phase: Phase::Settling { until }, .. }) = &mut self.spin {
-            *until = Some(0.0);
+            *phase = Phase::Left { until: None };
         }
     }
 
     pub(super) fn expect(&mut self, id: u32, value: f64) {
-        if let Some((_, before)) = self.number(id) {
-            self.spin = Some(Spin { id, known: value, value, phase: Phase::Told { until: None, before } });
+        if let Some((_, from)) = self.number(id) {
+            self.spin = Some(Spin { id, from, told: value, value, phase: Phase::Left { until: None } });
         }
     }
 
@@ -83,21 +80,21 @@ impl Board {
         let (kind, shown) = self.number(spin.id)?;
         let mut told = None;
         match &mut spin.phase {
-            Phase::Held { arrow, next, steps } => {
-                if now >= *next.get_or_insert(now + DELAY) {
+            Phase::Held { next: next @ None, .. } => {
+                *next = Some(now + DELAY);
+                told = spin.tell();
+            }
+            Phase::Held { arrow, next: Some(next), steps } => {
+                if now >= *next {
                     spin.value = stepped(kind, spin.value, *arrow);
                     *steps += 1;
-                    *next = Some(now + if *steps < SLOW_STEPS { SLOW } else { QUICK });
+                    *next = now + if *steps < SLOW_STEPS { SLOW } else { QUICK };
                 }
             }
-            Phase::Settling { until } => {
-                if now >= *until.get_or_insert(now + SETTLE) {
-                    told = spin.touch();
-                    spin.phase = Phase::Told { until: None, before: shown };
-                }
-            }
-            Phase::Told { until, before } => {
-                if shown != *before || now >= *until.get_or_insert(now + LONGEST_ANSWER) {
+            Phase::Left { until } => {
+                let is_late = now >= *until.get_or_insert(now + LONGEST_ANSWER);
+                told = spin.tell();
+                if told.is_none() && (is_late || spin.is_answered(shown)) {
                     return None;
                 }
             }
@@ -131,45 +128,66 @@ mod tests {
         told
     }
 
-    #[test]
-    fn an_arrow_that_is_held_goes_on_and_tells_only_where_it_stops() {
-        let (mut board, mut clock) = (board(5.0), 0.0);
-        board.hold(X, 0);
-        assert_eq!(board.spun_text(X).as_deref(), Some("6"));
-        assert_eq!(run(&mut board, &mut clock, 1.0), []);
-        let shown: f64 = board.spun_text(X).expect("its number").parse().expect("a number");
-        assert!((8.0..20.0).contains(&shown), "{shown}");
-        board.let_go();
-        assert_eq!(run(&mut board, &mut clock, 1.0), [Change::Number(shown)]);
-        board.hold(X, 0);
-        assert_eq!(run(&mut board, &mut clock, 9.0), []);
-        assert_eq!(board.spun_text(X).as_deref(), Some("40"));
+    fn answer(board: &mut Board, number: f64) {
+        let Kind::Number { value, .. } = &mut board.widgets[0].kind else { panic!("a number") };
+        *value = number;
     }
 
     #[test]
-    fn quick_clicks_are_told_together() {
+    fn a_click_is_told_at_once() {
         let (mut board, mut clock) = (board(5.0), 0.0);
-        for _ in 0..4 {
+        for told in [6.0, 7.0, 8.0] {
             board.hold(X, 0);
-            assert_eq!(run(&mut board, &mut clock, 0.05), []);
+            assert_eq!(run(&mut board, &mut clock, FRAME), [Change::Number(told)]);
             board.let_go();
             assert_eq!(run(&mut board, &mut clock, 0.1), []);
         }
-        assert_eq!(run(&mut board, &mut clock, 0.5), [Change::Number(9.0)]);
         board.hold(X, 1);
         board.let_go();
-        assert_eq!(run(&mut board, &mut clock, 0.5), [Change::Number(8.0)], "it goes on from what was told");
+        assert_eq!(run(&mut board, &mut clock, FRAME), [Change::Number(7.0)], "pressed and left in the same frame");
         assert_eq!(run(&mut board, &mut clock, 2.0), []);
         assert_eq!(board.spun_text(X), None, "the hotel did not change it");
     }
 
     #[test]
-    fn going_back_tells_nothing() {
+    fn an_arrow_that_is_held_tells_where_it_begins_and_where_it_stops() {
         let (mut board, mut clock) = (board(5.0), 0.0);
-        for arrow in [0, 1] {
-            board.hold(X, arrow);
+        board.hold(X, 0);
+        assert_eq!(board.spun_text(X).as_deref(), Some("6"));
+        assert_eq!(run(&mut board, &mut clock, 1.0), [Change::Number(6.0)]);
+        let shown: f64 = board.spun_text(X).expect("its number").parse().expect("a number");
+        assert!((8.0..20.0).contains(&shown), "{shown}");
+        board.let_go();
+        assert_eq!(run(&mut board, &mut clock, 1.0), [Change::Number(shown)]);
+        board.hold(X, 0);
+        assert_eq!(run(&mut board, &mut clock, 9.0), [Change::Number(shown + 1.0)]);
+        assert_eq!(board.spun_text(X).as_deref(), Some("40"));
+    }
+
+    #[test]
+    fn late_answers_do_not_take_it_back() {
+        let (mut board, mut clock) = (board(5.0), 0.0);
+        for _ in 0..3 {
+            board.hold(X, 0);
             board.let_go();
+            run(&mut board, &mut clock, 0.05);
         }
-        assert_eq!(run(&mut board, &mut clock, 0.5), []);
+        answer(&mut board, 6.0);
+        run(&mut board, &mut clock, 0.05);
+        assert_eq!(board.spun_text(X).as_deref(), Some("8"));
+        answer(&mut board, 8.0);
+        run(&mut board, &mut clock, 0.05);
+        assert_eq!(board.spun_text(X), None);
+    }
+
+    #[test]
+    fn another_answer_is_shown_at_once() {
+        let (mut board, mut clock) = (board(6.0), 0.0);
+        board.hold(X, 0);
+        board.let_go();
+        run(&mut board, &mut clock, 0.05);
+        answer(&mut board, 0.0);
+        run(&mut board, &mut clock, 0.05);
+        assert_eq!(board.spun_text(X), None);
     }
 }
