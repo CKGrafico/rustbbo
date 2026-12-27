@@ -1,4 +1,4 @@
-1.2.1 1 7
+1.3.0 1 8
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -157,6 +157,7 @@ Asked Call[35] Web(WebCall)
 Asked Call[36] Windows(WindowsCall)
 Asked Call[37] Wired(WiredCall)
 Asked Call[38] Client(ClientCall)
+Asked Call[39] FloorEditor(FloorEditorCall)
 Asked Call[3] Clipboard(ClipboardCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
@@ -289,6 +290,7 @@ Asked EventKind[120] SongStarted
 Asked EventKind[121] TextShown
 Asked EventKind[122] MessageShown
 Asked EventKind[123] WordsClicked
+Asked EventKind[124] FloorPlan
 Asked EventKind[12] RightClick
 Asked EventKind[13] Hover
 Asked EventKind[14] KeyPressed
@@ -393,6 +395,9 @@ Asked Expression[3] Sleep
 Asked Expression[4] Jump
 Asked Expression[5] ThumbUp
 Asked Expression[6] SixSeven
+Asked FloorEditorCall[0] Plan {  }
+Asked FloorEditorCall[1] SetPlan { plan: FloorPlan }
+Asked FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
 Asked FriendsCall[0] All {  }
 Asked FriendsCall[10] OpenChat { id: i32 }
 Asked FriendsCall[11] Send { id: i32, text: text }
@@ -407,6 +412,7 @@ Asked FriendsCall[7] Accept { id: i32 }
 Asked FriendsCall[8] Decline { id: i32 }
 Asked FriendsCall[9] Remove { id: i32 }
 Asked FurniId { number: i32, on_wall: bool }
+Asked FurniLook { direction: ?Direction, state: ?i32, color: ?Color }
 Asked FurnitureCall[0] All {  }
 Asked FurnitureCall[10] UseIt { id: FurniId }
 Asked FurnitureCall[11] Click { id: FurniId }
@@ -414,7 +420,13 @@ Asked FurnitureCall[12] MoveTo { id: FurniId, tile: Tile, direction: Direction }
 Asked FurnitureCall[13] Turn { id: FurniId }
 Asked FurnitureCall[14] PickUp { id: FurniId }
 Asked FurnitureCall[15] Shape { code: text }
+Asked FurnitureCall[16] CarryAt { height: ?f32 }
+Asked FurnitureCall[17] Palette { id: FurniId }
+Asked FurnitureCall[18] Color { id: FurniId }
+Asked FurnitureCall[19] Recolor { id: FurniId, color: Color }
 Asked FurnitureCall[1] Named { name: text }
+Asked FurnitureCall[20] States { code: text }
+Asked FurnitureCall[21] CarryLike { look: FurniLook }
 Asked FurnitureCall[2] Near { tile: Tile, distance: i32 }
 Asked FurnitureCall[3] Selected {  }
 Asked FurnitureCall[4] UnderPointer {  }
@@ -1089,6 +1101,13 @@ Asked InventoryCall[0] IsLoaded { part: Belongings }
 Asked InventoryCall[10] PlaceBot { bot: i32, tile: Tile }
 Asked InventoryCall[11] PlacePet { pet: i32, tile: Tile }
 Asked InventoryCall[12] WearBadges { codes: [text] }
+Asked InventoryCall[13] Carried {  }
+Asked InventoryCall[14] PlaceMany { name: text }
+Asked InventoryCall[15] IsLent { name: text }
+Asked InventoryCall[16] SearchLent { words: text }
+Asked InventoryCall[17] PlaceLent { name: text }
+Asked InventoryCall[18] PlaceManyLent { name: text }
+Asked InventoryCall[19] StopPlacing {  }
 Asked InventoryCall[1] Furni {  }
 Asked InventoryCall[2] Kinds {  }
 Asked InventoryCall[3] Find { name: text }
@@ -1186,6 +1205,10 @@ Asked Kind[20] List { height: u32, rows: [Widget] }
 Asked Kind[21] Group { title: text, inside: [Widget] }
 Asked Kind[22] Tabs { heads: [TabHead], chosen: u32, body: [Widget] }
 Asked Kind[23] View { file: text, parts: [Part] }
+Asked Kind[24] Number { label: text, value: f64, least: f64, most: f64, decimals: u32, step: f64 }
+Asked Kind[25] Slot(SlotLook)
+Asked Kind[26] FurniView { name: text, look: FurniLook }
+Asked Kind[27] Popup([Widget])
 Asked Kind[2] Separator
 Asked Kind[3] Space(u32)
 Asked Kind[4] Button { label: text, question: text }
@@ -1930,6 +1953,7 @@ Asked Page[24] RoomInfo
 Asked Page[25] FloorEditor
 Asked Page[26] FurniList
 Asked Page[27] UserList
+Asked Page[28] Profile
 Asked Page[2] Catalog
 Asked Page[3] Navigator
 Asked Page[4] Friends
@@ -1942,6 +1966,9 @@ Asked Paint { hidden: ?bool, opacity: ?u8, tint: ?Color, outline: ?Color, effect
 Asked Panel[0] User
 Asked Panel[1] Furni
 Asked Panel[2] Side
+Asked Panel[3] Pet
+Asked Panel[4] Bot
+Asked Panel[5] Bottom
 Asked Parameter { name: text, asks: Asks, is_optional: bool }
 Asked Part { id: u32, name: text, is_shown: bool, is_enabled: bool, value: PartValue }
 Asked PartValue[0] AsWritten
@@ -2109,6 +2136,12 @@ Asked Sign[6] Six
 Asked Sign[7] Seven
 Asked Sign[8] Eight
 Asked Sign[9] Nine
+Asked SlotLook { number: u32, picture: ?SlotPicture, label: text, count: ?u32, mark: ?Image, color: ?Color, is_active: bool }
+Asked SlotPicture[0] Image(Image)
+Asked SlotPicture[1] Furni(text)
+Asked SlotPicture[2] Badge(text)
+Asked SlotPicture[3] Head(text)
+Asked SlotPicture[4] FurniView(text, FurniLook)
 Asked SnowWarCall[0] Current {  }
 Asked SnowWarCall[1] Open {  }
 Asked SnowWarCall[2] Leave {  }
@@ -2222,6 +2255,8 @@ Asked WindowsCall[4] Confirm { question: text }
 Asked WindowsCall[5] Ask { question: text, first: text }
 Asked WindowsCall[6] UnlockPage { page: Page }
 Asked WindowsCall[7] LockPage { page: Page }
+Asked WindowsCall[8] PageSize { page: Page }
+Asked WindowsCall[9] ResizePage { page: Page, width: u32, height: u32 }
 Asked WiredCall[0] ToggleMenu {  }
 Asked WiredCall[1] WaitsForClicks {  }
 Asked WiredCall[2] Variables {  }
@@ -2440,6 +2475,11 @@ Heard Expression[3] Sleep
 Heard Expression[4] Jump
 Heard Expression[5] ThumbUp
 Heard Expression[6] SixSeven
+Heard FloorChange[0] Loaded
+Heard FloorChange[1] Drawn
+Heard FloorChange[2] ByPlugin
+Heard FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
+Heard FloorPlanChange { plan: FloorPlan, why: FloorChange }
 Heard ForumOpened { group: i32 }
 Heard FoundList { code: text, title: text, rooms: [FoundRoom] }
 Heard FoundRoom { id: i32, name: text, description: text, owner: text, users: i32, most_users: i32, score: i32, tags: [text], door: Door, group: ?text }
@@ -2626,6 +2666,7 @@ Heard Page[24] RoomInfo
 Heard Page[25] FloorEditor
 Heard Page[26] FurniList
 Heard Page[27] UserList
+Heard Page[28] Profile
 Heard Page[2] Catalog
 Heard Page[3] Navigator
 Heard Page[4] Friends
@@ -2905,6 +2946,7 @@ Heard daily_tasks -> DailyTasks
 Heard doorbell -> Doorbell
 Heard double_click -> DoubleClick
 Heard enter_room -> EnterRoom
+Heard floor_plan -> FloorPlanChange
 Heard forum_opened -> ForumOpened
 Heard found_rooms -> FoundRooms
 Heard friend_offline -> Friend
@@ -3132,11 +3174,16 @@ Told Camera.set_zoom -> ()
 Told Camera.set_zoom_percent -> ()
 Told Camera.stop_following -> ()
 Told Camera.zoom -> Zoom
+Told Carried[0] Furni(FurniClass)
+Told Carried[1] Lent { class: FurniClass, color: ?Color }
+Told Carried[2] Bot(i32)
+Told Carried[3] Pet(i32)
 Told Change[0] Clicked
 Told Change[1] Text(text)
 Told Change[2] Number(f64)
 Told Change[3] Picked(u32)
 Told Change[4] Color(Color)
+Told Change[5] Slot(SlotTouch)
 Told Chat.blocked_seconds -> ?u32
 Told Chat.bubble -> Bubble
 Told Chat.choose_bubble -> ()
@@ -3223,6 +3270,7 @@ Told EventKind[120] SongStarted
 Told EventKind[121] TextShown
 Told EventKind[122] MessageShown
 Told EventKind[123] WordsClicked
+Told EventKind[124] FloorPlan
 Told EventKind[12] RightClick
 Told EventKind[13] Hover
 Told EventKind[14] KeyPressed
@@ -3320,6 +3368,9 @@ Told EventKind[97] RoomBans
 Told EventKind[98] Moods
 Told EventKind[99] PetCare
 Told EventKind[9] RoomChange
+Told FloorEditor.plan -> ?FloorPlan
+Told FloorEditor.set_plan -> ()
+Told FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
 Told Friend { id: i32, name: text, motto: text, look: Look, is_online: bool, can_be_followed: bool, relationship: ?Relationship }
 Told FriendRequest { id: i32, name: text }
 Told Friends.accept -> ()
@@ -3341,17 +3392,23 @@ Told FurniId { number: i32, on_wall: bool }
 Told FurniShape { height: f32, directions: [Direction] }
 Told FurniValue { name: text, value: text }
 Told Furniture.all -> [Furni]
+Told Furniture.carry_at -> ()
+Told Furniture.carry_like -> ()
 Told Furniture.class_named -> ?FurniClass
 Told Furniture.click -> ()
+Told Furniture.color -> ?Color
 Told Furniture.move_to -> ()
 Told Furniture.named -> [Furni]
 Told Furniture.near -> [Furni]
 Told Furniture.of_class -> [Furni]
+Told Furniture.palette -> [Color]
 Told Furniture.photo -> ?Photo
 Told Furniture.pick_up -> ()
+Told Furniture.recolor -> ()
 Told Furniture.search_classes -> [FurniClass]
 Told Furniture.selected -> ?Furni
 Told Furniture.shape -> ?FurniShape
+Told Furniture.states -> [i32]
 Told Furniture.turn -> ()
 Told Furniture.under_pointer -> ?Furni
 Told Furniture.use_it -> ()
@@ -3407,16 +3464,23 @@ Told Input[7] Overlay { action: u32 }
 Told Input[8] Save
 Told Inventory.badges -> [OwnedBadge]
 Told Inventory.bots -> [OwnedBot]
+Told Inventory.carried -> ?Carried
 Told Inventory.count -> u32
 Told Inventory.find -> ?OwnedFurni
 Told Inventory.furni -> [OwnedFurni]
+Told Inventory.is_lent -> bool
 Told Inventory.is_loaded -> bool
 Told Inventory.kinds -> [OwnedKind]
 Told Inventory.pets -> [OwnedPet]
 Told Inventory.place -> ()
 Told Inventory.place_at -> ()
 Told Inventory.place_bot -> ()
+Told Inventory.place_lent -> ()
+Told Inventory.place_many -> ()
+Told Inventory.place_many_lent -> ()
 Told Inventory.place_pet -> ()
+Told Inventory.search_lent -> [FurniClass]
+Told Inventory.stop_placing -> ()
 Told Inventory.wear_badges -> ()
 Told Keyboard.is_held -> bool
 Told Keyboard.is_writing -> bool
@@ -3560,6 +3624,11 @@ Told Shop.open -> ()
 Told Shop.open_furni -> bool
 Told Shop.open_offer -> ()
 Told ShownGroup { id: i32, name: text }
+Told SlotTouch[0] Clicked
+Told SlotTouch[1] ClickedRight
+Told SlotTouch[2] Dropped(Carried)
+Told SlotTouch[3] Moved(u32)
+Told SlotTouch[4] PulledOut
 Told SnowWar.current -> ?SnowWarMatch
 Told SnowWar.leave -> ()
 Told SnowWar.open -> ()
@@ -3645,6 +3714,8 @@ Told Windows.confirm -> ()
 Told Windows.is_page_open -> bool
 Told Windows.lock_page -> ()
 Told Windows.open_page -> ()
+Told Windows.page_size -> ?(u32, u32)
+Told Windows.resize_page -> ()
 Told Windows.show -> ()
 Told Windows.unlock_page -> ()
 Told Wired.ask_values -> ()
