@@ -1,9 +1,10 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use assets::image::{Rgba, decode_png_premultiplied};
-use platform::update::{Progress, Transfer, TransferError};
+use platform::clock::{self, SystemTime};
+use platform::folder;
+use platform::update::{Transfer, TransferError};
 use plugin_host::{EXTENSION, Engine, LIST, ListedPicture, Package, PackedPicture, picture_size};
 
 use super::super::record::Wants;
@@ -11,6 +12,7 @@ use super::super::shelf::Trust;
 use super::listing::{self, Listing, Offer};
 use super::source::{self, Source};
 use crate::modules::client_plugins::opened::Opened;
+use crate::modules::client_plugins::store;
 use crate::releases::{self, signature};
 
 const NOT_FOUND: u16 = 404;
@@ -45,28 +47,29 @@ pub struct Fetched {
 }
 
 impl Fetched {
-    pub fn keep(id: &str, wants: Wants, bytes: &[u8], folder: &Path) -> Result<Self, Problem> {
-        let part = folder.join(format!("{id}.{EXTENSION}.{}{PART}", std::process::id()));
+    pub async fn keep(id: &str, wants: Wants, bytes: &[u8], folder: &Path) -> Result<Self, Problem> {
+        let part = folder.join(format!("{id}.{EXTENSION}.{}{PART}", clock::unix_millis()));
         let fetched = Self { id: id.to_owned(), wants, part };
-        sweep(folder);
-        fs::create_dir_all(folder).and_then(|()| fs::write(&fetched.part, bytes)).map_err(|e| {
+        sweep(folder).await;
+        if let Err(e) = folder::write(&fetched.part, bytes).await {
             log::warn!("plugin {id} is not kept: {e}");
-            fetched.discard();
-            Problem::Files
-        })?;
+            fetched.discard().await;
+            return Err(Problem::Files);
+        }
         Ok(fetched)
     }
 
-    pub fn place(&self, path: &Path) -> Result<(), Problem> {
-        fs::rename(&self.part, path).map_err(|e| {
+    pub async fn place(&self, path: &Path) -> Result<(), Problem> {
+        if let Err(e) = folder::rename(&self.part, path).await {
             log::warn!("plugin {} is not installed: {e}", self.id);
-            self.discard();
-            Problem::Files
-        })
+            self.discard().await;
+            return Err(Problem::Files);
+        }
+        Ok(())
     }
 
-    pub fn discard(&self) {
-        let _ = fs::remove_file(&self.part);
+    pub async fn discard(&self) {
+        let _ = folder::remove(&self.part).await;
     }
 }
 
@@ -74,12 +77,10 @@ fn missing_list(error: TransferError) -> Problem {
     if matches!(error, TransferError::Status(NOT_FOUND)) { Problem::NotOpen } else { error.into() }
 }
 
-pub fn look(source: &Source, seen: u64) -> Result<Listing, Problem> {
+pub async fn look(source: &Source, seen: u64) -> Result<Listing, Problem> {
     let transfer = Transfer::new(source.reach);
-    let go_on = |_| Progress::Continue;
-    let signature =
-        transfer.fetch(&source.file(&releases::signature_name(LIST)), releases::LARGEST_SIGNATURE, go_on).map_err(missing_list)?;
-    let list = transfer.fetch(&source.file(LIST), source::LARGEST_LIST, go_on)?;
+    let signature = transfer.get(&source.file(&releases::signature_name(LIST)), releases::LARGEST_SIGNATURE).await.map_err(missing_list)?;
+    let list = transfer.get(&source.file(LIST), source::LARGEST_LIST).await?;
     let comment = signature::comment(&source.key, &list, &signature).map_err(|_| Problem::NotSigned)?;
     let edition = listing::edition(&comment).ok_or(Problem::NotSigned)?;
     if edition < seen {
@@ -107,25 +108,26 @@ fn inspect(offer: &Offer, bytes: &[u8]) -> Result<(), Problem> {
     if is_offered(offer, &package.about.id, &wants) { Ok(()) } else { Err(Problem::Damaged) }
 }
 
-fn sweep(folder: &Path) {
-    for entry in folder.read_dir().into_iter().flatten().flatten() {
+async fn sweep(folder: &Path) {
+    for entry in folder::list(folder).await.unwrap_or_default() {
         let is_download = |name: &str| name.ends_with(PART) && name.contains(&format!(".{EXTENSION}."));
-        let is_ours = entry.file_name().to_str().is_some_and(|name| is_download(name) || platform::files::is_part(name));
-        let age = entry.metadata().and_then(|data| data.modified()).ok().and_then(|at| at.elapsed().ok());
-        if is_ours && age.is_some_and(|age| age > ABANDONED) {
-            let _ = fs::remove_file(entry.path());
+        let is_ours =
+            entry.path.file_name().and_then(|name| name.to_str()).is_some_and(|name| is_download(name) || platform::files::is_part(name));
+        let age = SystemTime::now().duration_since(entry.changed);
+        if is_ours && age.is_ok_and(|age| age > ABANDONED) {
+            let _ = folder::remove(&entry.path).await;
         }
     }
 }
 
-pub fn fetch(source: &Source, offer: &Offer, folder: &Path) -> Result<Fetched, Problem> {
-    let bytes = Transfer::new(source.reach).fetch(&source.file(&offer.file), offer.size, |_| Progress::Continue)?;
+pub async fn fetch(source: &Source, offer: &Offer, folder: &Path) -> Result<Fetched, Problem> {
+    let bytes = Transfer::new(source.reach).get(&source.file(&offer.file), offer.size).await?;
     inspect(offer, &bytes)?;
-    Fetched::keep(&offer.about.id, offer.wants(), &bytes, folder)
+    Fetched::keep(&offer.about.id, offer.wants(), &bytes, folder).await
 }
 
-pub fn packed_picture(file: &Path, picture: &PackedPicture) -> Result<Rgba, Problem> {
-    let bytes = fs::read(file).map_err(damaged)?;
+pub async fn packed_picture(file: &Path, picture: &PackedPicture) -> Result<Rgba, Problem> {
+    let bytes = store::bytes_of(file).await.map_err(damaged)?;
     let png = Package::picture(&bytes, &picture.name).map_err(damaged)?;
     if picture_size(&png) != Ok((picture.width, picture.height)) {
         return Err(Problem::Damaged);
@@ -133,8 +135,8 @@ pub fn packed_picture(file: &Path, picture: &PackedPicture) -> Result<Rgba, Prob
     decode_png_premultiplied(&png).map_err(damaged)
 }
 
-pub fn picture(source: &Source, picture: &ListedPicture) -> Result<Rgba, Problem> {
-    let bytes = Transfer::new(source.picture_reach).fetch(&source.picture(&picture.file), picture.size, |_| Progress::Continue)?;
+pub async fn picture(source: &Source, picture: &ListedPicture) -> Result<Rgba, Problem> {
+    let bytes = Transfer::new(source.picture_reach).get(&source.picture(&picture.file), picture.size).await?;
     let is_listed = bytes.len() == picture.size && signature::has_hash(&bytes, &picture.sha256);
     if !is_listed || picture_size(&bytes) != Ok((picture.width, picture.height)) {
         return Err(Problem::Damaged);
@@ -145,6 +147,7 @@ pub fn picture(source: &Source, picture: &ListedPicture) -> Result<Rgba, Problem
 #[cfg(test)]
 mod tests {
     use minisign::KeyPair;
+    use platform::task::block_on;
     use plugins::permission::Permission;
     use sha2::{Digest, Sha256};
 
@@ -177,7 +180,7 @@ mod tests {
     fn a_signed_list_arrives_and_nothing_is_said_about_the_player() {
         let bench = Bench::new();
         bench.publish(4, &index(&[listed("night-light", "", b"bytes")]));
-        let list = look(&bench.source, 4).expect("the list");
+        let list = block_on(look(&bench.source, 4)).expect("the list");
         assert_eq!((list.edition, list.offers.len()), (4, 1));
         let requests = bench.server.requests();
         assert_eq!(requests.len(), 2);
@@ -192,29 +195,29 @@ mod tests {
         let list = index(&[]);
         bench.server.put("/index.json", list.clone());
         bench.server.put("/index.json.minisig", sign(&keys(), "plugins 9", &list));
-        assert_eq!(look(&bench.source, 0), Err(Problem::NotSigned));
+        assert_eq!(block_on(look(&bench.source, 0)), Err(Problem::NotSigned));
         bench.publish(9, &list);
         bench.server.put("/index.json", index(&[listed("night-light", "", b"x")]));
-        assert_eq!(look(&bench.source, 0), Err(Problem::NotSigned), "changed after it was signed");
+        assert_eq!(block_on(look(&bench.source, 0)), Err(Problem::NotSigned), "changed after it was signed");
         bench.server.put("/index.json", list.clone());
         bench.server.put("/index.json.minisig", sign(&bench.keys, "rustbbo-v1.0.0-windows-x64.zip", &list));
-        assert_eq!(look(&bench.source, 0), Err(Problem::NotSigned), "signed for something else");
+        assert_eq!(block_on(look(&bench.source, 0)), Err(Problem::NotSigned), "signed for something else");
     }
 
     #[test]
     fn a_list_older_than_the_last_one_seen_is_refused() {
         let bench = Bench::new();
         bench.publish(4, &index(&[]));
-        assert_eq!(look(&bench.source, 5), Err(Problem::Older));
-        assert!(look(&bench.source, 4).is_ok() && look(&bench.source, 0).is_ok());
+        assert_eq!(block_on(look(&bench.source, 5)), Err(Problem::Older));
+        assert!(block_on(look(&bench.source, 4)).is_ok() && block_on(look(&bench.source, 0)).is_ok());
     }
 
     #[test]
     fn without_a_list_there_is_a_reason() {
         let bench = Bench::new();
-        assert_eq!(look(&bench.source, 0), Err(Problem::NotOpen), "nothing is published yet");
+        assert_eq!(block_on(look(&bench.source, 0)), Err(Problem::NotOpen), "nothing is published yet");
         let nobody = Source::of_arguments(&["client.plugins.url=http://127.0.0.1:1".into(), "client.plugins.key=k".into()]);
-        assert_eq!(look(&nobody, 0), Err(Problem::Network));
+        assert_eq!(block_on(look(&nobody, 0)), Err(Problem::Network));
     }
 
     #[test]
@@ -237,11 +240,11 @@ mod tests {
         let png = encode(&Rgba { width: 2, height: 1, pixels: vec![255; 8] }).expect("a picture");
         let sha256: String = Sha256::digest(&png).iter().map(|byte| format!("{byte:02x}")).collect();
         let listed = ListedPicture { file: "night-light.1.png".into(), size: png.len(), sha256, width: 2, height: 1 };
-        assert_eq!(picture(&bench.source, &listed), Err(Problem::Network));
+        assert_eq!(block_on(picture(&bench.source, &listed)), Err(Problem::Network));
         bench.server.put("/night-light.1.png", png);
-        assert_eq!(picture(&bench.source, &listed).map(|image| (image.width, image.height)), Ok((2, 1)));
-        assert_eq!(picture(&bench.source, &ListedPicture { width: 3, ..listed.clone() }), Err(Problem::Damaged));
-        assert_eq!(picture(&bench.source, &ListedPicture { sha256: String::new(), ..listed }), Err(Problem::Damaged));
+        assert_eq!(block_on(picture(&bench.source, &listed)).map(|image| (image.width, image.height)), Ok((2, 1)));
+        assert_eq!(block_on(picture(&bench.source, &ListedPicture { width: 3, ..listed.clone() })), Err(Problem::Damaged));
+        assert_eq!(block_on(picture(&bench.source, &ListedPicture { sha256: String::new(), ..listed })), Err(Problem::Damaged));
     }
 
     #[test]
@@ -251,10 +254,10 @@ mod tests {
         let offers = listing::read(1, &index(&[listed("night-light", "", b"good!")])).expect("a list").offers;
         for bytes in [&b"evil!"[..], b"short", b"much longer than the list says"] {
             bench.server.put("/night-light.plugin", bytes);
-            assert_eq!(fetch(&bench.source, &offers[0], &folder), Err(Problem::Damaged));
+            assert_eq!(block_on(fetch(&bench.source, &offers[0], &folder)), Err(Problem::Damaged));
         }
         bench.server.put("/night-light.plugin", b"good!");
-        assert_eq!(fetch(&bench.source, &offers[0], &folder), Err(Problem::Damaged), "the right bytes, but not a plugin");
+        assert_eq!(block_on(fetch(&bench.source, &offers[0], &folder)), Err(Problem::Damaged), "the right bytes, but not a plugin");
         assert!(!folder.exists());
     }
 }

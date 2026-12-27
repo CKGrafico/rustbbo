@@ -311,6 +311,9 @@ impl App {
             self.engine.state.options.display.performance = show;
             gpu.renderer.invalidate();
         }
+        if let Some(path) = platform::handed::next() {
+            self.engine.emit(Event::FileDropped(path));
+        }
         self.rhythm.enter(Stage::Logic);
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.25);

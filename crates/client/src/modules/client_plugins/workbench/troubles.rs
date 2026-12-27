@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use plugin_host::{MISTAKES, Matter, Mistake};
+use platform::folder;
+use plugin_host::{LARGEST_FILE, MISTAKES, Matter, Mistake};
 
 const PANIC: &str = "panicked at ";
 
@@ -16,13 +17,15 @@ fn title(matter: Matter, plugin: &str) -> String {
 
 pub type Mistakes = BTreeMap<String, Vec<Mistake>>;
 
-pub fn mistakes(folder: &Path) -> Mistakes {
-    let entries = folder.read_dir().into_iter().flatten().flatten();
-    let read = entries.filter_map(|entry| {
-        let mistakes = serde_json::from_slice(&std::fs::read(entry.path().join(MISTAKES)).ok()?).ok()?;
-        Some((entry.file_name().to_string_lossy().into_owned(), mistakes))
-    });
-    read.collect()
+pub async fn mistakes(folder: &Path) -> Mistakes {
+    let mut found = Mistakes::new();
+    for entry in folder::list(folder).await.unwrap_or_default().into_iter().filter(|entry| entry.is_folder) {
+        let Ok(text) = folder::read(&entry.path.join(MISTAKES), LARGEST_FILE).await else { continue };
+        if let (Some(name), Ok(mistakes)) = (entry.path.file_name(), serde_json::from_slice(&text)) {
+            found.insert(name.to_string_lossy().into_owned(), mistakes);
+        }
+    }
+    found
 }
 
 fn located(why: &str) -> String {
@@ -92,7 +95,7 @@ mod tests {
         let written = r#"[{"message":"cannot find type `Wlk`","file":"src/lib.rs","line":12},
             {"message":"it is not good JSON","file":"texts/es.json","line":3,"matter":"Texts"}]"#;
         std::fs::write(own.join(MISTAKES), written).expect("a trouble");
-        troubles.builds = mistakes(&folder);
+        troubles.builds = platform::task::block_on(mistakes(&folder));
         troubles.fail("clock", "it took too long");
         let expected = [
             ("statue does not build".to_owned(), "src/lib.rs, line 12: cannot find type `Wlk`".to_owned()),
@@ -101,7 +104,7 @@ mod tests {
         ];
         assert_eq!(troubles.told(), expected);
         std::fs::remove_dir_all(&folder).expect("the folder of the test");
-        troubles.builds = mistakes(&folder);
+        troubles.builds = platform::task::block_on(mistakes(&folder));
         troubles.show_lie("statue", Some("it uses walk".into()));
         assert_eq!(troubles.told()[0], ("The permissions of statue".to_owned(), "it uses walk".to_owned()));
         let better = Mistake { message: "write it".into(), file: "Cargo.toml".into(), line: 9, matter: Matter::Permissions };

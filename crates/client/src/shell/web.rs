@@ -3,8 +3,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use platform::notice::{Failure, failed};
+use plugin_host::EXTENSION;
 use wasm_bindgen::JsCast;
-use web_sys::{HtmlCanvasElement, UrlSearchParams};
+use web_sys::{FileSystemDirectoryHandle, HtmlCanvasElement, UrlSearchParams};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::platform::web::{EventLoopExtWebSys, WindowAttributesExtWebSys};
 use winit::window::{Fullscreen, Icon, Window, WindowAttributes};
@@ -22,6 +23,7 @@ const CANVAS: &str = "screen";
 const GAMEDATA: &str = "gamedata";
 const TICKET: &str = "ticket";
 const STORAGE: &str = "browser";
+const PLUGINS: &str = "browser/plugins";
 
 pub fn app_icon() -> Option<Icon> {
     None
@@ -126,6 +128,7 @@ fn settings() -> Settings {
         ask_ticket,
         stats: asked("stats"),
         stats_top,
+        plugins_dir: Some(PathBuf::from(PLUGINS)),
         cache_dir: (!asked("no-cache")).then(|| PathBuf::from(STORAGE)),
         ..Settings::default()
     }
@@ -137,6 +140,10 @@ thread_local! {
 
 pub fn set_stats(show: bool) {
     PENDING_STATS.with(|cell| cell.set(Some(show)));
+}
+
+pub fn use_plugin_folder(folder: FileSystemDirectoryHandle) {
+    platform::folder::choose(PathBuf::from(PLUGINS), folder);
 }
 
 pub fn take_stats_override() -> Option<bool> {
@@ -153,6 +160,7 @@ fn stats_override() -> Option<bool> {
 }
 
 pub fn run() {
+    platform::handed::listen(EXTENSION);
     let settings = settings();
     let mut engine = Engine::new(settings.clone(), modules::register);
     engine.state.options.display.fullscreen = false;

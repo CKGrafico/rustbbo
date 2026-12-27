@@ -9,7 +9,7 @@ use crate::overlay::Overlay;
 use crate::packets::PacketName;
 use crate::settings::Saved;
 use crate::ui::{Memory, Touch, Ui};
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 use crate::wire;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -77,18 +77,18 @@ pub struct Runtime<P> {
 }
 
 impl<P: Program> Runtime<P> {
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "host"))]
     pub(crate) fn of(plugin: P) -> Self {
         Self { plugin, views: BTreeMap::new(), applied: None }
     }
 
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "host"))]
     pub(crate) fn plugin(&self) -> &P {
         &self.plugin
     }
 
     /// The same, with the events opened: for tests.
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "host"))]
     pub fn answer(&mut self, input: Input) -> Output {
         let packed = wire::decode(&wire::encode(&input)).expect("a message is read as it was written");
         wire::decode(&wire::encode(&self.reply(packed))).expect("a message is read as it was written")

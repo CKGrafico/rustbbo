@@ -138,7 +138,7 @@ choices! {
 /// open. The pretend client is always asked, because each test has its own answers.
 macro_rules! once {
     ($list:ty, $ask:expr) => {{
-        #[cfg(target_family = "wasm")]
+        #[cfg(all(target_family = "wasm", not(feature = "host")))]
         {
             ::std::thread_local!(static LIST: ::std::cell::OnceCell<$list> = const { ::std::cell::OnceCell::new() });
             LIST.with(|list| list.get().filter(|list| !list.is_empty()).cloned().unwrap_or_else(|| {
@@ -149,7 +149,7 @@ macro_rules! once {
                 found
             }))
         }
-        #[cfg(not(target_family = "wasm"))]
+        #[cfg(any(not(target_family = "wasm"), feature = "host"))]
         {
             $ask
         }

@@ -1,15 +1,25 @@
 use std::path::Path;
 
+use super::http;
 use crate::update::{InstallError, Keep, Package, Progress, Reach, Record, TransferError, UnpackError, Version};
 
 const UNSUPPORTED: &str = "a page has nothing to update";
 
 #[derive(Debug, Clone)]
-pub struct Transfer;
+pub struct Transfer {
+    reach: Reach,
+}
 
 impl Transfer {
-    pub fn new(_reach: Reach) -> Self {
-        Self
+    pub fn new(reach: Reach) -> Self {
+        Self { reach }
+    }
+
+    pub async fn get(&self, url: &str, limit: usize) -> Result<Vec<u8>, TransferError> {
+        if !self.reach.allows(url) {
+            return Err(TransferError::Forbidden);
+        }
+        http::transfer(url, limit, |arrived| self.reach.allows(arrived)).await
     }
 
     pub fn fetch(&self, _url: &str, _limit: usize, _report: impl FnMut(usize) -> Progress) -> Result<Vec<u8>, TransferError> {

@@ -27,6 +27,17 @@ pub mod faults {
     pub use crate::imp::faults::watch;
 }
 
+pub mod folder {
+    pub use crate::exchange::FolderEntry as Entry;
+    #[cfg(target_family = "wasm")]
+    pub use crate::imp::folder::choose;
+    pub use crate::imp::folder::{find, list, read, remove, remove_all, rename, write};
+}
+
+pub mod handed {
+    pub use crate::imp::handed::{ask, listen, next};
+}
+
 pub mod http {
     pub use crate::exchange::RequestError;
     pub use crate::imp::http::{Client, Stranger};

@@ -199,6 +199,9 @@ impl<'a> Sight<'a> {
     }
 
     fn folder_button(&self) -> Vec<Element> {
+        if platform::RUNS_IN_A_PAGE {
+            return vec![parts::button(&Click::AddFile, self.texts.add_file, Push::Other)];
+        }
         let button = || parts::button(&Click::OpenFolder, self.texts.open_folder, Push::Other);
         self.shelf.is_for_developers().then(button).into_iter().collect()
     }

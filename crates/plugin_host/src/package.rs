@@ -108,12 +108,6 @@ impl Package {
         Self { about, program: Vec::new(), pictures: Vec::new(), files: BTreeMap::new() }
     }
 
-    pub fn bytes_of(path: &Path) -> Result<Vec<u8>, PackageError> {
-        let mut bytes = Vec::new();
-        File::open(path)?.take(LARGEST_FILE as u64 + 1).read_to_end(&mut bytes)?;
-        if bytes.len() > LARGEST_FILE { Err(PackageError::TooLarge) } else { Ok(bytes) }
-    }
-
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, PackageError> {
         if bytes.len() > LARGEST_FILE {
             return Err(PackageError::TooLarge);
@@ -244,18 +238,6 @@ mod tests {
         let names: Vec<String> = (0..=MOST_FILES).map(|n| format!("images/{n}.png")).collect();
         let many: Vec<(&str, &[u8])> = names.iter().map(|name| (name.as_str(), &b""[..])).collect();
         assert!(matches!(Package::from_bytes(&zipped(&many)), Err(PackageError::TooLarge)));
-    }
-
-    #[test]
-    fn a_file_that_is_too_large_is_not_read_whole() {
-        let path = std::env::temp_dir().join(format!("large-package-{}.plugin", std::process::id()));
-        let file = File::create(&path).expect("a file");
-        file.set_len(LARGEST_FILE as u64).expect("the largest one");
-        assert_eq!(Package::bytes_of(&path).map(|bytes| bytes.len()).ok(), Some(LARGEST_FILE));
-        file.set_len(LARGEST_FILE as u64 + 1).expect("one more byte");
-        assert!(matches!(Package::bytes_of(&path), Err(PackageError::TooLarge)));
-        drop(file);
-        std::fs::remove_file(path).expect("the file of the test");
     }
 
     #[test]

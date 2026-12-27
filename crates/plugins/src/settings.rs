@@ -19,9 +19,9 @@ pub(crate) fn from_json<T: DeserializeOwned>(json: &[u8]) -> Option<T> {
 
 pub(crate) fn complain(what: &str, why: &impl std::error::Error) {
     let text = format!("{what}: {why}");
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "host"))]
     panic!("{text}");
-    #[cfg(target_family = "wasm")]
+    #[cfg(all(target_family = "wasm", not(feature = "host")))]
     {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| crate::api::Console.log(&text));

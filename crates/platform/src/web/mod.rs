@@ -3,6 +3,8 @@ pub mod cache;
 pub mod clipboard;
 pub mod deeplink;
 pub mod files;
+pub mod folder;
+pub mod handed;
 pub mod http;
 pub mod language;
 pub mod local;

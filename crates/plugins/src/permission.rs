@@ -38,7 +38,7 @@ macro_rules! gate {
         pub struct $name;
 
         impl crate::guest::Gate for $name {
-            #[cfg(target_family = "wasm")]
+            #[cfg(all(target_family = "wasm", not(feature = "host")))]
             #[allow(unsafe_code)]
             fn cross(call: &[u8]) -> usize {
                 #[link(wasm_import_module = "client")]

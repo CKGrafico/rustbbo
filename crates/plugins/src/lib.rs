@@ -18,25 +18,25 @@ pub mod events;
 #[doc(hidden)]
 pub mod files;
 pub mod guest;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
 pub mod hosts;
 pub mod keys;
 pub mod later;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
 pub mod limits;
 pub mod looks;
 pub mod market;
 pub mod message;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
 pub mod needs;
 pub mod objects;
 pub mod overlay;
 pub mod packets;
 pub mod permission;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
 pub mod phrases;
 pub mod program;
@@ -46,7 +46,7 @@ pub mod rhythm;
 pub mod room;
 pub mod rooms;
 pub mod settings;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 pub mod testing;
 pub mod ui;
 pub mod windows;

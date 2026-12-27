@@ -36,7 +36,11 @@
     "https://*.habbo.nl/*",
     "https://*.habbo.fi/*",
     "https://*.habbo.com.tr/*",
-    "https://habbo-stories-content.s3.amazonaws.com/*"
+    "https://habbo-stories-content.s3.amazonaws.com/*",
+    "https://github.com/*",
+    "https://release-assets.githubusercontent.com/*",
+    "https://objects.githubusercontent.com/*",
+    "https://raw.githubusercontent.com/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"

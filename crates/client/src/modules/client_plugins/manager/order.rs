@@ -40,6 +40,7 @@ pub enum Order {
     Look,
     LookDaily,
     OpenFolder,
+    AddFile,
     Develop,
     Workbench,
 }

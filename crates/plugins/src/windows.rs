@@ -1,6 +1,6 @@
 //! The windows of the client and those of the plugin.
 
-#[cfg(not(target_family = "wasm"))]
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
 use crate::actions::Action;
 use crate::api::Windows;
 
@@ -153,7 +153,7 @@ impl Opener {
         Self(path)
     }
 
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "host"))]
     pub(crate) fn among(self, actions: &[Action]) -> usize {
         actions.iter().position(|action| action.is_called(self.0)).expect("the constant is of a window of the plugin")
     }
