@@ -30,9 +30,34 @@ pub fn shares(line: &[Asked], width: i32) -> Vec<i32> {
     rooms
 }
 
+pub fn columns(needs: &[i32], width: i32) -> Vec<i32> {
+    let mut wide = vec![false; needs.len()];
+    let even = |wide: &[bool]| {
+        let taken: i32 = needs.iter().zip(wide).filter(|(_, is_wide)| **is_wide).map(|(need, _)| need).sum();
+        let count = wide.iter().filter(|is_wide| !**is_wide).count() as i32;
+        (width - taken).checked_div(count)
+    };
+    let equal = even(&wide).unwrap_or_default();
+    while let Some(room) = even(&wide) {
+        let Some(at) = (0..needs.len()).find(|&at| !wide[at] && needs[at] > room) else {
+            return needs.iter().zip(&wide).map(|(&need, &is_wide)| if is_wide { need } else { room }).collect();
+        };
+        wide[at] = true;
+    }
+    vec![equal; needs.len()]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_column_that_needs_more_takes_it_from_the_others() {
+        assert_eq!(columns(&[50, 60], 160), [80, 80]);
+        assert_eq!(columns(&[50, 90], 160), [70, 90]);
+        assert_eq!(columns(&[50, 90, 20], 240), [75, 90, 75]);
+        assert_eq!(columns(&[90, 90], 160), [80, 80], "there is not enough for all");
+    }
 
     const LEAST: i32 = 150;
 

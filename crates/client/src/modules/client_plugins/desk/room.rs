@@ -1,8 +1,9 @@
+use assets::furni::FurniModel;
 use assets::gamedata::base_class;
 use plugins::api::{FurnitureHost, RoomHost, Vote};
 use plugins::objects::Tile;
 use plugins::color::Color;
-use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Pet, Photo, RoomInfo};
+use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Pet, Photo, RoomInfo};
 
 use super::Desk;
 use super::clock::date_of;
@@ -11,6 +12,7 @@ use crate::engine::pick::Target;
 use crate::host::{Event, State, ToolbarIcon};
 use crate::imaging::photos::data::{PhotoData, PhotoKind, PhotoSource};
 use crate::modules::game_furni::actions::{self, UseFrom};
+use crate::modules::game_furni::carried::CarriedLike;
 use crate::modules::game_furni::moving::FurniMove;
 use crate::modules::game_furni::recolor;
 use crate::modules::game_navigator::open_room;
@@ -253,6 +255,16 @@ impl FurnitureHost for Desk<'_, '_> {
 
     fn color(&mut self, id: FurniId) -> Option<Color> {
         recolor::color_of(self.ctx.state, id.number).filter(|_| !id.on_wall).map(Color::of)
+    }
+
+    fn states(&mut self, code: &str) -> Vec<i32> {
+        let model = self.ctx.state.assets.peek(base_class(code)).and_then(|loaded| loaded.library.furni.as_ref());
+        model.map(FurniModel::states).unwrap_or_default()
+    }
+
+    fn carry_like(&mut self, look: FurniLook) {
+        let FurniLook { direction, state, color } = look;
+        self.ctx.state.furni.carried_like = Some(CarriedLike::asked(direction.map(degrees), state, color.map(Color::number)));
     }
 
     fn recolor(&mut self, id: FurniId, color: Color) {

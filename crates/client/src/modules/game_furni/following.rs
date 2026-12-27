@@ -2,7 +2,7 @@ use assets::gamedata::base_class;
 
 use super::registry::{FurniRegistry, floor_hole, object_location};
 use super::moving::MoveTarget;
-use super::{FurniLayer, moving};
+use super::{FurniLayer, carried, moving};
 use crate::host::{Placement, State};
 
 impl FurniLayer {
@@ -57,19 +57,21 @@ impl FurniLayer {
     }
 
     fn sync_placing(state: &mut State) {
-        let wanted = state.placing.and_then(Placement::insert).filter(|i| !i.wall).map(|i| (i.id, i.type_id));
-        let Some((item, type_id)) = wanted else {
+        let wanted = state.placing.and_then(Placement::insert).map(|i| (i.id, i.type_id, i.wall));
+        carried::follow(&mut state.furni.carried_like, wanted.map(|(_, type_id, wall)| (type_id, wall)));
+        let Some((item, type_id, _)) = wanted.filter(|(_, _, wall)| !wall) else {
             state.furni.placing = None;
             return;
         };
         if state.furni.placing.as_ref().is_some_and(|p| p.id == item) {
-            return;
+            return carried::dress(state, item);
         }
         let Some(boot) = state.boot.as_ref() else { return };
         let Some(kind) = boot.gamedata.furnidata.floor(type_id) else { return };
         let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata) else { return };
         if let Some(model) = content.loaded.library.furni.as_ref() {
             state.furni.placing = Some(moving::FurniMove::place(item, 0, model));
+            carried::dress(state, item);
         }
     }
 
@@ -81,8 +83,10 @@ impl FurniLayer {
         {
             f.visual.set_direction(m.direction);
         }
-        if let Some(p) = state.furni.placing.as_mut().filter(|p| p.valid) {
-            p.rotate(view, forward);
+        if let Some(p) = state.furni.placing.as_mut().filter(|p| p.valid)
+            && p.rotate(view, forward)
+        {
+            carried::turned(&mut state.furni.carried_like, p.id, p.direction);
         }
     }
 

@@ -34,6 +34,17 @@ impl Ui<'_> {
         self.hold(view, |inside| Kind::Group { title: title.to_string(), inside });
     }
 
+    /// A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the
+    /// player clicks elsewhere: `ui.popup(&mut self.is_open, |ui| …)`. In the settings, it is drawn in its place.
+    pub fn popup(&mut self, is_open: &mut bool, view: impl FnOnce(&mut Self)) {
+        let (id, change) = self.touched();
+        *is_open &= change.is_none();
+        if *is_open {
+            let inside = self.scoped(id, |ui| ui.inside(view));
+            self.put::<()>(id, Kind::Popup(inside), false);
+        }
+    }
+
     /// Draws something that can only be used while the condition is true, and is grey otherwise.
     pub fn enabled(&mut self, condition: bool, view: impl FnOnce(&mut Self)) {
         let before = self.is_enabled;

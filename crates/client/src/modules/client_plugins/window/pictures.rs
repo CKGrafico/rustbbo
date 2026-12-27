@@ -1,23 +1,30 @@
 use std::borrow::Cow;
 
 use ahash::AHashSet;
+use assets::gamedata::{base_class, color_index};
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
+use plugins::color::Color;
 use plugins::ui::{Direction, Kind, SlotLook, SlotPicture, Widget};
-use render::Quad;
+use proto::messages::StuffValues;
+use render::{Clip, Quad};
 
 use super::names::Name;
 use crate::host::State;
 use crate::imaging::badge_display::badge_url;
-use crate::imaging::furni_image::{FurniImages, IconLook};
+use crate::imaging::furni_image::{FurniImages, FurniLook, IconLook, Posed, Side};
 use crate::imaging::portrait::Faces;
 use crate::imaging::product_icon::centred_image;
+use crate::imaging::recolor_palette::recoloured;
 use crate::modules::client_plugins::cover::Cover;
+use crate::modules::client_plugins::desk::degrees;
 use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
 pub const ICON: i32 = 40;
+pub const FURNI_VIEW: (i32, i32) = (130, 110);
+const CELL_EDGE: f32 = 2.0;
 const PLAIN_WRAPPING: (i32, i32) = (0, 0);
 const DISABLED: u8 = 128;
 const ANYBODY: &str = "pursearea_settings_icon";
@@ -27,10 +34,15 @@ pub enum Subject<'t> {
     Image(Cow<'t, str>),
     Owner,
     Avatar { figure: Cow<'t, str>, facing: Direction, is_head: bool },
-    Furni(Cow<'t, str>),
+    Furni(Cow<'t, str>, Option<Color>),
+    FurniView(Cow<'t, str>, plugins::room::FurniLook, Side),
     Badge(Cow<'t, str>),
     Centred(Cow<'t, str>),
     SmallHead(Cow<'t, str>),
+}
+
+fn painted(color: Color) -> StuffValues {
+    recoloured(&StuffValues::Legacy, color.number())
 }
 
 pub fn avatar_size(is_head: bool) -> (i32, i32) {
@@ -79,14 +91,41 @@ impl Painter {
                 let center = [(size.0 / 2) as f32, (size.1 / 2) as f32];
                 faces.cropped(&mut self.composer, &parse_figure(figure), portrait, center, out);
             }
-            Subject::Furni(name) => {
-                let color = assets::gamedata::color_index(name);
+            Subject::Furni(name, paint) => {
+                let values = paint.map(painted);
+                let icon = IconLook { class: name, color: color_index(name), guild: None, values: values.as_ref(), wrapping: None };
                 let before = out.len();
-                self.furni.icon(&mut state.assets, &boot.gamedata, name, color, [half, half], out);
+                self.furni.icon_of(&mut state.assets, &boot.gamedata, icon, [half, half], out);
                 if out.len() == before {
-                    let gift = IconLook { class: name, color, guild: None, values: None, wrapping: Some(PLAIN_WRAPPING) };
+                    let gift = IconLook { wrapping: Some(PLAIN_WRAPPING), ..icon };
                     self.furni.icon_of(&mut state.assets, &boot.gamedata, gift, [half, half], out);
                 }
+            }
+            Subject::FurniView(name, look, side) => {
+                let (width, height) = if *side == Side::Full { FURNI_VIEW } else { (ICON, ICON) };
+                let center = [(width / 2) as f32, (height / 2) as f32];
+                let first = || state.assets.peek(base_class(name))?.library.furni.as_ref()?.directions.first().copied().map(i32::from);
+                let direction = look.direction.map(degrees).or_else(first).unwrap_or_default();
+                let values = look.color.map(painted);
+                let shown = FurniLook { class: name, state: look.state.unwrap_or_default(), color: color_index(name) };
+                let furni = Posed { look: shown, direction, values: values.as_ref(), badge: None };
+                self.furni.posed_at(&mut state.assets, &boot.gamedata, (furni, *side), center, out);
+                let is_too_big = self.furni.preview_size().is_some_and(|size| size.0 > width || size.1 > height);
+                if *side == Side::Full && is_too_big {
+                    out.clear();
+                    self.furni.posed_at(&mut state.assets, &boot.gamedata, (furni, Side::Half), center, out);
+                }
+                if out.is_empty() {
+                    let icon = IconLook { class: name, color: shown.color, guild: None, values: values.as_ref(), wrapping: None };
+                    self.furni.icon_of(&mut state.assets, &boot.gamedata, icon, center, out);
+                }
+                let edge = if *side == Side::Full { 0.0 } else { CELL_EDGE };
+                if *side == Side::Half {
+                    let over = self.furni.preview_size().map_or(0, |size| size.1 / 2 - (height - 2 * CELL_EDGE as i32)).max(0);
+                    out.iter_mut().for_each(|quad| *quad = quad.translated(0.0, (over / 2) as f32));
+                }
+                let inside = Clip::Rect { x: edge, y: edge, w: width as f32 - 2.0 * edge, h: height as f32 - 2.0 * edge };
+                out.iter_mut().for_each(|quad| *quad = quad.clip(inside));
             }
             Subject::Centred(file) => {
                 let image = plugin.images().texture(&mut state.assets, plugin.package(), file);
@@ -111,11 +150,13 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
     Some(match kind {
         Kind::Image(image) => Subject::Image(image.file().to_owned().into()),
         Kind::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.clone().into(), facing: *facing, is_head: *is_head },
-        Kind::Furni { name } => Subject::Furni(name.clone().into()),
+        Kind::Furni { name } => Subject::Furni(name.clone().into(), None),
+        Kind::FurniView { name, look } => Subject::FurniView(name.clone().into(), *look, Side::Full),
         Kind::Badge { code } => Subject::Badge(code.clone().into()),
         Kind::Slot(look) => match look.picture.clone()? {
             SlotPicture::Image(image) => Subject::Centred(image.file().to_owned().into()),
-            SlotPicture::Furni(class) => Subject::Furni(class.into()),
+            SlotPicture::Furni(class) => Subject::Furni(class.into(), look.color),
+            SlotPicture::FurniView(class, look) => Subject::FurniView(class.into(), look, Side::Half),
             SlotPicture::Badge(code) => Subject::Badge(code.into()),
             SlotPicture::Head(figure) => Subject::SmallHead(figure.into()),
         },

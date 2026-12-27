@@ -26,6 +26,7 @@ pub struct Quad {
     pub add: [u8; 3],
     pub clip: Clip,
     pub greyscale: bool,
+    pub halved: bool,
     pub blend: Blend,
     pub filter: Option<FilterId>,
     pub opacity: f32,
@@ -42,6 +43,7 @@ impl FilterId {
 
 pub(crate) const GREYSCALE: u8 = 4;
 pub(crate) const ADDITIVE: u8 = 8;
+pub(crate) const HALVED: u8 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Clip {
@@ -81,6 +83,28 @@ impl Clip {
     }
 }
 
+struct Halved {
+    start: f32,
+    length: f32,
+    repeat: f32,
+    offset: f32,
+    offset_back: f32,
+}
+
+impl Halved {
+    fn of(from: i32, length: i32) -> Self {
+        let (start, end) = (from.div_euclid(2), (from + length + 1).div_euclid(2));
+        let part = |texels: i32| texels as f32 / length.max(1) as f32;
+        Self {
+            start: start as f32,
+            length: (end - start) as f32,
+            repeat: part(2 * (end - start)),
+            offset: part(2 * start - from),
+            offset_back: part(length - (2 * end - from)),
+        }
+    }
+}
+
 impl Quad {
     pub fn sprite(tex: TexRect, x: f32, y: f32, flip: bool) -> Self {
         Self {
@@ -94,9 +118,24 @@ impl Quad {
             add: [0; 3],
             clip: Clip::None,
             greyscale: false,
+            halved: false,
             blend: Blend::Normal,
             filter: None,
             opacity: 1.0,
+        }
+    }
+
+    pub fn halved(tex: TexRect, x: i32, y: i32, flip: bool) -> Self {
+        let across = Halved::of(x, tex.w as i32);
+        let down = Halved::of(y, tex.h as i32);
+        let offset = if flip { across.offset_back } else { across.offset };
+        Self {
+            axis_x: [across.length, 0.0],
+            axis_y: [0.0, down.length],
+            repeat: [if flip { -across.repeat } else { across.repeat }, down.repeat],
+            offset: [offset, down.offset],
+            halved: true,
+            ..Self::sprite(tex, across.start, down.start, false)
         }
     }
 
@@ -152,7 +191,7 @@ impl Quad {
     }
 
     pub fn fingerprint(&self, h: &mut impl Hasher) {
-        let Quad { origin, axis_x, axis_y, tex, repeat, offset, color, add, clip, greyscale, blend, filter, opacity } = self;
+        let Quad { origin, axis_x, axis_y, tex, repeat, offset, color, add, clip, greyscale, halved, blend, filter, opacity } = self;
         for v in [origin, axis_x, axis_y, repeat, offset].into_iter().flatten() {
             v.to_bits().hash(h);
         }
@@ -160,7 +199,7 @@ impl Quad {
         for v in bounds {
             v.to_bits().hash(h);
         }
-        (tex, color, add, mode, greyscale, blend, filter, opacity.to_bits()).hash(h);
+        (tex, color, add, mode, greyscale, halved, blend, filter, opacity.to_bits()).hash(h);
     }
 }
 

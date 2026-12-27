@@ -208,6 +208,14 @@ pub fn take_series(state: &mut State, offer_id: i32, kind: (i32, bool), sample: 
     take(state, BuilderInsert { keep: true, extra, ..insert_of(offer_id) }, look, kind);
 }
 
+pub fn paint(state: &mut State, colour: u32) {
+    if let (Some(Placement::Builder { .. }), Some(insert)) = (state.placing, &mut state.builders_club.insert) {
+        let Sample { extra, look } = Sample::of_colour(colour, &StuffValues::Legacy);
+        insert.extra = extra;
+        state.placing_look = look;
+    }
+}
+
 pub fn room_facts(state: &State) -> RoomFacts {
     let Some(room) = state.room.as_ref() else { return RoomFacts::default() };
     let me = state.me.as_ref().map_or(-1, |m| m.id);

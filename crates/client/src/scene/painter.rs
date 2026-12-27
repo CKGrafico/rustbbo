@@ -206,6 +206,7 @@ impl Painter {
             add: [0; 3],
             clip: render::Clip::None,
             greyscale: false,
+            halved: false,
             blend: Blend::Normal,
             filter,
             opacity: 1.0,

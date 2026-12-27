@@ -60,6 +60,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Furni", "turn", &[Permission::Furni]),
     ("Furni", "use_it", &[Permission::Furni]),
     ("Furni", "walk_to", &[Permission::Walk]),
+    ("Furniture", "carry_like", &[Permission::UseInventory]),
     ("Furniture", "click", &[Permission::Click]),
     ("Furniture", "move_to", &[Permission::Furni]),
     ("Furniture", "pick_up", &[Permission::Furni]),

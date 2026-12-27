@@ -2,6 +2,7 @@ pub mod actions;
 pub mod background_color;
 mod billboard;
 pub mod branding;
+pub mod carried;
 mod chest_icons;
 mod clicks;
 pub mod clothing_change;

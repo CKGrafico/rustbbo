@@ -111,6 +111,7 @@ impl Renderer {
             add: [0; 3],
             clip: Clip::None,
             greyscale: false,
+            halved: false,
             blend: Blend::Normal,
             filter: None,
             opacity: 1.0,

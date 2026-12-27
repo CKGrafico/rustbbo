@@ -30,7 +30,7 @@ pub fn tidy(widgets: &mut Vec<Widget>) {
 
 pub fn touch_pictures(widgets: &mut [Widget]) {
     for widget in widgets {
-        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::Badge { .. });
+        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
         if let Some(inside) = widget.kind.inside_mut() {
             touch_pictures(inside);
         }
@@ -78,11 +78,11 @@ impl Room {
             }
             Kind::Group { title, .. } => self.text(title),
             Kind::Avatar { figure, .. } => self.text(figure),
-            Kind::Furni { name } => self.text(name),
+            Kind::Furni { name } | Kind::FurniView { name, .. } => self.text(name),
             Kind::Badge { code } => self.text(code),
             Kind::Slot(look) => {
                 self.text(&mut look.label);
-                if let Some(SlotPicture::Furni(text) | SlotPicture::Badge(text) | SlotPicture::Head(text)) = &mut look.picture {
+                if let Some(SlotPicture::Furni(text) | SlotPicture::Badge(text) | SlotPicture::Head(text) | SlotPicture::FurniView(text, _)) = &mut look.picture {
                     self.text(text);
                 }
             }
@@ -99,7 +99,7 @@ impl Room {
                     }
                 }
             }
-            Kind::Separator | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } => {}
+            Kind::Separator | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) => {}
         }
     }
 }

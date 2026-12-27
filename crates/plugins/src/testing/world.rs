@@ -19,6 +19,7 @@ use crate::limits::{LONGEST_MOTTO, LONGEST_SPEECH, MOST_CALLS, MOST_TIMERS, SHOR
 use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
 use crate::rhythm::{self, Rhythm};
+use crate::color::Color;
 use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
@@ -442,6 +443,9 @@ impl World {
             Call::Furniture(FurnitureCall::Shape { .. }) => {
                 wire::encode(&Some(FurniShape { height: 1.0, directions: vec![Direction::North, Direction::East] }))
             }
+            Call::Furniture(FurnitureCall::Color { .. }) => wire::encode(&None::<Color>),
+            Call::Furniture(FurnitureCall::Palette { .. }) => wire::encode(&Vec::<Color>::new()),
+            Call::Furniture(FurnitureCall::States { .. }) => wire::encode(&[0i32]),
             Call::Room(RoomCall::Way { from, to }) => wire::encode(&straight(*from, *to)),
             Call::Avatar(AvatarCall::WayTo { index, tile }) => wire::encode(&straight(self.spots.get(index).unwrap_or(&DOOR).tile, *tile)),
             Call::Room(RoomCall::Height { .. }) => wire::encode(&Some(0.0f32)),
@@ -524,7 +528,12 @@ impl World {
             }
             Call::Inventory(InventoryCall::PlaceLent { name } | InventoryCall::PlaceManyLent { name }) if self.lent.contains(name) => {
                 let class = FurniClass { code: name.clone(), ..FurniClass::default() };
-                self.carried = Some(Carried::Lent(class));
+                self.carried = Some(Carried::Lent { class, color: None });
+            }
+            Call::Furniture(FurnitureCall::CarryLike { look }) => {
+                if let Some(Carried::Lent { color, .. }) = &mut self.carried {
+                    *color = look.color;
+                }
             }
             Call::Inventory(InventoryCall::StopPlacing {}) => self.carried = None,
             Call::Console(ConsoleCall::Log { text }) => self.logged.push(text.clone()),

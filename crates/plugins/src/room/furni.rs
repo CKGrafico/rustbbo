@@ -113,6 +113,17 @@ pub struct FurniShape {
     pub directions: Vec<Direction>,
 }
 
+/// How one of a kind of furni looks. What is `None` stays as it comes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct FurniLook {
+    /// Where it looks, when it is one of the directions it has.
+    pub direction: Option<Direction>,
+    /// Its state.
+    pub state: Option<i32>,
+    /// Its colour, when it is a block of the Builders Club and this is one of its palette.
+    pub color: Option<Color>,
+}
+
 impl FurniClass {
     /// The one with this name or this code, in capitals or not.
     pub fn named(name: impl ToString) -> Option<Self> {
@@ -137,6 +148,11 @@ impl FurniClass {
     /// How high it is and where it can look. Nothing when it is not a kind of the hotel.
     pub fn shape(&self) -> Option<FurniShape> {
         Furniture.shape(&self.code)
+    }
+
+    /// The states it has pictures for, from the first to the last. It is empty until the client has its pictures.
+    pub fn states(&self) -> Vec<i32> {
+        Furniture.states(&self.code)
     }
 
     /// Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave

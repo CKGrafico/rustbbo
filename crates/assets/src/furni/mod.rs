@@ -99,6 +99,17 @@ pub struct FurniModel {
     pub custom_variables: Vec<Box<str>>,
 }
 
+impl FurniModel {
+    pub fn states(&self) -> Vec<i32> {
+        let animations = self.sizes.iter().max_by_key(|size| size.size).map_or(&[][..], |size| &size.animations);
+        let shown = animations.iter().filter(|animation| animation.id < TRANSITION_TO).map(|animation| animation.id as i32);
+        let mut states: Vec<i32> = std::iter::once(0).chain(shown).collect();
+        states.sort_unstable();
+        states.dedup();
+        states
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SoundSample {
     pub id: i32,
@@ -424,6 +435,7 @@ mod tests {
                 "animations":{"1":{"layers":{"0":{"loopCount":0,"frameRepeat":2,"frameSequences":{"0":{"frames":{"0":{"id":0},"1":{"id":1},"2":{"id":2}}}}}}},
                               "2":{"transitionTo":1,"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":5},"1":{"id":6}}}}}}}}}]}"#,
         );
+        assert_eq!(m.states(), [0, 1], "the way to a state is not one");
         let s = m.size(64).unwrap();
         let looped = &s.animation(1).unwrap().layers[0];
         let ids: Vec<i32> = (0..8).map(|c| looped.frame(c).unwrap().0.id).collect();

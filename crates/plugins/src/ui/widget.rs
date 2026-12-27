@@ -7,6 +7,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use super::Direction;
 use super::slot::SlotTouch;
 use crate::color::Color;
+use crate::room::FurniLook;
 
 /// A picture of a plugin.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -171,6 +172,12 @@ pub enum Kind {
         step: f64,
     },
     Slot(SlotLook),
+    FurniView {
+        name: String,
+        look: FurniLook,
+    },
+    /// It goes over what is drawn before it.
+    Popup(#[serde(deserialize_with = "shallow")] Vec<Widget>),
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -180,6 +187,7 @@ pub enum SlotPicture {
     Furni(String),
     Badge(String),
     Head(String),
+    FurniView(String, FurniLook),
 }
 
 /// What a slot of `ui.slot` has.
@@ -190,6 +198,8 @@ pub struct SlotLook {
     pub label: String,
     pub count: Option<u32>,
     pub mark: Option<Image>,
+    /// The one of a furni that can be painted.
+    pub color: Option<Color>,
     pub is_active: bool,
 }
 
@@ -214,7 +224,8 @@ impl Kind {
             | Self::Grid { cells: inside, .. }
             | Self::List { rows: inside, .. }
             | Self::Group { inside, .. }
-            | Self::Tabs { body: inside, .. } => inside,
+            | Self::Tabs { body: inside, .. }
+            | Self::Popup(inside) => inside,
             _ => &[],
         }
     }
@@ -227,7 +238,8 @@ impl Kind {
             | Self::Grid { cells: inside, .. }
             | Self::List { rows: inside, .. }
             | Self::Group { inside, .. }
-            | Self::Tabs { body: inside, .. } => Some(inside),
+            | Self::Tabs { body: inside, .. }
+            | Self::Popup(inside) => Some(inside),
             _ => None,
         }
     }

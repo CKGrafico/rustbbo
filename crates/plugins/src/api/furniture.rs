@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{Direction, Furni, FurniClass, FurniId, FurniShape, Photo};
+use crate::room::{Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Photo};
 
 /// The furni of the room.
 #[plugin_macros::calls(Furniture)]
@@ -71,4 +71,12 @@ pub trait FurnitureHost {
     /// Paints one with a colour of its palette, when you have rights. `furni.recolor(color)` does the same.
     #[needs(Furni)]
     fn recolor(&mut self, id: FurniId, color: Color);
+
+    /// The states a kind of furni has pictures for, by its code. `class.states()` does the same.
+    fn states(&mut self, code: &str) -> Vec<i32>;
+
+    /// Turns and paints the furni that goes with the pointer, and the next ones like it: ask for it after `Inventory.place_many(…)` or
+    /// another that takes one. It is placed so. The state only changes how it is seen until then: the hotel gives it its own.
+    #[needs(UseInventory)]
+    fn carry_like(&mut self, look: FurniLook);
 }

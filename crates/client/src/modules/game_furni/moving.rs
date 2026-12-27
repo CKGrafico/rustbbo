@@ -76,6 +76,12 @@ impl FurniMove {
         preview
     }
 
+    pub fn turn_to(&mut self, degrees: i32) {
+        if self.directions.contains(&degrees) {
+            (self.origin_direction, self.direction, self.applied) = (degrees, degrees, None);
+        }
+    }
+
     pub fn needs_update(&self, hover: Option<(i32, i32)>, carried_at: Option<f64>) -> bool {
         self.applied != Some(Pointed { hover, carried_at })
     }

@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -73,7 +73,7 @@ What goes with the pointer until the player says where to put it: in the room, o
 | One of | What it is |
 |---|---|
 | `Furni(FurniClass)` | A furni of the inventory. |
-| `Lent(FurniClass)` | A furni lent by the Builders Club. |
+| `Lent{ class: FurniClass, color: Option<Color> }` | A furni lent by the Builders Club, with the colour the player has chosen when it is one that has several. |
 | `Bot(i32)` | A bot of the inventory, by its number. |
 | `Pet(i32)` | A pet of the inventory, by its number. |
 
@@ -357,6 +357,7 @@ It also has the methods of [Painted](things.md#painted).
 | `is_called(name: &str) -> bool` | Whether this is its name or its code, in capitals or not. |
 | `in_room() -> Vec<Furni>` | The furni of this kind that are in the room. |
 | `shape() -> Option<FurniShape>` | How high it is and where it can look. Nothing when it is not a kind of the hotel. |
+| `states() -> Vec<i32>` | The states it has pictures for, from the first to the last. It is empty until the client has its pictures. |
 | `show_ghost(tile: impl Into<Tile>, direction: Direction, state: i32)` | Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave the room or when the plugin stops. One of the wall hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`. `ghost` also chooses its height and how it is seen. |
 | `ghost(tile: impl Into<Tile>) -> Ghost` | Begins one that only you see: `class.ghost(tile).height(1.5).opacity(50).outline(Color::GREEN).show()`. |
 
@@ -368,6 +369,16 @@ What tells a furni from the others of the room.
 |---|---|
 | `number: i32` | Its number. |
 | `on_wall: bool` | Whether it hangs on a wall. A furni of the floor can have the same number. |
+
+## FurniLook
+
+How one of a kind of furni looks. What is `None` stays as it comes.
+
+| Field | What it is |
+|---|---|
+| `direction: Option<Direction>` | Where it looks, when it is one of the directions it has. |
+| `state: Option<i32>` | Its state. |
+| `color: Option<Color>` | Its colour, when it is a block of the Builders Club and this is one of its palette. |
 
 ## FurniShape
 
@@ -983,6 +994,8 @@ A square that has just been drawn: what it shows, and what the player did with i
 | Method | What it does |
 |---|---|
 | `furni(class: impl ToString) -> Self` | Shows the icon of a furni, by its class. |
+| `color(color: impl Into<Option<Color>>) -> Self` | The colour of the furni it shows, for the blocks of the Builders Club. |
+| `furni_view(class: impl ToString, view: FurniLook) -> Self` | Shows a furni small, as it is in the room, turned, with a state and painted as its `FurniLook` says. |
 | `image(image: Image) -> Self` | Shows a picture of the plugin, of up to 34 by 34. |
 | `badge(code: impl ToString) -> Self` | Shows a badge, by its code. |
 | `head(look: &Look) -> Self` | Shows the head of somebody. |

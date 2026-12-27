@@ -7,6 +7,7 @@ use room::furni::{FurniState, FurniVisualization, gift};
 use room::motion::MovingObject;
 use room::planes::FloorHole;
 
+use super::carried::CarriedLike;
 use super::furni_labels::LabelLogic;
 use super::moving;
 use crate::scene::arrival::{Arrival, Arrivals, Present};
@@ -126,6 +127,7 @@ pub struct FurniRegistry {
     pub placing: Option<moving::FurniMove>,
     pub confirmed: Option<ConfirmedMove>,
     pub carried_at: Option<f64>,
+    pub carried_like: Option<CarriedLike>,
     pub photo_icon: Option<PhotoIcon>,
     floor_order: Arrivals,
     wall_order: Arrivals,

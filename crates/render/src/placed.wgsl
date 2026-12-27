@@ -16,7 +16,7 @@ struct PlacedOut {
     @location(4) local: vec2<f32>,
     @location(5) @interpolate(flat) clip: vec4<f32>,
     @location(6) @interpolate(flat) clip_mode: f32,
-    @location(7) @interpolate(flat) greyscale: f32,
+    @location(7) @interpolate(flat) sampling: f32,
     @location(8) @interpolate(flat) chain: u32,
     @location(9) @interpolate(flat) layer: u32,
     @location(10) @interpolate(flat) coverage: f32,
@@ -35,7 +35,7 @@ fn vs_faint(@builtin(vertex_index) vi: u32, inst: Instance, @location(12) surfac
 }
 
 fn placed_at(q: VsOut, depth: f32, surface: vec4<f32>) -> PlacedOut {
-    return PlacedOut(vec4(q.pos.xy, depth, 1.0), q.t, q.uv_rect, q.color, q.add, q.local, q.clip, q.clip_mode, q.greyscale, q.chain, q.layer, q.coverage, surface);
+    return PlacedOut(vec4(q.pos.xy, depth, 1.0), q.t, q.uv_rect, q.color, q.add, q.local, q.clip, q.clip_mode, q.sampling, q.chain, q.layer, q.coverage, surface);
 }
 
 fn solved(a: vec2<f32>, b: vec2<f32>, d: vec2<f32>) -> vec2<f32> {
@@ -97,7 +97,7 @@ fn vs_outline(@builtin(vertex_index) vi: u32, inst: Instance, @location(12) plac
     let at = q.local * placement.z + placement.xy;
     let shown = vec4(at.x / OUTLINES * 2.0 - 1.0, 1.0 - at.y / OUTLINES * 2.0, 0.0, 1.0);
     let pos = select(vec4(2.0, 2.0, 2.0, 1.0), shown, placement.w > 0.0);
-    return PlacedOut(pos, q.t, q.uv_rect, q.color, q.add, q.local, q.clip, q.clip_mode, q.greyscale, q.chain, q.layer, q.coverage, placement);
+    return PlacedOut(pos, q.t, q.uv_rect, q.color, q.add, q.local, q.clip, q.clip_mode, q.sampling, q.chain, q.layer, q.coverage, placement);
 }
 
 const OUTLINES: f32 = 1024.0;

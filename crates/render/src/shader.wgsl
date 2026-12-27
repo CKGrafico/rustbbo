@@ -48,7 +48,7 @@ struct VsOut {
     @location(4) local: vec2<f32>,
     @location(5) @interpolate(flat) clip: vec4<f32>,
     @location(6) @interpolate(flat) clip_mode: f32,
-    @location(7) @interpolate(flat) greyscale: f32,
+    @location(7) @interpolate(flat) sampling: f32,
     @location(8) @interpolate(flat) chain: u32,
     @location(9) @interpolate(flat) layer: u32,
     @location(10) @interpolate(flat) coverage: f32,
@@ -76,11 +76,14 @@ fn placed(vi: u32, inst: Instance) -> VsOut {
     out.add = inst.add.rgb;
     out.local = inst.origin + inst.axis_x * c.x + inst.axis_y * c.y;
     out.clip = inst.clip;
-    let flags = round(inst.add.a * 255.0);
+    let all_flags = round(inst.add.a * 255.0);
+    let halved = select(0.0, 1.0, all_flags >= 16.0);
+    let flags = all_flags - halved * 16.0;
     out.coverage = select(1.0, 0.0, flags >= 8.0);
     let mode = flags - (1.0 - out.coverage) * 8.0;
-    out.greyscale = select(0.0, 1.0, mode >= 4.0);
-    out.clip_mode = mode - out.greyscale * 4.0;
+    let greyscale = select(0.0, 1.0, mode >= 4.0);
+    out.clip_mode = mode - greyscale * 4.0;
+    out.sampling = greyscale + halved * 2.0;
     out.chain = inst.chain;
     out.layer = inst.layer;
     return out;
@@ -110,6 +113,20 @@ fn shaded(in: VsOut) -> vec4<f32> {
     return vec4(shown.rgb, shown.a * in.coverage);
 }
 
+fn averaged(in: VsOut, size: vec2<f32>) -> vec4<f32> {
+    let extent = vec2<i32>(round(in.uv_rect.zw * size));
+    let origin = vec2<i32>(round(in.uv_rect.xy * size));
+    let first = vec2<i32>(floor(in.t * vec2<f32>(extent) - 0.5));
+    var sum = vec4(0.0);
+    for (var i = 0; i < 4; i++) {
+        let at = first + vec2(i & 1, i >> 1);
+        if (all(at >= vec2(0)) && all(at < extent)) {
+            sum += textureLoad(page, origin + at, in.layer, 0);
+        }
+    }
+    return sum * 0.25;
+}
+
 fn painted(in: VsOut) -> vec4<f32> {
     let size = vec2<f32>(textureDimensions(page));
     let half_texel = 0.5 / size;
@@ -120,8 +137,13 @@ fn painted(in: VsOut) -> vec4<f32> {
     if (in.chain > 0u) {
         return filtered(in, uv, size);
     }
-    var texel = textureSampleLevel(page, page_sampler, uv, in.layer, 0.0);
-    if (in.greyscale > 0.5) {
+    var texel = vec4(0.0);
+    if (in.sampling >= 2.0) {
+        texel = averaged(in, size);
+    } else {
+        texel = textureSampleLevel(page, page_sampler, uv, in.layer, 0.0);
+    }
+    if (in.sampling == 1.0 || in.sampling == 3.0) {
         texel = vec4(vec3(dot(texel.rgb, vec3(0.212671, 0.71516, 0.072169))), texel.a);
     }
     return vec4(min(texel.rgb * in.color.rgb + in.add * texel.a, vec3(texel.a)), texel.a) * in.color.a;

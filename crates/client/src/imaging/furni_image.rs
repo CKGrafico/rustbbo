@@ -53,6 +53,12 @@ pub struct Posed<'a> {
     pub badge: Option<TexRect>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Full,
+    Half,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct IconLook<'a> {
     pub class: &'a str,
@@ -81,6 +87,7 @@ fn is_blank(layer: &Layer) -> bool {
 }
 
 struct Dressed<'a> {
+    side: Side,
     class: &'a str,
     state: &'a FurniState,
     values: Option<&'a StuffValues>,
@@ -94,10 +101,21 @@ pub struct FurniImages {
 }
 
 fn layer_quad(sheet: TexRect, image: Option<TexRect>, l: &Layer, origin: [f32; 2]) -> Option<Quad> {
+    let quad = Quad::sprite(texture_of(sheet, image, l)?, origin[0] + l.x as f32, origin[1] + l.y as f32, l.frame.flip_h);
+    Some(inked(quad, l))
+}
+
+fn half_quad(sheet: TexRect, image: Option<TexRect>, l: &Layer, middle: (i32, i32)) -> Option<Quad> {
+    Some(inked(Quad::halved(texture_of(sheet, image, l)?, l.x - middle.0, l.y - middle.1, l.frame.flip_h), l))
+}
+
+fn texture_of(sheet: TexRect, image: Option<TexRect>, l: &Layer) -> Option<TexRect> {
     let sheet = if l.external { image? } else { sheet };
-    let tex = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)?;
-    let quad = Quad::sprite(tex, origin[0] + l.x as f32, origin[1] + l.y as f32, l.frame.flip_h);
-    Some(if l.ink == Ink::Add { quad.blend(Blend::Add).tint(0xFFFFFF, l.alpha) } else { quad.tint(l.color, l.alpha) })
+    sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)
+}
+
+fn inked(quad: Quad, l: &Layer) -> Quad {
+    if l.ink == Ink::Add { quad.blend(Blend::Add).tint(0xFFFFFF, l.alpha) } else { quad.tint(l.color, l.alpha) }
 }
 
 pub fn thumbnail(assets: &mut AssetStore, gamedata: &Gamedata, class: &str, center: [f32; 2], out: &mut Vec<Quad>) {
@@ -163,9 +181,13 @@ impl FurniImages {
     }
 
     pub fn posed(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: Posed, center: [f32; 2], out: &mut Vec<Quad>) {
+        self.posed_at(assets, gamedata, (furni, Side::Full), center, out);
+    }
+
+    pub fn posed_at(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, (furni, side): (Posed, Side), center: [f32; 2], out: &mut Vec<Quad>) {
         let Posed { look, direction, values, badge } = furni;
         let state = FurniState::new(direction, look.state, look.color);
-        self.render_dressed(assets, gamedata, Dressed { class: look.class, state: &state, values, badge }, center, out);
+        self.render_dressed(assets, gamedata, Dressed { side, class: look.class, state: &state, values, badge }, center, out);
     }
 
     pub fn wrapped(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, gift: Wrapped, out: &mut Vec<Quad>) {
@@ -183,7 +205,7 @@ impl FurniImages {
         center: [f32; 2],
         out: &mut Vec<Quad>,
     ) {
-        self.render_dressed(assets, gamedata, Dressed { class, state, values: None, badge: None }, center, out);
+        self.render_dressed(assets, gamedata, Dressed { side: Side::Full, class, state, values: None, badge: None }, center, out);
     }
 
     fn still(&mut self, kind: &str, library: &Library, size: u16, state: &FurniState, extras: StillExtras) {
@@ -194,11 +216,17 @@ impl FurniImages {
     }
 
     fn render_dressed(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: Dressed, center: [f32; 2], out: &mut Vec<Quad>) {
-        let Dressed { class, state, values, badge } = furni;
+        let Dressed { side, class, state, values, badge } = furni;
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
         let extras = StillExtras { values, image: badge.map(|image| (image.w as u32, image.h as u32)) };
         self.still(content.kind, &content.loaded.library, PREVIEW_SIZE, state, extras);
+        if side == Side::Half {
+            let Some((x0, y0, x1, y1)) = self.bounds() else { return };
+            let middle = ((x0 + x1) / 2, (y0 + y1) / 2);
+            out.extend(self.layers.iter().filter_map(|l| half_quad(sheet, badge, l, middle)).map(|quad| quad.translated(center[0], center[1])));
+            return;
+        }
         let Some(origin) = self.centered(center) else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, badge, l, origin)));
     }

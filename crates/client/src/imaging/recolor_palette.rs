@@ -1,5 +1,6 @@
 use assets::gamedata::Variables;
 use proto::messages::StuffValues;
+use room::furni::recolor_of;
 
 const PALETTE_TO_FURNI: &str = "recolorable_bc.palette_to_furni";
 const PALETTE: &str = "recolorable_bc.palette.";
@@ -33,6 +34,10 @@ pub fn channels(colour: u32) -> String {
     split(colour).join(",")
 }
 
+pub fn colour_of(values: &StuffValues) -> Option<u32> {
+    values.get(CHANNELS[0]).map(|_| recolor_of(values))
+}
+
 pub fn recoloured(values: &StuffValues, colour: u32) -> StuffValues {
     let mut map = match values {
         StuffValues::Map(map) => map.clone(),
@@ -53,6 +58,7 @@ mod tests {
         assert_eq!(channels(0x5EAAF8), "94,170,248");
         let blue = map(&[("state", "1"), ("r", "94"), ("g", "170"), ("b", "248")]);
         assert_eq!(recoloured(&map(&[("r", "1"), ("state", "1"), ("g", "2"), ("b", "3")]), 0x5EAAF8), blue);
+        assert_eq!((colour_of(&blue), colour_of(&StuffValues::Legacy)), (Some(0x5EAAF8), None));
         assert_eq!(recoloured(&StuffValues::Legacy, 0xFF0000), map(&[("r", "255"), ("g", "0"), ("b", "0")]));
     }
 

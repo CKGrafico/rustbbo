@@ -3,7 +3,7 @@ use plugins::ui::{Kind, Widget};
 
 use super::elements::{element, shape, sized, style, wide};
 use super::letters::darken;
-use super::markup::{FRAME, OWNER};
+use super::markup::{BODY, FRAME, OWNER};
 use super::measures::Measures;
 use super::slot::SLOT;
 use super::style::{CARD_STYLE, STYLE};
@@ -29,7 +29,8 @@ const DIVIDER: i32 = 7;
 pub const EAR_HEIGHT: i32 = 22;
 const EAR_PADDING: i32 = 8;
 const EAR_OVERLAP: i32 = PADDING;
-const CURVE: i32 = 8;
+pub const CURVE: i32 = 8;
+const POPUP_PADDING: i32 = 8;
 const TITLE_HEIGHT: i32 = 24;
 const TITLE_PADDING: i32 = 20;
 
@@ -75,11 +76,18 @@ fn curve_at(row: i32) -> i32 {
     (radius - (radius * radius - down * down).max(0.0).sqrt()).round() as i32
 }
 
-fn curve(left: i32) -> impl Iterator<Item = Element> {
+#[derive(Clone, Copy, PartialEq)]
+enum Way {
+    Left,
+    Right,
+}
+
+fn curve(way: Way, start: i32, bottom: i32) -> impl Iterator<Item = Element> {
     (0..CURVE).flat_map(move |row| {
-        let (filled, top) = (curve_at(row), EAR_HEIGHT - 1 - row);
+        let (filled, top) = (curve_at(row), bottom - 1 - row);
         let end = if row == 0 { CURVE } else { curve_at(row - 1).max(filled + 1) };
-        [placed("fill", (left, top, filled, 1)), placed("edge-ink", (left + filled, top, end - filled, 1))]
+        let left = |from: i32, to: i32| if way == Way::Right { start + from } else { start - to + 1 };
+        [placed("fill", (left(0, filled), top, filled, 1)), placed("edge-ink", (left(filled, end), top, end - filled, 1))]
     })
 }
 
@@ -96,14 +104,38 @@ fn ear(width: i32, inside: Vec<Element>) -> Element {
         .with("id", EAR)
         .holding([back, shine])
         .holding(joined)
-        .holding(curve(width - 1))
+        .holding(curve(Way::Right, width - 1, EAR_HEIGHT))
         .holding([row])
+}
+
+fn joined_popup((width, height): (i32, i32), left: i32, inside: Element) -> Element {
+    let place = format!("left: {left}px; width: {width}px; height: {}px", height + EAR_OVERLAP);
+    let back = shape("popup", "plate-back skin-3", "4", "0xff0d0d0d", "1").with("style", place);
+    let shine = line("shine").with("style", format!("left: {}px; width: {}px", left + SHINE_INSET, width - 2 * SHINE_INSET));
+    let joined = [placed("fill", (left, height, width, EAR_OVERLAP)), placed("fill", (1, height, left + width + CURVE - 2, 2))];
+    let side: Vec<Element> = match left {
+        0 => vec![placed("edge-ink", (0, height, 1, EAR_OVERLAP))],
+        _ => curve(Way::Left, left, height).collect(),
+    };
+    sized(line("tight"), (left + width + CURVE, height + EAR_OVERLAP))
+        .holding([back, shine])
+        .holding(joined)
+        .holding(side)
+        .holding(curve(Way::Right, left + width - 1, height))
+        .holding([placed("over", (left, 0, width, height)).holding([inside])])
 }
 
 fn grip(height: i32) -> Element {
     let top = (height - DOTS_HEIGHT) / 2;
     let dots = (0..5).flat_map(|down| (0..2).map(move |across| at(line("grip-dot"), 1 + across * 4, top + down * 4)));
     sized(element("ui-region", "grip").with("id", GRIP), (GRIP_WIDTH, height)).holding(dots)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Joint {
+    Flush,
+    Joined,
+    Loose,
 }
 
 #[derive(Clone, Copy)]
@@ -179,6 +211,18 @@ impl Measures<'_> {
         let words = element("span", "words").saying(title).with("params", "");
         let row = line("strip").with("style", format!("padding: 5px {}px", TITLE_PADDING / 2)).holding([words]);
         self.dressed(plate((width, TITLE_HEIGHT), row))
+    }
+
+    pub fn popup(&mut self, widgets: &[Widget], shape: Option<((i32, i32), Joint)>) -> Vec<Element> {
+        let room = self.snug_of(widgets);
+        let inside = wide(element("div", "stack").with("id", BODY), room).holding(self.all(widgets, room));
+        let inside = line("tight").with("style", format!("padding: {POPUP_PADDING}px")).holding([inside]);
+        match shape {
+            None => self.dressed(inside),
+            Some((size, Joint::Loose)) => self.dressed(plate(size, inside)),
+            Some((size, Joint::Flush)) => self.dressed(joined_popup(size, 0, inside)),
+            Some((size, Joint::Joined)) => self.dressed(joined_popup(size, CURVE, inside)),
+        }
     }
 
     fn dressed(&self, plate: Element) -> Vec<Element> {

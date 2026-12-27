@@ -5,6 +5,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::api::{Inventory, Trade};
+use crate::color::Color;
 use crate::objects::Tile;
 use crate::room::FurniClass;
 
@@ -74,8 +75,8 @@ pub struct OwnedKind {
 pub enum Carried {
     /// A furni of the inventory.
     Furni(FurniClass),
-    /// A furni lent by the Builders Club.
-    Lent(FurniClass),
+    /// A furni lent by the Builders Club, with the colour the player has chosen when it is one that has several.
+    Lent { class: FurniClass, color: Option<Color> },
     /// A bot of the inventory, by its number.
     Bot(i32),
     /// A pet of the inventory, by its number.
@@ -86,7 +87,7 @@ impl Carried {
     /// What it is, when it is a furni.
     pub fn class(&self) -> Option<&FurniClass> {
         match self {
-            Self::Furni(class) | Self::Lent(class) => Some(class),
+            Self::Furni(class) | Self::Lent { class, .. } => Some(class),
             Self::Bot(_) | Self::Pet(_) => None,
         }
     }

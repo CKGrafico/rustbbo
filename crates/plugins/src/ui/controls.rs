@@ -3,6 +3,7 @@ use std::ops::RangeInclusive;
 use super::{Change, Choice, Direction, Image, Kind, Named, Number, Response, Slot, SlotLook, TextLook, Ui, about};
 use crate::color::Color;
 use crate::objects::Look;
+use crate::room::FurniLook;
 
 const NONE: &str = "None";
 
@@ -186,6 +187,12 @@ impl Ui<'_> {
     pub fn furni_icon(&mut self, name: impl ToString) -> Response<'_, about::Picture> {
         let (id, change) = self.touched();
         self.put(id, Kind::Furni { name: name.to_string() }, change.is_some())
+    }
+
+    /// A furni by its name in the furni list, as it is in the room: `ui.furni_view("throne", FurniLook::default())`.
+    pub fn furni_view(&mut self, name: impl ToString, look: FurniLook) -> Response<'_, about::Picture> {
+        let (id, change) = self.touched();
+        self.put(id, Kind::FurniView { name: name.to_string(), look }, change.is_some())
     }
 
     /// A badge by its code, which can be clicked.

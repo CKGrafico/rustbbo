@@ -50,6 +50,7 @@ pub use self::avatar::{pose_named, pose_of, tile_of};
 pub use self::floor_editor::floor_change_of;
 pub use self::games::snow_war_of;
 pub use self::inventory::carried_by;
+pub use self::things::degrees;
 pub use self::view::{level_of, show_of, zoom_of};
 use super::changes::ChatChange;
 use super::kept::{Charge, Kept};

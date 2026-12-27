@@ -2,7 +2,9 @@ use serde::{Deserialize, Serialize};
 
 use super::widget::{Change, Image, Kind, SlotLook, SlotPicture, Widget};
 use crate::belongings::Carried;
+use crate::color::Color;
 use crate::objects::Look;
+use crate::room::FurniLook;
 
 /// What the player did with a slot.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,6 +46,16 @@ impl<'u> Slot<'u> {
     /// Shows the icon of a furni, by its class.
     pub fn furni(self, class: impl ToString) -> Self {
         self.with(|look| look.picture = Some(SlotPicture::Furni(class.to_string())))
+    }
+
+    /// The colour of the furni it shows, for the blocks of the Builders Club.
+    pub fn color(self, color: impl Into<Option<Color>>) -> Self {
+        self.with(|look| look.color = color.into())
+    }
+
+    /// Shows a furni small, as it is in the room, turned, with a state and painted as its `FurniLook` says.
+    pub fn furni_view(self, class: impl ToString, view: FurniLook) -> Self {
+        self.with(|look| look.picture = Some(SlotPicture::FurniView(class.to_string(), view)))
     }
 
     /// Shows a picture of the plugin, of up to 34 by 34.

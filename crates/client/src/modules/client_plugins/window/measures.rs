@@ -2,9 +2,9 @@ use plugins::ui::{Kind, TextLook, Widget};
 
 use super::letters::Ground;
 use super::markup::{PEN, QUIET_EDGES};
-use super::pictures::{ICON, avatar_size};
-use super::slot::SLOT;
-use super::style::{BUTTON_PADDING, GAP, ROW_PADDING, WHOLE_PADDING};
+use super::pictures::{FURNI_VIEW, ICON, avatar_size};
+use super::slot::{SLOT, SLOT_GAP};
+use super::style::{BUTTON_PADDING, GAP, LIST_BAR, ROW_PADDING, WHOLE_PADDING};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::windows::{text_width, text_within};
@@ -36,6 +36,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::Image(_)
             | Kind::Avatar { .. }
             | Kind::Furni { .. }
+            | Kind::FurniView { .. }
             | Kind::Badge { .. }
             | Kind::Slot(_)
             | Kind::Space(_)
@@ -69,12 +70,31 @@ impl Measures<'_> {
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,
+            Kind::FurniView { .. } => FURNI_VIEW.0,
             Kind::Slot(_) => SLOT,
-            Kind::Column(inside) => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
+            Kind::Column(inside) | Kind::Popup(inside) => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
             Kind::Number { label, step, .. } if label.is_empty() => LEAST_NUMBER + if *step > 0.0 { ARROWS_WIDTH } else { 0 },
             Kind::Slider { .. } => SLIDER_WIDTH + LEAST_LABEL + ROW_PADDING,
             Kind::Choice { .. } => MENU_WIDTH + LEAST_LABEL + ROW_PADDING,
             _ => LEAST_SHARE,
+        }
+    }
+
+    pub fn need_of<'w>(&mut self, cells: impl Iterator<Item = &'w Widget>) -> i32 {
+        cells.map(|cell| self.need(cell)).max().unwrap_or_default()
+    }
+
+    fn need(&mut self, widget: &Widget) -> i32 {
+        match &widget.kind {
+            Kind::Row(inside) if !widget.is_whole => {
+                let gaps = GAP * (inside.len() as i32 - 1).max(0);
+                inside.iter().map(|widget| self.need(widget)).sum::<i32>() + gaps
+            }
+            Kind::Column(inside) if !widget.is_whole => self.need_of(inside.iter()),
+            Kind::Text { .. } | Kind::Title(_) | Kind::Row(_) | Kind::Column(_) => 0,
+            Kind::Number { label, .. } if !label.is_empty() => 0,
+            kind if is_flexible(kind) && !matches!(kind, Kind::Number { .. }) => 0,
+            _ => self.least(widget),
         }
     }
 
@@ -102,9 +122,19 @@ impl Measures<'_> {
                 let text = if value.is_empty() { placeholder } else { value };
                 self.width_of(text, "9", false).min(most) + LETTER + QUIET_EDGES + PEN.0
             }
-            Kind::Column(inside) if !widget.is_whole => inside.iter().map(|widget| self.snug(widget)).max().unwrap_or_default(),
+            Kind::Column(inside) if !widget.is_whole => self.snug_of(inside),
+            Kind::List { rows, .. } => self.snug_of(rows) + LIST_BAR,
+            Kind::Grid { columns, cells } if !cells.is_empty() => {
+                let is_of_slots = cells.iter().all(|cell| matches!(cell.kind, Kind::Slot(_)));
+                let columns = (*columns as i32).min(cells.len() as i32);
+                self.snug_of(cells) * columns + if is_of_slots { SLOT_GAP } else { GAP } * (columns - 1)
+            }
             _ => self.least(widget),
         }
+    }
+
+    pub fn snug_of(&mut self, widgets: &[Widget]) -> i32 {
+        widgets.iter().map(|widget| self.snug(widget)).max().unwrap_or_default()
     }
 
     fn wanted_inside(&mut self, widget: &Widget) -> Option<i32> {

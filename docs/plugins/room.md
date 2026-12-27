@@ -79,6 +79,13 @@ if let Some(block) = Furniture.selected() {
 }
 ```
 
+`Furniture.carry_like(look)` turns and paints what goes with the pointer, and the next ones like it:
+
+```rust
+Inventory.place_many("throne");
+Furniture.carry_like(FurniLook { direction: Some(Direction::South), ..FurniLook::default() });
+```
+
 `furni.class` is its kind: its name, its code, its size. The name changes with the language of the hotel and the code
 does not, so save the code. `FurniClass::named("throne")` finds any kind of the hotel, even when there is none in the
 room.

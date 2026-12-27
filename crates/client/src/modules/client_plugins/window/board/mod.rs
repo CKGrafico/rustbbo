@@ -21,7 +21,8 @@ use super::names::Name;
 use super::page::Page;
 use super::pictures::{Pictures, Subject};
 use super::seat::Seat;
-use super::strip::title_of;
+use super::popover::{hanging, without_popups};
+use super::strip::{Joint, title_of};
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
 use crate::host::{Ctx, Event, Frame};
@@ -52,6 +53,13 @@ impl Places for Window {
     fn node_of(&self, name: &str) -> Option<&Node> {
         self.root.find(name)
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Hanging<'w> {
+    pub id: u32,
+    pub from: Option<u32>,
+    pub inside: &'w [Widget],
 }
 
 struct Sliding {
@@ -194,9 +202,18 @@ impl Board {
         if is_told { title.to_owned() } else { format!("{name}: {title}") }
     }
 
+    pub fn hanging(&self) -> Option<Hanging<'_>> {
+        hanging(&self.widgets)
+    }
+
+    pub fn hanging_popup(&self, ctx: &mut Ctx, plugin: &Cover, shape: Option<((i32, i32), Joint)>) -> Option<Node> {
+        let inside = self.hanging()?.inside;
+        self.compose(ctx, plugin, Ground::Card, |measures, _| measures.popup(inside, shape))
+    }
+
     pub fn frame(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, size: (i32, Option<i32>)) -> Option<Node> {
         let title = &self.title(plugin, title);
-        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.window(title, size, widgets))
+        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.window(title, size, &without_popups(widgets)))
     }
 
     pub fn question(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, width: i32) -> Option<Node> {
@@ -205,7 +222,7 @@ impl Board {
 
     pub fn strip(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<Node> {
         let tip = texts(ctx.state).fold_bar;
-        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.quick_bar(widgets, tip))
+        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.quick_bar(&without_popups(widgets), tip))
     }
 
     pub fn folded(&self, ctx: &mut Ctx, plugin: &Cover, title: &str) -> Option<Node> {
@@ -219,17 +236,17 @@ impl Board {
 
     pub fn card(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, width: i32) -> Option<Node> {
         let title = &self.title(plugin, title);
-        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.card(title, widgets, width))
+        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.card(title, &without_popups(widgets), width))
     }
 
     pub fn inlay(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, width: i32) -> Option<Node> {
         let title = &self.title(plugin, title);
-        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.inlay(title, widgets, width))
+        self.compose(ctx, plugin, Ground::Card, |measures, widgets| measures.inlay(title, &without_popups(widgets), width))
     }
 
     pub fn section(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, size: (i32, Option<i32>)) -> Option<Node> {
         let title = &self.title(plugin, title);
-        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.section(title, widgets, size))
+        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.section(title, &without_popups(widgets), size))
     }
 
     pub fn body(&self, ctx: &mut Ctx, plugin: &Cover, width: i32) -> Option<Node> {

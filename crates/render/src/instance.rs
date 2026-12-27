@@ -1,6 +1,6 @@
 use bytemuck::{Pod, Zeroable};
 
-use crate::quad::{ADDITIVE, GREYSCALE, Quad};
+use crate::quad::{ADDITIVE, GREYSCALE, HALVED, Quad};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -41,7 +41,7 @@ impl Instance {
             uv_repeat: q.repeat,
             color: q.color,
             uv_offset: q.offset,
-            add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
+            add: [q.add[0], q.add[1], q.add[2], clip_mode | (u8::from(q.greyscale) * GREYSCALE) | (u8::from(q.halved) * HALVED)],
             clip,
             filter,
             layer,

@@ -137,3 +137,24 @@ fn one_of_some_things_or_none_is_picked_by_its_name() {
     assert_eq!(draw(touch(0, Change::Picked(1))), (Some(1), Some("Bell".into())));
     assert_eq!(draw(touch(0, Change::Picked(0))), (Some(0), None));
 }
+
+#[test]
+fn a_popup_closes_when_it_is_left_and_the_rest_keep_their_place() {
+    let (mut memory, mut is_open, mut clicks) = (Memory::default(), true, 0);
+    let mut draw = |touch| {
+        let shown = Ui::draw(&mut memory, touch, |ui| {
+            ui.slot(1);
+            ui.popup(&mut is_open, |ui| clicks += i32::from(ui.button("Turn").clicked()));
+            ui.text("Below");
+        });
+        (shown, is_open, clicks)
+    };
+    let (shown, ..) = draw(None);
+    let [slot, popup, below] = &shown[..] else { panic!("{shown:?}") };
+    let Kind::Popup(inside) = &popup.kind else { panic!("{popup:?}") };
+    assert_eq!((slot.id, below.id), (0, 2));
+    let (_, is_open, clicks) = draw(touch(inside[0].id, Change::Clicked));
+    assert_eq!((is_open, clicks), (true, 1));
+    let (shown, is_open, _) = draw(touch(popup.id, Change::Clicked));
+    assert!(!is_open && shown.len() == 2 && shown[1].id == below.id);
+}

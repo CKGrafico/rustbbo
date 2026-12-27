@@ -128,7 +128,7 @@ Events: [inventory_loaded](events.md#inventory_loaded), [furni_arrived](events.m
 
 Place things of your inventory in the room and choose the badges you wear.
 
-Calls: [`Inventory.place`](calls.md#inventory), [`Inventory.place_at`](calls.md#inventory), [`Inventory.place_bot`](calls.md#inventory), [`Inventory.place_pet`](calls.md#inventory), [`Inventory.wear_badges`](calls.md#inventory), [`Inventory.place_many`](calls.md#inventory), [`Inventory.place_lent`](calls.md#inventory), [`Inventory.place_many_lent`](calls.md#inventory), [`Inventory.stop_placing`](calls.md#inventory).
+Calls: [`Furniture.carry_like`](calls.md#furniture), [`Inventory.place`](calls.md#inventory), [`Inventory.place_at`](calls.md#inventory), [`Inventory.place_bot`](calls.md#inventory), [`Inventory.place_pet`](calls.md#inventory), [`Inventory.wear_badges`](calls.md#inventory), [`Inventory.place_many`](calls.md#inventory), [`Inventory.place_lent`](calls.md#inventory), [`Inventory.place_many_lent`](calls.md#inventory), [`Inventory.stop_placing`](calls.md#inventory).
 
 ## see_trade
 

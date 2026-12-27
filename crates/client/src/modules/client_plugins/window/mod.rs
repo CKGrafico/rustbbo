@@ -9,8 +9,8 @@ mod names;
 mod page;
 mod palette;
 mod pictures;
+mod popover;
 mod question;
-
 mod seat;
 mod shares;
 mod slot;
@@ -21,7 +21,7 @@ mod tabs;
 mod tidy;
 
 use plugins::actions::{Argument, Panel as Side, Place};
-use plugins::ui::Widget;
+use plugins::ui::{Change, Touch, Widget};
 use plugins::windows::Page;
 use ui::skin::Rect;
 use ui::window::{Context, Window, WindowId};
@@ -30,6 +30,8 @@ use self::board::Board;
 pub use self::board::Outcome;
 pub use self::embedded::Embedded;
 use self::folding::Folding;
+use self::names::Name;
+use self::popover::{Anchor, Bar, Popover};
 use self::stretching::Stretching;
 pub use self::markup::FRAME;
 pub use self::pictures::{Painter, Subject, avatar_size};
@@ -95,6 +97,8 @@ pub struct PluginWindow {
     board: Board,
     frame: Panel,
     above: Option<Window>,
+    popover: Option<Popover>,
+    left: Option<Touch>,
     grab: Option<(i32, i32)>,
     pub strip: StripPlace,
     unfolded: i32,
@@ -148,6 +152,8 @@ impl PluginWindow {
             board: Board::new(),
             frame: Panel::of(ctx, Window::new(ui::layout::Node::default())),
             above: None,
+            popover: None,
+            left: None,
             grab: None,
             strip: StripPlace::default(),
             unfolded: 0,
@@ -171,6 +177,8 @@ impl PluginWindow {
             None => panel.centred(),
         };
         window.frame.window.set_scalable(is_resizable);
+        window.frame.settle(ctx.state);
+        window.hang(ctx, plugin);
         Some(window)
     }
 
@@ -190,6 +198,7 @@ impl PluginWindow {
         card.unfolded = card.size().0;
         card.leave_the_corner_empty();
         card.title_above(ctx, plugin);
+        card.hang(ctx, plugin);
         Some(card)
     }
 
@@ -345,6 +354,47 @@ impl PluginWindow {
         let (x, y) = ctx.state.ui.mouse;
         self.frame.window.hover(x, y, false);
         self.title_above(ctx, plugin);
+        self.hang(ctx, plugin);
+    }
+
+    fn anchor(&self) -> Option<Anchor> {
+        let from = self.board.hanging()?.from;
+        let window = &self.frame.window;
+        let (x, y) = window.origin;
+        let whole = Rect::new(x, y, window.root.rect.w, window.root.rect.h);
+        let ear = window.empty_corner.map_or(0, |(across, _)| across);
+        let bar = window.rect_of(strip::BAR).filter(|_| self.home == Some(Home::Bottom)).map(|rect| Bar { rect, ear });
+        let thing = from.and_then(|id| window.rect_of(&Name::Widget(id).to_string())).unwrap_or(whole);
+        Some(Anchor { thing, bar })
+    }
+
+    fn hang(&mut self, ctx: &mut Ctx, plugin: &Cover) {
+        let anchor = self.anchor().filter(|_| !self.strip.is_folded);
+        let before = self.popover.take();
+        self.popover = anchor.and_then(|anchor| Popover::of(ctx, plugin, &self.board, anchor, before));
+    }
+
+    fn follow_popover(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Step> {
+        let popover = self.popover.as_mut().filter(|_| !self.board.has_popup())?;
+        let left = Touch { id: popover.id, change: Change::Clicked };
+        match *event {
+            Event::Hover { x, y } => popover.frame.window.hover(x as i32, y as i32, false),
+            Event::Press { x, y } => match popover.path_at(ctx, (x as i32, y as i32)) {
+                Some(path) => return Some(self.board.press(&popover.frame.window, &path, x as i32).map_or(Step::Nothing, Step::Did)),
+                None if !popover.frame.window.contains(x as i32, y as i32) => self.left = Some(left),
+                None => {}
+            },
+            Event::Click { x, y } => {
+                let path = popover.path_at(ctx, (x as i32, y as i32))?;
+                return Some(self.board.click(ctx, &popover.frame.window, &path).map_or(Step::Nothing, Step::Did));
+            }
+            Event::RightClick { x, y } if !popover.frame.window.contains(x as i32, y as i32) => {
+                let slot = self.board.right_click_slot(self.path_at(ctx, x as i32, y as i32).as_deref());
+                return Some(Step::Did(slot.unwrap_or(Outcome::Touched(left))));
+            }
+            _ => {}
+        }
+        None
     }
 
     fn title_above(&mut self, ctx: &mut Ctx, plugin: &Cover) {
@@ -394,11 +444,14 @@ impl PluginWindow {
     }
 
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Outcome> {
-        self.board.typed(ctx).map(Outcome::Touched)
+        self.left.take().or_else(|| self.board.typed(ctx)).map(Outcome::Touched)
     }
 
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {
         let had_popup = self.board.has_popup() && matches!(event, Event::Click { .. } | Event::Wheel { .. });
+        if let Some(step) = self.follow_popover(ctx, event) {
+            return step;
+        }
         if let Some(outcome) = self.follow_slots(ctx, event) {
             return Step::Did(outcome);
         }
@@ -444,17 +497,22 @@ impl PluginWindow {
             self.size = ((self.size.0 + width).max(LEAST.0), (before + height).max(LEAST.1));
             self.rebuild(ctx, plugin);
         }
-        if self.board.turns_field(ctx)
-            && let Some(root) = self.frame.window.root.find_mut(markup::FRAME)
-        {
-            self.board.write_fields(ctx, root);
-        }
-        if let Some(root) = self.frame.window.root.find_mut(markup::FRAME) {
+        let anchor = self.anchor();
+        let turns_field = self.board.turns_field(ctx);
+        let roots = [Some(&mut self.frame), self.popover.as_mut().map(|popover| &mut popover.frame)];
+        for root in roots.into_iter().flatten().filter_map(|frame| frame.window.root.find_mut(markup::FRAME)) {
+            if turns_field {
+                self.board.write_fields(ctx, root);
+            }
             self.board.paint_slots(root);
             self.board.paint_quiet_fields(ctx, root);
         }
         let pictures = self.board.paint(ctx, plugin);
         self.frame.draw(ctx, frame, &pictures);
+        if let Some((popover, anchor)) = self.popover.as_mut().zip(anchor) {
+            popover.follow(anchor, screen, ctx.time());
+            popover.draw(ctx, frame, &pictures);
+        }
         self.draw_above(ctx, frame);
         self.board.draw_popup(ctx, frame);
         let pulled = self.board.pulled(ctx.state.ui.mouse);

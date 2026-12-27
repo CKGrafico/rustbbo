@@ -454,7 +454,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] a key runs one plugin: the one the player chose it for, then the client, then the plugin installed first; the one left without it is told once with a notification that opens its page
 - [ ] first list published (needs a published client with plugins and the public repository)
 
-The deviations that came with them are in [deviations.md](../deviations.md#plugins). `user.way_to`, `Room.way` and `user.walk_ahead` say and show the way of anybody in the room, and `Page::unlock` opens the windows that have conditions. `Wired.set_value`, `Wired.can_edit`, `Room.floor_height` and `class.shape` are what a plugin needs to arrange wired stacks.
+The deviations that came with them are in [deviations.md](../deviations.md#plugins). `user.way_to`, `Room.way` and `user.walk_ahead` say and show the way of anybody in the room, and `Page::unlock` opens the windows that have conditions. `Wired.set_value`, `Wired.can_edit`, `Room.floor_height` and `class.shape` are what a plugin needs to arrange wired stacks. `Furniture.carry_like` places a furni turned, painted and in a state, `ui.furni_view` shows it so, and `ui.popup` opens a small menu from a slot.
 
 ## 4. Verification
 

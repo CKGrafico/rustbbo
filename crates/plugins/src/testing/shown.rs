@@ -91,7 +91,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
             let label = look.number.to_string();
             return Some(Thing { label, ..thing(widget.id, widget.is_enabled, Use::Slot { look: look.clone() }) });
         }
-        Kind::Furni { name } => (name, click()),
+        Kind::Furni { name } | Kind::FurniView { name, .. } => (name, click()),
         Kind::Avatar { figure, .. } => (figure, click()),
         Kind::Image(image) => {
             let label = image.file().to_owned();
@@ -116,7 +116,7 @@ fn what(kind: &Kind) -> Option<&'static str> {
     Some(match kind {
         Kind::Link(_) => "link",
         Kind::Badge { .. } => "badge",
-        Kind::Furni { .. } => "furni",
+        Kind::Furni { .. } | Kind::FurniView { .. } => "furni",
         Kind::Avatar { .. } => "avatar",
         _ => return None,
     })

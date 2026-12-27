@@ -92,3 +92,21 @@ fn every_headless_renderer_draws_on_the_same_device() {
     };
     assert_eq!(first.device, second.device);
 }
+
+#[test]
+fn a_halved_sprite_averages_the_pixels_of_each_block() {
+    let Some(mut r) = headless() else {
+        return;
+    };
+    let row = [0u8, 80, 160, 240, 40].map(|grey| [grey, grey, grey, 255]).concat();
+    let owned = r.upload(5, 2, &[row.clone(), row].concat()).unwrap();
+    let mut shown = |x: i32, flip: bool| {
+        let mut list = DrawList::default();
+        list.push(Quad::halved(owned.rect, x, 0, flip));
+        let img = r.render_to_rgba((8, 2), 1, &list);
+        [0, 1, 2, 3, 4].map(|x| px(&img, 8, x, 0)[0])
+    };
+    assert_eq!(shown(0, false), [40, 200, 20, 0, 0]);
+    assert_eq!(shown(3, false), [0, 0, 120, 140, 0].map(|v| v), "it begins in the middle of a block");
+    assert_eq!(shown(0, true), [140, 120, 0, 0, 0]);
+}

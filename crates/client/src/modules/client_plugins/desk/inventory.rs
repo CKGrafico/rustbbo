@@ -1,6 +1,7 @@
 use assets::gamedata::FurniType;
 use plugins::api::InventoryHost;
 use plugins::belongings::{Belongings, Carried, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
+use plugins::color::Color;
 use plugins::objects::Tile;
 use plugins::room::FurniClass;
 use proto::messages::{MAX_WORN_BADGES, write_activated_badges};
@@ -8,6 +9,7 @@ use proto::messages::{MAX_WORN_BADGES, write_activated_badges};
 use super::Desk;
 use super::things::{class_with_type, kind_named, kinds_with};
 use crate::host::{Ctx, Event, Placement, State};
+use crate::imaging::recolor_palette::colour_of;
 use crate::modules::client_plugins::records::inventory::Inventory;
 use crate::modules::game_furni::widget::OwnedItem;
 use crate::scene::placement::insert_class;
@@ -31,7 +33,10 @@ pub fn carried_by(state: &State) -> Option<Carried> {
     let class = |type_id, wall| Some(class_with_type(state, type_id, wall, insert_class(state)?));
     match state.placing? {
         Placement::Inventory { type_id, wall, .. } => class(type_id, wall).map(Carried::Furni),
-        Placement::Builder { type_id, wall, .. } => class(type_id, wall).map(Carried::Lent),
+        Placement::Builder { type_id, wall, .. } => {
+            let color = state.placing_look.values.as_ref().and_then(colour_of).map(Color::of);
+            class(type_id, wall).map(|class| Carried::Lent { class, color })
+        }
         Placement::Pet(id) => Some(Carried::Pet(id)),
         Placement::Bot(id) => Some(Carried::Bot(id)),
         _ => None,

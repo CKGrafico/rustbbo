@@ -7,8 +7,8 @@ use super::elements::{element, name_of, named, section, shape, sized, style, wid
 use super::letters::{Ground, darken};
 use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, SLIDER_WIDTH, is_flexible};
 use super::names::Name;
-use super::pictures::{ICON, avatar_size};
-use super::shares::{Asked, shares};
+use super::pictures::{FURNI_VIEW, ICON, avatar_size};
+use super::shares::{Asked, columns as columns_of, shares};
 use super::slot::{SLOT, SLOT_GAP};
 use super::style::{
     BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, LIST_BAR, ROW_PADDING, STYLE, WHOLE_PADDING,
@@ -207,7 +207,7 @@ impl Measures<'_> {
         for (_, line) in lines {
             let asked: Vec<Asked> = line
                 .iter()
-                .map(|(widget, least)| Asked { least: *least, wanted: self.wanted(widget), can_grow: is_flexible(&widget.kind) })
+                .map(|(widget, least)| Asked { least: *least, wanted: self.wanted(widget), can_grow: widget.is_centred || is_flexible(&widget.kind) })
                 .collect();
             let rooms = shares(&asked, width - GAP * (asked.len() as i32 - 1));
             let cells =
@@ -222,11 +222,18 @@ impl Measures<'_> {
         let is_of_slots = cells.iter().all(|cell| matches!(cell.kind, Kind::Slot(_)));
         let (least, gap) = if is_of_slots { (SLOT, SLOT_GAP) } else { (ICON, GAP) };
         let columns = (columns as i32).clamp(1, ((width + gap) / (least + gap)).max(1));
-        let room = if is_of_slots { SLOT } else { (width + gap) / columns - gap };
+        let count = columns as usize;
+        let rooms = if is_of_slots {
+            vec![SLOT; count]
+        } else {
+            let needs: Vec<i32> = (0..count).map(|at| self.need_of(cells.iter().skip(at).step_by(count))).collect();
+            columns_of(&needs, width - gap * (columns - 1))
+        };
         let apart = format!("gap: {gap}px");
         let mut lines = Vec::new();
-        for line in cells.chunks(columns as usize) {
-            let line: Vec<Element> = line.iter().map(|cell| wide(element("div", ""), room).holding([self.widget(cell, room)])).collect();
+        for line in cells.chunks(count) {
+            let cells = line.iter().zip(&rooms);
+            let line: Vec<Element> = cells.map(|(cell, &room)| wide(element("div", ""), room).holding([self.widget(cell, room)])).collect();
             lines.push(element("div", "cells").with("style", &*apart).holding(line));
         }
         element("div", "stack").with("style", apart).holding(lines)
@@ -315,6 +322,7 @@ impl Measures<'_> {
                 self.picture(widget, (size.0.min(width), size.1), width)
             }
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
+            Kind::FurniView { .. } => self.picture(widget, FURNI_VIEW, width),
             Kind::Slot(look) => self.slot(id, look),
             Kind::Furni { .. } | Kind::Badge { .. } => self.picture(widget, (ICON, ICON), width),
             Kind::Row(_) | Kind::Column(_) if widget.is_whole => self.whole(widget, width),
@@ -329,6 +337,7 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
+            Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
                 let mut lines = self.strip(id, heads, *chosen, width);
                 lines.extend(self.all(body, width));

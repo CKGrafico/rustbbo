@@ -3,7 +3,7 @@ mod preview;
 mod view;
 mod views;
 
-use assets::gamedata::Gamedata;
+use assets::gamedata::{Gamedata, base_class};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{RecolorFurniture, RecolorUpdate, parse_furni_recolor_update};
 use proto::wire::Reader;
@@ -67,6 +67,12 @@ pub fn paint(ctx: &mut Ctx, furni_id: i32, color: u32) {
     if has_rights(ctx.state) && palette_of(ctx.state, furni_id).contains(&color) {
         ctx.post(&RecolorFurniture { furni_id, scope: ONLY_THIS_ONE, color });
     }
+}
+
+pub fn takes(state: &State, class: &str, color: u32) -> bool {
+    let model = state.assets.peek(base_class(class)).and_then(|loaded| loaded.library.furni.as_ref());
+    let is_block = model.is_some_and(|model| &*model.logic_type == RECOLORABLE_LOGIC);
+    is_block && state.boot.as_ref().is_some_and(|boot| palette(&boot.gamedata.variables, class).contains(&color))
 }
 
 fn class_of(gamedata: &Gamedata, type_id: i32) -> Box<str> {

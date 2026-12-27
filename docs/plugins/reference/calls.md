@@ -157,6 +157,8 @@ The furni of the room.
 | `Furniture.palette(id: FurniId) -> Vec<Color>` | The colours that one can be painted with. It is empty when it cannot change its colour. `furni.palette()` does the same. |  |
 | `Furniture.color(id: FurniId) -> Option<Color>` | The colour that one is painted with. `furni.color()` does the same. |  |
 | `Furniture.recolor(id: FurniId, color: Color)` | Paints one with a colour of its palette, when you have rights. `furni.recolor(color)` does the same. | [furni](permissions.md#furni) |
+| `Furniture.states(code: impl ToString) -> Vec<i32>` | The states a kind of furni has pictures for, by its code. `class.states()` does the same. |  |
+| `Furniture.carry_like(look: FurniLook)` | Turns and paints the furni that goes with the pointer, and the next ones like it: ask for it after `Inventory.place_many(…)` or another that takes one. It is placed so. The state only changes how it is seen until then: the hotel gives it its own. | [use_inventory](permissions.md#use_inventory) |
 
 ## Groups
 

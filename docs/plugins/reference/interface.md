@@ -17,6 +17,7 @@ Where a view draws.
 | `grid(columns: u32, view: impl FnOnce(&mut Self))` | Puts what it draws in rows of so many equal columns. |
 | `list(height: u32, view: impl FnOnce(&mut Self))` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
 | `group(title: impl ToString, view: impl FnOnce(&mut Self))` | A box with a title around what it draws. |
+| `popup(is_open: &mut bool, view: impl FnOnce(&mut Self))` | A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the player clicks elsewhere: `ui.popup(&mut self.is_open, \|ui\| …)`. In the settings, it is drawn in its place. |
 | `enabled(condition: bool, view: impl FnOnce(&mut Self))` | Draws something that can only be used while the condition is true, and is grey otherwise. |
 | `id(key: impl Hash, view: impl FnOnce(&mut Self) -> R) -> R` | Tells apart the things of a list that can change, by something of each one that does not: `for user in Users.all() { ui.id(user.id, \|ui\| …); }`. It gives back what is drawn last, such as a row to ask `.clicked()`. |
 | `open_tab(title: impl ToString)` | Goes to the tab with this title, among the ones that are drawn after it. |
@@ -41,6 +42,7 @@ Where a view draws.
 | `avatar(look: &Look) -> Response` | An avatar with this look, which can be clicked: `ui.avatar(&user.look)`. |
 | `slot(number: u32) -> Slot` | A square for one thing, such as those of a quick bar or of a bag: a furni, a badge, somebody or a picture of yours. The player clicks it with any button, leaves on it what goes with the pointer, or drags it to another. The number says which one it is: `if let Some(touch) = ui.slot(1).furni("throne").count(3).touched() { … }`. |
 | `furni_icon(name: impl ToString) -> Response` | The icon of a furni by its name in the furni list, which can be clicked. |
+| `furni_view(name: impl ToString, look: FurniLook) -> Response` | A furni by its name in the furni list, as it is in the room: `ui.furni_view("throne", FurniLook::default())`. |
 | `badge(code: impl ToString) -> Response` | A badge by its code, which can be clicked. |
 | `view(fill: impl FnOnce(&mut V) -> R) -> R` | Draws a view of the plugin written in HTML: `ui.view(\|panel: &mut Panel\| panel.name.input(&mut self.name));`. |
 

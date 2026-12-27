@@ -108,7 +108,9 @@ impl Goals {
 | `ui.image(image!("icon.png"))` | a picture of yours |
 | `ui.avatar(&look)` | an avatar. `.head()`, `.facing(Direction::South)` |
 | `ui.furni_icon("…")`, `ui.badge("…")` | by their code |
-| `ui.slot(1)` | a square for one thing, which can be clicked, dragged to another and receive what goes with the pointer: `.furni("…")`, `.image(…)`, `.badge("…")`, `.head(&look)`, `.label("1")`, `.count(3)`, `.active(true)`. It answers `touched()` |
+| `ui.furni_view("…", look)` | a furni as it is in the room, turned, with a state and painted as its `FurniLook` says |
+| `ui.slot(1)` | a square for one thing, which can be clicked, dragged to another and receive what goes with the pointer: `.furni("…")`, `.color(…)`, `.furni_view("…", look)`, `.image(…)`, `.badge("…")`, `.head(&look)`, `.label("1")`, `.count(3)`, `.active(true)`. It answers `touched()` |
+| `ui.popup(&mut is_open, \|ui\| …)` | a small menu that comes out of what is drawn just before it, such as a slot. It closes when the player clicks elsewhere |
 
 All of them take `.tip("…")`, a text for when the pointer is over them. All the ones that can be touched have
 `.clicked()` or `.changed()`. The [reference](reference/interface.md) has the details.
