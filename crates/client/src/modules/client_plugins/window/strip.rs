@@ -13,7 +13,6 @@ use super::style::{CARD_STYLE, STYLE};
 use crate::windows::text_within;
 
 pub const GRIP: &str = "plugin_grip";
-pub const GROUND: &str = "#bg";
 pub const BAR: &str = "plugin_bar";
 pub const EAR: &str = "plugin_ear";
 pub const FOLD: &str = "plugin_fold";
@@ -22,16 +21,17 @@ pub const ASIDE: &str = "plugin_aside";
 pub const PADDING: i32 = 6;
 const GAP: i32 = 3;
 const GRIP_WIDTH: i32 = 14;
-const FOLD_WIDTH: i32 = 12;
-const TURN_WIDTH: i32 = 12;
+pub const BUTTON: i32 = 18;
+const BUTTON_GAP: i32 = 4;
+const BUTTONS: i32 = 2 * BUTTON + BUTTON_GAP;
 const ICON: i32 = 20;
 const FOLDED_PADDING: i32 = 4;
 const DOTS_HEIGHT: i32 = 18;
-const MARK: i32 = 8;
+const MARK_AT: i32 = 3;
 pub const FIXED_CELLS: usize = 2;
-pub const PILE: i32 = PADDING + GRIP_WIDTH + GAP + FOLD_WIDTH + GAP;
+pub const PILE: i32 = PADDING + GRIP_WIDTH + GAP + BUTTON + GAP;
 pub const SHINE_INSET: i32 = 4;
-pub const FOLDED: (i32, i32) = (GRIP_WIDTH + ICON + FOLD_WIDTH + 2 * (GAP + PADDING), ICON + 2 * FOLDED_PADDING);
+pub const FOLDED: (i32, i32) = (GRIP_WIDTH + ICON + BUTTON + 2 * (GAP + PADDING), ICON + 2 * FOLDED_PADDING);
 const DIVIDER: i32 = 7;
 pub const EAR_HEIGHT: i32 = 22;
 const EAR_PADDING: i32 = 8;
@@ -60,10 +60,13 @@ const STRIP_STYLE: &str = "
 .upright { flex-direction: column; align-items: center; gap: 3px; }
 .beside { flex-direction: row; align-items: center; justify-content: center; gap: 3px; }
 .level { position: absolute; background-color: #6b6b6bff; }
-.fold { align-items: center; justify-content: center; }
-.fold-ground { position: absolute; background-color: #3a3a3aff; }
-.mark { width: 8px; height: 8px; }
-.mark-ink { position: absolute; background-color: #d0d0d0ff; }
+.paired { flex-direction: row; justify-content: center; gap: 4px; }
+.key-edge { position: absolute; background-color: #141414ff; }
+.key-corner { position: absolute; background-color: #303030ff; }
+.key-shine { position: absolute; background-color: #848484ff; }
+.mark-ink { position: absolute; background-color: #e2e2e2ff; }
+.mark-dim { position: absolute; background-color: #969696ff; }
+.mark-blue { position: absolute; background-color: #84bfffff; }
 .over { position: absolute; }
 .fill { position: absolute; background-color: #3a3a3aff; }
 .edge-ink { position: absolute; background-color: #0d0d0dff; }
@@ -243,26 +246,115 @@ pub enum Lean {
 }
 
 #[derive(Clone, Copy)]
-enum Turn {
+enum Control {
     Fold,
     Unfold,
-    Upright,
-    Level,
+    Raise,
+    Lay,
 }
 
-fn control(turn: Turn, size: (i32, i32)) -> Element {
-    let far = MARK - 1;
-    let lines: &[(i32, i32, i32, i32)] = match turn {
-        Turn::Fold => &[(0, far - 1, MARK, 2)],
-        Turn::Unfold => &[(0, 0, MARK, 2), (0, far, MARK, 1), (0, 0, 1, MARK), (far, 0, 1, MARK)],
-        Turn::Upright => &[(2, 0, 4, 1), (2, far, 4, 1), (2, 0, 1, MARK), (5, 0, 1, MARK)],
-        Turn::Level => &[(0, 2, MARK, 1), (0, 5, MARK, 1), (0, 2, 1, 4), (far, 2, 1, 4)],
+const FOLD_MARK: [&str; 10] = [
+    "            ",
+    "            ",
+    "            ",
+    "            ",
+    "            ",
+    "            ",
+    "            ",
+    "            ",
+    "  ########  ",
+    "  ########  ",
+];
+const UNFOLD_MARK: [&str; 11] = [
+    "            ",
+    " ########## ",
+    " ########## ",
+    " #        # ",
+    " #        # ",
+    " #        # ",
+    " #        # ",
+    " #        # ",
+    " #        # ",
+    " #        # ",
+    " ########## ",
+];
+const RAISE_MARK: [&str; 11] = [
+    "ooo         ",
+    "o o   b     ",
+    "o o  bb     ",
+    "o o bbbbbb  ",
+    "o o  bb  bb ",
+    "o o   b   b ",
+    "ooo       b ",
+    "            ",
+    "   #########",
+    "   #########",
+    "   #########",
+];
+const LAY_MARK: [&str; 11] = [
+    "###         ",
+    "### bbb     ",
+    "###   bb    ",
+    "###    b    ",
+    "###  bbbbb  ",
+    "###   bbb   ",
+    "###    b    ",
+    "            ",
+    "  oooooooooo",
+    "  o        o",
+    "  oooooooooo",
+];
+
+fn drawn(mark: &[&str]) -> Vec<Element> {
+    let mut lines = Vec::new();
+    for (row, top) in mark.iter().zip(MARK_AT..) {
+        let mut left = MARK_AT;
+        for run in row.as_bytes().chunk_by(|one, next| one == next) {
+            let width = run.len() as i32;
+            let class = match run[0] {
+                b'#' => Some("mark-ink"),
+                b'o' => Some("mark-dim"),
+                b'b' => Some("mark-blue"),
+                _ => None,
+            };
+            lines.extend(class.map(|class| placed(class, (left, top, width, 1)).with("tags", "#icon")));
+            left += width;
+        }
+    }
+    lines
+}
+
+fn key_ground() -> impl Iterator<Item = Element> {
+    let last = BUTTON - 1;
+    let edges = [(1, 0, last - 1, 1), (1, last, last - 1, 1), (0, 1, 1, last - 1), (last, 1, 1, last - 1)];
+    let fades = (2..last).map(move |top| {
+        let grey = 0x62 - (top * 0x18) / last;
+        let place =
+            format!("left: 1px; top: {top}px; width: {}px; height: 1px; background-color: #{grey:02x}{grey:02x}{grey:02x}ff", last - 1);
+        line("over").with("style", place)
+    });
+    let corners = [(1, 1), (last - 1, 1), (1, last - 1), (last - 1, last - 1)];
+    let edges = edges.into_iter().map(|place| placed("key-edge", place));
+    let corners = corners.into_iter().map(|(left, top)| placed("key-corner", (left, top, 1, 1)));
+    fades.chain(edges).chain([placed("key-shine", (1, 1, last - 1, 1))]).chain(corners)
+}
+
+fn control(control: Control, tip: &str) -> Element {
+    let (name, mark): (&str, &[&str]) = match control {
+        Control::Fold => (FOLD, &FOLD_MARK),
+        Control::Unfold => (FOLD, &UNFOLD_MARK),
+        Control::Raise => (TURN, &RAISE_MARK),
+        Control::Lay => (TURN, &LAY_MARK),
     };
-    let name = if matches!(turn, Turn::Fold | Turn::Unfold) { FOLD } else { TURN };
-    let mark = lines.iter().map(|&place| placed("mark-ink", place).with("tags", "#icon"));
-    let ground = sized(line("fold-ground").with("tags", GROUND), size);
-    let region = element("ui-region", "fold dynamic-brightness-and-shadow-under").with("id", name);
-    sized(region, size).holding([ground, line("mark").holding(mark)])
+    let region = element("ui-region", "dynamic-brightness-and-shadow-under").with("id", name).with("title", tip);
+    sized(region, (BUTTON, BUTTON)).holding(key_ground()).holding(drawn(mark))
+}
+
+fn controls(tips: Tips, height: i32) -> Element {
+    let top = (height - BUTTONS) / 2;
+    let at = |top: i32, inside: Element| placed("over", (0, top, BUTTON, BUTTON)).holding([inside]);
+    let pair = [at(top, control(Control::Fold, tips.fold)), at(top + BUTTON + BUTTON_GAP, control(Control::Raise, tips.turn))];
+    sized(line("tight"), (BUTTON, height)).holding(pair)
 }
 
 pub fn title_of(widgets: &[Widget]) -> Option<&str> {
@@ -369,11 +461,10 @@ impl Measures<'_> {
         let (_, shown) = parted(widgets);
         let shown: Vec<Cow<Widget>> = shown.into_iter().map(turned).collect();
         let width = shown.iter().map(|widget| self.upright_need(widget)).max().unwrap_or_default().max(SLOT);
-        let half = ((width - GAP) / 2, FOLD_WIDTH);
-        let controls = [control(Turn::Fold, half).with("title", tips.fold), control(Turn::Level, half).with("title", tips.turn)];
+        let controls = [control(Control::Fold, tips.fold), control(Control::Lay, tips.turn)];
         let cells: Vec<Element> = shown.iter().map(|widget| self.upright_cell(widget, width)).collect();
         let column = line("upright").with("style", format!("padding: {PADDING}px"));
-        column.holding([level_grip(width), wide(line("beside"), width).holding(controls)]).holding(cells)
+        column.holding([level_grip(width), wide(line("paired"), width).holding(controls)]).holding(cells)
     }
 
     pub fn loose_upright_bar(&mut self, widgets: &[Widget], tips: Tips) -> Vec<Element> {
@@ -460,14 +551,10 @@ impl Measures<'_> {
     pub fn quick_bar(&mut self, widgets: &[Widget], tips: Tips) -> Vec<Element> {
         let (ears, shown) = parted(widgets);
         let height = shown.iter().map(|widget| height_of(widget)).max().unwrap_or(SLOT);
-        let mut cells = vec![
-            grip(height),
-            control(Turn::Fold, (FOLD_WIDTH, height)).with("title", tips.fold),
-            control(Turn::Upright, (TURN_WIDTH, height)).with("title", tips.turn),
-        ];
+        let mut cells = vec![grip(height), controls(tips, height)];
         let (own, room) = self.cells(&shown, height);
         cells.extend(own);
-        let size = (GRIP_WIDTH + GAP + FOLD_WIDTH + GAP + TURN_WIDTH + 2 * PADDING + room, height + 2 * PADDING);
+        let size = (GRIP_WIDTH + GAP + BUTTON + 2 * PADDING + room, height + 2 * PADDING);
         let row = line("strip").with("style", format!("padding: {PADDING}px")).holding(cells);
         let Some(tabs) = Tabs::of(&ears) else {
             return self.dressed(sized(line("tight"), size).holding([bar(size, (0, 0), row)]));
@@ -480,7 +567,7 @@ impl Measures<'_> {
     pub fn folded_bar(&mut self, title: &str) -> Vec<Element> {
         let owner = element("canvas", "badge").with("id", OWNER).with("params", "");
         let row = line("strip").with("style", format!("padding: {FOLDED_PADDING}px {PADDING}px"));
-        let row = row.holding([grip(ICON), owner, control(Turn::Unfold, (FOLD_WIDTH, ICON)).with("title", title)]);
+        let row = row.holding([grip(ICON), owner, control(Control::Unfold, title)]);
         self.dressed(sized(line("tight"), FOLDED).holding([bar(FOLDED, (0, 0), row)]))
     }
 

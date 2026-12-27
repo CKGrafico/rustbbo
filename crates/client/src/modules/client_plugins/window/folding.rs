@@ -2,7 +2,7 @@ use ui::animation::Tween;
 use ui::animation::easing::{Easing, lerp};
 use ui::layout::Node;
 
-use super::strip::{FIXED_CELLS, FOLDED, GROUND, PADDING, PILE, SHINE_INSET};
+use super::strip::{BUTTON, FIXED_CELLS, FOLDED, PADDING, PILE, SHINE_INSET};
 
 const CLOSING_MS: f64 = 260.0;
 const OPENING_MS: f64 = 320.0;
@@ -10,6 +10,7 @@ const FADES_FROM: f64 = 0.6;
 const FADES_FOR: f64 = 0.3;
 const LOWERS_FROM: f64 = 0.55;
 const SINKS_FOR: f64 = 0.35;
+const CONTROLS: usize = 1;
 
 #[derive(Debug, Default)]
 pub struct Spread {
@@ -17,6 +18,7 @@ pub struct Spread {
     above: i32,
     top: i32,
     cells: Vec<i32>,
+    fold_top: Option<i32>,
 }
 
 impl Spread {
@@ -24,7 +26,8 @@ impl Spread {
         let bar = root.children.first()?;
         let [_, _, row] = &bar.children.first()?.children[..] else { return None };
         let cells = row.children.iter().map(|cell| cell.rect.x).collect();
-        Some(Self { size: (bar.rect.w, bar.rect.h), above: bar.rect.y, top: row.rect.y, cells })
+        let fold_top = row.children.get(CONTROLS).and_then(|controls| controls.children.first()).map(|fold| fold.rect.y);
+        Some(Self { size: (bar.rect.w, bar.rect.h), above: bar.rect.y, top: row.rect.y, cells, fold_top })
     }
 
     pub fn height(&self) -> i32 {
@@ -117,8 +120,11 @@ impl Folding {
     }
 
     fn gather(&self, spread: &Spread, row: &mut Node, width: i32) {
-        for ground in row.children.iter_mut().take(FIXED_CELLS).flat_map(|cell| &mut cell.children).filter(|part| part.has_tag(GROUND)) {
-            ground.visible = self.folded <= 0.0;
+        if let Some(controls) = row.children.get_mut(CONTROLS)
+            && let ([fold, turn], Some(home)) = (&mut controls.children[..], spread.fold_top)
+        {
+            fold.rect.y = between(home, (controls.rect.h - BUTTON) / 2, part(self.folded, FADES_FOR, 1.0 - FADES_FOR));
+            turn.blend = 1.0 - part(self.folded, 0.0, FADES_FOR) as f32;
         }
         let blend = 1.0 - part(self.folded, FADES_FROM, FADES_FOR) as f32;
         for (cell, home) in spread.cells(row) {
@@ -136,7 +142,8 @@ pub mod tests {
 
     pub fn strip() -> Node {
         let at = |x, w, h| Node { rect: Rect::new(x, 0, w, h), ..Node::default() };
-        let row = Node { children: (0..6).map(|cell| at(6 + cell * 43, 40, 40)).collect(), ..at(0, 300, 52) };
+        let mut row = Node { children: (0..6).map(|cell| at(6 + cell * 43, 40, 40)).collect(), ..at(0, 300, 52) };
+        row.children[CONTROLS].children = vec![at(0, BUTTON, BUTTON); 2];
         let plate = Node { children: vec![at(0, 300, 52), at(4, 292, 1), row], ..at(0, 300, 52) };
         let bar = Node { rect: Rect::new(0, 22, 300, 52), children: vec![plate], ..Node::default() };
         Node { children: vec![bar, at(0, 120, 30)], ..at(0, 300, 74) }
@@ -163,10 +170,12 @@ pub mod tests {
         assert!(folding.advance(1.0));
         folding.shape(&mut node);
         assert_eq!(((node.rect.w, node.rect.h), cells(&node)[5].blend), (FOLDED, 0.0));
+        let [fold, turn] = &cells(&node)[CONTROLS].children[..] else { panic!("both buttons are there") };
+        assert_eq!((fold.rect.y, turn.blend), ((40 - BUTTON) / 2, 0.0), "only the one that folds is left, in the middle");
         let mut folding = Folding { spread: folding.spread, ..Folding::opening(1.0, 1.0) };
         assert!(folding.advance(2.0));
         folding.shape(&mut node);
-        assert_eq!(node.children[1].blend, 1.0);
+        assert_eq!((node.children[1].blend, cells(&node)[CONTROLS].children[0].rect.y), (1.0, 0));
         assert_eq!((places(&node), node.rect.w, node.rect.h, cells(&node)[5].blend), (homes, 300, 74, 1.0));
     }
 
