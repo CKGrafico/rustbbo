@@ -315,6 +315,19 @@ if Wired.can_edit() {
 It needs the permission `wired`. The names are known after `Wired.ask_variables()`. The hotel answers by changing the value or
 by moving the furni, which `wired_value` and `furni_moved` tell.
 
+`furni.state` is the number of what a furni draws, and the wired have their own: the pieces of a water draw how they join the others
+around them, and all of them can have the same state. To show, copy or change the state as the wired do, ask for it and use the
+one of the wired:
+
+```rust
+furni.ask_wired_values();
+if furni.wired_value("@state") == Some(0) {
+    furni.set_wired_value("@state", 1);
+}
+```
+
+What you ask for arrives a moment later, at the event `wired_values`, and only where you may see the wired.
+
 To put things one over another, `Room.floor_height(tile)` is the height of the floor and `furni.class.shape()` how much each kind
 raises what is on it, and where it can look.
 

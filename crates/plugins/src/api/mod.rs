@@ -39,7 +39,7 @@ mod trade;
 mod users;
 mod web;
 mod windows;
-mod wired;
+pub(crate) mod wired;
 
 use serde::{Deserialize, Serialize};
 

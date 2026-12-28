@@ -365,11 +365,12 @@ It also has the methods of [Painted](things.md#painted).
 | `tile: Option<Tile>` | Its tile, when it is on the floor. |
 | `height: f32` | How high it is, in tiles. |
 | `direction: Direction` | Where it looks. |
-| `state: i32` | Its state: off or on, the number of a dice… |
+| `state: i32` | The number of what it draws: off or on, the side of a dice, how a water joins the ones around it… The state that the wired read and change can be another number: `furni.wired_value("@state")`. |
 
 | Method | What it does | Permission |
 |---|---|---|
 | `wired_values() -> Vec<WiredValue>` | The values of the wired it has, among those the client knows. |  |
+| `wired_value(name: &str) -> Option<i64>` | What one variable of the wired is worth for it, by its name, when the client knows it: `@state` is the state that the wired read and change, which is not always `furni.state`, the number of what it draws. |  |
 | `ask_wired_values()` | Asks the hotel for the values of the wired it has. They arrive at the event `wired_values`. |  |
 | `set_wired_value(variable: impl ToString, value: i32)` | Changes one of the values of the wired it has: `Wired.set_value` tells more. | [wired](permissions.md#wired) |
 | `photo() -> Option<Photo>` | The photo it shows. Nothing when it is not one, or when only the hotel knows what it has. |  |
@@ -1329,6 +1330,7 @@ It also has the methods of [InRoom](things.md#inroom) and [Painted](things.md#pa
 | `give_rights()` | Gives them rights in your room. | [moderate](permissions.md#moderate) |
 | `take_rights()` | Takes their rights in your room away. | [moderate](permissions.md#moderate) |
 | `wired_values() -> Vec<WiredValue>` | The values of the wired they have, among those the client knows. |  |
+| `wired_value(name: &str) -> Option<i64>` | What one variable of the wired is worth for them, by its name, when the client knows it. |  |
 | `ask_wired_values()` | Asks the hotel for the values of the wired they have. They arrive at the event `wired_values`. |  |
 | `set_wired_value(variable: impl ToString, value: i32)` | Changes one of the values of the wired it has: `Wired.set_value` tells more. | [wired](permissions.md#wired) |
 

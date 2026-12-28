@@ -198,7 +198,8 @@ pub struct Furni {
     pub height: f32,
     /// Where it looks.
     pub direction: Direction,
-    /// Its state: off or on, the number of a dice…
+    /// The number of what it draws: off or on, the side of a dice, how a water joins the ones around it… The state that the wired
+    /// read and change can be another number: `furni.wired_value("@state")`.
     pub state: i32,
 }
 

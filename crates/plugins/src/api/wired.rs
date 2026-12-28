@@ -110,10 +110,19 @@ pub trait WiredHost {
     fn set_value(&mut self, owner: WiredOwner, variable: &str, value: i32);
 }
 
+pub(crate) fn value_named(values: &[WiredValue], name: &str) -> Option<i64> {
+    values.iter().find(|known| known.name == name).map(|known| known.value)
+}
+
 impl User {
     /// The values of the wired they have, among those the client knows.
     pub fn wired_values(&self) -> Vec<WiredValue> {
         Wired.values(self.into())
+    }
+
+    /// What one variable of the wired is worth for them, by its name, when the client knows it.
+    pub fn wired_value(&self, name: &str) -> Option<i64> {
+        value_named(&self.wired_values(), name)
     }
 
     /// Asks the hotel for the values of the wired they have. They arrive at the event `wired_values`.
@@ -133,6 +142,12 @@ impl Furni {
     /// The values of the wired it has, among those the client knows.
     pub fn wired_values(&self) -> Vec<WiredValue> {
         Wired.values(self.into())
+    }
+
+    /// What one variable of the wired is worth for it, by its name, when the client knows it: `@state` is the state that the wired
+    /// read and change, which is not always `furni.state`, the number of what it draws.
+    pub fn wired_value(&self, name: &str) -> Option<i64> {
+        value_named(&self.wired_values(), name)
     }
 
     /// Asks the hotel for the values of the wired it has. They arrive at the event `wired_values`.

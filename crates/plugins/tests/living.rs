@@ -101,6 +101,15 @@ fn a_value_is_told_when_it_is_another_one() {
 }
 
 #[test]
+fn the_state_of_the_wired_is_not_what_a_furni_draws() {
+    let mut client = Client::with(Steward::default());
+    let water = Furni { state: 12, ..client.room_has("water") };
+    assert_eq!(water.wired_value("@state"), None);
+    client.wired_value(&water, "@state", 0);
+    assert_eq!((water.state, water.wired_value("@state")), (12, Some(0)));
+}
+
+#[test]
 fn an_entry_of_the_menu_of_a_friend_receives_them() {
     let mut client = Client::with(Steward::default());
     let pip = client.has_friend("Pip");

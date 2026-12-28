@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::api::wired::value_named;
 use crate::api::{WiredOwner, WiredValue, WiredVariable};
 
 /// A value of the wired changed.
@@ -32,7 +33,7 @@ pub struct WiredValues {
 impl WiredValues {
     /// What a variable is worth, by its name.
     pub fn named(&self, name: &str) -> Option<i64> {
-        self.values.iter().find(|value| value.name == name).map(|value| value.value)
+        value_named(&self.values, name)
     }
 }
 
