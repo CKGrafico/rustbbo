@@ -38,8 +38,20 @@ impl FloorEditorHost for Desk<'_, '_> {
     }
 
     fn set_plan(&mut self, plan: &FloorPlan) {
+        self.kept.has_drawn_the_floor = true;
         if self.ctx.state.floor_draft.is_some() {
             self.ctx.emit(Event::DrawFloor(Box::new(drawing_of(plan))));
+        }
+    }
+
+    fn can_save(&mut self) -> bool {
+        self.ctx.state.floor_draft.as_ref().is_some_and(|draft| draft.may_save)
+    }
+
+    fn save(&mut self) {
+        let is_seen = !self.kept.has_drawn_the_floor;
+        if std::mem::take(&mut self.kept.is_clicked) && is_seen && self.can_save() {
+            self.ctx.emit(Event::SaveFloor);
         }
     }
 

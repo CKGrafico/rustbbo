@@ -121,4 +121,6 @@ permissions! {
     /// Repeat what its other permissions allow, such as speaking or using furni, without you doing anything and also while you
     /// are away.
     Automation = "automation",
+    /// Change the floor of the rooms where you may, for everybody, only when you click something in its window.
+    Floor = "floor",
 }

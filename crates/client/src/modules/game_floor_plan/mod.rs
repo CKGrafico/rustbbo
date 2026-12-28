@@ -228,6 +228,10 @@ impl FloorPlanEditor {
         } else if !self.heightmap.is_drawing() {
             self.publisher.publish(&self.plan, &mut ctx.state.floor_draft);
         }
+        let may_save = self.may_save(ctx);
+        if let Some(draft) = &mut ctx.state.floor_draft {
+            draft.may_save = may_save;
+        }
     }
 
     fn update_wall_height(&mut self) {
@@ -329,6 +333,7 @@ impl Module<Client> for FloorPlanEditor {
         match *event {
             Event::OpenFloorPlanEditor => self.set_visible(ctx, true),
             Event::DrawFloor(ref drawing) => self.draw_plan(drawing),
+            Event::SaveFloor if self.visible() => self.save(ctx),
             Event::RoomEntered { .. } | Event::RoomLeft => self.set_visible(ctx, false),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),

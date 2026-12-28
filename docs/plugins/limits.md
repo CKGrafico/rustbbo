@@ -101,7 +101,7 @@ Nobody who writes a normal plugin gets near them. They are there for the ones th
 | Files | 200, and 8 MB among all of them |
 | Pages | 4 at the same time, 2 MB each answer |
 | A window | 1500 controls, 300 options in a menu, 10,000 letters in a text and 20 views in HTML |
-| The canvases of a window | 10,000 things drawn among all of them, and 2000 pixels a side. With more than some hundreds, use [layers](windows.md#when-it-has-many-things) |
+| The canvases of a window | 10,000 things drawn among all of them, with 50,000 points, 50,000 letters and 500 avatars or furni, and 2000 pixels a side. The rest is left out. With more than some hundreds, use [layers](windows.md#when-it-has-many-things) |
 | Images | PNG, of 2048 pixels a side, and 32 million pixels among all of them |
 | Methods | 500, with 2000 places |
 | Over the room | 500 marks |

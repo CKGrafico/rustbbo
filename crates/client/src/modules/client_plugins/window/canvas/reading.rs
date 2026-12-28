@@ -1,4 +1,6 @@
-use plugins::limits::{MOST_CORNERS, MOST_FIGURES, MOST_POINTS};
+use plugins::limits::{
+    LARGEST_LETTERS, MOST_CORNERS, MOST_FIGURES, MOST_LETTERS_TOGETHER, MOST_MODELS, MOST_POINTS, MOST_POINTS_TOGETHER, MOST_WRITTEN,
+};
 use plugins::phrases::Phrases;
 use plugins::ui::{Figure, Layer, Point, Shape};
 
@@ -46,44 +48,93 @@ fn tidy(figure: &mut Figure) {
             corners.truncate(MOST_CORNERS);
             corners.iter_mut().for_each(near);
         }
-        Shape::Text { text, .. } | Shape::FurniIcon(text) | Shape::Furni(text, _) | Shape::Badge(text) | Shape::ClientImage(text) => {
-            shorten(text, LONGEST_TEXT)
+        Shape::Text { text, size, .. } => {
+            shorten(text, LONGEST_TEXT);
+            *size = (*size).clamp(1, LARGEST_LETTERS);
         }
+        Shape::FurniIcon(text) | Shape::Furni(text, _) | Shape::Badge(text) | Shape::ClientImage(text) => shorten(text, LONGEST_TEXT),
         Shape::Avatar { figure, .. } => shorten(figure, LONGEST_TEXT),
         _ => {}
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Load {
+    figures: usize,
+    points: usize,
+    letters: usize,
+    models: usize,
+}
+
+impl Load {
+    const MOST: Self = Self { figures: MOST_FIGURES, points: MOST_POINTS_TOGETHER, letters: MOST_LETTERS_TOGETHER, models: MOST_MODELS };
+
+    fn of(figure: &Figure) -> Self {
+        let one = Self { figures: 1, ..Self::default() };
+        match &figure.shape {
+            Shape::Path { points, .. } | Shape::Polygon(points) => Self { points: points.len(), ..one },
+            Shape::Text { text, .. } => Self { letters: text.len(), ..one },
+            Shape::Avatar { .. } | Shape::Furni(..) => Self { models: 1, ..one },
+            _ => one,
+        }
+    }
+
+    fn take(&mut self, load: Self) -> bool {
+        let left = |room: usize, taken: usize| room.checked_sub(taken);
+        let rest = || {
+            Some(Self {
+                figures: left(self.figures, load.figures)?,
+                points: left(self.points, load.points)?,
+                letters: left(self.letters, load.letters)?,
+                models: left(self.models, load.models)?,
+            })
+        };
+        let rest = rest();
+        *self = rest.unwrap_or(*self);
+        rest.is_some()
+    }
+}
+
 pub struct Reader<'p> {
     phrases: &'p Phrases,
-    room: usize,
+    room: Load,
+    bytes: usize,
 }
 
 impl<'p> Reader<'p> {
     pub fn new(phrases: &'p Phrases) -> Self {
-        Self { phrases, room: MOST_FIGURES }
+        Self { phrases, room: Load::MOST, bytes: MOST_WRITTEN }
+    }
+
+    fn load(layer: &Read) -> Load {
+        layer.figures.iter().map(Load::of).fold(Load::default(), |all, one| Load {
+            figures: all.figures + one.figures,
+            points: all.points + one.points,
+            letters: all.letters + one.letters,
+            models: all.models + one.models,
+        })
     }
 
     pub fn knows(&mut self, layers: &[Read], written: &[Layer]) -> bool {
-        let count = figures(layers).count();
-        let is_known = count <= self.room && layers.iter().map(|layer| &layer.written).eq(written);
-        self.room -= if is_known { count } else { 0 };
-        is_known
+        layers.iter().map(|layer| &layer.written).eq(written) && layers.iter().all(|layer| self.room.take(Self::load(layer)))
     }
 
     pub fn read(&mut self, written: Vec<Layer>, before: &mut [Read]) -> Vec<Read> {
-        let mut layers = Vec::with_capacity(written.len());
-        for (at, written) in written.into_iter().enumerate() {
-            let known = before.get_mut(at).filter(|known| known.written == written && known.figures.len() <= self.room);
-            let layer = known.map(std::mem::take).unwrap_or_else(|| {
-                let mut figures = written.figures();
-                figures.truncate(self.room);
-                figures.iter_mut().for_each(tidy);
-                self.phrases.translate_figures(&mut figures);
-                Read { written, figures }
-            });
-            self.room -= layer.figures.len();
-            layers.push(layer);
+        let mut layers = Vec::with_capacity(written.len().min(MOST_FIGURES));
+        for (at, written) in written.into_iter().take(MOST_FIGURES).enumerate() {
+            let known = before.get_mut(at).filter(|known| known.written == written);
+            if let Some(known) = known.filter(|known| self.room.take(Self::load(known))) {
+                layers.push(std::mem::take(known));
+                continue;
+            }
+            let Some(bytes) = self.bytes.checked_sub(written.weight()) else { break };
+            self.bytes = bytes;
+            let mut figures = written.figures();
+            figures.truncate(self.room.figures);
+            figures.iter_mut().for_each(tidy);
+            figures.retain(|figure| self.room.take(Load::of(figure)));
+            self.phrases.translate_figures(&mut figures);
+            layers.push(Read { written, figures });
         }
         layers
     }

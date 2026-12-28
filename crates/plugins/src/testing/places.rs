@@ -10,7 +10,7 @@ use crate::message::{Input, Output};
 use crate::overlay::{Drawing, Mark};
 use crate::program::Program;
 use crate::room::Held;
-use crate::ui::{Change, Touch, Widget};
+use crate::ui::{Touch, Widget};
 use crate::windows::{Opener, Page};
 
 fn listed(names: &[String], nothing: &str) -> String {
@@ -401,7 +401,8 @@ impl<P: Program> Client<P> {
 
     #[track_caller]
     pub(super) fn view(&mut self, action: usize, given: Argument, touch: Option<Touch>) -> Vec<Widget> {
-        self.world().is_clicked = touch.as_ref().is_some_and(|touch| !matches!(touch.change, Change::Text(_)));
+        self.world().is_clicked = touch.as_ref().is_some_and(Touch::is_a_click);
+        self.world().has_drawn_the_floor = false;
         let output = self.ask(Input::View { action: action as u32, given: given.clone(), touch });
         self.world().is_clicked = false;
         match output {

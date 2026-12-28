@@ -220,7 +220,7 @@ impl<'a> Sight<'a> {
             }
             let why = about.why(permission, self.language).map(|why| self.texts.why.fill_param("why", why));
             let mood = match permission {
-                Permission::Automation => Mood::Danger,
+                Permission::Automation | Permission::Floor => Mood::Danger,
                 _ if is_new => Mood::News,
                 _ => Mood::Calm,
             };

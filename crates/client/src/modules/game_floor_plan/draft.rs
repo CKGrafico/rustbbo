@@ -20,6 +20,7 @@ pub struct Draft {
     pub origin: Origin,
     pub turn: u64,
     pub taken: Vec<(i32, i32)>,
+    pub may_save: bool,
 }
 
 #[derive(Debug, Default)]
@@ -52,7 +53,7 @@ impl Publisher {
             return;
         }
         self.turn += 1;
-        *draft = Some(Draft { drawing, origin, turn: self.turn, taken });
+        *draft = Some(Draft { drawing, origin, turn: self.turn, taken, may_save: false });
     }
 }
 

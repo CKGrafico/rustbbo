@@ -34,6 +34,7 @@ pub struct Kept {
     pub records: Rc<RefCell<Records>>,
     pub diary: Diary,
     pub is_clicked: bool,
+    pub has_drawn_the_floor: bool,
     pub rhythm: Option<Rhythm>,
     pub automation: Automation,
     pub reach: Reach,

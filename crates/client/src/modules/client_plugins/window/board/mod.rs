@@ -3,6 +3,7 @@ mod popup;
 mod slots;
 mod spin;
 
+use plugins::keys::Shortcut;
 use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
 use render::Quad;
 use ui::layout::Node;
@@ -39,6 +40,7 @@ const BUTTONS: [&str; 2] = ["button", "button_thick"];
 pub enum Outcome {
     Touched(Touch),
     Asked { question: String, touch: Touch },
+    Left(Touch),
 }
 
 pub struct Painted<'b> {
@@ -423,6 +425,16 @@ impl Board {
         (new != *value).then_some(Outcome::Touched(Touch { id: *id, change: Change::Number(new) }))
     }
 
+    pub fn key(&self, shortcut: Shortcut) -> Option<Touch> {
+        let mut found = None;
+        visit(&self.widgets, &mut |widget| {
+            if matches!(widget.kind, Kind::Key(known) if known == shortcut) && widget.is_enabled {
+                found.get_or_insert(widget.id);
+            }
+        });
+        found.map(|id| Touch { id, change: Change::Key })
+    }
+
     pub fn has_canvases(&self) -> bool {
         !self.canvases.is_empty()
     }
@@ -573,7 +585,7 @@ impl Board {
                         self.popup = Some(Popup::Palette { id, window });
                         None
                     }
-                    Kind::Text { .. } | Kind::Progress { .. } | Kind::Canvas(_) => None,
+                    Kind::Text { .. } | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }

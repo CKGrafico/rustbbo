@@ -1,3 +1,4 @@
+use ahash::AHashMap;
 use plugins::ui::{Figure, Point};
 use ui::animation::easing::ease_out_cubic;
 
@@ -5,7 +6,6 @@ const GLIDES_S: f64 = 0.16;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Going {
-    id: u32,
     at: Point,
     away: Point,
     since: f64,
@@ -20,35 +20,34 @@ impl Going {
 }
 
 #[derive(Debug, Default)]
-pub struct Glides(Vec<Going>);
+pub struct Glides(AHashMap<u32, Going>);
 
 impl Glides {
     pub fn follow<'f>(&mut self, figures: impl Iterator<Item = &'f Figure>, now: f64) {
-        let mut before = std::mem::take(&mut self.0);
+        let before = std::mem::take(&mut self.0);
         for figure in figures.filter(|figure| figure.glides) {
-            let Some(id) = figure.id.filter(|id| !self.0.iter().any(|going| going.id == *id)) else { continue };
-            let known = before.iter().position(|going| going.id == id).map(|at| before.swap_remove(at));
-            self.0.push(match known {
-                Some(known) if known.at == figure.at => known,
-                Some(known) => Going { id, at: figure.at, away: known.at + known.left(now) - figure.at, since: now },
-                None => Going { id, at: figure.at, away: Point::default(), since: now },
+            let Some(id) = figure.id else { continue };
+            self.0.entry(id).or_insert_with(|| match before.get(&id) {
+                Some(known) if known.at == figure.at => *known,
+                Some(known) => Going { at: figure.at, away: known.at + known.left(now) - figure.at, since: now },
+                None => Going { at: figure.at, away: Point::default(), since: now },
             });
         }
     }
 
     pub fn leave(&mut self, id: u32, by: Point, now: f64) {
-        for going in self.0.iter_mut().filter(|going| going.id == id) {
+        if let Some(going) = self.0.get_mut(&id) {
             (going.away, going.since) = (by, now);
         }
     }
 
     pub fn offset(&self, figure: &Figure, now: f64) -> Point {
-        let going = self.0.iter().find(|going| figure.glides && Some(going.id) == figure.id);
+        let going = figure.id.filter(|_| figure.glides).and_then(|id| self.0.get(&id));
         going.map_or(Point::default(), |going| going.left(now))
     }
 
     pub fn are_going(&self, now: f64) -> bool {
-        self.0.iter().any(|going| going.away != Point::default() && now - going.since < GLIDES_S)
+        self.0.values().any(|going| going.away != Point::default() && now - going.since < GLIDES_S)
     }
 }
 

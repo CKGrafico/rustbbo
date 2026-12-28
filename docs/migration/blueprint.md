@@ -455,6 +455,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] a plugin leaves furni where the hotel does not let them be: `Furniture.carry_anywhere`, `fits`, `carried_spot`, `set_stack_height`, `Inventory.place_looking` and `place_lent_at`; the demo room blocks its tiles and obeys the stacking tiles
 - [x] a place in the windows of a plugin where it draws what it wants (`ui.canvas`): shapes, texts, pictures, furni, avatars and badges that can be touched and dragged, seen larger and moved by the client alone, with layers that only run again when they change, curves and soft edges for charts, and things that slide to their place; and `FloorEditor.taken`, the tiles of the floor that have furni
 - [x] a plugin can copy the look of a window of the client: a `<canvas>` inside of its views, the pictures of the client and the colours of the floor in what it draws, buttons that stay pressed, menus with any text, the colour of its frame, and views and canvases that grow with the window
+- [x] a plugin saves the floor it has drawn (`FloorEditor.save`, permission `floor`) only right after a click in its window, and has keys that only work while the pointer is over it (`ui.key`)
 - [x] a key runs one plugin: the one the player chose it for, then the client, then the plugin installed first; the one left without it is told once with a notification that opens its page
 - [ ] first list published (needs a published client with plugins and the public repository)
 

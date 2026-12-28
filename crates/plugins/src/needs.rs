@@ -31,6 +31,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Doorbell", "refuse", &[Permission::Moderate]),
     ("Effect", "wear", &[Permission::Look]),
     ("Expression", "show", &[Permission::Look]),
+    ("FloorEditor", "save", &[Permission::Floor]),
     ("FoundRoom", "enter", &[Permission::Travel]),
     ("Friend", "ask_profile", &[Permission::Users]),
     ("Friend", "follow", &[Permission::Friends]),

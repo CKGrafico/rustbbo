@@ -1,4 +1,5 @@
 use ahash::AHashMap;
+use plugins::limits::LARGEST_LETTERS;
 use plugins::ui::{Figure, Point, Shape};
 use render::{Clip, DrawList, Quad};
 
@@ -19,7 +20,7 @@ const FACE: &str = "Ubuntu";
 const BLACK: u32 = 0;
 const DISABLED: f32 = 0.5;
 const FILLED: f32 = 0.4;
-const LARGEST_LETTERS: u32 = 200;
+const LETTERS_AT_ONCE: usize = 4;
 
 pub type Sizes = AHashMap<Box<str>, (i32, i32)>;
 
@@ -179,6 +180,14 @@ impl Easel {
             Shape::Text { text, size, is_bold, is_centred } => {
                 let style = letters(*size, brush.view.zoom, *is_bold, ink.color);
                 let (mut x, mut y) = brush.view.on_screen(at);
+                let letter = i32::from(style.size);
+                let (across, down) = (letter * (text.len() as i32 + 1), letter * 2);
+                if x > brush.size.0 + across || y > brush.size.1 + down || x < -across || y < -down {
+                    return;
+                }
+                if !brush.has_time_for((across * letter) as usize / LETTERS_AT_ONCE) {
+                    return;
+                }
                 if *is_centred {
                     x -= state.text.width(style, text).ceil() as i32 / 2;
                     y -= state.text.line_height(style).ceil() as i32 / 2;
@@ -193,15 +202,20 @@ impl Easel {
 
     fn smooth_figure(&mut self, figure: &Figure, at: Point, brush: &mut Brush<'_>, ink: Option<Ink>, border: Option<Ink>) -> bool {
         let zoom = brush.view.zoom as f32;
+        let view = brush.view;
         let corner = |point: Point| {
-            let (x, y) = brush.view.on_screen(point);
+            let (x, y) = view.on_screen(point);
             [x as f32, y as f32]
         };
         let middle = |point: Point| corner(point).map(|side| side + zoom / 2.0);
         match &figure.shape {
             Shape::Path { points, width, is_curved, fills_to } => {
                 let points: Vec<Spot> = points.iter().map(|point| middle(at + *point)).collect();
-                let points = if *is_curved { curve::curved(&points) } else { points };
+                let points = if *is_curved && brush.has_time_for(points.len() * curve::MOST_STEPS as usize) {
+                    curve::curved(&points)
+                } else {
+                    points
+                };
                 let bottom = fills_to.map(|y| corner(at + Point { x: 0, y })[1]);
                 let Some(ink) = ink else { return true };
                 if let Some(bottom) = bottom.filter(|_| points.len() > 1 && curve::goes_right(&points)) {
@@ -215,17 +229,22 @@ impl Easel {
             }
             Shape::Circle { radius } if figure.is_smooth => {
                 let (middle, radius) = (middle(at), *radius as f32 * zoom);
-                self.solid(brush, Bounds::around([middle], radius + 1.0), (ink, border), |spot| mask::in_a_circle(spot, middle, radius));
+                self.solid(
+                    brush,
+                    Bounds::around([middle], radius + 1.0),
+                    (ink, border),
+                    (1, |spot| mask::in_a_circle(spot, middle, radius)),
+                );
             }
             Shape::Rect { width, height, round } if *round > 0 => {
                 let from = corner(at);
                 let bounds = Bounds { from, to: [from[0] + *width as f32 * zoom, from[1] + *height as f32 * zoom] };
-                self.solid(brush, bounds, (ink, border), |spot| mask::in_a_box(spot, bounds, *round as f32 * zoom));
+                self.solid(brush, bounds, (ink, border), (1, |spot| mask::in_a_box(spot, bounds, *round as f32 * zoom)));
             }
             Shape::Polygon(corners) if figure.is_smooth && corners.len() > 2 => {
                 let corners: Vec<Spot> = corners.iter().map(|point| corner(at + *point)).collect();
                 let bounds = Bounds::around(corners.iter().copied(), 1.0);
-                self.solid(brush, bounds, (ink, border), |spot| mask::in_a_polygon(spot, &corners));
+                self.solid(brush, bounds, (ink, border), (corners.len(), |spot| mask::in_a_polygon(spot, &corners)));
             }
             _ => return false,
         }
@@ -233,7 +252,7 @@ impl Easel {
     }
 
     fn stroke(&mut self, brush: &mut Brush<'_>, points: &[Spot], width: f32, ink: Ink) {
-        self.mask.begin(Bounds::around(points.iter().copied(), width / 2.0 + 1.0), brush.size);
+        self.mask.begin(brush, Bounds::around(points.iter().copied(), width / 2.0 + 1.0));
         self.mask.stroke(brush, points, width);
         self.mask.paint(brush, ink, |_| 1.0);
     }
@@ -242,34 +261,42 @@ impl Easel {
         let mut bounds = Bounds::around(points.iter().copied(), 0.0);
         let top = bounds.from[1];
         bounds.to[1] = bottom;
-        self.mask.begin(bounds, brush.size);
+        self.mask.begin(brush, bounds);
         for pair in points.windows(2) {
             let [from, to] = [pair[0], pair[1]];
             let slope = (to[1] - from[1]) / (to[0] - from[0]);
             let piece = Bounds { from: [from[0], from[1].min(to[1]) - 1.0], to: [to[0], bottom] };
-            self.mask.add(brush, piece, |[x, y]| {
+            let covered = |[x, y]: Spot| {
                 let line = from[1] + (x - from[0]) * slope;
                 if (from[0]..to[0]).contains(&x) { mask::part(y - line) } else { 0.0 }
-            });
+            };
+            self.mask.add(brush, piece, (1, covered));
         }
         let height = (bottom - top).max(1.0);
         self.mask.paint(brush, Ink { opacity: ink.opacity * FILLED, ..ink }, |y| ((bottom - y) / height).clamp(0.0, 1.0));
     }
 
-    fn solid(&mut self, brush: &mut Brush<'_>, bounds: Bounds, (ink, border): (Option<Ink>, Option<Ink>), inside: impl Fn(Spot) -> f32) {
+    fn solid(
+        &mut self,
+        brush: &mut Brush<'_>,
+        bounds: Bounds,
+        (ink, border): (Option<Ink>, Option<Ink>),
+        (steps, inside): (usize, impl Fn(Spot) -> f32),
+    ) {
         let edge = brush.view.zoom as f32;
         let under = if border.is_some() { edge / 2.0 } else { 0.0 };
         if let Some(ink) = ink {
-            self.mask.begin(bounds, brush.size);
-            self.mask.add(brush, bounds, |spot| mask::part(inside(spot) - under));
+            self.mask.begin(brush, bounds);
+            self.mask.add(brush, bounds, (steps, |spot| mask::part(inside(spot) - under)));
             self.mask.paint(brush, ink, |_| 1.0);
         }
         if let Some(border) = border {
-            self.mask.begin(bounds, brush.size);
-            self.mask.add(brush, bounds, |spot| {
+            self.mask.begin(brush, bounds);
+            let around = |spot| {
                 let inside = inside(spot);
                 mask::part(inside) - mask::part(inside - edge)
-            });
+            };
+            self.mask.add(brush, bounds, (steps, around));
             self.mask.paint(brush, border, |_| 1.0);
         }
     }
@@ -304,9 +331,17 @@ impl Easel {
 
 #[cfg(test)]
 mod tests {
+    use platform::clock::{Duration, Instant};
+    use plugin_host::{About, Package};
+    use plugins::color::Color;
+    use plugins::phrases::Phrases;
+    use plugins::ui::{Kind, Memory, Sketch, Ui};
     use render::TexRect;
 
+    use super::super::reading::Reader;
     use super::*;
+    use crate::engine::Engine;
+    use crate::host::Settings;
 
     #[test]
     fn a_picture_gets_larger_by_whole_pixels_with_what_cuts_it() {
@@ -322,6 +357,47 @@ mod tests {
         let of = |page| Progress::of(&[Quad::sprite(TexRect { page, ..TexRect::default() }, 0.0, 0.0, false)]);
         assert_eq!(of(0), Progress::Done);
         assert_eq!([crate::engine::text::PENDING_PAGE, crate::engine::compose::PENDING_PAGE].map(of), [Progress::Pending; 2]);
+    }
+
+    type Evil<'e> = (&'e str, &'e dyn Fn(&mut Sketch));
+
+    fn time_of(draw: impl Fn(&mut Sketch)) -> Duration {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let plugin = Cover::new(Package::empty(About::default()), "en");
+        let mut widgets = Ui::draw(&mut Memory::default(), None, |ui| _ = ui.canvas(2_000, 2_000, draw));
+        let Some(Kind::Canvas(look)) = widgets.pop().map(|widget| widget.kind) else { panic!("a canvas") };
+        let start = Instant::now();
+        let phrases = Phrases::default();
+        let layers = Reader::new(&phrases).read(look.layers, &mut []);
+        let mut glides = Glides::default();
+        glides.follow(figures(&layers), 0.0);
+        let view = View { zoom: 16, shift: (0, 0) };
+        let size = (2_000, 2_000);
+        let shown =
+            Shown { layers: &layers, images: &Sizes::default(), view, size, is_enabled: true, dragged: None, glides: &glides, now: 0.0 };
+        Easel::default().paint(&mut engine.state, &plugin, &shown, &mut Vec::new());
+        start.elapsed()
+    }
+
+    #[test]
+    fn no_drawing_takes_long_however_evil_it_is() {
+        let far = |at: i32| (if at % 2 == 0 { i32::MIN } else { i32::MAX }, at * 7_919 % 2_000);
+        let near = |at: i32| (at * 7_919 % 2_000, at * 6_997 % 2_000);
+        let evils: [Evil; 9] = [
+            ("lines without end", &|draw| (0..10_000).for_each(|_| _ = draw.path((0..1_000).map(far)).curved().width(u32::MAX))),
+            ("curves", &|draw| (0..50).for_each(|_| _ = draw.path((0..1_000).map(near)).curved().width(900).fill_to(i32::MAX))),
+            ("circles", &|draw| (0..10_000).for_each(|_| _ = draw.circle((60, 60), u32::MAX).smooth().border(Color::RED))),
+            ("polygons", &|draw| (0..10_000).for_each(|_| _ = draw.polygon((0..64).map(near)).smooth().border(Color::RED))),
+            ("sharp polygons", &|draw| (0..10_000).for_each(|_| _ = draw.polygon((0..64).map(near)).border(Color::RED))),
+            ("boxes", &|draw| (0..10_000).for_each(|_| _ = draw.rect((0, 0), (u32::MAX, u32::MAX)).round(u32::MAX).border(Color::RED))),
+            ("letters", &|draw| (0..10_000).for_each(|at| _ = draw.text("W".repeat(9_000), near(at)).size(u32::MAX))),
+            ("things that slide", &|draw| (0..10_000).for_each(|at| _ = draw.circle(near(at as i32), 1).id(at).glide())),
+            ("layers", &|draw| (0..100_000).for_each(|at| draw.layer(at, |draw| _ = draw.line(near(at), near(at + 1)).smooth()))),
+        ];
+        for (name, evil) in evils {
+            let took = time_of(evil);
+            assert!(took < Duration::from_millis(400), "{name}: {took:?}");
+        }
     }
 
     #[test]

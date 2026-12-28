@@ -165,6 +165,7 @@ pub const TEXTS: Texts = Texts {
         progress: "Deine Erfolge, Quests, Tagesaufgaben und Preise sehen",
         quests: "In deinem Namen Quests beginnen und abbrechen",
         read_clipboard: "Lesen, was du kopiert hast, aber nur wenn du in sein Fenster klickst",
+        floor: "Den Boden der Räume ändern, in denen du das darfst, für alle, aber nur wenn du in sein Fenster klickst",
         variables: "Ändern, wie das Hotel den Client einrichtet, zum Beispiel die Bilder der Hotelansicht",
         wired: "Werte der Wired in Räumen ändern, in denen du das darfst. Das kann auch Möbel und Nutzer bewegen und drehen",
         web: "Bei seinen Internetseiten etwas abfragen und dorthin senden",

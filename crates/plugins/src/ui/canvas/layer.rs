@@ -17,6 +17,10 @@ impl Layer {
         Self(Rc::new(wire::encode(figures)))
     }
 
+    pub fn weight(&self) -> usize {
+        self.0.len()
+    }
+
     pub fn figures(&self) -> Vec<Figure> {
         wire::decode(&self.0).unwrap_or_default()
     }

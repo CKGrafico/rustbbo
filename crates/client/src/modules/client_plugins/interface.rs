@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use platform::clock::Instant;
 use plugins::actions::Argument;
 use plugins::events::{Closed, EventKind, Opened, Opening};
+use plugins::keys::Shortcut;
 use plugins::limits::{MOST_QUESTIONS, REDRAW};
 use plugins::ui::{Change, Kind, Touch, Widget};
 use plugins::windows::Page;
@@ -12,7 +13,7 @@ use super::cover::Cover;
 use super::desk::Wish;
 use super::pages::{self, Turned};
 use super::roster::running_named;
-use super::running::Cause;
+use super::running::{Cause, Clicked};
 use super::sight::Sight;
 use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes};
 use super::{NAME, Plugins};
@@ -271,10 +272,15 @@ impl Plugins {
     }
 
     pub fn touch(&mut self, ctx: &mut Ctx, view: View, touch: Option<Touch>) {
+        let clicked = Clicked::by(touch.as_ref());
+        self.touch_after(ctx, view, (touch, clicked));
+    }
+
+    fn touch_after(&mut self, ctx: &mut Ctx, view: View, (touch, clicked): (Option<Touch>, Clicked)) {
         let Some((plugin, action, given)) = self.interface.drawn_by(view) else { return };
         let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return };
         let is_touched = touch.is_some();
-        let (widgets, wishes) = self.running[index].view(ctx, action, given, touch);
+        let (widgets, wishes) = self.running[index].view_after(ctx, action, given, (touch, clicked));
         if let Some(widgets) = widgets {
             let start = Instant::now();
             self.interface.show(ctx, view, self.running[index].cover(), widgets);
@@ -288,9 +294,17 @@ impl Plugins {
         }
     }
 
+    pub fn press_over_a_window(&mut self, ctx: &mut Ctx, shortcut: Shortcut) -> bool {
+        let mut windows = self.interface.windows.iter().enumerate();
+        let Some((window, touch)) = windows.find_map(|(at, window)| Some((at, window.key(ctx, shortcut)?))) else { return false };
+        self.touch(ctx, View::Window(window), Some(touch));
+        true
+    }
+
     pub fn react(&mut self, ctx: &mut Ctx, view: View, outcome: Outcome) {
         match outcome {
             Outcome::Touched(touch) => self.touch(ctx, view, Some(touch)),
+            Outcome::Left(touch) => self.touch_after(ctx, view, (Some(touch), Clicked::Nowhere)),
             Outcome::Asked { question, touch } => {
                 let Some((plugin, action, given)) = self.interface.drawn_by(view) else { return };
                 let purpose = Purpose::Touch { action, given: given.clone(), touch };

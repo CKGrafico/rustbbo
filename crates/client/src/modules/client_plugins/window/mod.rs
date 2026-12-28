@@ -22,6 +22,7 @@ mod tabs;
 mod tidy;
 
 use plugins::actions::{Argument, Panel as Side, Place};
+use plugins::keys::Shortcut;
 use plugins::ui::{Change, Touch, Widget};
 use plugins::windows::Page;
 use ui::skin::Rect;
@@ -477,7 +478,7 @@ impl PluginWindow {
                 return Some(self.board.click(ctx, &popover.frame.window, &path).map_or(Step::Nothing, Step::Did));
             }
             Event::RightClick { x, y } if !popover.frame.window.contains(x as i32, y as i32) => {
-                return Some(Step::Did(self.right_click(ctx, x as i32, y as i32).unwrap_or(Outcome::Touched(left))));
+                return Some(Step::Did(self.right_click(ctx, x as i32, y as i32).unwrap_or(Outcome::Left(left))));
             }
             _ => {}
         }
@@ -494,6 +495,13 @@ impl PluginWindow {
     fn path_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Vec<String>> {
         let window = &self.frame.window;
         window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten()
+    }
+
+    pub fn key(&self, ctx: &Ctx, shortcut: Shortcut) -> Option<Touch> {
+        let (x, y) = ctx.state.ui.mouse;
+        let is_over = |window: &Window| window.accepts(&ctx.state.ui, x, y);
+        let is_over = is_over(&self.frame.window) || self.popover.as_ref().is_some_and(|popover| is_over(&popover.frame.window));
+        if is_over && !self.is_hidden { self.board.key(shortcut) } else { None }
     }
 
     fn right_click(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Outcome> {
@@ -538,7 +546,7 @@ impl PluginWindow {
     }
 
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Outcome> {
-        self.left.take().or_else(|| self.board.typed(ctx)).map(Outcome::Touched)
+        self.left.take().map(Outcome::Left).or_else(|| self.board.typed(ctx).map(Outcome::Touched))
     }
 
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {

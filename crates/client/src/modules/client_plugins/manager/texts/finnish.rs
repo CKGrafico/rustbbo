@@ -165,6 +165,7 @@ pub const TEXTS: Texts = Texts {
         progress: "Nähdä saavutuksesi, tehtäväsi, päivän tehtävät ja palkinnot",
         quests: "Aloittaa ja lopettaa tehtäviä nimissäsi",
         read_clipboard: "Lukea, mitä olet kopioinut, vain kun napsautat sen ikkunaa",
+        floor: "Muuttaa niiden huoneiden lattiaa, joissa sinä saat, kaikille, vain kun napsautat sen ikkunaa",
         variables: "Muuttaa, miten hotelli määrittää asiakasohjelman, kuten hotellinäkymän kuvat",
         wired: "Muuttaa wiredien arvoja huoneissa, joissa sinä saat. Se voi myös siirtää ja kääntää huonekaluja ja käyttäjiä",
         web: "Pyytää ja lähettää tietoja omille verkkosivuilleen",

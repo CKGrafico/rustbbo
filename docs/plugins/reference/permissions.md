@@ -227,3 +227,9 @@ Calls: [`Hotel.set_external_variable`](calls.md#hotel), [`Hotel.reset_external_v
 Repeat what its other permissions allow, such as speaking or using furni, without you doing anything and also while you are away.
 
 Calls: [`Clock.automate`](calls.md#clock).
+
+## floor
+
+Change the floor of the rooms where you may, for everybody, only when you click something in its window.
+
+Calls: [`FloorEditor.save`](calls.md#flooreditor).

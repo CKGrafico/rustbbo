@@ -1140,8 +1140,8 @@ And the Spanish in `texts/es.json`. `{}` is whatever changes:
 
 ## Undo in the editor of the floor
 
-`floor_plan` comes once for each stroke, and `FloorEditor.set_plan` changes what is drawn. Nothing reaches the room until the
-player saves it.
+`floor_plan` comes once for each stroke, and `FloorEditor.set_plan` changes what is drawn. Nothing reaches the room until it is
+saved.
 
 ```rust
 #[plugin]
@@ -1259,7 +1259,8 @@ impl FromAbove {
 ## A window like the one of the client
 
 The same plan, with the buttons, the tiles, the colours and the frame of the editor of the client, and a zoom of its own. It grows
-with its window:
+with its window. The button saves the floor, as the one of the editor does: `FloorEditor.save` only works right after a click in your
+window, and needs the permission `floor`:
 
 ```html views/plan.html
 <div class="plan" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
@@ -1267,6 +1268,7 @@ with its window:
   <ui-container-button id="lower" class="skin-3 tool"><img src="floor_plan_editor_sink_tile" class="skin-3 icon"/></ui-container-button>
   <button id="closer" class="skin-3 button-shiny-regular">+</button>
   <button id="farther" class="skin-3 button-shiny-regular">-</button>
+  <button id="save" class="skin-3 button-shiny-regular">Save</button>
   <canvas id="floor" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
 </div>
 
@@ -1278,6 +1280,7 @@ with its window:
 #lower { left: 55px; }
 #closer { position: absolute; left: 0px; top: 48px; width: 51px; height: 26px; }
 #farther { position: absolute; left: 55px; top: 48px; width: 51px; height: 26px; }
+#save { position: absolute; left: 0px; top: 80px; width: 106px; height: 26px; }
 #floor { position: absolute; left: 116px; top: 0px; width: 344px; height: 320px; }
 </style>
 ```
@@ -1319,6 +1322,10 @@ impl Heights {
             if view.farther.clicked() {
                 self.sight.zoom_to(self.sight.zoom - 1);
             }
+            view.save.enable(FloorEditor.can_save());
+            if view.save.clicked() {
+                FloorEditor.save();
+            }
             let touch = view
                 .floor
                 .draw(|draw| {
@@ -1354,6 +1361,8 @@ fn a_tile_is_raised_and_lowered_and_the_zoom_moves() {
     client.open(Heights::WINDOW).on_canvas("floor").click_canvas(middle).click_canvas(middle);
     client.open(Heights::WINDOW).click("lower").on_canvas("floor").click_canvas(middle);
     client.draw_floor(|plan| assert_eq!(plan.height((2, 1)), Some(1)));
+    client.open(Heights::WINDOW).click("save");
+    assert!(client.did(|| FloorEditor.save()));
     let seen = Sight { width: 344, height: 320, ..Sight::default() };
     client.open(Heights::WINDOW).see_canvas(seen).click("closer");
     assert_eq!((client.plugin().sight.zoom, client.plugin().sight.corner), (2, (86, 80).into()));

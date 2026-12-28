@@ -91,13 +91,22 @@ pub trait FloorEditorHost {
     /// What is drawn in the editor now, or nothing when it is closed.
     fn plan(&mut self) -> Option<FloorPlan>;
 
-    /// Changes what is drawn in the editor. The player still has to save it. The tiles with furni stay as they are, and a plan that
+    /// Changes what is drawn in the editor. The room only changes when it is saved. The tiles with furni stay as they are, and a plan that
     /// is larger than the hotel accepts is left out.
     fn set_plan(&mut self, plan: &FloorPlan);
 
     /// The tiles that have furni on them, which nobody can change in the editor: `set_plan` leaves them as they are. It is empty
     /// when the editor is closed, and until the hotel says which ones they are.
     fn taken(&mut self) -> Vec<Tile>;
+
+    /// Whether what is drawn can be saved: the editor is open and the hotel lets the player save it.
+    fn can_save(&mut self) -> bool;
+
+    /// Saves what is drawn, as the button of the editor does. Only right after the user clicks something in a window of the plugin,
+    /// and once for each click: any other time nothing happens. What `set_plan` draws in that same click is not saved until the next
+    /// one, so that the user sees it before. The room changes for everybody.
+    #[needs(Floor)]
+    fn save(&mut self);
 }
 
 #[cfg(test)]

@@ -32,3 +32,13 @@ pub const MOST_POINTS: usize = 1_000;
 pub const MOST_ZOOM: u32 = 16;
 /// The points of a movement that are told at once.
 pub const LONGEST_PATH: usize = 256;
+/// What the drawings of a view weigh as they travel, all of them together.
+pub const MOST_WRITTEN: usize = 2 * 1024 * 1024;
+/// The corners and the points of everything a view draws in its canvases.
+pub const MOST_POINTS_TOGETHER: usize = 50_000;
+/// The letters of everything a view writes in its canvases.
+pub const MOST_LETTERS_TOGETHER: usize = 50_000;
+/// The avatars, and the furni as they are in the room, that a view draws in its canvases.
+pub const MOST_MODELS: usize = 500;
+/// The size of the largest letters of a canvas.
+pub const LARGEST_LETTERS: u32 = 200;

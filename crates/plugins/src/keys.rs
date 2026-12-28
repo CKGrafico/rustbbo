@@ -193,6 +193,18 @@ impl Key {
     }
 }
 
+impl From<Key> for Shortcut {
+    fn from(key: Key) -> Self {
+        Self::new(key)
+    }
+}
+
+impl From<(Modifier, Key)> for Shortcut {
+    fn from((modifier, key): (Modifier, Key)) -> Self {
+        Self::with(modifier, key)
+    }
+}
+
 impl Shortcut {
     /// The one of `#[key]`, which has to be a key that can run something.
     #[doc(hidden)]

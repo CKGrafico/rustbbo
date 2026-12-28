@@ -3,6 +3,8 @@ use super::shapes::{Brush, Ink};
 
 const FULL: f32 = 255.0;
 const PIECE: f32 = 16.0;
+const PIXELS_AT_ONCE: usize = 8;
+const EACH_PIECE: usize = 16;
 
 #[derive(Default)]
 pub struct Mask {
@@ -26,6 +28,24 @@ impl Bounds {
         });
         Self { from: all.from.map(|side| side - margin), to: all.to.map(|side| side + margin) }
     }
+}
+
+fn seen(pair: &[Spot], margin: f32, size: (i32, i32)) -> Option<[Spot; 2]> {
+    let (from, to) = (pair[0], pair[1]);
+    let (mut begins, mut ends) = (0.0f32, 1.0f32);
+    for (side, size) in [(0, size.0 as f32), (1, size.1 as f32)] {
+        let (start, away) = (from[side], to[side] - from[side]);
+        if away.abs() < f32::EPSILON {
+            if start < -margin || start > size + margin {
+                return None;
+            }
+            continue;
+        }
+        let (one, other) = ((-margin - start) / away, (size + margin - start) / away);
+        (begins, ends) = (begins.max(one.min(other)), ends.min(one.max(other)));
+    }
+    let at = |part: f32| [0, 1].map(|side| from[side] + (to[side] - from[side]) * part);
+    (begins <= ends).then(|| [at(begins), at(ends)])
 }
 
 pub fn part(inside: f32) -> f32 {
@@ -61,22 +81,25 @@ pub fn in_a_polygon(at: Spot, corners: &[Spot]) -> f32 {
 }
 
 impl Mask {
-    pub fn begin(&mut self, bounds: Bounds, (width, height): (i32, i32)) {
+    pub fn begin(&mut self, brush: &mut Brush, bounds: Bounds) {
+        let (width, height) = brush.size;
         let from = (bounds.from[0].floor().max(0.0) as i32, bounds.from[1].floor().max(0.0) as i32);
         let to = ((bounds.to[0].ceil() as i32).min(width), (bounds.to[1].ceil() as i32).min(height));
         let side = |from: i32, to: i32| usize::try_from(to - from).unwrap_or_default();
-        (self.corner, self.size) = (from, (side(from.0, to.0), side(from.1, to.1)));
+        let size = (side(from.0, to.0), side(from.1, to.1));
+        let has_time = brush.has_time_for(size.0 * size.1 / PIXELS_AT_ONCE);
+        (self.corner, self.size) = (from, if has_time { size } else { (0, 0) });
         self.levels.clear();
         self.levels.resize(self.size.0 * self.size.1, 0);
     }
 
-    pub fn add(&mut self, brush: &mut Brush, bounds: Bounds, covered: impl Fn(Spot) -> f32) {
+    pub fn add(&mut self, brush: &mut Brush, bounds: Bounds, (steps, covered): (usize, impl Fn(Spot) -> f32)) {
         let clamp = |side: f32, corner: i32, most: usize| (side as i32 - corner).clamp(0, most as i32) as usize;
         let (left, right) =
             (clamp(bounds.from[0].floor(), self.corner.0, self.size.0), clamp(bounds.to[0].ceil(), self.corner.0, self.size.0));
         let (top, bottom) =
             (clamp(bounds.from[1].floor(), self.corner.1, self.size.1), clamp(bounds.to[1].ceil(), self.corner.1, self.size.1));
-        if right <= left || bottom <= top || !brush.has_time_for((right - left) * (bottom - top)) {
+        if right <= left || bottom <= top || !brush.has_time_for((right - left) * (bottom - top) * steps) {
             return;
         }
         for row in top..bottom {
@@ -91,12 +114,16 @@ impl Mask {
     pub fn stroke(&mut self, brush: &mut Brush, points: &[Spot], width: f32) {
         let half = width / 2.0;
         for pair in points.windows(2) {
+            let Some(pair) = seen(pair, half + 1.0, brush.size) else { continue };
             let away = [pair[1][0] - pair[0][0], pair[1][1] - pair[0][1]];
             let pieces = (away[0].hypot(away[1]) / PIECE).ceil().max(1.0);
             let at = |piece: f32| [0, 1].map(|side| pair[0][side] + away[side] * piece / pieces);
             for piece in 0..pieces as usize {
+                if !brush.has_time_for(EACH_PIECE) {
+                    return;
+                }
                 let (from, to) = (at(piece as f32), at(piece as f32 + 1.0));
-                self.add(brush, Bounds::around([from, to], half + 1.0), |spot| part(half - to_segment(spot, from, to)));
+                self.add(brush, Bounds::around([from, to], half + 1.0), (1, |spot| part(half - to_segment(spot, from, to))));
             }
         }
     }
@@ -147,8 +174,8 @@ mod tests {
     fn a_smooth_circle_covers_what_a_circle_does() {
         let bounds = Bounds::around([[50.0, 50.0]], 21.0);
         let quads = painted(|mask, brush| {
-            mask.begin(bounds, (100, 100));
-            mask.add(brush, bounds, |at| part(in_a_circle(at, [50.0, 50.0], 20.0)));
+            mask.begin(brush, bounds);
+            mask.add(brush, bounds, (1, |at| part(in_a_circle(at, [50.0, 50.0], 20.0))));
         });
         assert!((amount(&quads) - 1256.6).abs() < 8.0, "{}", amount(&quads));
         assert!(quads.iter().any(|quad| quad.opacity > 0.1 && quad.opacity < 0.9), "its edge is soft");
@@ -158,7 +185,7 @@ mod tests {
     fn a_line_with_corners_is_as_thick_everywhere() {
         let points = [[10.0, 50.0], [50.0, 10.0], [90.0, 50.0]];
         let quads = painted(|mask, brush| {
-            mask.begin(Bounds::around(points, 3.0), (100, 100));
+            mask.begin(brush, Bounds::around(points, 3.0));
             mask.stroke(brush, &points, 3.0);
         });
         let length = 2.0 * 40.0f32.hypot(40.0);
@@ -174,11 +201,19 @@ mod tests {
         let away = Bounds { from: [200.0, 200.0], to: [260.0, 260.0] };
         assert!(
             painted(|mask, brush| {
-                mask.begin(away, (100, 100));
-                mask.add(brush, away, |_| 1.0);
+                mask.begin(brush, away);
+                mask.add(brush, away, (1, |_| 1.0));
             })
             .is_empty()
         );
+    }
+
+    #[test]
+    fn only_what_is_seen_of_a_line_is_drawn() {
+        let length = seen(&[[-1e6, 50.0], [1e6, 50.0]], 2.0, (100, 100)).map(|pair| pair[1][0] - pair[0][0]);
+        assert!(length.is_some_and(|length| (length - 104.0).abs() < 1.0), "{length:?}");
+        assert_eq!(seen(&[[-50.0, -9.0], [150.0, -9.0]], 2.0, (100, 100)), None);
+        assert_eq!(seen(&[[300.0, 0.0], [400.0, 100.0]], 2.0, (100, 100)), None);
     }
 
     #[test]

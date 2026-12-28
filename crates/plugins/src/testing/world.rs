@@ -130,6 +130,7 @@ pub struct World {
     pub clipboard: Option<String>,
     /// Whether the user has just clicked in a window of the plugin, which is when it can read the clipboard.
     pub is_clicked: bool,
+    pub has_drawn_the_floor: bool,
     /// Those who were in the room and have left, to be the same ones when they come back.
     pub gone: Vec<User>,
     ids: BTreeMap<String, i32>,
@@ -198,6 +199,7 @@ impl Default for World {
             club: Club::None,
             clipboard: None,
             is_clicked: false,
+            has_drawn_the_floor: false,
             gone: Vec::new(),
             ids: BTreeMap::new(),
             rooms: vec![FIRST_ROOM.to_owned()],
@@ -355,6 +357,10 @@ impl World {
         }
         let told = self.told.iter().find(|(question, _)| *question == call).map(|(_, reply)| reply.clone());
         let reply = told.or_else(|| self.known(&call));
+        if let Some(why) = self.why_not(&call) {
+            self.refused.push(format!("{}: {why}", call.written()));
+            return Ok(wire::encode(&()));
+        }
         if !call.is_read() {
             self.follow(&call);
             if !matches!(call, Call::Clock(_)) {
@@ -384,6 +390,7 @@ impl World {
             Call::Clock(ClockCall::Seconds {}) => wire::encode(&((calendar::START + self.now).as_secs() as i64)),
             Call::Clock(ClockCall::OpenFor {}) => wire::encode(&self.now),
             Call::FloorEditor(FloorEditorCall::Plan {}) => wire::encode(&self.floor_plan),
+            Call::FloorEditor(FloorEditorCall::CanSave {}) => wire::encode(&self.floor_plan.is_some()),
             Call::FloorEditor(FloorEditorCall::Taken {}) => wire::encode(&self.taken_floor()),
             Call::Friends(FriendsCall::All {}) => wire::encode(&self.friends),
             Call::Friends(FriendsCall::Online {}) => {
@@ -515,6 +522,20 @@ impl World {
         }
     }
 
+    /// Why the client would leave this order out.
+    fn why_not(&mut self, call: &Call) -> Option<&'static str> {
+        match call {
+            Call::FloorEditor(FloorEditorCall::Save {}) if self.floor_plan.is_none() => Some("the editor of the floor is closed"),
+            Call::FloorEditor(FloorEditorCall::Save {}) if self.has_drawn_the_floor => {
+                Some("the player has not seen what was drawn in this same click: save it in the next one")
+            }
+            Call::FloorEditor(FloorEditorCall::Save {}) if !std::mem::take(&mut self.is_clicked) => {
+                Some("it only saves right after a click in a window of the plugin, and once for each click")
+            }
+            _ => None,
+        }
+    }
+
     /// What changes in the client when the plugin orders something.
     fn follow(&mut self, call: &Call) {
         if let Call::Client(ClientCall::Set { setting, is_on }) = call {
@@ -528,6 +549,7 @@ impl World {
             Call::Chat(ChatCall::Write { text }) => self.written = short(text, LONGEST_SPEECH),
             Call::Chat(ChatCall::ClearHistory {}) => self.history.clear(),
             Call::Clipboard(ClipboardCall::Write { text }) => self.clipboard = Some(text.clone()),
+            Call::FloorEditor(FloorEditorCall::SetPlan { .. }) => self.has_drawn_the_floor = true,
             Call::Clock(ClockCall::Wake { number, wait, again }) => {
                 self.wake(*number, *wait, *again, Rhythm::of(self.rhythm, *again));
             }

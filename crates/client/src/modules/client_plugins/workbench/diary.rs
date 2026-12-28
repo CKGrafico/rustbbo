@@ -136,6 +136,7 @@ fn touched(change: &Change) -> String {
         Change::Number(number) => format!("moved to {number}"),
         Change::Picked(index) => format!("picked the number {}", index + 1),
         Change::Slot(touch) => format!("{touch:?}"),
+        Change::Key => "a key".to_owned(),
         Change::Seen(sight) => format!("seen x{} from {}, {}", sight.zoom, sight.corner.x, sight.corner.y),
         Change::Canvas(touch) => {
             let on = touch.id.map(|id| format!(" on {id}")).unwrap_or_default();

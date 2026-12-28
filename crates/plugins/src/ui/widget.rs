@@ -5,9 +5,10 @@ use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::Direction;
-use super::canvas::{CanvasLook, CanvasTouch, Sight};
+use super::canvas::{CanvasLook, CanvasTouch, Gesture, Sight};
 use super::slot::SlotTouch;
 use crate::color::Color;
+use crate::keys::Shortcut;
 use crate::room::FurniLook;
 
 /// A picture of a plugin.
@@ -184,6 +185,8 @@ pub enum Kind {
     Canvas(CanvasLook),
     /// It has no picture: the colour of the frame of the window.
     Frame(Color),
+    /// It has no picture: a key that is pressed while the pointer is over the window touches this.
+    Key(Shortcut),
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -300,11 +303,50 @@ pub enum Change {
     Canvas(CanvasTouch),
     /// Only for a canvas that says how it is seen.
     Seen(Sight),
+    /// Only for a key of a window.
+    Key,
+}
+
+impl Touch {
+    /// Whether the player has clicked something, and not only moved the pointer, turned the wheel or written.
+    pub fn is_a_click(&self) -> bool {
+        match &self.change {
+            Change::Text(_) | Change::Seen(_) | Change::Key => false,
+            Change::Canvas(touch) => {
+                matches!(touch.gesture, Gesture::Released | Gesture::Clicked | Gesture::RightClicked)
+            }
+            _ => true,
+        }
+    }
+
+    /// Whether the player has done something on purpose, and it is not only that the pointer went by.
+    pub fn is_on_purpose(&self) -> bool {
+        match &self.change {
+            Change::Seen(_) => false,
+            Change::Canvas(touch) => !matches!(touch.gesture, Gesture::Hovered | Gesture::Left),
+            _ => true,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::room::Held;
+
+    #[test]
+    fn a_pointer_that_goes_by_is_not_a_click() {
+        let of = |change| {
+            let touch = Touch { id: 1, change };
+            (touch.is_a_click(), touch.is_on_purpose())
+        };
+        let canvas = |gesture| of(Change::Canvas(CanvasTouch::passing(gesture, (1, 1).into(), None, Held::default())));
+        assert_eq!([Gesture::Released, Gesture::Clicked, Gesture::RightClicked].map(canvas), [(true, true); 3]);
+        assert_eq!([Gesture::Hovered, Gesture::Left].map(canvas), [(false, false); 2]);
+        assert_eq!([Gesture::Pressed, Gesture::Dragged, Gesture::Wheel(1)].map(canvas), [(false, true); 3], "each press is one click, when it ends");
+        assert_eq!((of(Change::Seen(Sight::default())), of(Change::Key)), ((false, false), (false, true)));
+        assert_eq!((of(Change::Clicked), of(Change::Text(String::new()))), ((true, true), (false, true)));
+    }
     use crate::wire;
 
     fn nested(levels: u32) -> Widget {

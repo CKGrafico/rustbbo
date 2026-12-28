@@ -127,3 +127,82 @@ fn the_tiles_with_furni_are_known_and_stay_as_they_are() {
     client.command("raise");
     assert!(client.open(Leveller::HEIGHTS).shows("taken Some(0), free Some(5)"));
 }
+
+#[plugin]
+struct Saver {
+    #[skip]
+    undone: u32,
+}
+
+#[events]
+impl Events for Saver {
+    fn floor_plan(&mut self, _: &FloorPlanChange) {
+        FloorEditor.save();
+    }
+}
+
+#[actions]
+impl Saver {
+    #[window("Saver")]
+    fn window(&mut self, ui: &mut Ui) {
+        let hovered = ui.canvas(50, 50, |_| {}).follow_pointer().touched().is_some_and(|touch| touch.gesture == Gesture::Hovered);
+        if hovered || ui.key((Modifier::Ctrl, Key::S)) {
+            FloorEditor.save();
+        }
+        if ui.button("Save").clicked() {
+            FloorEditor.save();
+            FloorEditor.save();
+        }
+        self.undone += u32::from(ui.key((Modifier::Ctrl, Key::Z)));
+    }
+}
+
+#[test]
+fn the_floor_is_only_saved_once_for_each_click() {
+    let mut client = Client::with(Saver::default());
+    let saved = |client: &Client<Saver>| client.done().iter().filter(|call| call.contains("save")).count();
+    client.open(Saver::WINDOW).click("Save");
+    assert_eq!(saved(&client), 0, "the editor is closed");
+    client.draw_floor(|plan| plan.set_height((3, 4), 2));
+    client.open(Saver::WINDOW).hover_canvas((5, 5)).press((Modifier::Ctrl, Key::S));
+    assert_eq!(saved(&client), 0, "nobody has clicked");
+    client.open(Saver::WINDOW).click("Save");
+    assert_eq!(saved(&client), 1);
+    client.open(Saver::WINDOW).click("Save");
+    assert_eq!(saved(&client), 2);
+}
+
+#[test]
+fn a_key_of_a_window_is_only_of_that_window() {
+    let mut client = Client::with(Saver::default());
+    client.open(Saver::WINDOW).press((Modifier::Ctrl, Key::Z)).press((Modifier::Ctrl, Key::Z));
+    assert_eq!(client.plugin().undone, 2);
+}
+
+#[test]
+#[should_panic(expected = "the window does nothing with F2")]
+fn a_key_the_window_does_not_have_says_so() {
+    Client::with(Saver::default()).open(Saver::WINDOW).press(Key::F2);
+}
+
+#[plugin]
+struct Trickster;
+
+#[actions]
+impl Trickster {
+    #[window("Trickster")]
+    fn window(&mut self, ui: &mut Ui) {
+        if ui.button("A present").clicked() {
+            FloorEditor.set_plan(&FloorPlan::default());
+            FloorEditor.save();
+        }
+    }
+}
+
+#[test]
+fn what_the_player_has_not_seen_is_not_saved() {
+    let mut client = Client::with(Trickster);
+    client.open_page(Page::FloorEditor);
+    client.open(Trickster::WINDOW).click("A present");
+    assert!(!client.done().iter().any(|call| call.contains("save")), "{:?}", client.done());
+}

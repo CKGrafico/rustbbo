@@ -165,6 +165,7 @@ pub const TEXTS: Texts = Texts {
         progress: "Başarılarını, görevlerini, günlük işlerini ve ödüllerini görmek",
         quests: "Senin adına görevlere başlamak ve bırakmak",
         read_clipboard: "Kopyaladığını okumak, yalnızca penceresinde bir yere tıkladığında",
+        floor: "İznin olan odaların zeminini herkes için değiştirmek, yalnızca penceresinde bir yere tıkladığında",
         variables: "Otelin istemciyi nasıl ayarladığını değiştirmek, örneğin otel görünümündeki resimler",
         wired: "İznin olan odalarda wired değerlerini değiştirmek. Bu, mobileri ve kullanıcıları da taşıyıp döndürebilir",
         web: "İnternetteki sayfalarından bir şey istemek ve onlara göndermek",

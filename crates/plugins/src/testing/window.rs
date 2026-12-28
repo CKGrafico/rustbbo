@@ -1,9 +1,10 @@
 use std::panic::Location;
 
-use super::shown::{Shown, Thing, Use, right_click_on};
+use super::shown::{Shown, Thing, Use, key_of, right_click_on};
 use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
+use crate::keys::Shortcut;
 use crate::program::Program;
 use crate::belongings::Carried;
 use crate::room::Held;
@@ -175,6 +176,17 @@ impl<'c, P: Program> Window<'c, P> {
             panic!("nothing with \"{text}\" waits for a right click. {}", self.whole_story());
         };
         self.touch(id, Change::Clicked);
+        self
+    }
+
+    /// Presses a key with the pointer over the window, for what asks `ui.key(…)`.
+    #[track_caller]
+    pub fn press(&mut self, shortcut: impl Into<Shortcut>) -> &mut Self {
+        let (given, shortcut) = (self.given(), shortcut.into());
+        let Some(id) = key_of(&self.client.view(self.action, given, None), shortcut) else {
+            panic!("the window does nothing with {shortcut}. {}", self.whole_story());
+        };
+        self.touch(id, Change::Key);
         self
     }
 

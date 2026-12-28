@@ -134,6 +134,7 @@ pub enum Event {
     EditFurniClothes(crate::modules::game_avatar::editor::clothes::FurniClothes),
     OpenFloorPlanEditor,
     DrawFloor(Box<crate::modules::game_floor_plan::draft::Drawing>),
+    SaveFloor,
     OpenChooser(crate::modules::game_room::chooser::Kind),
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },

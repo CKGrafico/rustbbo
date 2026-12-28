@@ -177,7 +177,7 @@ mod tests {
 
     fn change(outcome: Option<Outcome>) -> Option<(u32, Change)> {
         outcome.map(|outcome| match outcome {
-            Outcome::Touched(touch) | Outcome::Asked { touch, .. } => (touch.id, touch.change),
+            Outcome::Touched(touch) | Outcome::Left(touch) | Outcome::Asked { touch, .. } => (touch.id, touch.change),
         })
     }
 

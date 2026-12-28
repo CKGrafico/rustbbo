@@ -1,5 +1,5 @@
 const STEP: f32 = 3.0;
-const MOST_STEPS: f32 = 512.0;
+pub const MOST_STEPS: f32 = 128.0;
 
 pub type Spot = [f32; 2];
 

@@ -20,7 +20,7 @@ use plugins::overlay::Mark;
 use plugins::packets::PacketName;
 use plugins::permission::Permission;
 use plugins::rhythm::Rhythm;
-use plugins::ui::{Change, Touch, Widget};
+use plugins::ui::{Touch, Widget};
 use ui::skin::Rect;
 
 use self::effort::Effort;
@@ -82,6 +82,18 @@ pub struct Running {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Clicked {
+    Inside,
+    Nowhere,
+}
+
+impl Clicked {
+    pub fn by(touch: Option<&Touch>) -> Self {
+        if touch.is_some_and(Touch::is_a_click) { Self::Inside } else { Self::Nowhere }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
     Player,
     Clock,
@@ -116,6 +128,7 @@ impl Running {
             records: shared.records,
             diary: shared.diary,
             is_clicked: false,
+            has_drawn_the_floor: false,
             rhythm: None,
             automation: Automation::of(machine.additions()),
             reach: Reach { permissions: machine.permissions().to_vec(), hosts: package.about.hosts().to_vec() },
@@ -391,11 +404,22 @@ impl Running {
     }
 
     pub fn view(&mut self, ctx: &mut Ctx, action: usize, given: Argument, touch: Option<Touch>) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        let clicked = Clicked::by(touch.as_ref());
+        self.view_after(ctx, action, given, (touch, clicked))
+    }
+
+    pub fn view_after(
+        &mut self,
+        ctx: &mut Ctx,
+        action: usize,
+        given: Argument,
+        (touch, clicked): (Option<Touch>, Clicked),
+    ) -> (Option<Vec<Widget>>, Vec<Wish>) {
         if touch.is_some() {
             self.touched(ctx);
         }
-        self.follow(if touch.is_some() { Cause::Player } else { Cause::Clock });
-        self.kept.is_clicked = touch.as_ref().is_some_and(|touch| !matches!(touch.change, Change::Text(_)));
+        self.follow(if touch.as_ref().is_some_and(Touch::is_on_purpose) { Cause::Player } else { Cause::Clock });
+        (self.kept.is_clicked, self.kept.has_drawn_the_floor) = (clicked == Clicked::Inside, false);
         let (output, wishes) = self.ask(ctx, &Input::View { action: action as u32, given, touch });
         self.kept.is_clicked = false;
         let Some(Output::View(mut widgets)) = output else { return (None, wishes) };

@@ -385,6 +385,35 @@ When the key forgets something, the test of the plugin fails and says so. In the
 
 In the settings page of a plugin a canvas is only told about the left button.
 
+## Keys of a window
+
+`ui.key(…)` is a key that only works while the pointer is over that window:
+
+```rust
+#[plugin]
+struct Counter {
+    count: u32,
+}
+
+#[actions]
+impl Counter {
+    #[window("Counter")]
+    fn window(&mut self, ui: &mut Ui) {
+        ui.text(self.count);
+        if ui.button("One more").clicked() || ui.key((Modifier::Ctrl, Key::U)) {
+            self.count += 1;
+        }
+        if ui.key(Key::Delete) {
+            self.count = 0;
+        }
+    }
+}
+```
+
+There it goes before the same key of the client and of other plugins, so Ctrl + Z can undo what is done in your window. While
+the player writes a text, the keys that edit it are for the text. For a key that works everywhere, use
+[`#[key]`](places.md).
+
 ## Tabs
 
 ```rust

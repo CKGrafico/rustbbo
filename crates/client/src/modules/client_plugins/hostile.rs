@@ -8,7 +8,7 @@ use std::time::Duration;
 use framework::Bus;
 use plugin_host::{About, Machine, Package};
 use plugins::actions::{Action, Argument, Place};
-use plugins::api::{Again, Call, Chat, Clock, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
+use plugins::api::{Again, Call, Chat, Clock, FloorEditor, FloorPlan, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
 use plugins::events::{AlertSource, Click, Event as Heard, EventKind, HotelAlert, KeyPress, ModeratorAlert, UserAway};
 use plugins::guest::native::with_client;
 use plugins::keys::{Key, Shortcut};
@@ -17,6 +17,7 @@ use plugins::objects::{Gender, Look, User};
 use plugins::permission::Permission;
 use plugins::rhythm;
 use plugins::room::{Held, Target};
+use plugins::ui::{CanvasTouch, Change, Gesture, Point, Sight, Touch};
 use plugins::wire;
 use proto::messages::ChangeMotto;
 use serde_json::json;
@@ -28,11 +29,12 @@ use super::manager::Bound;
 use super::manager::handed::{self, Useless};
 use super::manager::shelf::{Trouble, Trust};
 use super::opened::Opened;
-use super::running::{Cause, Running};
+use super::running::{Cause, Clicked, Running};
 use super::store::Saved;
 use super::{Pace, Plugins};
 use crate::engine::Engine;
 use crate::host::{Client, Ctx, Event};
+use crate::modules::game_floor_plan::draft::{Draft, Drawing, Origin};
 use crate::modules::game_sound::{SoundRequest, VolumeKind};
 
 const ANSWER_AT: usize = 1024;
@@ -507,4 +509,32 @@ fn what_a_plugin_put_in_the_place_of_a_choice_goes_with_it() {
         let [Event::Sound(lent), .., Event::Sound(returned)] = sounds.as_slice() else { panic!("{sounds:?}") };
         assert_eq!((lent, returned), (&SoundRequest::Lend(VolumeKind::Music, 0.2), &SoundRequest::GiveBack(VolumeKind::Music, None)));
     }
+}
+
+#[test]
+fn the_floor_is_only_saved_by_a_click_on_what_the_player_has_seen() {
+    let saves = |calls: Vec<Call>, touch: Option<Touch>, clicked: Clicked| {
+        let mut bench = Bench::new(&[("evil", asks(1, calls))]);
+        let drawing = Drawing::default();
+        bench.engine.state.floor_draft = Some(Draft { drawing, origin: Origin::Room, turn: 1, taken: Vec::new(), may_save: true });
+        bench.with(|plugins, ctx| drop(plugins.running[0].view_after(ctx, 0, Argument::Nothing, (touch, clicked))));
+        bench.events().iter().filter(|event| matches!(event, Event::SaveFloor)).count()
+    };
+    let save = || call_of(|| FloorEditor.save());
+    let draw = || call_of(|| FloorEditor.set_plan(&FloorPlan::default()));
+    let touch = |change| Some(Touch { id: 0, change });
+    let by = |change: Change| {
+        let touch = touch(change);
+        let clicked = Clicked::by(touch.as_ref());
+        saves(vec![save()], touch, clicked)
+    };
+    let canvas = |gesture| by(Change::Canvas(CanvasTouch::passing(gesture, Point::default(), None, NOTHING)));
+    assert_eq!((by(Change::Clicked), canvas(Gesture::Clicked)), (1, 1));
+    let passing = [Gesture::Hovered, Gesture::Left, Gesture::Wheel(1), Gesture::Pressed, Gesture::Dragged];
+    assert_eq!(passing.map(canvas), [0; 5]);
+    assert_eq!([Change::Key, Change::Text("a".into()), Change::Seen(Sight::default())].map(by), [0; 3]);
+    assert_eq!(saves(vec![save()], None, Clicked::Nowhere), 0, "nobody has touched anything");
+    assert_eq!(saves(vec![save()], touch(Change::Clicked), Clicked::Nowhere), 0, "the click was somewhere else");
+    assert_eq!(saves(vec![save(), save()], touch(Change::Clicked), Clicked::Inside), 1, "once for each click");
+    assert_eq!(saves(vec![draw(), save()], touch(Change::Clicked), Clicked::Inside), 0, "the player has not seen it");
 }

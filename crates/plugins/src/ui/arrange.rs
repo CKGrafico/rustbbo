@@ -1,6 +1,7 @@
 use std::hash::Hash;
 
 use super::{Change, Kind, Response, Tab, TabHead, Ui, Widget};
+use crate::keys::Shortcut;
 
 impl Ui<'_> {
     fn hold(&mut self, view: impl FnOnce(&mut Self), kind: impl FnOnce(Vec<Widget>) -> Kind) -> Response<'_> {
@@ -58,6 +59,17 @@ impl Ui<'_> {
     pub fn right_clicked(&mut self) -> bool {
         let (id, change) = self.touched();
         self.put::<()>(id, Kind::RightClick, false);
+        change.is_some()
+    }
+
+    /// Whether a key has just been pressed while the pointer is over this window: `if ui.key((Modifier::Ctrl, Key::Z)) { self.undo(); }`.
+    ///
+    /// There it goes before the same key of the client and of the other plugins, and anywhere else it does nothing. While a text is
+    /// being written, the keys that edit it are for the text. One that writes a letter needs `Modifier::Ctrl` or `Modifier::Alt`.
+    #[track_caller]
+    pub fn key(&mut self, shortcut: impl Into<Shortcut>) -> bool {
+        let (id, change) = self.touched();
+        self.put::<()>(id, Kind::Key(Shortcut::of_place(shortcut.into())), false);
         change.is_some()
     }
 

@@ -1,6 +1,7 @@
 //! What there is in a window, in the order it is read, and what is together in a row.
 
 use crate::color::Color;
+use crate::keys::Shortcut;
 use crate::ui::{CanvasLook, Kind, Part, PartValue, Shape, SlotLook, Widget};
 
 /// What can be done with something of a window.
@@ -178,6 +179,14 @@ pub fn right_click_on(widgets: &[Widget], text: &str) -> Option<u32> {
         let mut pairs = widgets.windows(2);
         let is_asked = |pair: &&[Widget]| matches!(pair[1].kind, Kind::RightClick) && Shown::of(&pair[..1]).says(text);
         pairs.find(is_asked).map(|pair| pair[1].id)
+    })
+}
+
+/// What a key of the window touches, when it can be used.
+pub fn key_of(widgets: &[Widget], shortcut: Shortcut) -> Option<u32> {
+    widgets.iter().find_map(|widget| match &widget.kind {
+        Kind::Key(known) if *known == shortcut && widget.is_enabled => Some(widget.id),
+        kind => key_of(kind.inside(), shortcut),
     })
 }
 
