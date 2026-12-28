@@ -334,6 +334,16 @@ impl Module<Client> for Help {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::Engine;
+    use crate::host::Settings;
+
+    #[test]
+    fn a_new_report_starts_with_nothing_written() {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let mut help = Help { inputs: ["they insult".into(), "Ann".into(), "ann@example.com".into()], confirmed: true, ..Help::default() };
+        help.open(&mut Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME });
+        assert!(help.inputs.iter().all(String::is_empty) && !help.confirmed);
+    }
 
     #[test]
     fn input_fields_follow_the_widget_order() {

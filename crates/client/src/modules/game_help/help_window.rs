@@ -23,6 +23,8 @@ impl Help {
         if self.dialog.is_some() {
             return;
         }
+        self.inputs = Default::default();
+        self.confirmed = false;
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let texts = |k: &str| boot.gamedata.texts.get(k);
