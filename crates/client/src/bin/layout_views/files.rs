@@ -8,7 +8,7 @@ use framework::View;
 use ui::layout::Layout;
 use ui::skin::Descriptions;
 
-use crate::{Reference, emit, theme, view};
+use crate::{MENDED_SKINS, Reference, emit, theme, view};
 
 const SKIN: &str = "views/skin";
 const CLASSES: &str = "views/classes.css";
@@ -98,11 +98,15 @@ pub fn update(tree: &Tree, inbox: &Path, seen: &Reference) {
         locals.extend(converted.locals.iter().map(|l| (name.to_string(), l.clone())));
     };
     write(&tree.skin("elements.css"), &theme::elements(&seen.elements));
+    let mended: BTreeMap<String, String> = MENDED_SKINS
+        .iter()
+        .filter_map(|name| Some((view_name(name), std::fs::read_to_string(tree.skin(&format!("skins/{}.css", view_name(name)))).ok()?)))
+        .collect();
     clear(&tree.skin("skins"));
     let mut skins: Vec<String> = Vec::new();
     for (name, xml) in &seen.skins {
         let name = view_name(name);
-        write(&tree.skin(&format!("skins/{name}.css")), &theme::skin(xml));
+        write(&tree.skin(&format!("skins/{name}.css")), &mended.get(&name).cloned().unwrap_or_else(|| theme::skin(xml)));
         skins.push(name);
     }
     skins.sort();

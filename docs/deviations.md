@@ -46,6 +46,13 @@ To add one, write its entry in the area it belongs to, in the same commit as the
 - **Reference**: windows can end outside the screen.
 - **Code**: `WindowPainter::window`, `Window::keep_inside`.
 
+### The edge of the bubbles of the Ubuntu style
+
+- **Here**: the pieces of the border meet, with the size they have in the picture.
+- **Reference**: `habbo_skin_bubble_7_xml` puts the three pieces of the right side at different distances and squeezes the others,
+  so the border is broken at the corners.
+- **Code**: `views/skin/skins/skin_bubble_7.css`, which `layout_views` leaves as it is (`MENDED_SKINS`).
+
 ### Windows that open centred
 
 These windows open in the centre the first time instead of at a fixed place:

@@ -21,6 +21,7 @@ use ui::layout::{Layout, Node};
 use ui::skin::{Descriptions, Skin};
 
 const DESCRIPTIONS: &str = "habbo_element_description_xml";
+const MENDED_SKINS: [&str; 1] = ["habbo_skin_bubble_7_xml"];
 
 #[derive(Default)]
 struct Reference {
@@ -108,7 +109,7 @@ fn check_theme(seen: &Reference, reference: &Skinning, ours: &Skinning) -> Vec<S
     if theme::normalized(&reference.descriptions) != ours.descriptions {
         failures.push("element table differs".to_string());
     }
-    for (name, _) in &seen.skins {
+    for (name, _) in seen.skins.iter().filter(|(name, _)| !MENDED_SKINS.contains(&name.as_str())) {
         if reference.skins.get(name.as_str()) != ours.skins.get(view_name(name).as_str()) {
             failures.push(format!("skin {name} differs"));
         }

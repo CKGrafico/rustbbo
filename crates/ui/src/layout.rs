@@ -239,11 +239,7 @@ impl Node {
         let children = e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
         let named =
             e.child("params").map(|p| p.children_named("param").filter_map(|p| p.attr("name")).fold(0, |acc, n| acc | param::named(n)));
-        let style = match (e.num("style"), named) {
-            (Some(style), _) => style as i32,
-            (None, Some(_)) => INHERIT_STYLE,
-            (None, None) => 0,
-        };
+        let style = e.num("style").map_or(INHERIT_STYLE, |style| style as i32);
         let caption = e.attr("caption").map(|c| localize_at(Place::Caption, c, lookup, &mut worded)).unwrap_or_default();
         Self {
             kind: e.name.as_str().into(),
@@ -442,6 +438,15 @@ pub struct Layout {
     pub root: Node,
 }
 
+fn settle_style(node: &mut Node, parent: i32) {
+    if node.style == INHERIT_STYLE {
+        node.style = parent;
+    }
+    for child in &mut node.children {
+        settle_style(child, node.style);
+    }
+}
+
 impl Layout {
     pub fn nodes(xml: &str) -> Result<(Rect, Vec<Node>), quick_xml::Error> {
         let doc = dom::parse(xml)?;
@@ -454,13 +459,24 @@ impl Layout {
         let doc = dom::parse(xml)?;
         let name = doc.attr("name").unwrap_or_default().into();
         let window = doc.child("window").and_then(|w| w.children.first()).cloned().unwrap_or_default();
-        Ok(Self { name, root: Node::from_element(&window, &lookup) })
+        let mut root = Node::from_element(&window, &lookup);
+        settle_style(&mut root, 0);
+        Ok(Self { name, root })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_piece_without_a_style_has_the_one_of_what_holds_it() {
+        let xml = r#"<layout><window><border x="0" y="0" width="9" height="9" params="0" style="7"><children>
+            <bubble_pointer_down x="0" y="0" width="4" height="4" params="16"/></children></border></window></layout>"#;
+        assert_eq!(Layout::parse(xml, |_| None).unwrap().root.children[0].style, 7);
+        let (_, nodes) = Layout::nodes(r#"<layout width="9" height="9"><window><bubble_pointer_down params="16"/></window></layout>"#).unwrap();
+        assert_eq!(nodes[0].style, INHERIT_STYLE);
+    }
 
     #[test]
     fn a_centred_child_stays_centred_when_it_changes_its_own_size() {

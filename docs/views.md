@@ -294,6 +294,8 @@ it only says what a click means, with the path of names that `Window::hit` or `w
 
 ## 10. The converter
 
+A skin the reference draws wrong is mended by hand and listed in `MENDED_SKINS`, so `--update` keeps ours.
+
 `cargo run -p client --bin layout_views <inbox>` loads every layout, control, skin and the element table from the
 reference bundles (through the disk cache) and checks the repository against them: views and controls node for
 node, skins and the element table field for field. It lists every difference and exits with an error

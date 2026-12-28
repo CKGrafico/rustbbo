@@ -15,9 +15,9 @@ layout.bubble_7 .top_left {
 
 layout.bubble_7 .mid_left {
   left: 6px;
-  top: 11px;
-  width: 5px;
-  height: 15px;
+  top: 13px;
+  width: 7px;
+  height: 11px;
   --vertical: stretch;
 }
 
@@ -30,33 +30,33 @@ layout.bubble_7 .btm_left {
 }
 
 layout.bubble_7 .top_center {
-  left: 11px;
+  left: 13px;
   top: 6px;
-  width: 5px;
-  height: 5px;
+  width: 1px;
+  height: 7px;
   --horizontal: stretch;
 }
 
 layout.bubble_7 .mid_center {
-  left: 11px;
-  top: 11px;
-  width: 5px;
-  height: 15px;
+  left: 13px;
+  top: 13px;
+  width: 1px;
+  height: 11px;
   --horizontal: stretch;
   --vertical: stretch;
 }
 
 layout.bubble_7 .btm_center {
-  left: 11px;
-  top: 26px;
-  width: 5px;
-  height: 6px;
+  left: 13px;
+  top: 24px;
+  width: 1px;
+  height: 8px;
   --horizontal: stretch;
   --vertical: move;
 }
 
 layout.bubble_7 .top_right {
-  left: 15px;
+  left: 14px;
   top: 6px;
   width: 7px;
   height: 7px;
@@ -64,10 +64,10 @@ layout.bubble_7 .top_right {
 }
 
 layout.bubble_7 .mid_right {
-  left: 16px;
-  top: 11px;
-  width: 5px;
-  height: 15px;
+  left: 14px;
+  top: 13px;
+  width: 7px;
+  height: 11px;
   --horizontal: move;
   --vertical: stretch;
 }
@@ -103,7 +103,7 @@ template.default_bubble_7 .mid_left {
 }
 
 template.default_bubble_7 .btm_left {
-  --source: 300px 40px 7px 8px;
+  --source: 300px 41px 7px 8px;
 }
 
 template.default_bubble_7 .top_center {
