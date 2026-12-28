@@ -114,7 +114,7 @@ jobs:
         env:
           OUTPUT: RELEASE_NOTES.md
 
-      - name: Add the notes in other languages
+      - name: Use the notes written for this version
         run: bash .github/translated-notes.sh "$TAG" RELEASE_NOTES.md
 
       - name: Full changelog
