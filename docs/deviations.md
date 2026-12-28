@@ -380,6 +380,12 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ## Avatars and menus
 
+### A second click closes the menu also when the name can be changed
+
+- **Here**: clicking a user whose menu is open closes it, always.
+- **Reference**: it does the same, except with the own menu while the account can change its name: it opens again.
+- **Code**: `AvatarMenu::is_user_menu_of`.
+
 ### Users blocked before they come
 
 - **Here**: a blocked user who enters the room is hidden.

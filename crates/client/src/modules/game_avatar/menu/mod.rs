@@ -100,9 +100,16 @@ impl AvatarMenu {
     fn select(&mut self, ctx: &mut Ctx, index: i32) {
         self.wait = wired::Wait::default();
         self.hide_wired();
+        if self.is_user_menu_of(index) {
+            return self.dismiss();
+        }
         if ctx.state.units.get(index).is_some_and(|u| u.info.kind != UnitKind::Pet) {
             self.open_or_wait(ctx, index);
         }
+    }
+
+    fn is_user_menu_of(&self, index: i32) -> bool {
+        self.window.is_some() && self.unit == Some(index) && matches!(self.kind, Kind::Own | Kind::User)
     }
 
     fn open_or_wait(&mut self, ctx: &mut Ctx, index: i32) {
@@ -238,11 +245,15 @@ impl AvatarMenu {
         }
     }
 
-    fn close(&mut self, ctx: &mut Ctx) {
+    fn dismiss(&mut self) {
         self.window = None;
         self.unit = None;
         self.own_mode = own::Mode::Normal;
         self.peer_mode = peer::Mode::Actions;
+    }
+
+    fn close(&mut self, ctx: &mut Ctx) {
+        self.dismiss();
         if matches!(ctx.state.selected, Some(Target::Unit(_))) {
             ctx.state.selected = None;
         }
