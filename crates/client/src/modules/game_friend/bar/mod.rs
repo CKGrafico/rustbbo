@@ -6,7 +6,10 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::games::CheckGameDirectoryStatus;
-use proto::messages::{Friend, FriendActivity, FriendChange, FriendNotification, GetExtendedProfileByName, parse_account_preferences, parse_friend_fragment, parse_friend_update};
+use proto::messages::{
+    Friend, FriendActivity, FriendChange, FriendNotification, GetExtendedProfileByName, parse_account_preferences, parse_friend_fragment,
+    parse_friend_update,
+};
 use proto::wire::Reader;
 use render::Quad;
 use ui::layout::Node;
@@ -59,7 +62,8 @@ pub struct FriendBarModule {
 }
 
 impl ModuleDef<Client> for FriendBarModule {
-    const MANIFEST: Manifest = Manifest::new("game_friend_bar").views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new("game_friend_bar")
+        .views(views::VIEWS)
         .describe("Online friends along the bottom bar")
         .deps(&["client_toolbar"])
         .autoload(35)
@@ -138,10 +142,9 @@ impl FriendBarModule {
                 }
                 self.friends.retain(|f| f.id != id);
             }
-            FriendChange::Added(f) | FriendChange::Updated(f) => {
+            FriendChange::Updated(f) => {
                 let id = f.id;
-                let entry = bar_friend(f);
-                match (self.friends.iter().position(|f| f.id == id), entry) {
+                match (self.friends.iter().position(|f| f.id == id), bar_friend(f)) {
                     (Some(i), Some(e)) => {
                         let activities = std::mem::take(&mut self.friends[i].activities);
                         self.friends[i] = BarFriend { activities, ..e };
@@ -149,8 +152,13 @@ impl FriendBarModule {
                     (Some(i), None) => {
                         self.friends.remove(i);
                     }
-                    (None, Some(e)) => self.friends.push(e),
+                    (None, Some(e)) => self.friends.insert(0, e),
                     (None, None) => {}
+                }
+            }
+            FriendChange::Added(f) => {
+                if self.friends.iter().all(|known| known.id != f.id) {
+                    self.friends.extend(bar_friend(f));
                 }
             }
         }
@@ -228,8 +236,6 @@ impl FriendBarModule {
         match path.last().map(String::as_str) {
             Some("collapse_left") => return self.collapse(ctx, false),
             Some("collapse_right") => return self.collapse(ctx, true),
-            Some("button_left_page") => bar.start = bar.start.saturating_sub(1),
-            Some("button_right_page") => bar.start += 1,
             Some(ALL_FRIENDS) => ctx.emit(Event::FriendList(FriendListAction::Toggle)),
             Some("icon_find_friends") => ctx.emit(Event::FriendList(FriendListAction::OpenSearch)),
             Some("icon_messenger") => {
@@ -259,7 +265,11 @@ impl FriendBarModule {
         let game = self.friends.iter().find(|friend| friend.id == friend_id).and_then(|friend| friend.activities.game());
         ctx.post(&CheckGameDirectoryStatus {});
         ctx.send("EventLog", |w| {
-            w.str("Navigation").str("Friend Bar").str("play_snowstorm_btn_click").str(game.unwrap_or_default()).int(self.friends.len() as i32);
+            w.str("Navigation")
+                .str("Friend Bar")
+                .str("play_snowstorm_btn_click")
+                .str(game.unwrap_or_default())
+                .int(self.friends.len() as i32);
         });
     }
 
@@ -289,6 +299,10 @@ impl FriendBarModule {
 
     fn press(&mut self, x: i32, y: i32) {
         let Some(bar) = self.bar.as_mut() else { return };
+        if let Some(page) = bar.page_at(x, y) {
+            bar.turn(page);
+            self.dirty = true;
+        }
         if bar.selected.is_some() && bar.tab_at(x, y).is_none() {
             bar.selected = None;
             self.dirty = true;
@@ -468,6 +482,25 @@ mod tests {
 
     use super::*;
     use crate::engine::Engine;
+
+    #[test]
+    fn who_connects_goes_first_and_a_new_friend_goes_last() {
+        let friend = |id: i32, online: bool| Friend { id, online, ..Friend::default() };
+        let mut engine = Engine::new(Default::default(), |_| {});
+        let mut bus = Bus::<Client>::default();
+        let ctx = &mut Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
+        let mut module =
+            FriendBarModule { friends: [1, 2].into_iter().filter_map(|id| bar_friend(friend(id, true))).collect(), ..Default::default() };
+        let mut after = |change: FriendChange| {
+            module.apply(ctx, change);
+            module.friends.iter().map(|friend| friend.id).collect::<Vec<_>>()
+        };
+        assert_eq!(after(FriendChange::Updated(friend(3, true))), [3, 1, 2], "somebody has connected");
+        assert_eq!(after(FriendChange::Added(friend(4, true))), [3, 1, 2, 4], "somebody is a friend now");
+        assert_eq!(after(FriendChange::Updated(friend(1, true))), [3, 1, 2, 4], "who was there keeps the place");
+        assert_eq!(after(FriendChange::Updated(friend(1, false))), [3, 2, 4]);
+        assert_eq!(after(FriendChange::Added(friend(5, false))), [3, 2, 4]);
+    }
 
     #[test]
     fn it_opens_as_the_player_left_it_and_tells_the_hotel_when_it_changes() {

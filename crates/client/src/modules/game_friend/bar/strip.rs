@@ -20,7 +20,9 @@ const FIND_HIDDEN: [&str; 3] = ["text", "spacer", "button"];
 const FIND_EXPANDED_HEIGHT: i32 = 164;
 const CONTROLS_X: i32 = 30;
 const FACEBOOK_ICON: &str = "fb_icon_small_png";
-const ROOT_ORDER: [&str; 5] = ["friendtools", "button_left_page", "list", "button_right_page", "collapse_right"];
+const LEFT_PAGE: &str = "button_left_page";
+const RIGHT_PAGE: &str = "button_right_page";
+const ROOT_ORDER: [&str; 5] = ["friendtools", LEFT_PAGE, "list", RIGHT_PAGE, "collapse_right"];
 
 #[derive(Debug, Clone)]
 pub struct BarFriend {
@@ -58,6 +60,12 @@ impl Tab {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Before,
+    After,
+}
+
 pub struct Templates {
     pub bar: Node,
     pub friend: Node,
@@ -76,7 +84,8 @@ pub struct FriendBar {
     pub window: Window,
     pub messenger: MessengerIcon,
     pub collapsed: bool,
-    pub start: usize,
+    start: usize,
+    page: usize,
     pub tabs: Vec<Tab>,
     pub selected: Option<Tab>,
     templates: Templates,
@@ -115,7 +124,7 @@ fn find_tab(template: &Node, index: usize) -> Node {
         }
     }
     if let Some(icon) = node.find_mut("icon") {
-        icon.vars.insert("asset_uri".into(), FIND_ICON.into());
+        icon.set_image(FIND_ICON);
     }
     node
 }
@@ -127,6 +136,7 @@ impl FriendBar {
             messenger: MessengerIcon::default(),
             collapsed: false,
             start: 0,
+            page: 0,
             tabs: Vec::new(),
             selected: None,
             templates,
@@ -142,6 +152,7 @@ impl FriendBar {
         let max = Self::max_tabs(width);
         let total = friends.len() + 1;
         let shown = max.min(total);
+        self.page = max;
         self.start = self.start.min(total - shown);
         self.tabs = friends.iter().skip(self.start).take(max).map(|f| Tab::Friend(f.id)).collect();
         let finds = if self.tabs.len() >= max { 0 } else { (max - self.tabs.len()).min(MIN_TABS.saturating_sub(self.tabs.len()).max(1)) };
@@ -159,10 +170,10 @@ impl FriendBar {
         }
         self.window = Window::new(root);
         let paged = self.tabs.len() < total;
-        self.window.show("button_left_page", paged && !self.collapsed);
-        self.window.show("button_right_page", paged && !self.collapsed);
-        self.window.enable("button_left_page", self.start > 0);
-        self.window.enable("button_right_page", self.start + shown < total);
+        self.window.show(LEFT_PAGE, paged && !self.collapsed);
+        self.window.show(RIGHT_PAGE, paged && !self.collapsed);
+        self.window.enable(LEFT_PAGE, self.start > 0);
+        self.window.enable(RIGHT_PAGE, self.start + shown < total);
         for name in ["list", "collapse_right"] {
             self.window.show(name, !self.collapsed);
         }
@@ -182,6 +193,23 @@ impl FriendBar {
         } else {
             self.selected = None;
         }
+    }
+
+    pub fn turn(&mut self, page: Page) {
+        self.start = match page {
+            Page::Before => self.start.saturating_sub(self.page),
+            Page::After => self.start + self.page,
+        };
+        self.selected = None;
+    }
+
+    pub fn page_at(&self, x: i32, y: i32) -> Option<Page> {
+        let path = self.window.hit(x, y).filter(|_| !self.window.is_disabled_at(x, y))?;
+        path.iter().find_map(|name| match name.as_str() {
+            LEFT_PAGE => Some(Page::Before),
+            RIGHT_PAGE => Some(Page::After),
+            _ => None,
+        })
     }
 
     pub fn apply_messenger(&mut self) {
@@ -205,7 +233,7 @@ impl FriendBar {
                         n.caption = friend.real_name.clone();
                     }
                     if let Some(n) = piece.find_mut("icon") {
-                        n.vars.insert("asset_uri".into(), FACEBOOK_ICON.into());
+                        n.set_image(FACEBOOK_ICON);
                     }
                     pieces.children.push(piece);
                 }
@@ -346,6 +374,33 @@ mod tests {
         bar.rebuild(&[], 1000, &gamedata(), &Node::default());
         assert_eq!(height(&bar, 1), Some((TAB_HEIGHT - FIND_EXPANDED_HEIGHT, FIND_EXPANDED_HEIGHT)));
         assert_eq!(height(&bar, 2), Some((0, TAB_HEIGHT)));
+    }
+
+    #[test]
+    fn the_arrows_turn_a_whole_page_and_the_last_one_is_full() {
+        let friend = |id: i32| BarFriend {
+            id,
+            name: String::new(),
+            real_name: String::new(),
+            allow_follow: false,
+            figure: Vec::new(),
+            activities: Activities::default(),
+        };
+        let friends: Vec<BarFriend> = (1..=9).map(friend).collect();
+        let mut bar = FriendBar::new(templates());
+        let mut shown = |page: Option<Page>| {
+            page.into_iter().for_each(|page| bar.turn(page));
+            bar.rebuild(&friends, 150 + 16 + 4 * 130, &gamedata(), &Node::default());
+            bar.tabs.clone()
+        };
+        let tabs = |ids: std::ops::RangeInclusive<i32>| ids.map(Tab::Friend).collect::<Vec<_>>();
+        let last = [tabs(7..=9), vec![Tab::Find(0)]].concat();
+        assert_eq!(shown(None), tabs(1..=4));
+        assert_eq!(shown(Some(Page::After)), tabs(5..=8));
+        assert_eq!(shown(Some(Page::After)), last, "it goes no further than the last tab");
+        assert_eq!(shown(Some(Page::After)), last);
+        assert_eq!(shown(Some(Page::Before)), tabs(3..=6));
+        assert_eq!(shown(Some(Page::Before)), tabs(1..=4));
     }
 
     #[test]

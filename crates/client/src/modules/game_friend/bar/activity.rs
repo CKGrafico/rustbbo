@@ -120,7 +120,7 @@ impl Activities {
 fn icon(asset: &'static str) -> Node {
     let rect = Rect::new(0, 0, ICON_SIZE, ICON_SIZE);
     let mut picture = Node { kind: "static_bitmap".into(), name: asset.into(), rect, ..Node::default() };
-    picture.vars.insert("asset_uri".into(), asset.into());
+    picture.set_image(asset);
     let (name, params) = if asset == GAME_ICON { (GAME_TOKEN, INPUT_PROCESSOR | PARENT_CONTEXT) } else { ("token", 0) };
     Node { kind: "region".into(), name: name.into(), params, rect, children: vec![picture], ..Node::default() }
 }
