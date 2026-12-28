@@ -100,7 +100,7 @@ impl Module<Client> for GiftNotification {
                 let (x, y) = (x as i32, y as i32);
                 let over = window.rect_of(LINK_REGION).is_some_and(|r| r.contains(x, y));
                 if let Some(link) = window.node_mut(LINK) {
-                    link.vars.insert("text_color".into(), if over { LINK_HOVER_COLOR } else { LINK_COLOR }.into());
+                    link.set_text_color(if over { LINK_HOVER_COLOR } else { LINK_COLOR });
                 }
             }
             Event::Click { x, y } => {

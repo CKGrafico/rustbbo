@@ -280,7 +280,7 @@ impl Movers {
             node.rect.y = m.position.1.floor() as i32;
             node.rect.w = m.size.0;
             node.rect.h = m.size.1;
-            node.vars.insert("asset_uri".into(), m.uri.as_str().into());
+            node.set_image(m.uri.as_str());
             node
         })
     }
@@ -291,8 +291,8 @@ impl Movers {
             node.rect.y = m.position.1.floor() as i32;
             node.rect.w = m.size.0;
             node.rect.h = m.size.1;
-            if node.var("asset_uri") != Some(m.uri.as_str()) {
-                node.vars.insert("asset_uri".into(), m.uri.as_str().into());
+            if node.image() != Some(m.uri.as_str()) {
+                node.set_image(m.uri.as_str());
             }
         }
     }

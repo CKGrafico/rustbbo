@@ -6,12 +6,11 @@ const WIDGET_TYPE: &str = "widget_type";
 const KIND: &str = "type";
 const CODE: &str = "badge_id";
 const PERK: &str = "perk";
-const ASSET: &str = "asset_uri";
 
 pub fn show(node: &mut Node, code: &str) {
     let album = if node.var(KIND) == Some(PERK) { "perk" } else { "album1584" };
     let uri = if code.is_empty() { String::new() } else { format!("${{image.library.url}}{album}/{code}.png") };
-    node.vars.insert(ASSET.into(), uri.into());
+    node.set_image(uri);
 }
 
 pub fn build(node: &mut Node) {
@@ -46,10 +45,10 @@ mod tests {
             ..Node::default()
         };
         build(&mut root);
-        assert_eq!(root.children[0].var(ASSET), Some("${image.library.url}album1584/TST1.png"));
+        assert_eq!(root.children[0].image(), Some("${image.library.url}album1584/TST1.png"));
         assert_eq!((&*root.children[0].kind, root.children[0].var("greyscale")), ("static_bitmap", Some("true")));
-        assert_eq!(root.children[1].var(ASSET), Some(""));
+        assert_eq!(root.children[1].image(), Some(""));
         show(&mut root.children[1], "TRADE");
-        assert_eq!(root.children[1].var(ASSET), Some("${image.library.url}perk/TRADE.png"));
+        assert_eq!(root.children[1].image(), Some("${image.library.url}perk/TRADE.png"));
     }
 }

@@ -2,37 +2,38 @@ mod advanced_sections;
 mod area;
 pub mod chests;
 pub mod cinematics;
-pub mod contracts;
 mod client_env;
+pub mod contracts;
 mod controls;
+pub mod dialogs;
 mod editor;
 pub mod effects;
 mod elements;
 pub mod environment;
-pub mod leaderboard;
-pub mod leaderboard_edit;
 mod form;
 mod form_window;
-mod fx_preview;
 mod frame_menu;
+mod fx_preview;
 mod glow;
 mod hierarchy;
 mod highlight;
-mod input_sources;
 mod hit;
 mod input;
+mod input_sources;
 mod layout;
-pub mod link;
+pub mod leaderboard;
+pub mod leaderboard_edit;
 mod level_up;
-mod neighborhood;
+pub mod link;
+pub mod menu;
 mod message_editor;
+mod neighborhood;
 mod paint;
 mod palette;
 mod pickers;
-mod search_menu;
 mod requests;
 pub mod rewards;
-pub mod menu;
+mod search_menu;
 mod session;
 mod source_sections;
 pub mod sources;
@@ -40,13 +41,12 @@ pub mod style;
 mod surfaces;
 mod texts;
 mod trax;
-pub mod dialogs;
 mod value;
 pub mod variable_fx;
 pub mod variables;
 pub mod varpick;
-mod widgets;
 mod views;
+mod widgets;
 
 use std::collections::HashMap;
 
@@ -54,6 +54,7 @@ use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{WiredKind, WiredUpdate, parse_object_remove, parse_wired_validation_error};
 use proto::wire::Reader;
+use ui::layout::localize;
 use ui::window::Window;
 
 use self::client_env::ClientEnv;
@@ -63,9 +64,10 @@ use self::frame_menu::{FrameMenu, Permissions};
 use self::surfaces::{Placement, Surface, scroll_offset, set_scroll_offset};
 use crate::content::localization::Params;
 use crate::engine::pick::Target;
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
+use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame};
 use crate::session::notification::{Notification, NotificationStyle};
 use crate::windows::panel::wheel_distance;
+use crate::windows::question;
 
 const NAME: &str = "game_wired";
 const FIELD: &str = "field";
@@ -84,6 +86,13 @@ struct ConfirmDialog {
     window: Window,
     placed: bool,
     undo: Option<(ControlId, i32)>,
+}
+
+impl ConfirmDialog {
+    fn new(boot: &Boot, title: &str, body: &str, undo: Option<(ControlId, i32)>) -> Self {
+        let text = |key: &str| localize(key, |k| boot.gamedata.texts.get(k));
+        Self { window: question::window(&boot.content.ui.confirm.root, &text(title), &text(body)), placed: false, undo }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -132,23 +141,24 @@ pub struct Wired {
 }
 
 impl ModuleDef<Client> for Wired {
-    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Wired furni configuration windows").autoload(45).layer(150).packets(&[
-        "WiredFurniTrigger",
-        "WiredFurniAction",
-        "WiredFurniCondition",
-        "WiredFurniAddon",
-        "WiredFurniSelector",
-        "WiredFurniVariable",
-        "Open",
-        "WiredSaveSuccess",
-        "WiredValidationError",
-        "WiredRewardResult",
-        "WiredPermissions",
-        "ObjectRemove",
-        "CloseConnection",
-        "GuildMemberships",
-        "WiredWebApiKeyResult",
-    ]);
+    const MANIFEST: Manifest =
+        Manifest::new(NAME).views(views::VIEWS).describe("Wired furni configuration windows").autoload(45).layer(150).packets(&[
+            "WiredFurniTrigger",
+            "WiredFurniAction",
+            "WiredFurniCondition",
+            "WiredFurniAddon",
+            "WiredFurniSelector",
+            "WiredFurniVariable",
+            "Open",
+            "WiredSaveSuccess",
+            "WiredValidationError",
+            "WiredRewardResult",
+            "WiredPermissions",
+            "ObjectRemove",
+            "CloseConnection",
+            "GuildMemberships",
+            "WiredWebApiKeyResult",
+        ]);
 }
 
 fn alert(ctx: &mut Ctx, title: impl Into<String>, summary: impl Into<String>) {

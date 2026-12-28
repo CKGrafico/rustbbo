@@ -139,7 +139,7 @@ impl Catalog {
         let holder = self.view.as_mut().and_then(|view| view.window.node_mut(ADDON_BADGE));
         if let Some(badge) = holder.and_then(|holder| holder.find_mut(ADDON_BADGE_IMAGE)) {
             badge.kind = "static_bitmap".into();
-            badge.vars.insert("asset_uri".into(), badge_url(code).into());
+            badge.set_image(badge_url(code));
         }
     }
 

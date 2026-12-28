@@ -5,11 +5,11 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetCustomRoomFilter, RoomFilterEdit, UpdateRoomFilter, parse_filtered_words};
 use proto::wire::Reader;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use self::words::Words;
 use crate::host::{Client, Ctx, Event, Focus, Frame};
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
@@ -202,7 +202,7 @@ impl Module<Client> for RoomWordFilter {
         if let Some(focus) = focus.filter(|focus| focus.text != panel.typed) {
             panel.typed.clone_from(&focus.text);
         }
-        show_input(&mut panel.dialog.window, INPUT, &panel.typed, Caret::of(focus));
+        panel.dialog.window.write(&[INPUT], &panel.typed, Caret::when(focus.is_some()));
         let Some(boot) = state.boot.as_ref() else { return };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .window(&mut panel.dialog.window, &mut state.ui);

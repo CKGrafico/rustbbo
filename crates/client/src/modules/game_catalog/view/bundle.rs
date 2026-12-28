@@ -1,6 +1,7 @@
-use super::{CatalogView, set_var};
+use super::CatalogView;
 use crate::content::localization::Params;
 use crate::modules::game_catalog::price::Price;
+use ui::window::Caret;
 
 pub const QUANTITY_INPUT: &str = "text_value";
 const SPINNER: &str = "spinnerWidget";
@@ -65,7 +66,7 @@ impl CatalogView {
         spinner.visible = true;
         if let Some(input) = spinner.find_mut(QUANTITY_INPUT) {
             input.caption = b.quantity.to_string();
-            set_var(input, "caret", if b.focused { "true" } else { "false" });
+            input.set_caret(Caret::when(b.focused));
         }
         if let Some(n) = spinner.find_mut("discountContainer") {
             n.visible = b.discount > 0;

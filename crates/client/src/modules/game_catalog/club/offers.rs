@@ -95,7 +95,7 @@ fn vip_item(writer: &Writer, offer: &ClubOffer) -> Node {
         gift.visible = offer.giftable;
     }
     if let Some(icon) = node.find_mut("vip_icon") {
-        icon.vars.insert("asset_uri".into(), VIP_ICON.into());
+        icon.set_image(VIP_ICON);
     }
     node
 }

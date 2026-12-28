@@ -151,7 +151,7 @@ impl ResultTemplates {
         if let Some(n) = entry.find_mut("doormode_icon") {
             let icon = door_icon(room.door);
             n.visible = !icon.is_empty();
-            n.vars.insert("asset_uri".into(), icon.into());
+            n.set_image(icon);
         }
     }
 

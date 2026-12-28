@@ -1,4 +1,5 @@
 use ui::layout::{Layout, Node};
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::modules::game_furni::dialog::Dialog;
@@ -9,7 +10,6 @@ const PREVIEW_SECTIONS: [&str; 2] = ["original_preview_section", "preview_sectio
 const PREVIEW_IMAGE: &str = "preview_image";
 const GRIDS: [&str; 2] = ["default_colors", "room_colors"];
 const CELL_PREFIXES: [&str; 2] = ["default_color_", "room_color_"];
-const GRID_ITEMS: &str = "_ITEMGRID";
 const APPLY: &str = "apply";
 pub const SCOPE: &str = "scope";
 
@@ -38,7 +38,7 @@ impl Palette {
 }
 
 fn grid_items<'w>(window: &'w mut Window, grid: &str) -> Option<&'w mut Node> {
-    window.node_mut(grid)?.find_tag_mut(GRID_ITEMS)
+    window.node_mut(grid)?.find_tag_mut(tag::ITEMGRID)
 }
 
 fn cell(template: &Node, prefix: &str, index: usize, color: u32) -> Node {

@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use plugins::ui::{Change, Kind, PartValue, Touch, Widget, number_text};
 use ui::layout::Node;
+use ui::window::Caret;
 
 use super::super::markup::MORE;
 use super::super::names::Name;
@@ -9,8 +10,6 @@ use super::{Board, parts, visit};
 use crate::host::{Ctx, Focus};
 use crate::modules::client_plugins::NAME;
 
-const CARET: &str = "caret";
-const TEXT_COLOR: &str = "text_color";
 const FAINT: &str = "0x8a8a8a";
 
 pub struct Field<'a> {
@@ -101,9 +100,9 @@ impl Board {
             let own = draft.or_else(|| self.spun_text(field.id));
             let text = if is_faint { field.placeholder } else { own.as_deref().unwrap_or(&field.value) };
             text.clone_into(&mut node.caption);
-            node.vars.insert(CARET.into(), if is_focused { "true" } else { "false" }.into());
+            node.set_caret(Caret::when(is_focused));
             if is_faint {
-                node.vars.insert(TEXT_COLOR.into(), FAINT.into());
+                node.set_text_color(FAINT);
             }
         }
     }

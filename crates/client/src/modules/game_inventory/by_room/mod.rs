@@ -8,6 +8,7 @@ use proto::wire::Reader;
 use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::param::INPUT_PROCESSOR;
 use ui::skin::State as Look;
+use ui::window::Caret;
 
 use self::model::{Ownership, PickUp, RoomShelf, Status, Tick};
 use super::holiday::text;
@@ -282,7 +283,7 @@ impl Inventory {
             button.state = if by_room.shelf.can_pick_up() { Look::Default } else { Look::Disabled };
         }
         if let Some(image) = view.room_node(THUMBNAIL) {
-            image.vars.insert("asset_uri".into(), by_room.thumbnails.of_room(room.room_id).unwrap_or_default().into());
+            image.set_image(by_room.thumbnails.of_room(room.room_id).unwrap_or_default());
         }
         view.window.arrange();
     }
@@ -406,7 +407,7 @@ impl Inventory {
         let Some(view) = self.view.as_mut() else { return };
         if let Some(input) = view.room_node(SEARCH) {
             input.caption.clone_from(typed);
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            input.set_caret(Caret::when(focused));
         }
         view.show_in(Category::Rooms, CLEAR_SEARCH, !typed.is_empty());
         view.show_in(Category::Rooms, SEARCH_HINT, typed.is_empty());

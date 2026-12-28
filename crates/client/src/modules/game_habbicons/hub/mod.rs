@@ -16,7 +16,6 @@ use crate::habbicons::store::Revisions;
 use crate::host::{Boot, Frame, State};
 use crate::windows::{WindowPainter, autosize};
 
-const ITEMLIST: &str = "_ITEMLIST";
 const POPUP_IGNORE_MS: f64 = 75.0;
 const ROW_PREFIX: &str = "set_row_";
 const BITMAP_SUFFIX: &str = "_bitmap";

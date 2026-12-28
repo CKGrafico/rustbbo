@@ -7,7 +7,6 @@ use super::rows::{GROUP_ICON, set_caption, set_visible};
 const TOP: &str = "top_part";
 const HEADER_ICON: &str = "header_icon";
 const CLICK_AREA: &str = "top_click_area";
-const ASSET: &str = "asset_uri";
 
 pub fn show_group(root: &mut Node, forum: &ForumData) {
     let Some(top) = root.find_mut(TOP) else { return };
@@ -25,7 +24,7 @@ pub fn show_list(root: &mut Node, code: i32, title: &str, description: &str) {
     set_visible(top, GROUP_ICON, false);
     if let Some(icon) = top.find_mut(HEADER_ICON) {
         icon.visible = true;
-        icon.vars.insert(ASSET.into(), format!("forum_forum_list{code}").into());
+        icon.set_image(format!("forum_forum_list{code}"));
     }
     set_caption(top, "top_header_text", title);
     set_caption(top, "top_text", description);

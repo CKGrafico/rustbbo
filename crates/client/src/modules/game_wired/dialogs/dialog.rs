@@ -1,6 +1,8 @@
 use assets::gamedata::Variables;
 use proto::messages::{UI_CONFIRMATION, UI_NOTIFICATION, UI_WARNING, WiredUiConfiguration};
 use render::Quad;
+use ui::property;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use super::inputs::{CLOSE, PRIMARY, SECONDARY};
@@ -99,7 +101,7 @@ impl Dialog {
     }
 
     fn body_color(&self) -> u32 {
-        let color = self.window.root.find(BODY).and_then(|body| body.var("text_color"));
+        let color = self.window.root.find(BODY).and_then(|body| body.var(property::TEXT_COLOR));
         color.and_then(|color| u32::from_str_radix(color.trim_start_matches("0x"), 16).ok()).unwrap_or(BLACK)
     }
 
@@ -133,10 +135,10 @@ impl Dialog {
             _ => "dialog_icons_confirmation",
         };
         if let Some(n) = w.root.find_mut("header_icon") {
-            n.vars.insert("asset_uri".into(), icon.into());
+            n.set_image(icon);
         }
         if let Some(title) = w.root.find_tag_mut("_TITLE") {
-            title.vars.insert("text_color".into(), format!("0x{:06x}", if warning { BLACK } else { WHITE }).into());
+            title.set_text_color(format!("0x{:06x}", if warning { BLACK } else { WHITE }));
         }
         let title = if d.title.is_empty() { text(texts, &format!("wired.ui.default.title.{}", d.kind)) } else { d.title.clone() };
         w.caption("message_title", title);
@@ -146,9 +148,16 @@ impl Dialog {
         }
         w.show("single_buttons", !d.show_secondary_button);
         w.show("double_buttons", d.show_secondary_button);
-        let primary = if d.primary_button_label.is_empty() { text(texts, &format!("wired.ui.default.primary.{}", d.kind)) } else { d.primary_button_label.clone() };
-        let secondary =
-            if d.secondary_button_label.is_empty() { text(texts, &format!("wired.ui.default.secondary.{}", d.kind)) } else { d.secondary_button_label.clone() };
+        let primary = if d.primary_button_label.is_empty() {
+            text(texts, &format!("wired.ui.default.primary.{}", d.kind))
+        } else {
+            d.primary_button_label.clone()
+        };
+        let secondary = if d.secondary_button_label.is_empty() {
+            text(texts, &format!("wired.ui.default.secondary.{}", d.kind))
+        } else {
+            d.secondary_button_label.clone()
+        };
         for (name, caption) in [("single_button", &primary), ("primary_button", &primary), ("secondary_button", &secondary)] {
             if let Some(button) = w.root.find_mut(name) {
                 button.set_caption(caption);
@@ -158,8 +167,10 @@ impl Dialog {
             let Some(button) = w.root.find_mut(name) else { continue };
             button.colorize(if confirmation || warning { color } else { WHITE });
             if let Some(label) = button.find_mut("_BTN_TEXT") {
-                label.vars.insert("text_style".into(), if confirmation || warning { "button_shiny_bold" } else { "button_shiny_regular" }.into());
-                label.vars.insert("text_color".into(), format!("0x{:06x}", if confirmation { WHITE } else { BLACK }).into());
+                label
+                    .vars
+                    .insert("text_style".into(), if confirmation || warning { "button_shiny_bold" } else { "button_shiny_regular" }.into());
+                label.set_text_color(format!("0x{:06x}", if confirmation { WHITE } else { BLACK }));
             }
         }
         crate::windows::autosize(w, ui, cache);
@@ -168,9 +179,16 @@ impl Dialog {
 
     fn layout(&mut self, ui: &UiContent, cache: &mut TextCache) {
         let w = &mut self.window;
-        let e = w.root.find_tag("_CONTENT").map_or(0, |c| c.rect.w);
+        let e = w.root.find_tag(tag::CONTENT).map_or(0, |c| c.rect.w);
         let t = e - 2 * SIDE_MARGIN;
-        for (name, width) in [("body_scroll", t), ("message_title", t), ("body", t - BODY_SCROLLBAR), ("separator", e), ("single_buttons", e), ("double_buttons", e)] {
+        for (name, width) in [
+            ("body_scroll", t),
+            ("message_title", t),
+            ("body", t - BODY_SCROLLBAR),
+            ("separator", e),
+            ("single_buttons", e),
+            ("double_buttons", e),
+        ] {
             if let Some(n) = w.root.find_mut(name) {
                 let h = n.rect.h;
                 n.resize(width, h);
@@ -180,7 +198,11 @@ impl Dialog {
         let limit = if self.max_single > 0 { t.min(self.max_single) } else { t };
         let single = limit.min(SINGLE_MIN_WIDTH.max(label + SINGLE_PADDING));
         let half = (t - DOUBLE_GAP) / 2;
-        for (name, width, x) in [("single_button", single, (e - single) / 2), ("secondary_button", half, SIDE_MARGIN), ("primary_button", half, e - SIDE_MARGIN - half)] {
+        for (name, width, x) in [
+            ("single_button", single, (e - single) / 2),
+            ("secondary_button", half, SIDE_MARGIN),
+            ("primary_button", half, e - SIDE_MARGIN - half),
+        ] {
             if let Some(b) = w.root.find_mut(name) {
                 b.width_limits = (width, width);
                 let h = b.rect.h;

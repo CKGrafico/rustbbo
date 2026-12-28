@@ -1,7 +1,6 @@
 use ui::layout::Node;
 
 const DEFAULT_PICTURE: &str = "bitmap_asset_name";
-const PICTURE: &str = "asset_uri";
 const CENTRED: [(&str, &str); 3] = [("pivot_point", "center"), ("stretched_x", "false"), ("stretched_y", "false")];
 const STROKE_SUFFIX: &str = "_stroke";
 const STROKE_TAG: &str = "stroke";
@@ -35,17 +34,17 @@ impl Playing {
 }
 
 pub fn set_picture(node: &mut Node, asset: &str) {
-    if node.var(PICTURE) == Some(asset) {
+    if node.image() == Some(asset) {
         return;
     }
-    node.vars.insert(PICTURE.into(), asset.into());
+    node.set_image(asset);
     for (key, value) in CENTRED {
         node.vars.insert(key.into(), value.into());
     }
 }
 
 pub fn clear_picture(node: &mut Node) {
-    node.vars.remove(PICTURE);
+    node.take_image();
 }
 
 pub fn show_default_pictures(node: &mut Node) {
@@ -85,7 +84,7 @@ pub fn font_size(root: &mut Node, name: &str, size: &str) {
 }
 
 pub fn text_color(node: &mut Node, color: u32) {
-    node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+    node.set_text_color(format!("0x{color:06x}"));
 }
 
 pub fn color_strokes(root: &mut Node, color: u32) {

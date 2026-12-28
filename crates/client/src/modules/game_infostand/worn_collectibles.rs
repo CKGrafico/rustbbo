@@ -107,7 +107,7 @@ fn limited_items(worn: &WornCollectibles, furnidata: &Furnidata) -> Vec<Limited>
 
 fn set_image(node: &mut Node, asset: &str) {
     node.kind = "static_bitmap".into();
-    node.vars.insert("asset_uri".into(), asset.into());
+    node.set_image(asset);
     for axis in ["stretched_x", "stretched_y"] {
         node.vars.insert(axis.into(), "false".into());
     }

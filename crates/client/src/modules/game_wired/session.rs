@@ -1,7 +1,5 @@
 use proto::messages::{WiredDefinition, WiredKind, WiredVariable, parse_wired_definition};
 use proto::wire::Reader;
-use ui::layout::localize;
-use ui::window::Window;
 
 use super::style::StyleKind;
 use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
@@ -12,7 +10,6 @@ use crate::host::{Ctx, Event};
 use crate::modules::game_wired::menu::MenuLink;
 use crate::modules::game_wired::variables::{Answer, Listener};
 
-const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;
 const PLAY_TRAX_SOUND_CODE: i32 = 85;
 const ERASE_HUNT: &str = "wf15";
@@ -205,15 +202,7 @@ impl Wired {
     fn ask(&mut self, ctx: &mut Ctx, kind: Confirmation) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let (title, body) = kind.keys();
-        let texts = &boot.gamedata.texts;
-        let mut root = boot.content.ui.confirm.root.clone();
-        root.set_caption(&localize(title, |k| texts.get(k)));
-        if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
-            summary.caption = localize(body, |k| texts.get(k));
-        }
-        let mut window = Window::new(root);
-        window.arrange();
-        self.confirm = Some(ConfirmDialog { window, placed: false, undo: None });
+        self.confirm = Some(ConfirmDialog::new(&boot, title, body, None));
     }
 
     pub(super) fn confirmed(&mut self, ctx: &mut Ctx) {

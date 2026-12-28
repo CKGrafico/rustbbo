@@ -106,7 +106,7 @@ impl View {
     pub fn set_info(&mut self, asset: &str, info: String, offset: i32) {
         let y = self.image_y + offset;
         if let Some(image) = self.window.node_mut(EXTENDED_IMAGE) {
-            image.vars.insert("asset_uri".into(), asset.into());
+            image.set_image(asset);
             image.rect.y = y;
         }
         self.window.caption("rank_type_info", info);
@@ -180,7 +180,7 @@ fn fill_entry(node: &mut Node, rank_name: &str, entry: &Entry, row_asset: &str) 
         n.color = Some(rules::rank_border(entry.rank));
     }
     if let Some(n) = node.find_mut("rank_type_img") {
-        n.vars.insert("asset_uri".into(), row_asset.into());
+        n.set_image(row_asset);
     }
 }
 

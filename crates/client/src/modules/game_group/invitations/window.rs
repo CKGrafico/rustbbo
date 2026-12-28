@@ -1,13 +1,13 @@
 use assets::gamedata::Variables;
 use proto::messages::{GroupSection, ListedGroup};
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::row::{self, ACTIONS, ROW_PREFIX};
 use super::texts::{text, text_with};
 use crate::host::{Ctx, Frame};
 use crate::imaging::badge_slots::BadgeSlots;
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize, disable_section, lists};
 
@@ -170,7 +170,7 @@ impl OverviewWindow {
             self.paint_section(each);
             let chosen = each == section;
             if let Some(label) = self.dialog.window.node_at_mut(&[&navigation(each), LABEL]) {
-                label.vars.insert("text_color".into(), if chosen { CHOSEN_TEXT } else { IDLE_TEXT }.into());
+                label.set_text_color(if chosen { CHOSEN_TEXT } else { IDLE_TEXT });
                 label.vars.insert("bold".into(), if chosen { "true" } else { "false" }.into());
             }
         }
@@ -284,7 +284,7 @@ impl OverviewWindow {
     }
 
     pub fn show_search(&mut self, search: &str, caret: Caret) {
-        show_input(&mut self.dialog.window, INPUT, search, caret);
+        self.dialog.window.write(&[INPUT], search, caret);
         self.dialog.window.show(PLACEHOLDER, search.is_empty());
     }
 

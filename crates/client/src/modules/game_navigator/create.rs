@@ -2,7 +2,8 @@ use proto::messages::FlatCategory;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::tag;
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use crate::windows::dropdown::{Menus, populate};
 use crate::windows::field_errors::{self, Originals};
@@ -284,7 +285,7 @@ impl CreateRoomView {
             thumbnail.name = format!("{LAYOUT_PREFIX}{index}").into();
             thumbnail.rect.x = if column == 0 { 0 } else { width };
             if let Some(pic) = thumbnail.find_mut("bg_pic") {
-                pic.vars.insert("asset_uri".into(), format!("{THUMBNAIL_URI}{}.png", layout.name).into());
+                pic.set_image(format!("{THUMBNAIL_URI}{}.png", layout.name));
             }
             if let Some(text) = thumbnail.find_mut("tile_size_txt") {
                 text.caption = format!("{} {tile_size}", layout.tiles);
@@ -294,7 +295,7 @@ impl CreateRoomView {
             }
             for name in ["tile_icon_black", "tile_icon_white", ARROW] {
                 if let Some(bitmap) = thumbnail.find_mut(name) {
-                    bitmap.vars.insert("asset_uri".into(), format!("{name}_png").into());
+                    bitmap.set_image(format!("{name}_png"));
                 }
             }
             if let Some(row) = rows.last_mut() {
@@ -306,7 +307,7 @@ impl CreateRoomView {
             rows.push(templates.vip_promo.clone());
         }
         if let Some(list) = self.window.root.find_mut(LAYOUT_LIST) {
-            match list.find_tag_mut("_ITEMLIST") {
+            match list.find_tag_mut(tag::ITEMLIST) {
                 Some(items) => items.children = rows,
                 None => list.children = rows,
             }
@@ -326,7 +327,7 @@ impl CreateRoomView {
                 }
             }
             if let Some(text) = view.find_mut("tile_size_txt") {
-                text.vars.insert("text_color".into(), if on { SELECTED_TEXT } else { UNSELECTED_TEXT }.into());
+                text.set_text_color(if on { SELECTED_TEXT } else { UNSELECTED_TEXT });
                 text.color = Some(if on { SELECTED_TEXT_BACKGROUND } else { UNSELECTED_TEXT_BACKGROUND });
             }
         }
@@ -357,7 +358,7 @@ impl CreateRoomView {
             let caret = typing == Some(field.input);
             if let Some(input) = self.window.node_mut(field.input) {
                 input.caption = caption;
-                input.vars.insert("caret".into(), if caret { "true" } else { "false" }.into());
+                input.set_caret(Caret::when(caret));
             }
         }
     }

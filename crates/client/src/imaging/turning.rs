@@ -45,7 +45,7 @@ impl Turning {
         let Some(node) = root.find_mut(self.node) else { return };
         self.fit = BitmapFit::from_node(node);
         self.area = Rect::new(0, 0, node.rect.w, node.rect.h);
-        self.asset = node.vars.remove("asset_uri").unwrap_or_default();
+        self.asset = node.take_image().unwrap_or_default();
         node.kind = "bitmap".into();
     }
 

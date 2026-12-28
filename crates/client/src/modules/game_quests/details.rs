@@ -1,6 +1,7 @@
 use proto::messages::QuestData;
 use ui::layout::Node;
 use ui::window::Window;
+use ui::tag;
 
 use super::entry;
 use super::locale::{Locale, search_tag_key};
@@ -14,7 +15,6 @@ const TEXT_HEIGHT_SPACING: i32 = 5;
 const ENTRY_CONTAINER_LOCATION: (i32, i32) = (8, 8);
 const QUEST_TYPES_WITH_CATALOG_LINK: [&str; 5] = ["PLACE_ITEM", "PLACE_FLOOR", "PLACE_WALLPAPER", "PET_DRINK", "PET_EAT"];
 const ENTRY: &str = "entry_container";
-const CONTENT_TAG: &str = "_CONTENT";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Link {
@@ -90,7 +90,7 @@ impl QuestDetails {
 
     pub fn open(&mut self, q: QuestData, origin: Origin, layouts: &QuestLayouts, locale: &Locale) {
         let window = self.window.get_or_insert_with(|| Window::new(layouts.details.root.clone()));
-        let Some(content) = window.root.find_tag_mut(CONTENT_TAG) else { return };
+        let Some(content) = window.root.find_tag_mut(tag::CONTENT) else { return };
         content.children.retain(|c| &*c.name != ENTRY);
         let mut entry = entry::build(layouts, locale);
         entry.name = ENTRY.into();

@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use crate::content::FriendListLayouts;
 use crate::content::localization::Params;
@@ -63,7 +63,7 @@ impl Dialog {
         let shown = message.clone();
         if let Some(input) = self.window.node_mut("message_input") {
             input.caption = shown;
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            input.set_caret(Caret::when(focused));
         }
     }
 }

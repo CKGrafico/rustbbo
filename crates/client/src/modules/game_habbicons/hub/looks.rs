@@ -1,10 +1,11 @@
 use render::Quad;
 use ui::layout::Node;
+use ui::tag;
 
 use super::super::progress::ProgressBar;
 use super::page::rename_bitmap;
 use super::targets::{Hover, Tab, TileRef};
-use super::{BITMAP_SUFFIX, HubView, ITEMLIST, ROW_PREFIX, find_list};
+use super::{BITMAP_SUFFIX, HubView, ROW_PREFIX, find_list};
 use crate::habbicons::{ImageKey, Source, Variant, placed_quad, solid_quad};
 use crate::host::State;
 
@@ -25,7 +26,7 @@ impl HubView {
         let hovered = self.hovered;
         let active = self.active;
         let selected = self.selected;
-        if let Some(list) = find_list(&mut self.window.root, "set_rail_list", ITEMLIST) {
+        if let Some(list) = find_list(&mut self.window.root, "set_rail_list", tag::ITEMLIST) {
             for row in &mut list.children {
                 let Some(id) = row.name.strip_prefix(ROW_PREFIX).and_then(|id| id.parse::<i32>().ok()) else { continue };
                 let (is_active, is_hovered) = (selected == Some(id), hovered == Some(Hover::Row(id)));
@@ -93,7 +94,7 @@ impl HubView {
             rows.push(row);
         }
         self.row_bars = bars;
-        if let Some(list) = find_list(&mut self.window.root, "set_rail_list", ITEMLIST) {
+        if let Some(list) = find_list(&mut self.window.root, "set_rail_list", tag::ITEMLIST) {
             list.children = rows;
         }
     }

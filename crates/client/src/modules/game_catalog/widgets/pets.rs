@@ -4,6 +4,7 @@ use proto::messages::{
     SellablePetPalettes,
 };
 use ui::layout::Node;
+use ui::window::Caret;
 
 use super::field;
 use crate::content::pet_names::name_error;
@@ -385,7 +386,7 @@ impl Catalog {
         }
         if let Some(input) = view.window.node_mut(INPUT) {
             input.caption.clone_from(&pets.name);
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            input.set_caret(Caret::when(focused));
         }
     }
 

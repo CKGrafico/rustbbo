@@ -65,7 +65,7 @@ impl StyleSelector {
                 }
                 if let Some(bitmap) = cell.find_mut("bubble_preview") {
                     bitmap.kind = "static_bitmap".into();
-                    bitmap.vars.insert("asset_uri".into(), preview.as_str().into());
+                    bitmap.set_image(preview.as_str());
                     bitmap.vars.insert("pivot_point".into(), "center".into());
                 }
                 cell
@@ -123,7 +123,7 @@ impl StyleSelector {
                 bg.visible = active;
             }
             if let Some(label) = cell.find_mut("label") {
-                label.vars.insert("text_color".into(), if active { FONT_ACTIVE } else { FONT_IDLE }.into());
+                label.set_text_color(if active { FONT_ACTIVE } else { FONT_IDLE });
             }
         }
     }

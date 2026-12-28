@@ -1,9 +1,10 @@
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::tag;
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
-use crate::widgets::input;
 use super::flow::{BACK_BUTTON, CONTINUE_BUTTON, Container, ReportKind, TOGGLED, USER_DATA, back_visible};
+use crate::widgets::input;
 use crate::windows::path::has;
 
 pub const USER_PREFIX: &str = "user_";
@@ -30,16 +31,14 @@ pub struct Templates {
     pub chat: Node,
 }
 
-const ITEMLIST: &str = "_ITEMLIST";
-
 fn list_mut<'a>(root: &'a mut Node, name: &str) -> Option<&'a mut Node> {
     let node = root.find_mut(name)?;
-    if node.find_tag(ITEMLIST).is_some() { node.find_tag_mut(ITEMLIST) } else { Some(node) }
+    if node.find_tag(tag::ITEMLIST).is_some() { node.find_tag_mut(tag::ITEMLIST) } else { Some(node) }
 }
 
 pub fn list<'a>(root: &'a Node, name: &str) -> Option<&'a Node> {
     let node = root.find(name)?;
-    node.find_tag(ITEMLIST).or(Some(node))
+    node.find_tag(tag::ITEMLIST).or(Some(node))
 }
 
 fn take_prototype(root: &mut Node, list: &str) -> Node {
@@ -232,7 +231,7 @@ pub fn set_inputs(window: &mut Window, values: [&str; 3], focused: Option<usize>
         let Some(widget) = window.node_mut(name) else { continue };
         if let Some(field) = widget.find_mut("input") {
             field.caption = values[i].to_string();
-            field.vars.insert("caret".into(), if focused == Some(i) { "true" } else { "false" }.into());
+            field.set_caret(Caret::when(focused == Some(i)));
         }
         if let Some(empty) = widget.find_mut("empty_message") {
             empty.visible = values[i].is_empty();

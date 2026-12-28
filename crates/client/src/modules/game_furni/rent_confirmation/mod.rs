@@ -107,7 +107,7 @@ impl RentConfirmation {
         if offer.credits > 0
             && let Some(icon) = root.find_mut(CURRENCY)
         {
-            icon.vars.insert("asset_uri".into(), CREDITS_ICON.into());
+            icon.set_image(CREDITS_ICON);
         }
         if offer.buyout {
             root.set_caption(&text(BUYOUT_TITLE));

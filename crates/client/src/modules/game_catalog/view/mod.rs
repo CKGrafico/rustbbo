@@ -22,6 +22,8 @@ use std::sync::Arc;
 use proto::messages::LimitedEdition;
 use ui::layout::Node;
 use ui::window::{Caret, Window};
+use ui::tag;
+use ui::property;
 
 use super::avatar_preview::Outfit;
 use super::price::Price;
@@ -259,10 +261,6 @@ pub struct CatalogView {
     pub builder: bool,
 }
 
-fn set_var(node: &mut Node, key: &str, value: &str) {
-    node.vars.insert(key.into(), value.into());
-}
-
 impl CatalogView {
     pub fn new(layouts: &CatalogLayouts, overlays: Arc<Overlays>, builder: bool) -> Option<Self> {
         let mut root = if builder { layouts.builder_window.root.clone() } else { layouts.window.root.clone() };
@@ -355,7 +353,7 @@ impl CatalogView {
 
     pub fn set_rows(&mut self, rows: &[RowView]) {
         let nodes: Vec<Node> = rows.iter().enumerate().map(|(i, view)| self.row(i, view)).collect();
-        if let Some(list) = self.window.root.find_mut("navigationList").and_then(|l| l.find_tag_mut("_ITEMLIST")) {
+        if let Some(list) = self.window.root.find_mut("navigationList").and_then(|l| l.find_tag_mut(tag::ITEMLIST)) {
             list.children = nodes;
         }
         self.window.arrange();
@@ -372,9 +370,9 @@ impl CatalogView {
         if let Some(title) = node.find_tag_mut("ITEM_TITLE") {
             title.caption = view.title.clone();
             if lit {
-                set_var(title, "text_color", SELECTED_TEXT);
+                title.set_text_color(SELECTED_TEXT);
             } else {
-                set_var(title, "etching_color", NO_ETCHING);
+                title.write_var("etching_color", NO_ETCHING);
             }
             if row.depth > 3 {
                 title.rect.x = 42 + 6 * (row.depth as i32 - 3);
@@ -389,7 +387,7 @@ impl CatalogView {
         }
         if let Some(icon) = node.find_mut("icon") {
             match &view.icon {
-                Some(url) => set_var(icon, "asset_uri", url),
+                Some(url) => icon.set_image(url.as_str()),
                 None => icon.visible = false,
             }
             if row.depth > 3 {
@@ -402,7 +400,7 @@ impl CatalogView {
     pub fn set_search(&mut self, text: &str, focused: bool) {
         self.window.show("search.helper", text.is_empty() && !focused);
         self.window.write(&["search.input"], text, Caret::when(focused));
-        self.window.set_var(&["search.clear.icon"], "asset_uri", if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
+        self.window.set_var(&["search.clear.icon"], property::ASSET_URI, if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
     }
 
     pub fn set_voucher(&mut self, text: &str, focused: bool) {
@@ -416,7 +414,7 @@ impl CatalogView {
             if let Some(node) = self.window.node_mut(name) {
                 node.visible = url.is_some();
                 if let Some(url) = url {
-                    set_var(node, "asset_uri", &url);
+                    node.set_image(url);
                 }
             }
         }

@@ -38,7 +38,7 @@ fn gallery(locale: &Locale) -> String {
 
 fn show_picture(node: &mut Node, asset: &str) {
     node.kind = "static_bitmap".into();
-    node.vars.insert("asset_uri".into(), asset.into());
+    node.set_image(asset);
 }
 
 impl Calendar {

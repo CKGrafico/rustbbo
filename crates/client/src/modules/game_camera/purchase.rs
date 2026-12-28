@@ -6,6 +6,7 @@ use proto::messages::{CameraPublishStatus, CompetitionStatus, InitCamera};
 use render::{DrawList, Quad};
 use ui::html::StyleSheet;
 use ui::layout::{Node, localize};
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::finder::Env;
@@ -20,7 +21,6 @@ use crate::windows::rich_html::RichText;
 use crate::windows::{WindowPainter, autosize};
 
 const LIST: &str = "contentlist";
-const CONTENT: &str = "_CONTENT";
 const IMAGE: &str = "product_image";
 const STATUS: &str = "status_info";
 const BUY: &str = "buy_button";
@@ -179,7 +179,14 @@ fn text(gamedata: &Gamedata, key: &str) -> String {
 }
 
 impl PurchaseDialog {
-    pub fn new(template: &Node, sections: Sections, prices: Option<InitCamera>, screen: (i32, i32), ui: &UiContent, cache: &mut TextCache) -> Self {
+    pub fn new(
+        template: &Node,
+        sections: Sections,
+        prices: Option<InitCamera>,
+        screen: (i32, i32),
+        ui: &UiContent,
+        cache: &mut TextCache,
+    ) -> Self {
         let mut window = Window::new(template.clone());
         if let Some(list) = window.node_mut(LIST) {
             list.children.retain(|child| !sections.hidden().any(|name| *child.name == *name));
@@ -222,7 +229,7 @@ impl PurchaseDialog {
 
     fn arrange(&mut self, ui: &UiContent, cache: &mut TextCache) {
         autosize(&mut self.window, ui, cache);
-        let Some(content) = self.window.root.find_tag(CONTENT) else { return };
+        let Some(content) = self.window.root.find_tag(tag::CONTENT) else { return };
         let Some(list) = content.find(LIST) else { return };
         let [_, _, _, bottom] = self.window.root.margins;
         let height = content.rect.y + list.rect.y + list.extent + bottom;
@@ -402,7 +409,8 @@ impl PurchaseDialog {
             text.draw(env.text, &mut rules, at.x, at.y);
         }
         let bitmaps: [(&str, &[Quad]); 1] = [(IMAGE, &image)];
-        let mut painter = WindowPainter::new(ui, env.assets, env.text, &mut frame.overlay).with_bitmaps(&bitmaps).with_content(&rules.quads);
+        let mut painter =
+            WindowPainter::new(ui, env.assets, env.text, &mut frame.overlay).with_bitmaps(&bitmaps).with_content(&rules.quads);
         painter.window(&mut self.window, env.ui);
     }
 }

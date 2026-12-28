@@ -5,6 +5,7 @@ mod render;
 
 use ahash::AHashMap;
 use ui::layout::Node;
+use ui::tag;
 
 use self::input::Editing;
 use self::render::Templates;
@@ -141,7 +142,7 @@ impl<R: TableRow> Table<R> {
     }
 
     pub fn sync_scroll(&mut self, container: &Node) {
-        let Some(items) = container.find("table_items").and_then(|n| n.find_tag("_ITEMLIST")) else { return };
+        let Some(items) = container.find("table_items").and_then(|n| n.find_tag(tag::ITEMLIST)) else { return };
         if items.scroll != self.scroll {
             self.scroll = items.scroll;
             self.dirty = true;

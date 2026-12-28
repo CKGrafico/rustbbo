@@ -172,7 +172,7 @@ mod tests {
         disks.replace(&owned(&[2, 5]));
         let rows = disks.rows(&row(), &AHashMap::new());
         assert_eq!(shown(&rows), [true, false]);
-        assert_eq!(rows[0].find(PREVIEW_PICTURE).and_then(|picture| picture.var("asset_uri")), Some("icon_pause"));
-        assert_eq!(rows[1].find(PREVIEW_PICTURE).and_then(|picture| picture.var("asset_uri")), Some("icon_play"));
+        assert_eq!(rows[0].find(PREVIEW_PICTURE).and_then(|picture| picture.image()), Some("icon_pause"));
+        assert_eq!(rows[1].find(PREVIEW_PICTURE).and_then(|picture| picture.image()), Some("icon_play"));
     }
 }

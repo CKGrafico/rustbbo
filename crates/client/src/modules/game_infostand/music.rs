@@ -47,7 +47,7 @@ impl MusicFurni {
         let mut root = state.views.root(name, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &[])?;
         for (icon, asset) in ICONS {
             if let Some(icon) = root.find_mut(icon) {
-                icon.vars.insert("asset_uri".into(), asset.into());
+                icon.set_image(asset);
             }
         }
         Some(root)

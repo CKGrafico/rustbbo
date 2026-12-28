@@ -2,6 +2,8 @@ use assets::gamedata::Variables;
 use proto::messages::{UI_WARNING, WiredUiConfiguration};
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
+use ui::window::Caret;
 
 use super::super::dialog::Dialog;
 use crate::content::UiContent;
@@ -147,7 +149,7 @@ impl DialogEditor {
     }
 
     pub fn build(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, style: &WiredStyle) -> Node {
-        let content = ui.wired_ui.dialog.root.find_tag("_CONTENT").map_or(0, |c| c.rect.w);
+        let content = ui.wired_ui.dialog.root.find_tag(tag::CONTENT).map_or(0, |c| c.rect.w);
         let max_single = if self.adds() { content - 2 * (ADD_GAP + ADD_WIDTH) } else { 0 };
         self.preview.preview(ui, texts, cache, &self.data, max_single);
         if self.data.body.is_empty() {
@@ -180,7 +182,7 @@ impl DialogEditor {
             root.children.push(region);
         }
         let secondary = root.find("secondary_button").map(|b| b.rect).unwrap_or_default();
-        let content_x = root.find_tag("_CONTENT").map_or(0, |c| c.rect.x);
+        let content_x = root.find_tag(tag::CONTENT).map_or(0, |c| c.rect.x);
         let mut add = style.button();
         add.name = ADD.into();
         add.set_caption("+");
@@ -219,7 +221,7 @@ impl DialogEditor {
             text.name = INLINE_FIELD.into();
             text.caption = inline.text.clone();
             text.visible = true;
-            text.vars.insert("caret".into(), "true".into());
+            text.set_caret(Caret::Shown);
             text.vars.insert("align".into(), "center".into());
             text.vars.insert("auto_size".into(), "none".into());
             text.rect = Rect::new(region.x + BUTTON_INSET, region.y + (region.h - label.rect.h) / 2, region.w - 2 * BUTTON_INSET, label.rect.h);
@@ -253,7 +255,7 @@ impl DialogEditor {
         if let Some(f) = input.find_mut("field") {
             f.name = INLINE_FIELD.into();
             f.caption = inline.text.clone();
-            f.vars.insert("caret".into(), "true".into());
+            f.set_caret(Caret::Shown);
             if field.multiline() {
                 f.vars.insert("multiline".into(), "true".into());
             }

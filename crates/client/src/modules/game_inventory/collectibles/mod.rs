@@ -6,6 +6,7 @@ use proto::wire::Reader;
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Caret;
 
 use self::model::{KINDS, TokenFilter, TokenStock};
@@ -191,7 +192,7 @@ impl Inventory {
 
     pub(super) fn draw_tokens(&mut self, ctx: &mut Ctx) {
         let Some(view) = self.view.as_mut() else { return };
-        if let Some(grid) = view.tab_node_mut(Category::Collectibles, GRID).and_then(|grid| grid.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = view.tab_node_mut(Category::Collectibles, GRID).and_then(|grid| grid.find_tag_mut(tag::ITEMGRID)) {
             self.tokens.refresh_grid(ctx, grid);
         }
         view.window.arrange();

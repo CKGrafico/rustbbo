@@ -51,7 +51,7 @@ impl Confirm {
     pub fn friend_confirmed(&mut self) {
         let window = &mut self.dialog.window;
         if let Some(lock) = window.node_mut(LOCK) {
-            lock.vars.insert("asset_uri".into(), LOCKED_IMAGE.into());
+            lock.set_image(LOCKED_IMAGE);
         }
         window.show(MESSAGE, true);
     }

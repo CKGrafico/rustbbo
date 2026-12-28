@@ -1,6 +1,6 @@
 use plugins::events::TextPlace;
 use ui::layout::Layout;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::note::{COLOR_BUTTON_NAMES, Note, background_asset};
 use crate::content::UiContent;
@@ -13,8 +13,6 @@ const DELETE: &str = "delete";
 const BLANK: &str = "stickie_blanco";
 const CLOSE_IMAGE: &str = "stickie_close";
 const DELETE_IMAGE: &str = "stickie_remove";
-const ASSET_VAR: &str = "asset_uri";
-const CARET_VAR: &str = "caret";
 const IMAGE_SUFFIX: &str = ".png";
 const POINTER_GAP: i32 = 16;
 
@@ -65,16 +63,16 @@ impl StickieWindow {
             (BLANK.to_string(), u32::from_str_radix(&self.note.color_hex, 16).ok())
         };
         if let Some(bg) = self.window.node_mut(BACKGROUND) {
-            bg.vars.insert(ASSET_VAR.into(), asset.into());
+            bg.set_image(asset);
             bg.color = color;
         }
         if let Some(close) = self.window.node_mut(CLOSE) {
-            close.vars.insert(ASSET_VAR.into(), CLOSE_IMAGE.into());
+            close.set_image(CLOSE_IMAGE);
         }
         if self.note.controller
             && let Some(delete) = self.window.node_mut(DELETE)
         {
-            delete.vars.insert(ASSET_VAR.into(), DELETE_IMAGE.into());
+            delete.set_image(DELETE_IMAGE);
             delete.vars.insert("stretched_x".into(), "false".into());
         }
         let colors = self.note.shows_colors();
@@ -89,7 +87,7 @@ impl StickieWindow {
     pub fn set_text(&mut self, text: &str, focused: bool) {
         if let Some(field) = self.window.node_mut(TEXT_FIELD) {
             text.clone_into(&mut field.caption);
-            field.vars.insert(CARET_VAR.into(), if focused { "true" } else { "false" }.into());
+            field.set_caret(Caret::when(focused));
         }
     }
 

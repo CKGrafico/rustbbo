@@ -33,7 +33,7 @@ impl Teaser {
     pub fn new(window: &mut Window, texts: &Variables, gallery: &str) -> Self {
         for (index, image) in list(texts, IMAGES).iter().enumerate() {
             if let Some(picture) = window.node_at_mut(&[&slot(index), PICTURE]) {
-                picture.vars.insert("asset_uri".into(), format!("{gallery}{image}.png").into());
+                picture.set_image(format!("{gallery}{image}.png"));
             }
         }
         Self { days: list(texts, DAYS).iter().filter_map(|day| day.trim().parse().ok()).collect(), pages: list(texts, PAGES) }

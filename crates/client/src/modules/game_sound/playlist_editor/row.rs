@@ -1,6 +1,5 @@
 use ui::layout::Node;
 
-pub const ASSET: &str = "asset_uri";
 pub const DISC_ICON: &str = "jb_icon_disc";
 pub const COMPOSER_ICON: &str = "jb_icon_composer";
 pub const UNSELECTED: u32 = 0xF1_F1F1;
@@ -10,7 +9,7 @@ const FRAME: &str = "selected";
 
 pub fn set_picture(node: &mut Node, name: &str, asset: &str) {
     if let Some(picture) = node.find_mut(name) {
-        picture.vars.insert(ASSET.into(), asset.into());
+        picture.set_image(asset);
     }
 }
 

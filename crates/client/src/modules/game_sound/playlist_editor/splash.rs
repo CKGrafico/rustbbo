@@ -1,6 +1,5 @@
 use ui::window::Window;
 
-use super::row::ASSET;
 use crate::engine::assets::AssetStore;
 
 const LIBRARY: &str = "image.library.playlist.url";
@@ -58,7 +57,7 @@ impl Splashes {
 
 fn place(window: &mut Window, pending: &Pending, (width, height): (i32, i32)) {
     let Some(picture) = window.node_at_mut(pending.slot.path) else { return };
-    picture.vars.insert(ASSET.into(), pending.url.as_str().into());
+    picture.set_image(pending.url.as_str());
     match pending.slot.fit {
         Fit::Natural => picture.resize(width, height),
         Fit::Cropped => {
@@ -94,7 +93,7 @@ mod tests {
             place(&mut window, &Pending { slot, url: "//demo/image.gif".into() }, (90, 80));
         }
         let title = &window.root.children[0];
-        assert_eq!((title.rect.w, title.rect.h, title.var(ASSET)), (90, 80, Some("//demo/image.gif")));
+        assert_eq!((title.rect.w, title.rect.h, title.image()), (90, 80, Some("//demo/image.gif")));
         let container = &window.root.children[1];
         assert_eq!((container.color, container.background), (Some(WHITE), true));
         assert_eq!((container.children[0].rect.w, container.children[0].var("stretched_x")), (278, Some("false")));

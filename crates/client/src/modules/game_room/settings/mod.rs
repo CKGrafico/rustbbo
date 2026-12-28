@@ -15,7 +15,7 @@ use proto::messages::{
     parse_guest_room_result,
 };
 use proto::wire::Reader;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use self::confirm::Confirm;
 use self::info::{EMBED_SOURCE, InfoView};
@@ -28,7 +28,6 @@ use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_room_settings";
-const CARET: &str = "caret";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Focused {
@@ -116,9 +115,9 @@ impl RoomSettings {
 }
 
 fn show_caret(window: &mut Window, focus: Option<&Focus>) {
-    let caret = if focus.is_some_and(|focus| focus.is(NAME, EMBED_SOURCE)) { "true" } else { "false" };
-    if let Some(source) = window.node_mut(EMBED_SOURCE).filter(|source| source.var(CARET) != Some(caret)) {
-        source.vars.insert(CARET.into(), caret.into());
+    let caret = Caret::when(focus.is_some_and(|focus| focus.is(NAME, EMBED_SOURCE)));
+    if let Some(source) = window.node_mut(EMBED_SOURCE) {
+        source.set_caret(caret);
     }
 }
 

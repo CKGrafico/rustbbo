@@ -6,6 +6,7 @@ pub mod seed;
 
 use proto::messages::{RoomPet, UnitKind};
 use ui::layout::Node;
+use ui::tag;
 use ui::window::Window;
 
 use crate::content::localization::Params;
@@ -13,7 +14,6 @@ use crate::host::State;
 use crate::modules::game_avatar::Unit;
 use crate::windows::dialog::fit_to_content;
 
-const CONTENT: &str = "_CONTENT";
 const GROWN_LEVEL: i32 = 7;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,7 +59,7 @@ fn titled(frame: &Node, parameter: &str, value: &str) -> Window {
 }
 
 fn set_content(window: &mut Window, content: Node) {
-    if let Some(holder) = window.root.find_tag_mut(CONTENT) {
+    if let Some(holder) = window.root.find_tag_mut(tag::CONTENT) {
         holder.children.clear();
         holder.children.push(content);
     }

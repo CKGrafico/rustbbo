@@ -1,12 +1,11 @@
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
 
 use super::locale::Locale;
 
-const ASSET_URI: &str = "asset_uri";
 const HTML: &str = "html";
 const PLAIN_HTML: &str = "formatted_text";
-const ITEMLIST_TAG: &str = "_ITEMLIST";
 
 pub fn show(root: &mut Node, name: &str, visible: bool) {
     if let Some(n) = root.find_mut(name) {
@@ -26,13 +25,13 @@ pub fn caption(root: &mut Node, name: &str, text: &str) {
 
 pub fn asset(root: &mut Node, name: &str, uri: &str) {
     if let Some(n) = root.find_mut(name) {
-        n.vars.insert(ASSET_URI.into(), uri.into());
+        n.set_image(uri);
     }
 }
 
 pub fn text_color(root: &mut Node, name: &str, argb: u32) {
     if let Some(n) = root.find_mut(name) {
-        n.vars.insert("text_color".into(), format!("{:#x}", argb & 0xFF_FFFF).into());
+        n.set_text_color(format!("{:#x}", argb & 0xFF_FFFF));
     }
 }
 
@@ -56,9 +55,9 @@ pub fn with<T>(root: &mut Node, name: &str, f: impl FnOnce(&mut Node) -> T) -> O
 }
 
 pub fn prepare(node: &mut Node, locale: &Locale) {
-    if let Some(uri) = node.var(ASSET_URI).filter(|u| u.contains("${")) {
+    if let Some(uri) = node.image().filter(|u| u.contains("${")) {
         let expanded = locale.expand(uri);
-        node.vars.insert(ASSET_URI.into(), expanded.into());
+        node.set_image(expanded);
     }
     if &*node.kind == HTML {
         node.kind = PLAIN_HTML.into();
@@ -70,9 +69,9 @@ pub fn prepare(node: &mut Node, locale: &Locale) {
 
 pub fn make_viewport(root: &mut Node, name: &str) {
     if let Some(n) = root.find_mut(name)
-        && !n.has_tag(ITEMLIST_TAG)
+        && !n.has_tag(tag::ITEMLIST)
     {
-        n.tags.push(ITEMLIST_TAG.into());
+        n.tags.push(tag::ITEMLIST.into());
     }
 }
 

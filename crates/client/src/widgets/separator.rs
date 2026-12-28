@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::param::{H_STRETCH, PARENT_CONTEXT, V_STRETCH};
+use ui::property;
 use ui::skin::Rect;
 
 pub const TYPE: &str = "separator";
@@ -11,7 +12,7 @@ const THICKNESS: i32 = 2;
 
 fn line(rect: Rect, vertical: bool) -> Node {
     let (asset, wrap, stretch) = if vertical { (VERTICAL_LINE, "wrap_y", V_STRETCH) } else { (HORIZONTAL_LINE, "wrap_x", H_STRETCH) };
-    let vars = [("asset_uri", asset), ("stretched_x", "false"), ("stretched_y", "false"), (wrap, "true")];
+    let vars = [(property::ASSET_URI, asset), ("stretched_x", "false"), ("stretched_y", "false"), (wrap, "true")];
     Node {
         kind: "static_bitmap".into(),
         rect,

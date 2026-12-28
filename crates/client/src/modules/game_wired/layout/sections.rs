@@ -87,7 +87,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                     click.color = Some(0xFFFFFF);
                 }
                 if let Some(icon) = button.find_mut("mini_button_icon") {
-                    icon.vars.insert("asset_uri".into(), asset.into());
+                    icon.set_image(asset);
                 }
                 at(button, 0, 0)
             }

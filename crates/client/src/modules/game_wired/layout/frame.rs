@@ -1,17 +1,17 @@
 use ui::layout::Node;
 use ui::param::INPUT_PROCESSOR;
 use ui::skin::{Rect, State};
+use ui::tag;
 
 use super::super::form::{Block, Caption, ControlId, Detached, HeaderButton, Text, TextMode};
 use super::super::hit::Hit;
 use super::super::style as s;
 use super::nodes::{arrange_subtree, at, container, margins, name_parts, row, share_context, stack};
-use super::{Env, ITEMLIST, Layouter, SCROLL_VIEW, SCROLLBAR_MARGIN, SCROLLBAR_WIDTH, Scroll};
+use super::{Env, Layouter, SCROLL_VIEW, SCROLLBAR_MARGIN, SCROLLBAR_WIDTH, Scroll};
 
 const HEADER_BG: &str = "wired_header_bg";
 const INNER_BORDER: &str = "inner_border";
 const INNER_BORDER_PADDING: (i32, i32) = (9, 8);
-const CONTENT: &str = "_CONTENT";
 
 fn with_menu(mut frame: Node) -> Node {
     if let Some(menu) = frame.find_mut(&Hit::Menu.name()) {
@@ -66,7 +66,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let mut view = self.style.scroll_list();
         view.name = SCROLL_VIEW.into();
         view.resize(width, height);
-        if let Some(list) = view.find_tag_mut(ITEMLIST) {
+        if let Some(list) = view.find_tag_mut(tag::ITEMLIST) {
             list.vars.insert("spacing".into(), spacing.to_string().into());
             list.children = content;
         }
@@ -125,7 +125,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         frame.color = Some(self.style.m.frame_color);
         ui::expand::setup_scaling(&mut frame);
         frame.resize(width, height + top + bottom);
-        if let Some(content) = frame.find_tag_mut(CONTENT) {
+        if let Some(content) = frame.find_tag_mut(tag::CONTENT) {
             content.rect = Rect::new(left, top, inner, height);
             content.children = vec![container(inner, height, items)];
         }
@@ -217,7 +217,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let asset = format!("wired_type_icons_icon_{key}");
         let (w, h) = self.env.image_size(&asset).unwrap_or((0, 0));
         let mut icon = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
-        icon.vars.insert("asset_uri".into(), asset.into());
+        icon.set_image(asset);
         let spacing = self.style.m.generic_vertical_spacing;
         let title =
             Text { font_size: Some(self.style.m.header_name_font_size), bold: true, ..Text::multiline(Caption::Raw(String::new())) };

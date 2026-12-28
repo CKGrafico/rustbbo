@@ -4,6 +4,7 @@ use proto::messages::{
     TradeRequirementNode, TradeRequirementRule,
 };
 use ui::layout::Node;
+use ui::tag;
 use ui::window::Window;
 
 use super::model::WiredTradingModel;
@@ -26,7 +27,6 @@ const HTML_LINE_HEIGHT: i32 = 15;
 const HTML_EXTRA: i32 = 2;
 const BUBBLE_GAP: i32 = 4;
 const POINTER: &str = "_POINTER";
-const CONTENT: &str = "_CONTENT";
 const POINTER_OVERHANG: i32 = 2;
 const LIST_SPACING: i32 = 6;
 const ROW_SPACING: i32 = 3;
@@ -369,7 +369,7 @@ pub fn build(
         container.rect.h += met_grow;
     }
     if let Some(icon) = bubble.find_mut("req_met_icon") {
-        icon.vars.insert("asset_uri".into(), if model.can_accept { "common_check_mark" } else { "common_cross_mark" }.into());
+        icon.set_image(if model.can_accept { "common_check_mark" } else { "common_cross_mark" });
     }
     let auto = rules.filter(|r| r.kind == TRADE_RULES_AUTO_MULTIPLIER);
     show(bubble, "additional_text", auto.is_some());
@@ -401,8 +401,8 @@ pub fn build(
         highlight.rect.w += width_grow;
     }
     let (bubble_w, bubble_h) = (bubble.rect.w, bubble.rect.h);
-    for child in bubble.children.iter_mut().filter(|c| c.has_tag(POINTER) || c.has_tag(CONTENT)) {
-        if child.has_tag(CONTENT) {
+    for child in bubble.children.iter_mut().filter(|c| c.has_tag(POINTER) || c.has_tag(tag::CONTENT)) {
+        if child.has_tag(tag::CONTENT) {
             child.rect.w += width_grow;
             child.rect.h += grow;
         } else if &*child.name == "left" || &*child.name == "right" {
@@ -471,7 +471,10 @@ mod tests {
         assert!(met(&model(TRADE_RULES_MULTIPLIER, false, 2)).starts_with("inventory.wired_trading.requirements.indicator.multi|3|2"));
         assert!(met(&model(0, false, 0)).starts_with("inventory.wired_trading.requirements.indicator.not_met"));
         assert!(met(&model(0, true, 5)).starts_with("inventory.wired_trading.requirements.indicator.met|"));
-        assert!(met(&model(TRADE_RULES_AUTO_MULTIPLIER, true, 4)).starts_with("inventory.wired_trading.requirements.indicator.met_numbered|%times%|4"));
+        assert!(
+            met(&model(TRADE_RULES_AUTO_MULTIPLIER, true, 4))
+                .starts_with("inventory.wired_trading.requirements.indicator.met_numbered|%times%|4")
+        );
         assert!(met(&model(TRADE_RULES_AUTO_MULTIPLIER, true, 1)).starts_with("inventory.wired_trading.requirements.indicator.met|"));
     }
 

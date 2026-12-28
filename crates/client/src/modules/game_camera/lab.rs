@@ -4,6 +4,7 @@ use assets::image::Rgba;
 use proto::messages::{PictureFilter, PictureZoom};
 use render::Quad;
 use ui::layout::Node;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::effect_images::EffectImages;
@@ -20,8 +21,6 @@ use crate::imaging::canvas::Canvas;
 use crate::windows::{WindowPainter, text_width};
 
 const ITEM_GRID: &str = "item_grid";
-const GRID_CONTENT: &str = "_ITEMGRID";
-const FRAME_CONTENT: &str = "_CONTENT";
 const GRID_SPACING: &str = "7";
 const TYPE_GAP: i32 = 6;
 const TYPE_TOP: i32 = 50;
@@ -67,7 +66,7 @@ pub fn classify(path: &[String]) -> Click {
     if let Some(click) = known {
         return click;
     }
-    let effect = path.iter().position(|name| name == GRID_CONTENT).and_then(|grid| path.get(grid + 1));
+    let effect = path.iter().position(|name| name == tag::ITEMGRID).and_then(|grid| path.get(grid + 1));
     match effect {
         Some(name) if path.last().is_some_and(|last| last == REMOVE) => Click::RemoveEffect(name.clone()),
         Some(name) => Click::Effect(name.clone()),
@@ -137,7 +136,7 @@ impl LabEffect {
 impl PhotoLab {
     pub fn new(ui: &UiContent, photo: Photo, env: &mut Env, screen: (i32, i32)) -> Self {
         let mut window = Window::new(ui.camera.lab.root.clone());
-        if let Some(grid) = window.root.find_mut(ITEM_GRID).and_then(|g| g.find_tag_mut(GRID_CONTENT)) {
+        if let Some(grid) = window.root.find_mut(ITEM_GRID).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.vars.insert("spacing".into(), GRID_SPACING.into());
         }
         for name in ["zoom_text", "save_text"] {
@@ -230,7 +229,7 @@ impl PhotoLab {
 
     fn refresh_grid(&mut self) {
         let buttons = self.effects.iter().filter(|e| self.listed.lists(e.effect.kind)).map(|e| e.button.clone()).collect();
-        if let Some(grid) = self.window.root.find_mut(ITEM_GRID).and_then(|g| g.find_tag_mut(GRID_CONTENT)) {
+        if let Some(grid) = self.window.root.find_mut(ITEM_GRID).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children = buttons;
         }
         self.window.arrange();
@@ -251,7 +250,7 @@ impl PhotoLab {
                 border.visible = kind == listed;
             }
         }
-        if let Some(grid) = self.window.root.find_mut(ITEM_GRID).and_then(|g| g.find_tag_mut(GRID_CONTENT)) {
+        if let Some(grid) = self.window.root.find_mut(ITEM_GRID).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.scroll = 0;
         }
         self.refresh_grid();
@@ -374,7 +373,7 @@ fn fit_text(window: &mut Window, name: &str, ui: &UiContent, text: &mut TextCach
 }
 
 fn add_type_buttons(window: &mut Window, template: &Node) {
-    let content = window.root.find_tag(FRAME_CONTENT).map_or(0, |n| n.rect.x);
+    let content = window.root.find_tag(tag::CONTENT).map_or(0, |n| n.rect.x);
     let Some(grid) = window.root.find(ITEM_GRID).map(|n| n.rect) else { return };
     let count = FilterType::ALL.len() as i32;
     let step = template.rect.w + TYPE_GAP;
@@ -384,7 +383,7 @@ fn add_type_buttons(window: &mut Window, template: &Node) {
         button.name = format!("{TYPE_PREFIX}{}", kind.name()).into();
         button.vars.insert(TOOL_TIP.into(), kind.name().into());
         if let Some(icon) = button.find_mut("icon") {
-            icon.vars.insert("asset_uri".into(), kind.icon().into());
+            icon.set_image(kind.icon());
         }
         (button.rect.x, button.rect.y) = (x, TYPE_TOP);
         window.root.children.push(button);
@@ -399,8 +398,8 @@ mod tests {
     #[test]
     fn clicks_reach_the_effect_or_the_named_button() {
         let path = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
-        assert_eq!(classify(&path(&["bgBorder", ITEM_GRID, GRID_CONTENT, "color_1"])), Click::Effect("color_1".into()));
-        assert_eq!(classify(&path(&["bgBorder", ITEM_GRID, GRID_CONTENT, "color_1", REMOVE])), Click::RemoveEffect("color_1".into()));
+        assert_eq!(classify(&path(&["bgBorder", ITEM_GRID, tag::ITEMGRID, "color_1"])), Click::Effect("color_1".into()));
+        assert_eq!(classify(&path(&["bgBorder", ITEM_GRID, tag::ITEMGRID, "color_1", REMOVE])), Click::RemoveEffect("color_1".into()));
         assert_eq!(classify(&path(&["bgBorder", "typebutton,composite"])), Click::Type(FilterType::Composite));
         assert_eq!(classify(&path(&["bgBorder", "zoom_button"])), Click::Zoom);
         assert_eq!(classify(&path(&["bgBorder"])), Click::Elsewhere);

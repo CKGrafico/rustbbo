@@ -1,5 +1,6 @@
 use proto::messages::{CollectibleItem, NftCollection};
 use ui::layout::Node;
+use ui::tag;
 
 use super::super::cells::{Cells, Face, Mark, Palette};
 use super::super::nodes;
@@ -132,7 +133,7 @@ impl Detail {
                 nodes::caption(header, "progress_text", format!("{collected}/{total}"));
                 nodes::colorize(header, "progress_color", progress::color(collected, total));
             }
-            if let Some(grid) = root.find_mut(GRID).and_then(|grid| grid.find_tag_mut("_ITEMGRID")) {
+            if let Some(grid) = root.find_mut(GRID).and_then(|grid| grid.find_tag_mut(tag::ITEMGRID)) {
                 grid.scroll = 0;
             }
         });

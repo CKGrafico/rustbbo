@@ -1,7 +1,7 @@
 use proto::messages::{DoorMode, ModerationLevel, RoomModerationSettings, RoomSettingsData};
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::room::{Navigation, hide_children};
 use super::save::{Field, FormValues, Tab, moderation_key, moderation_levels, tag_text, thickness_index, visitor_options};
@@ -254,7 +254,7 @@ impl SettingsForm {
             let caption = self.texts[f as usize].clone();
             if let Some(n) = self.window.node_mut(f.input()) {
                 n.caption = caption;
-                n.vars.insert("caret".into(), if typing.is_some() { "true" } else { "false" }.into());
+                n.set_caret(Caret::when(typing.is_some()));
             }
         }
     }

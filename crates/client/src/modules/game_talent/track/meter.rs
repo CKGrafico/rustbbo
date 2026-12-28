@@ -79,7 +79,7 @@ pub fn place(root: &mut Node, progress: Progress, width: i32, face: (i32, i32)) 
         if let Some(divider) = meter.find_mut(&format!("{DIVIDER_PREFIX}{level}")) {
             divider.rect.x = level as i32 * step;
             let asset = if divider.rect.x < done { ACHIEVED } else { UNACHIEVED };
-            divider.vars.insert("asset_uri".into(), asset.into());
+            divider.set_image(asset);
         }
     }
 }
@@ -111,7 +111,7 @@ mod tests {
         assert_eq!(rect(NEEDLE), Some(Rect::new(285, 21, 31, 40)));
         assert_eq!(rect(GLOW), Some(Rect::new(275, 11, 51, 60)));
         assert_eq!(rect(BALLOON).map(|r| r.x), Some(245));
-        let divider = |level: usize| root.find(&format!("{DIVIDER_PREFIX}{level}")).and_then(|d| d.var("asset_uri").map(|a| (d.rect.x, a)));
+        let divider = |level: usize| root.find(&format!("{DIVIDER_PREFIX}{level}")).and_then(|d| d.image().map(|a| (d.rect.x, a)));
         assert_eq!([divider(1), divider(2)], [Some((200, ACHIEVED)), Some((400, UNACHIEVED))]);
         assert_eq!(root.children[0].children.last().map(|last| &*last.name), Some(NEEDLE));
     }

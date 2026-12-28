@@ -54,7 +54,7 @@ impl ShareWindow {
         window.caption("embed_src_txt", embed_data(texts, variables, room, EMBED_SRC, ""));
         window.caption(EMBED_DIRECT, embed_data(texts, variables, room, EMBED_DIRECT, DIRECT_TEMPLATE));
         if let (Some(room), Some(image)) = (room, window.node_mut("thumbnail_image")) {
-            image.vars.insert("asset_uri".into(), thumbnail_url(variables, room).into());
+            image.set_image(thumbnail_url(variables, room));
         }
         window.arrange();
         window.center(screen);

@@ -1,5 +1,6 @@
 use plugins::events::TextPlace;
 use ui::layout::Node;
+use ui::property;
 use ui::skin::Rect;
 
 use super::choices::Author;
@@ -8,7 +9,6 @@ const PLACE: &str = "read_as";
 const NAME: &str = "read_name";
 const ID: &str = "read_id";
 const MINE: &str = "read_mine";
-const CARET: &str = "caret";
 
 pub struct MarkedText<'n> {
     pub node: &'n Node,
@@ -39,7 +39,7 @@ pub fn marked_texts<'n>(node: &'n Node, origin: (i32, i32), outer: Option<Rect>,
     }
     let rect = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
     let seen = outer.map_or(rect, |outer| outer.intersect(rect));
-    if node.vars.contains_key(PLACE) && node.var(CARET) != Some("true") && !node.caption.is_empty() && seen.w > 0 && seen.h > 0 {
+    if node.vars.contains_key(PLACE) && node.var(property::CARET) != Some("true") && !node.caption.is_empty() && seen.w > 0 && seen.h > 0 {
         out.push(MarkedText { node, rect, seen });
     }
     let inner = if node.clipping { Some(seen) } else { outer };
@@ -49,6 +49,7 @@ pub fn marked_texts<'n>(node: &'n Node, origin: (i32, i32), outer: Option<Rect>,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ui::window::Caret;
 
     #[test]
     fn a_marked_text_is_read_while_it_is_seen_and_not_being_written() {
@@ -63,9 +64,9 @@ mod tests {
             found.first().map(|text| text.seen)
         };
         assert_eq!(seen(&root), Some(Rect::new(104, 200, 36, 30)));
-        root.children[0].vars.insert(CARET.into(), "true".into());
+        root.children[0].set_caret(Caret::Shown);
         assert_eq!(seen(&root), None);
-        root.children[0].vars.remove(CARET);
+        root.children[0].vars.remove(property::CARET);
         root.visible = false;
         assert_eq!(seen(&root), None);
     }

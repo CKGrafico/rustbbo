@@ -2,12 +2,13 @@ use assets::gamedata::{Gamedata, base_class, color_index};
 use proto::messages::{ChestItemType, WiredTransactionDetails};
 use render::Quad;
 use ui::layout::{Node, TOOL_TIP_CAPTION};
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use super::Env;
 use crate::content::UiContent;
-use crate::imaging::furni_image::FurniImages;
 use crate::host::{Frame, State};
+use crate::imaging::furni_image::FurniImages;
 use crate::windows::WindowPainter;
 
 const ITEM_PREFIX: &str = "transaction_item_";
@@ -129,7 +130,7 @@ impl Side<'_> {
             add(&mut nodes, cells, ItemKind::Incomplete, None, self.furni_count - shown);
         }
         let empty = nodes.is_empty();
-        if let Some(grid) = root.find_mut(self.container).and_then(|c| c.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = root.find_mut(self.container).and_then(|c| c.find_tag_mut(tag::ITEMGRID)) {
             grid.children = nodes;
         }
         if let Some(text) = root.find_mut(self.container).and_then(|c| c.find_mut("empty_text")) {
@@ -142,8 +143,8 @@ impl DetailsView {
     fn new(layout: &Node) -> Option<Self> {
         let mut root = layout.clone();
         let bubble = root.take("extra_info_bubble")?;
-        let withdraw_template = root.find_mut("withdrawals_container")?.find_tag_mut("_ITEMGRID")?.take("furni_template")?;
-        let deposit_template = root.find_mut("deposits_container")?.find_tag_mut("_ITEMGRID")?.take("furni_template")?;
+        let withdraw_template = root.find_mut("withdrawals_container")?.find_tag_mut(tag::ITEMGRID)?.take("furni_template")?;
+        let deposit_template = root.find_mut("deposits_container")?.find_tag_mut(tag::ITEMGRID)?.take("furni_template")?;
         let mut window = Window::new(root);
         window.visible = false;
         let mut bubble = Window::new(bubble).in_context(Context::Popups);
@@ -208,7 +209,7 @@ impl DetailsView {
     fn clear_items(&mut self) {
         self.cells.clear();
         for container in ["withdrawals_container", "deposits_container"] {
-            if let Some(grid) = self.window.root.find_mut(container).and_then(|c| c.find_tag_mut("_ITEMGRID")) {
+            if let Some(grid) = self.window.root.find_mut(container).and_then(|c| c.find_tag_mut(tag::ITEMGRID)) {
                 grid.children.clear();
             }
         }

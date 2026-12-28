@@ -68,7 +68,7 @@ pub fn prepare(template: &Node) -> Window {
     for (node, asset) in ICONS {
         if let Some(n) = window.node_mut(node) {
             n.kind = "static_bitmap".into();
-            n.vars.insert("asset_uri".into(), asset.into());
+            n.set_image(asset);
         }
     }
     for bar in BAR_SLOTS {
@@ -119,7 +119,7 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
     if let Some((caption, index)) = &content.skill {
         window.caption("status_skill_text", caption.clone());
         if let Some(n) = window.node_mut("skill_level_indicator") {
-            n.vars.insert("asset_uri".into(), format!("pet_skill_level_{index}").into());
+            n.set_image(format!("pet_skill_level_{index}"));
         }
     }
     window.show("status_item_list_default", !content.monster_plant);

@@ -1,14 +1,12 @@
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::confirm::{self, Answer, ConfirmKind, Purpose};
 use super::own::{self, OwnWidget};
 use super::private;
 use super::public;
-use super::{
-    MAX_FIELD, MIN_FIELD, Market, OWN_SEARCH_FIELD, PRIVATE_SEARCH_FIELD, SEARCH_FIELD, Widget, emit_confirm, env, focus,
-};
-use crate::windows::dropdown::DropPopup;
+use super::{MAX_FIELD, MIN_FIELD, Market, OWN_SEARCH_FIELD, PRIVATE_SEARCH_FIELD, SEARCH_FIELD, Widget, emit_confirm, env, focus};
 use crate::host::{ConfirmAction, Ctx, Focus};
+use crate::windows::dropdown::DropPopup;
 
 const PRICE_LENGTH: usize = 10;
 const SEARCH_LENGTH: usize = 40;
@@ -196,8 +194,8 @@ impl Market {
 
     fn mark_carets(&self, window: &mut Window, focused: Option<&str>) {
         for input in ["search_input", "min_price_input", "max_price_input"] {
-            let caret = if focused == Some(input) { "true" } else { "false" };
-            window.amend(&[input], |node| node.vars.insert("caret".into(), caret.into()));
+            let caret = Caret::when(focused == Some(input));
+            window.amend(&[input], |node| node.set_caret(caret));
         }
     }
 

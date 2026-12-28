@@ -49,7 +49,7 @@ impl<E: Env> Layouter<'_, E> {
                     PAD_FILLS.iter().map(|&rect| Node { rect, params: PARENT_CONTEXT, background: true, color: Some(color), ..Node::default() }).collect();
                 let mut frame =
                     Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, PAD_SIZE, PAD_SIZE), params: PARENT_CONTEXT, ..Node::default() };
-                frame.vars.insert("asset_uri".into(), PAD_FRAME.into());
+                frame.set_image(PAD_FRAME);
                 children.push(frame);
                 children.push(at(bitmap(Hit::sample_note(id, index), PAD_NOTE_SIZE, PAD_NOTE_SIZE), 1, 1));
                 let (column, line) = ((index - 1) % PAD_COLUMNS, (index - 1) / PAD_COLUMNS);

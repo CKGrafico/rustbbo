@@ -32,7 +32,7 @@ fn find<'a>(node: &'a mut Node, name: &str) -> Option<&'a mut Node> {
 
 fn asset(node: &mut Node, name: &str, uri: &str) {
     if let Some(n) = find(node, name) {
-        n.vars.insert("asset_uri".into(), uri.into());
+        n.set_image(uri);
     }
 }
 

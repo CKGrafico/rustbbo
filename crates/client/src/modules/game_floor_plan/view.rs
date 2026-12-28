@@ -99,7 +99,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
 
 fn bitmap_slot(node: &mut Node) {
     node.kind = "bitmap".into();
-    node.vars.remove("asset_uri");
+    node.take_image();
 }
 
 pub struct EditorView {

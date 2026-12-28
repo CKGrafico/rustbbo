@@ -3,7 +3,7 @@ use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::RelationshipStatusInfo;
 use ui::layout::Node;
-use ui::window::{Context, Window};
+use ui::window::{Caret, Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
@@ -50,11 +50,11 @@ pub fn prepare(template: &Node) -> Window {
     }
     if let Some(image) = window.node_mut(AVATAR_SLOT) {
         image.kind = "bitmap".into();
-        image.vars.remove("asset_uri");
+        image.take_image();
     }
     if let Some(home) = window.node_mut("home_icon") {
         home.kind = "static_bitmap".into();
-        home.vars.insert("asset_uri".into(), "icon_home".into());
+        home.set_image("icon_home");
         for axis in ["stretched_x", "stretched_y"] {
             home.vars.insert(axis.into(), "false".into());
         }
@@ -78,8 +78,8 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
         motto.caption = content.motto.clone();
         let author = Author { name: content.name.clone(), id: content.user_id, is_mine: content.editable };
         letting_read(motto, TextPlace::Motto, &author);
-        motto.vars.insert("text_color".into(), content.motto_color.into());
-        motto.vars.insert("caret".into(), if content.motto_caret { "true" } else { "false" }.into());
+        motto.set_text_color(content.motto_color);
+        motto.set_caret(Caret::when(content.motto_caret));
         let height = (crate::windows::text_height(ui, text, motto) + ITEM_SPACER).clamp(MIN_MOTTO_HEIGHT, MAX_MOTTO_HEIGHT);
         motto.rect.h = height;
         if let Some(container) = window.node_mut("motto_container") {
@@ -93,10 +93,10 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
         if let Some(node) = window.node_mut(&format!("badge_{i}")) {
             match badge.as_deref() {
                 Some(code) => {
-                    node.vars.insert("asset_uri".into(), crate::modules::game_inventory::badges_view::badge_url(code).into());
+                    node.set_image(crate::modules::game_inventory::badges_view::badge_url(code));
                 }
                 None => {
-                    node.vars.remove("asset_uri");
+                    node.take_image();
                 }
             }
             node.visible = badge.is_some() || content.badges_loading;
@@ -105,7 +105,7 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
     }
     if let Some(node) = window.node_mut("badge_group") {
         node.visible = content.group_badge.is_some();
-        node.vars.insert("asset_uri".into(), content.group_badge.clone().unwrap_or_default().into());
+        node.set_image(content.group_badge.clone().unwrap_or_default());
     }
     for name in ["score_spacer", "score_text", "score_value"] {
         window.show(name, content.score.is_some());
@@ -163,7 +163,7 @@ pub fn relationship_link(path: &[String]) -> Option<i32> {
 pub fn hover_name(window: &mut Window) {
     let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == ui::skin::State::Hovering);
     if let Some(name) = window.node_mut("name_text") {
-        name.vars.insert("text_color".into(), if hovered { LINK_HOVER } else { LINK_DEFAULT }.into());
+        name.set_text_color(if hovered { LINK_HOVER } else { LINK_DEFAULT });
     }
 }
 

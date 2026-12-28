@@ -82,7 +82,7 @@ fn row(template: &Node, index: usize, item: &Item, image: Option<&str>) -> Node 
     }
     if let Some(node) = row.find_mut("item_picture") {
         node.visible = image.is_some();
-        node.vars.insert("asset_uri".into(), image.unwrap_or_default().into());
+        node.set_image(image.unwrap_or_default());
     }
     row
 }

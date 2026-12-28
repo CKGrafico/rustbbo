@@ -1,5 +1,6 @@
 use proto::messages::{GroupColor, GroupEditorData};
 use ui::layout::Node;
+use ui::tag;
 
 use super::colors::ColorGrid;
 use super::editor::BadgeEditor;
@@ -12,7 +13,6 @@ pub const COLOR_PREFIX: &str = "color_";
 pub const PART_PREFIX: &str = "part_";
 pub const PART_GRID: &str = "part_select_grid";
 const EDIT_LIST: &str = "part_edit_list";
-const ASSET: &str = "asset_uri";
 const PART_ADD: &str = "badge_part_add";
 const PART_EMPTY: &str = "badge_part_empty";
 const PART_PICKER: &str = "badge_part_picker";
@@ -25,7 +25,7 @@ const PART_HOVER: u32 = 0xD8D8C9;
 const PICKER_STEP: i32 = 14;
 
 pub fn items_mut(node: &mut Node) -> &mut Vec<Node> {
-    match ["_ITEMLIST", "_ITEMGRID"].into_iter().find(|t| node.find_tag(t).is_some()) {
+    match [tag::ITEMLIST, tag::ITEMGRID].into_iter().find(|t| node.find_tag(t).is_some()) {
         Some(tag) => &mut node.find_tag_mut(tag).expect("tag found above").children,
         None => &mut node.children,
     }
@@ -33,11 +33,11 @@ pub fn items_mut(node: &mut Node) -> &mut Vec<Node> {
 
 pub fn set_asset(node: &mut Node, asset: Option<&str>) {
     match asset {
-        Some(asset) if node.var(ASSET) != Some(asset) => {
-            node.vars.insert(ASSET.into(), asset.into());
+        Some(asset) if node.image() != Some(asset) => {
+            node.set_image(asset);
         }
-        None if node.var(ASSET).is_some() => {
-            node.vars.remove(ASSET);
+        None if node.image().is_some() => {
+            node.take_image();
         }
         _ => {}
     }

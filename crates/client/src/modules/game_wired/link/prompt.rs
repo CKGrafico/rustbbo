@@ -1,18 +1,12 @@
 use ui::layout::localize;
-use ui::window::{CLOSE_BUTTON, Context, Window};
+use ui::window::{Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Boot, Ctx, Frame};
 use crate::windows::dialog::Dialog;
 use crate::windows::path::has;
-use crate::windows::{WindowPainter, autosize};
-
-const DESCRIPTION: &str = "DESCRIPTION";
-const OK: &str = "_alert_button_ok";
-const CANCEL: &str = "_alert_button_cancel";
-const CUSTOM: &str = "_alert_button_custom";
-const BUTTONS: &str = "_alert_button_list";
+use crate::windows::{WindowPainter, autosize, question};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Question {
@@ -36,12 +30,10 @@ pub enum Answer {
 }
 
 fn answer(path: &[String]) -> Option<Answer> {
-    if has(path, OK) {
-        Some(Answer::Accepted)
-    } else if [CANCEL, CLOSE_BUTTON, "close_button"].iter().any(|n| has(path, n)) {
-        Some(Answer::Closed)
-    } else {
-        None
+    match question::answer(path) {
+        Some(question::Answer::Ok) => Some(Answer::Accepted),
+        Some(question::Answer::Cancel) => Some(Answer::Closed),
+        None => has(path, "close_button").then_some(Answer::Closed),
     }
 }
 
@@ -55,18 +47,15 @@ impl Prompt {
         let ui: &UiContent = &boot.content.ui;
         let (title, summary) = question.texts();
         let localized = |key: &str| localize(key, |k| boot.gamedata.texts.get(k));
-        let mut root = match question {
-            Question::DeleteNetwork => ui.confirm.root.clone(),
-            Question::ReceiveLocalInfo => ui.alert.root.clone(),
+        let template = match question {
+            Question::DeleteNetwork => &ui.confirm.root,
+            Question::ReceiveLocalInfo => &ui.alert.root,
         };
-        root.set_caption(&localized(title));
-        if let Some(node) = root.find_tag_mut(DESCRIPTION) {
-            node.caption = localized(summary);
-        }
+        let mut root = question::root(template, &localized(title), &localized(summary));
         if question == Question::ReceiveLocalInfo
-            && let Some(list) = root.find_mut(BUTTONS)
+            && let Some(list) = root.find_mut(question::BUTTONS)
         {
-            list.children.retain(|c| ![CANCEL, CUSTOM].contains(&&*c.name));
+            list.children.retain(|c| ![question::CANCEL, question::CUSTOM].contains(&&*c.name));
         }
         let mut window = Window::new(root).in_context(Context::Popups);
         window.arrange();

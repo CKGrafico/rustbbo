@@ -1,11 +1,11 @@
 use render::Quad;
 use ui::layout::Node;
+use ui::tag;
 
 use crate::host::State;
 use crate::imaging::product_icon::{Catalogue, Product, ProductIcons};
 use crate::windows::lazy_grid::LazyGrid;
 
-const GRID: &str = "_ITEMGRID";
 const OUTLINE: &str = "border_outline";
 const BACKGROUND: &str = "border_background";
 const NUMBER: &str = "number";
@@ -99,7 +99,7 @@ fn build(template: &Node, prefix: &str, index: usize, face: &Face, tone: Tone, i
 
 impl Cells {
     pub fn new(root: &mut Node, list: &'static str, prefix: &'static str) -> Option<Self> {
-        let items = root.find_mut(list)?.find_tag_mut(GRID)?;
+        let items = root.find_mut(list)?.find_tag_mut(tag::ITEMGRID)?;
         let template = (!items.children.is_empty()).then(|| items.children.remove(0))?;
         Some(Self {
             list,
@@ -157,7 +157,7 @@ impl Cells {
     }
 
     pub fn refresh(&mut self, root: &mut Node, catalogue: &Catalogue) -> bool {
-        let Some(items) = root.find_mut(self.list).and_then(|list| list.find_tag_mut(GRID)) else { return false };
+        let Some(items) = root.find_mut(self.list).and_then(|list| list.find_tag_mut(tag::ITEMGRID)) else { return false };
         let Self { prefix, template, faces, grid, icons, hovered, selected, .. } = self;
         let cell = (template.rect.w, template.rect.h);
         let mut started = false;

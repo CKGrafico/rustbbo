@@ -4,6 +4,7 @@ use proto::messages::CampaignCalendar;
 use render::Quad;
 use ui::animation::Wiggle;
 use ui::layout::Node;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::days::{DayState, Rail};
@@ -82,7 +83,7 @@ fn day_name(day: i32) -> String {
 
 fn set_image(slot: &mut Node, name: &str, uri: &str) {
     if let Some(node) = slot.find_mut(name) {
-        node.vars.insert("asset_uri".into(), uri.into());
+        node.set_image(uri);
     }
 }
 
@@ -121,8 +122,8 @@ impl CalendarView {
 
     fn drop_missing_images(&mut self, state: &State) {
         fn clear(node: &mut Node, known: &impl Fn(&str) -> bool) {
-            if node.var("asset_uri").is_some_and(|uri| !uri.is_empty() && !known(uri)) {
-                node.vars.insert("asset_uri".into(), "".into());
+            if node.image().is_some_and(|uri| !uri.is_empty() && !known(uri)) {
+                node.set_image("");
             }
             node.children.iter_mut().for_each(|child| clear(child, known));
         }
@@ -147,7 +148,7 @@ impl CalendarView {
     }
 
     fn content_width(&self) -> i32 {
-        modal::dialog(&self.window).and_then(|dialog| dialog.find_tag("_CONTENT")).map_or(self.rail.width, |content| content.rect.w)
+        modal::dialog(&self.window).and_then(|dialog| dialog.find_tag(tag::CONTENT)).map_or(self.rail.width, |content| content.rect.w)
     }
 
     pub fn selected(&self) -> i32 {

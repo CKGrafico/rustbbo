@@ -152,7 +152,7 @@ impl ItemPopup {
             root.clipping = false;
             if let Some(arrow) = root.find_mut(ARROW) {
                 arrow.kind = "static_bitmap".into();
-                arrow.vars.insert("asset_uri".into(), ARROW_ASSET.into());
+                arrow.set_image(ARROW_ASSET);
                 (arrow.rect.w, arrow.rect.h) = ARROW_SIZE;
                 arrow.rect.x = 1 - ARROW_SIZE.0;
             }

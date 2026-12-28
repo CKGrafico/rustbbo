@@ -1,11 +1,9 @@
 use ui::desktop::Frame;
 use ui::layout::Node;
+use ui::tag;
 use ui::window::Window;
 
-use crate::host::{Ctx, Event, Focus};
-
-const CONTENT: &str = "_CONTENT";
-const CARET: &str = "caret";
+use crate::host::{Ctx, Event};
 
 pub struct Dialog {
     pub window: Window,
@@ -43,36 +41,6 @@ impl Dialog {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Caret {
-    Shown,
-    Hidden,
-}
-
-impl Caret {
-    pub fn of(focus: Option<&Focus>) -> Self {
-        if focus.is_some() { Self::Shown } else { Self::Hidden }
-    }
-
-    fn value(self) -> &'static str {
-        match self {
-            Self::Shown => "true",
-            Self::Hidden => "false",
-        }
-    }
-}
-
-pub fn show_input(window: &mut Window, name: &str, text: &str, caret: Caret) {
-    let Some(input) = window.node_mut(name) else { return };
-    if input.caption != text {
-        text.clone_into(&mut input.caption);
-    }
-    let caret = caret.value();
-    if input.var(CARET) != Some(caret) {
-        input.vars.insert(CARET.into(), caret.into());
-    }
-}
-
 fn visible_extent(node: &Node) -> Option<(i32, i32)> {
     let corners =
         node.children.iter().filter(|child| child.visible).map(|child| (child.rect.x + child.rect.w, child.rect.y + child.rect.h));
@@ -81,7 +49,7 @@ fn visible_extent(node: &Node) -> Option<(i32, i32)> {
 
 pub fn fit_to_content(window: &mut Window) {
     let root = &mut window.root;
-    let Some(index) = root.children.iter().position(|child| child.has_tag(CONTENT)) else { return };
+    let Some(index) = root.children.iter().position(|child| child.has_tag(tag::CONTENT)) else { return };
     let content = &mut root.children[index];
     let Some((width, height)) = visible_extent(content) else { return };
     let (dw, dh) = (width - content.rect.w, height - content.rect.h);
@@ -107,7 +75,7 @@ mod tests {
     fn the_frame_shrinks_around_its_visible_content() {
         let node = |x, y, w, h| Node { rect: Rect::new(x, y, w, h), ..Node::default() };
         let hidden = Node { visible: false, ..node(0, 40, 90, 60) };
-        let content = Node { tags: vec![CONTENT.into()], children: vec![node(0, 0, 80, 40), hidden], ..node(3, 36, 94, 100) };
+        let content = Node { tags: vec![tag::CONTENT.into()], children: vec![node(0, 0, 80, 40), hidden], ..node(3, 36, 94, 100) };
         let title = Node { params: H_STRETCH, ..node(0, 0, 100, 30) };
         let footer = Node { params: V_MOVE, ..node(0, 136, 10, 3) };
         let mut window = Window::new(Node { children: vec![title, content, footer], ..node(0, 0, 100, 139) });

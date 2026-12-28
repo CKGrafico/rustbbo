@@ -91,7 +91,7 @@ impl Recycler {
         for slot in 0..slots {
             if let Some(node) = root.find_mut(&format!("slot_bg_{}", slot + 1)) {
                 node.kind = "static_bitmap".into();
-                node.vars.insert("asset_uri".into(), SLOT_ASSET.into());
+                node.set_image(SLOT_ASSET);
             }
         }
         let cost = number(ctx.state, DUCKET_COST, 0);

@@ -3,6 +3,7 @@ use proto::messages::{CatalogOffer, ClubGiftInfo, ClubGiftTerms};
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Window;
 
 use super::Writer;
@@ -122,7 +123,7 @@ pub fn show(writer: &Writer, window: &mut Window, info: &ClubGiftInfo, purse: &S
         .filter(|(_, offer)| !offer.products.is_empty())
         .filter_map(|(index, offer)| Some(item(writer, index, offer, terms_of(info, offer)?, info.available, purse)))
         .collect();
-    if let Some(list) = window.node_mut(LIST).and_then(|l| l.find_tag_mut("_ITEMLIST")) {
+    if let Some(list) = window.node_mut(LIST).and_then(|l| l.find_tag_mut(tag::ITEMLIST)) {
         list.children = items;
     }
 }

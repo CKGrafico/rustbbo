@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
 use ui::layout::Node;
+use ui::property;
 use ui::skin::State;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::price::{Price, fill_price};
 use super::raffle::{self, Raffle};
-use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
+use crate::session::activity_points::CurrencyIcons;
 
 pub const IMAGE_SLOT: &str = "product_image";
 const DISCLAIMER_ENABLED: &str = "disclaimer.credit_spending.enabled";
@@ -114,7 +115,9 @@ impl Confirmation {
 
     pub fn show_picture(&mut self, asset: &str) {
         if let Some(n) = self.window.node_mut(IMAGE_SLOT) {
-            for (key, value) in [("asset_uri", asset), ("pivot_point", "center"), ("stretched_x", "false"), ("stretched_y", "false")] {
+            for (key, value) in
+                [(property::ASSET_URI, asset), ("pivot_point", "center"), ("stretched_x", "false"), ("stretched_y", "false")]
+            {
                 n.vars.insert(key.into(), value.into());
             }
         }

@@ -7,6 +7,7 @@ use proto::messages::Quiz;
 use proto::wire::Reader;
 use ui::layout::Node;
 use ui::skin::State as Look;
+use ui::tag;
 
 use self::round::Round;
 use super::panel::{Layer, Panel};
@@ -19,7 +20,6 @@ const ANSWER: &str = "answer_";
 const ANSWERS: &str = "answer_list";
 const RADIO_CAPTION: &str = "_CAPTION_TEXT";
 const ANALYSIS: &str = "analysis_pane";
-const ITEMLIST: &str = "_ITEMLIST";
 const ANALYSIS_SPACING: &str = "4";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +57,7 @@ struct Open {
 
 fn list<'a>(panel: &'a mut Panel, name: &str) -> Option<&'a mut Node> {
     let node = panel.window.node_mut(name)?;
-    if node.find_tag(ITEMLIST).is_some() { node.find_tag_mut(ITEMLIST) } else { Some(node) }
+    if node.find_tag(tag::ITEMLIST).is_some() { node.find_tag_mut(tag::ITEMLIST) } else { Some(node) }
 }
 
 fn take_template(panel: &mut Panel, name: &str) -> Node {
@@ -94,7 +94,7 @@ impl Open {
             library("safetyquiz/safety_on.png")
         };
         if let Some(image) = mistake.find_mut("explanation_illustration") {
-            image.vars.insert("asset_uri".into(), explanation.into());
+            image.set_image(explanation);
         }
         Some(Self { panel, round, answer, mistake })
     }

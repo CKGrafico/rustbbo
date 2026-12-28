@@ -128,7 +128,7 @@ impl RowView {
 }
 
 fn set_image(node: &mut Node, asset: &str) {
-    node.vars.insert("asset_uri".into(), asset.into());
+    node.set_image(asset);
     node.vars.insert("stretched_x".into(), "false".into());
     node.vars.insert("stretched_y".into(), "false".into());
 }

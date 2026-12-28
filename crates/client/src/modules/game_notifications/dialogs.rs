@@ -86,7 +86,7 @@ impl PopupDialog {
             }
         }
         if let Some(n) = root.find_mut(ILLUSTRATION) {
-            n.vars.insert("asset_uri".into(), popup.image.clone().into());
+            n.set_image(popup.image.clone());
         }
         let mut window = crate::windows::modal::window(root);
         window.arrange();

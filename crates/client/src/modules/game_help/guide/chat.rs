@@ -1,13 +1,13 @@
 use proto::messages::GuideParty;
 use ui::layout::Node;
 use ui::param::INPUT_PROCESSOR;
+use ui::tag;
 
 use crate::host::State;
 use crate::modules::game_help::panel::{AGO, Panel, friendly, template};
 use crate::widgets::chat_bubble::{self, MESSAGE_REGION, NAME_REGION, Side};
 
 const LIST: &str = "chat_list";
-const ITEMLIST: &str = "_ITEMLIST";
 const ITEM: &str = "chat_";
 const CONTENT: &str = "content";
 const STAMP_INTERVAL: f64 = 60.0;
@@ -119,7 +119,7 @@ pub struct Conversation {
 }
 
 fn list(panel: &mut Panel) -> Option<&mut Node> {
-    panel.window.node_mut(LIST).and_then(|list| list.find_tag_mut(ITEMLIST))
+    panel.window.node_mut(LIST).and_then(|list| list.find_tag_mut(tag::ITEMLIST))
 }
 
 impl Conversation {

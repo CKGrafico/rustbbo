@@ -8,7 +8,6 @@ use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
 const VIEW: &str = "spectator_mode";
-const ASSET: &str = "asset_uri";
 
 #[derive(Default)]
 pub struct SpectatorFrame {
@@ -28,7 +27,7 @@ impl ModuleDef<Client> for SpectatorFrame {
 fn dress(root: &mut Node) {
     for piece in &mut root.children {
         let asset = format!("spec_{}_png", piece.name);
-        piece.vars.insert(ASSET.into(), asset.into());
+        piece.set_image(asset);
     }
 }
 
@@ -77,7 +76,7 @@ mod tests {
         let piece = Node { name: "top_left".into(), ..Node::default() };
         let mut root = Node { children: vec![piece], ..Node::default() };
         dress(&mut root);
-        assert_eq!(root.children[0].var(ASSET), Some("spec_top_left_png"));
+        assert_eq!(root.children[0].image(), Some("spec_top_left_png"));
     }
 
     #[test]

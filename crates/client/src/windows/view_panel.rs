@@ -143,7 +143,7 @@ impl Panel {
 
     pub fn image(&mut self, name: &str, asset: impl Into<Box<str>>) {
         if let Some(node) = self.window.node_mut(name) {
-            node.vars.insert("asset_uri".into(), asset.into());
+            node.set_image(asset);
         }
     }
 

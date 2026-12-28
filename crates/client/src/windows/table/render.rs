@@ -1,6 +1,8 @@
 use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
+use ui::tag;
+use ui::window::Caret;
 
 use super::cell::{Align, CellKind, Column, Cut};
 use super::{HIGHLIGHT_MS, Table, TableRow, marks};
@@ -39,7 +41,7 @@ impl Templates {
         let mut title_row = root.take("table_titlerow")?;
         let splitter = root.take("splitter")?;
         let title_cell = (!title_row.children.is_empty()).then(|| title_row.children.remove(0))?;
-        let items = root.find_mut("table_items")?.find_tag_mut("_ITEMLIST")?;
+        let items = root.find_mut("table_items")?.find_tag_mut(tag::ITEMLIST)?;
         let mut row = (items.children.len() > 1).then(|| items.children.remove(1))?;
         let mut cell = (!row.children.is_empty()).then(|| row.children.remove(0))?;
         let highlight = cell.take("highlight_border")?;
@@ -132,12 +134,12 @@ impl<R: TableRow> Table<R> {
             let bar = items.children.iter().position(ui::scrollbar::is_scrollbar);
             if let Some(i) = bar.filter(|_| fits) {
                 items.children[i].visible = false;
-                if let Some(list) = items.find_tag_mut("_ITEMLIST") {
+                if let Some(list) = items.find_tag_mut(tag::ITEMLIST) {
                     let h = list.rect.h;
                     list.resize(w - list.rect.x, h);
                 }
             }
-            if let Some(list) = items.find_tag_mut("_ITEMLIST") {
+            if let Some(list) = items.find_tag_mut(tag::ITEMLIST) {
                 let mut spacer_top = list.children.first().cloned().unwrap_or_default();
                 let mut spacer_bottom = list.children.last().cloned().unwrap_or_default();
                 spacer_top.rect.h = top;
@@ -192,12 +194,12 @@ impl<R: TableRow> Table<R> {
                     input.name = self.input_name().into();
                     input.caption = e.text.clone();
                     input.visible = true;
-                    input.vars.insert("caret".into(), "true".into());
+                    input.set_caret(Caret::Shown);
                     parts.push(input);
                 }
                 (None, CellKind::Text) => {
                     let mut text = t.text.clone();
-                    text.vars.insert("text_color".into(), format!("0x{:06x}", cell.color & 0xFF_FFFF).into());
+                    text.set_text_color(format!("0x{:06x}", cell.color & 0xFF_FFFF));
                     column.align.apply(&mut text);
                     let room = w - text.margins[0] - text.margins[2] - TEXT_GUTTER - (t.cell.rect.w - t.text.rect.w);
                     let mut width = |s: &str| {
@@ -240,7 +242,7 @@ impl<R: TableRow> Table<R> {
             if let (Some(asset), Some(template)) = (cell.button, t.button.as_ref()) {
                 let mut button = Node { name: self.name('b', i, c).into(), visible: true, ..template.clone() };
                 if let Some(image) = button.find_mut("extra_button_bitmap") {
-                    image.vars.insert("asset_uri".into(), asset.into());
+                    image.set_image(asset);
                 }
                 parts.push(button);
             }

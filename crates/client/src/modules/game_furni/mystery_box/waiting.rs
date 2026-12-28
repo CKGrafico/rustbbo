@@ -28,7 +28,7 @@ impl Role {
 fn show_item(root: &mut Node, [base, overlay]: [&str; 2], assets: [&str; 2], color: Option<u32>) {
     for (name, asset) in [(base, assets[0]), (overlay, assets[1])] {
         if let Some(node) = root.find_mut(name) {
-            node.vars.insert("asset_uri".into(), asset.into());
+            node.set_image(asset);
         }
     }
     if let (Some(node), Some(color)) = (root.find_mut(base), color) {

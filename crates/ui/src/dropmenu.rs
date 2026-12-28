@@ -1,10 +1,10 @@
 use crate::layout::Node;
 use crate::skin::{Rect, State};
+use crate::tag;
 
 const TITLE: &str = "_DROPLIST_TITLETEXT";
 const REGION: &str = "_DROPLIST_REGION";
 const ITEM_LIST: &str = "_DROPLIST_ITEMLIST";
-const LIST_ITEMS: &str = "_ITEMLIST";
 const ITEM_MAX_LENGTH: usize = 200;
 const ELLIPSIS: &str = "...";
 const OVERFLOW: &str = "overflow_replace";
@@ -54,7 +54,7 @@ pub fn expand_view(view: &mut Node, mut items: Vec<Node>, selected: Option<usize
     }
     let Some(list) = view.find(ITEM_LIST) else { return };
     let width = list.rect.w;
-    let spacing = list.find_tag(LIST_ITEMS).and_then(|l| l.var("spacing")).and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+    let spacing = list.find_tag(tag::ITEMLIST).and_then(|l| l.var("spacing")).and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
     let widest = items.iter().map(|i| i.rect.w).fold(width, i32::max);
     let mut height: i32 = items.iter().map(|i| i.rect.h).sum();
     for item in &mut items {
@@ -75,7 +75,7 @@ pub fn expand_view(view: &mut Node, mut items: Vec<Node>, selected: Option<usize
     let Some(list) = view.find_mut(ITEM_LIST) else { return };
     let w = list.rect.w;
     list.resize(w, list.rect.h.max(floor));
-    if let Some(target) = list.find_tag_mut(LIST_ITEMS) {
+    if let Some(target) = list.find_tag_mut(tag::ITEMLIST) {
         target.children = items;
     }
 }
@@ -162,10 +162,10 @@ mod tests {
     fn view(spacing: Option<&str>) -> Node {
         let mut items = Node {
             kind: "itemlist_vertical".into(),
-            name: "_ITEMLIST".into(),
+            name: tag::ITEMLIST.into(),
             rect: Rect::new(0, 0, 36, 14),
             params: H_STRETCH | V_STRETCH,
-            tags: vec![LIST_ITEMS.into()],
+            tags: vec![tag::ITEMLIST.into()],
             ..Node::default()
         };
         if let Some(spacing) = spacing {
@@ -189,7 +189,7 @@ mod tests {
     }
 
     fn listed(view: &Node) -> &[Node] {
-        &view.find_tag(LIST_ITEMS).unwrap().children
+        &view.find_tag(tag::ITEMLIST).unwrap().children
     }
 
     const DESKTOP: Rect = Rect::new(0, 0, 800, 600);
@@ -239,6 +239,6 @@ mod tests {
     #[test]
     fn item_names_round_trip() {
         assert_eq!(item_index(&item_name(7)), Some(7));
-        assert_eq!(item_index("_ITEMLIST"), None);
+        assert_eq!(item_index(tag::ITEMLIST), None);
     }
 }

@@ -1,10 +1,10 @@
 use proto::messages::{CommandBot, GetBotCommandConfigurationData};
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::NAME;
 use super::chatter::Chatter;
 use crate::host::{Focus, State};
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 
 pub const CHATTER: i32 = 2;
 pub const CHANGE_NAME: i32 = 5;
@@ -162,7 +162,7 @@ impl SkillWindow {
                 text.clone_from(&focus.text);
             }
             let text = std::mem::take(text);
-            show_input(&mut self.dialog.window, field.node(), &text, Caret::of(focus));
+            self.dialog.window.write(&[field.node()], &text, Caret::when(focus.is_some()));
             if let Some(slot) = self.text_mut(field) {
                 *slot = text;
             }

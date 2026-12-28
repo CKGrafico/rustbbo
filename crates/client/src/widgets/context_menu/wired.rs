@@ -3,6 +3,7 @@ use crate::engine::text::TextCache;
 use ui::layout::Node;
 use ui::skin::State;
 use ui::window::{Context, Window};
+use ui::tag;
 
 use crate::content::UiContent;
 use crate::windows::path::has;
@@ -14,7 +15,6 @@ const ITEMS: &str = "items";
 const SEPARATOR: &str = "title_separator";
 const BUTTON: &str = "button";
 const LABEL: &str = "label";
-const ITEMLIST: &str = "_ITEMLIST";
 const SCROLLBAR: &str = "_SCROLLBAR";
 const ROW: &str = "wired_menu_row_";
 const NORMAL: i32 = 0;
@@ -100,7 +100,7 @@ impl WiredMenu {
     }
 
     fn list(&mut self) -> Option<&mut Node> {
-        self.window.node_mut(ITEMS).and_then(|n| n.find_tag_mut(ITEMLIST))
+        self.window.node_mut(ITEMS).and_then(|n| n.find_tag_mut(tag::ITEMLIST))
     }
 
     pub fn clear(&mut self) {
@@ -120,7 +120,7 @@ impl WiredMenu {
         if let Some(label) = row.find_mut(LABEL) {
             label.caption = name.to_string();
             natural_width = crate::windows::text_width(ui, cache, label) + LABEL_PADDING;
-            label.vars.insert("text_color".into(), if enabled { LABEL_COLOR } else { LABEL_DISABLED_COLOR }.into());
+            label.set_text_color(if enabled { LABEL_COLOR } else { LABEL_DISABLED_COLOR });
         }
         if let Some(button) = row.find_mut(BUTTON) {
             button.color = Some(BUTTON_COLOR);
@@ -258,9 +258,9 @@ mod tests {
     #[test]
     fn rows_pick_their_option_and_the_normal_row() {
         let menu = menu(&[(4, true), (9, false), (NORMAL, true)]);
-        assert_eq!(menu.clicked(&path(&["border", "items", "_ITEMLIST", "wired_menu_row_0", "button", "label"])), Some(Pick::Option(4)));
-        assert_eq!(menu.clicked(&path(&["border", "items", "_ITEMLIST", "wired_menu_row_1", "button"])), None);
-        assert_eq!(menu.clicked(&path(&["border", "items", "_ITEMLIST", "wired_menu_row_2", "button"])), Some(Pick::Normal));
-        assert_eq!(menu.clicked(&path(&["border", "items", "_ITEMLIST", "wired_menu_row_0", "separator"])), None);
+        assert_eq!(menu.clicked(&path(&["border", "items", tag::ITEMLIST, "wired_menu_row_0", "button", "label"])), Some(Pick::Option(4)));
+        assert_eq!(menu.clicked(&path(&["border", "items", tag::ITEMLIST, "wired_menu_row_1", "button"])), None);
+        assert_eq!(menu.clicked(&path(&["border", "items", tag::ITEMLIST, "wired_menu_row_2", "button"])), Some(Pick::Normal));
+        assert_eq!(menu.clicked(&path(&["border", "items", tag::ITEMLIST, "wired_menu_row_0", "separator"])), None);
     }
 }

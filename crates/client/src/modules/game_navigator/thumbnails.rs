@@ -1,6 +1,7 @@
 use std::hash::{Hash, Hasher};
 
 use ui::skin::Rect;
+use ui::tag;
 use ui::window::Window;
 
 use crate::content::UiContent;
@@ -8,7 +9,6 @@ use crate::engine::assets::AssetStore;
 use crate::host::Ctx;
 use crate::imaging::badge_slots::BadgeSlots;
 
-const ASSET_URI: &str = "asset_uri";
 const LIST: &str = "block_results";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,7 +46,7 @@ impl Pictures {
         self.0.retain(|picture| {
             if assets.peek_image(&picture.url).is_some() {
                 if let Some(node) = window.node_mut(&picture.node) {
-                    node.vars.insert(ASSET_URI.into(), picture.url.as_str().into());
+                    node.set_image(picture.url.as_str());
                 }
                 changed = true;
                 return false;
@@ -70,7 +70,7 @@ pub struct Tiles {
 }
 
 fn view_key(window: &Window, viewport: Rect) -> u64 {
-    let scroll = window.root.find(LIST).and_then(|list| list.find_tag("_ITEMLIST")).map_or(0, |items| items.scroll);
+    let scroll = window.root.find(LIST).and_then(|list| list.find_tag(tag::ITEMLIST)).map_or(0, |items| items.scroll);
     let mut hasher = ahash::AHasher::default();
     (scroll, viewport.w, viewport.h).hash(&mut hasher);
     hasher.finish()
@@ -127,7 +127,7 @@ mod tests {
         let mut items = Node {
             kind: "itemlist_vertical".into(),
             rect: Rect::new(0, 0, 100, 150),
-            tags: vec!["_ITEMLIST".into()],
+            tags: vec![tag::ITEMLIST.into()],
             children: (0..5).map(tile).collect(),
             ..Node::default()
         };

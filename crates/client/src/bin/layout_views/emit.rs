@@ -4,6 +4,7 @@ use ahash::AHashMap;
 
 use ui::layout::Node;
 use ui::param::{self, INPUT_PROCESSOR};
+use ui::property;
 
 const FLAGS: [&str; 27] = [
     "input_event_processor",
@@ -154,7 +155,7 @@ fn text_declaration(key: &str, value: &str) -> Option<String> {
     let integer = |v: &str| v.parse::<u32>().ok().filter(|n| n.to_string() == v);
     Some(match (key, value) {
         ("text_style", v) if css_token(v) && !v.contains(' ') => format!("--text-style: {v}"),
-        ("text_color", v) => format!("color: #{}", hex6(v)?),
+        (property::TEXT_COLOR, v) => format!("color: #{}", hex6(v)?),
         ("font_face", v) if css_token(v) => format!("font-family: {v}"),
         ("font_size", v) => format!("font-size: {}px", integer(v)?),
         ("word_wrap", "true") => "white-space: normal".into(),
@@ -319,7 +320,7 @@ fn element(node: &Node, depth: usize, root: bool, cx: &mut Context, out: &mut St
     let frame = &*node.kind == "frame";
     let lift = |vars: &mut Pairs, key: &str| vars.iter().position(|(k, _)| k == key).map(|at| vars.remove(at).1);
     if IMAGES.contains(&&*node.kind)
-        && let Some(src) = lift(&mut vars, "asset_uri")
+        && let Some(src) = lift(&mut vars, property::ASSET_URI)
     {
         attrs.push(("src".into(), src));
     }
@@ -443,8 +444,8 @@ mod tests {
 
     #[test]
     fn maps_exact_text_vars_to_css_and_keeps_the_rest_as_attributes() {
-        assert_eq!(text_declaration("text_color", "0xffffff").as_deref(), Some("color: #ffffff"));
-        assert_eq!(text_declaration("text_color", "0xff565951"), None);
+        assert_eq!(text_declaration(property::TEXT_COLOR, "0xffffff").as_deref(), Some("color: #ffffff"));
+        assert_eq!(text_declaration(property::TEXT_COLOR, "0xff565951"), None);
         assert_eq!(text_declaration("font_size", "011"), None);
         assert_eq!(text_declaration("word_wrap", "true").as_deref(), Some("white-space: normal"));
     }

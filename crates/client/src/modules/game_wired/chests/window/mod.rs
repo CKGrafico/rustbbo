@@ -8,7 +8,8 @@ use proto::messages::ChestStorage;
 use render::{DrawList, Quad};
 use ui::layout::Node;
 use ui::param::{H_STRETCH, V_STRETCH};
-use ui::window::{Context, Window};
+use ui::tag;
+use ui::window::{Caret, Context, Window};
 
 use self::grid::Icon;
 use super::data::{self, Capacity, ChestKind, ChestStuff};
@@ -35,7 +36,6 @@ const PREVIEW: &str = "preview_image";
 const CONTENTS: &str = "chest_contents";
 const LIST: &str = "main_list";
 const GRID: &str = "grid_items";
-const ITEM_GRID: &str = "_ITEMGRID";
 const TEMPLATE: &str = "furni_template";
 const ITEM_PREFIX: &str = "chest_item_";
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
@@ -115,7 +115,7 @@ impl ChestWindow {
         let height = |name: &str| root.find(name).map_or(0, |n| n.rect.h);
         let margins = (root.rect.w - root.find(CONTENTS)?.rect.w, root.rect.h - height(LIST));
         let mut furni = layouts.furni.root.clone();
-        let template = furni.find_mut(GRID)?.find_tag_mut(ITEM_GRID)?.take(TEMPLATE)?;
+        let template = furni.find_mut(GRID)?.find_tag_mut(tag::ITEMGRID)?.take(TEMPLATE)?;
         Some(Self {
             window: Window::new(root),
             bubble,
@@ -150,7 +150,7 @@ impl ChestWindow {
             ChestKind::Coins => &layouts.coins,
         };
         let mut view = layout.root.clone();
-        if let Some(grid) = view.find_mut(GRID).and_then(|g| g.find_tag_mut(ITEM_GRID)) {
+        if let Some(grid) = view.find_mut(GRID).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children.clear();
         }
         let resizable = kind == ChestKind::Furni;
@@ -293,7 +293,7 @@ impl ChestWindow {
         let theme = if look.class == DARK_COINS { "dark" } else { "light" };
         let image = format!("wired_chests_images_{theme}_coins_chest_balance_{}", balance(self.coins));
         if let Some(background) = self.window.node_mut("bg_img") {
-            background.vars.insert("asset_uri".into(), image.into());
+            background.set_image(image);
         }
     }
 
@@ -344,7 +344,7 @@ impl ChestWindow {
         };
         if let Some(input) = self.window.root.find_mut(field) {
             input.caption.clone_from(value);
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            input.set_caret(Caret::when(focused));
         }
     }
 

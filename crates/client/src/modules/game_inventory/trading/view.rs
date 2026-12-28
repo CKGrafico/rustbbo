@@ -165,7 +165,7 @@ impl CoinThumb {
         }
         if let Some(bitmap) = thumb.find_mut("bitmap") {
             bitmap.kind = "static_bitmap".into();
-            bitmap.vars.insert("asset_uri".into(), COIN_ICON.into());
+            bitmap.set_image(COIN_ICON);
             bitmap.vars.insert("pivot_point".into(), "center".into());
         }
         Self(thumb)
@@ -336,7 +336,7 @@ pub fn update_user_interface(
     }
     for (side, accepts) in [(Side::Own, model.own.accepts), (Side::Other, model.other.accepts)] {
         if let Some(n) = full.find_tag_mut(side.lock_tag()) {
-            n.vars.insert("asset_uri".into(), if accepts { LOCKED_ICON } else { UNLOCKED_ICON }.into());
+            n.set_image(if accepts { LOCKED_ICON } else { UNLOCKED_ICON });
         }
     }
 }

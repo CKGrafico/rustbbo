@@ -16,7 +16,7 @@ pub struct Slider {
 
 pub fn set_asset(window: &mut Window, path: &[&str], asset: &str) {
     if let Some(node) = window.node_at_mut(path) {
-        node.vars.insert("asset_uri".into(), asset.into());
+        node.set_image(asset);
     }
 }
 

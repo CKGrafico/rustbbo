@@ -3,6 +3,7 @@ use jiff::tz::TimeZone;
 use jiff::{Timestamp, civil};
 use proto::messages::VoteStatus;
 use ui::layout::Node;
+use ui::tag;
 
 use crate::content::localization::fill;
 use crate::host::State;
@@ -18,7 +19,6 @@ const SUSPECT_KEY: &str = "guide.bully.request.guide.vote.perpetrator";
 const WITNESS_KEY: &str = "guide.bully.request.guide.vote.anonymous";
 const SUSPECT: i32 = 0;
 const INCIDENT_THRESHOLD: f64 = 3.0;
-const ITEMLIST: &str = "_ITEMLIST";
 const VOTES: [&str; 3] = ["vote_ok", "vote_bad", "vote_very_bad"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,7 +70,7 @@ pub fn show_record(state: &mut State, panel: &mut Panel, record: &str) {
     let Some(boot) = state.boot.clone() else { return };
     let text = |key: &str| boot.gamedata.texts.get(key).unwrap_or_default();
     let (suspect, witness) = (text(SUSPECT_KEY), text(WITNESS_KEY));
-    let Some(list) = panel.window.node_mut("chatlog").and_then(|list| list.find_tag_mut(ITEMLIST)) else { return };
+    let Some(list) = panel.window.node_mut("chatlog").and_then(|list| list.find_tag_mut(tag::ITEMLIST)) else { return };
     let templates = std::mem::take(&mut list.children);
     let template = |name: &str| templates.iter().find(|node| *node.name == *name).cloned().unwrap_or_default();
     let (reported, other) = (template("reported_user_template"), template("other_user_template"));
@@ -115,7 +115,7 @@ fn image(status: VoteStatus, frame: usize) -> String {
 
 fn set_image(node: Option<&mut Node>, asset: String) {
     if let Some(node) = node {
-        node.vars.insert("asset_uri".into(), asset.into());
+        node.set_image(asset);
     }
 }
 

@@ -2,6 +2,7 @@ use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::ClubExtendOffer;
 use ui::layout::Node;
+use ui::property;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::UiContent;
@@ -42,13 +43,15 @@ pub fn classify(path: &[String]) -> Option<Click> {
 }
 
 fn image(node: &mut Node, asset: String) {
-    for (key, value) in [("asset_uri", asset.as_str()), ("pivot_point", "top left"), ("stretched_x", "false"), ("stretched_y", "false")] {
+    for (key, value) in
+        [(property::ASSET_URI, asset.as_str()), ("pivot_point", "top left"), ("stretched_x", "false"), ("stretched_y", "false")]
+    {
         node.vars.insert(key.into(), value.into());
     }
 }
 
 fn color(node: &mut Node, color: u32) {
-    node.vars.insert("text_color".into(), format!("{color:#x}").into());
+    node.set_text_color(format!("{color:#x}"));
 }
 
 fn expiration(text: impl Fn(&str) -> String, offer: &ClubExtendOffer) -> String {

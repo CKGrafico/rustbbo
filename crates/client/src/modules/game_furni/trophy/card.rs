@@ -69,7 +69,7 @@ impl Card {
     pub fn build(&self, layout: &Layout) -> Window {
         let mut window = Window::new(layout.root.clone());
         if let Some(background) = window.node_mut("trophy_bg") {
-            background.vars.insert("asset_uri".into(), self.metal.background().into());
+            background.set_image(self.metal.background());
             background.color = Some(self.tint);
         }
         if let Some(header) = window.node_mut("title_bg") {

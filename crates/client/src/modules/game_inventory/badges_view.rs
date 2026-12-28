@@ -1,4 +1,5 @@
 use ui::layout::Node;
+use ui::tag;
 
 use super::view::{InventoryView, THUMB_NORMAL, THUMB_UNSEEN};
 pub use crate::imaging::badge_display::badge_url;
@@ -28,7 +29,7 @@ pub struct BadgeDetails {
 fn badge_image(node: &mut Node, code: &str) {
     node.kind = "static_bitmap".into();
     node.visible = true;
-    node.vars.insert("asset_uri".into(), badge_url(code).into());
+    node.set_image(badge_url(code));
     node.vars.insert("pivot_point".into(), "center".into());
     node.vars.insert("stretched_x".into(), "false".into());
     node.vars.insert("stretched_y".into(), "false".into());
@@ -69,7 +70,7 @@ impl InventoryView {
     pub fn set_badges(&mut self, inactive: &[BadgeThumb], worn: &[BadgeThumb]) {
         let inactive: Vec<Node> = inactive.iter().map(|t| self.badge_thumb(t)).collect();
         let worn: Vec<Node> = worn.iter().map(|t| self.badge_thumb(t)).collect();
-        if let Some(grid) = self.window.root.find_mut("inactive_items").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = self.window.root.find_mut("inactive_items").and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children = inactive;
         }
         if let Some(grid) = self.window.root.find_mut("active_items") {

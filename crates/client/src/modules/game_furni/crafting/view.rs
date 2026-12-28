@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use ui::layout::{Node, TOOL_TIP_CAPTION};
+use ui::tag;
 use ui::window::{Frame, Window};
 
 use super::info::CraftButton;
@@ -8,7 +9,6 @@ use crate::host::State;
 use crate::windows::modal;
 
 const VIEW: &str = "craftingwidget";
-const GRID_ITEMS: &str = "_ITEMGRID";
 const BITMAP: &str = "bitmap";
 const TOOL_TIP: &str = "tooltip";
 const NUMBER: &str = "number";
@@ -96,12 +96,12 @@ pub struct CraftingView {
 
 fn items_mut(window: &mut Window, grid: Grid) -> Option<&mut Node> {
     let node = window.node_mut(grid.node())?;
-    if node.find_tag(GRID_ITEMS).is_some() { node.find_tag_mut(GRID_ITEMS) } else { Some(node) }
+    if node.find_tag(tag::ITEMGRID).is_some() { node.find_tag_mut(tag::ITEMGRID) } else { Some(node) }
 }
 
 fn items(window: &Window, grid: Grid) -> Option<&Node> {
     let node = window.root.find(grid.node())?;
-    node.find_tag(GRID_ITEMS).or(Some(node))
+    node.find_tag(tag::ITEMGRID).or(Some(node))
 }
 
 fn build(template: &Node, grid: Grid, index: usize, cell: &Cell) -> Node {

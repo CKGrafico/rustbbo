@@ -83,7 +83,7 @@ fn configure_layout(root: &mut Node, layout: &str, wide: bool, pane: i32) -> Opt
         match (key, number) {
             ("bitmap.uri", _) => {
                 if let Some(i) = bitmap {
-                    root.children[i].vars.insert("asset_uri".into(), value.into());
+                    root.children[i].set_image(value);
                     uri = Some(value.to_string());
                 }
             }

@@ -1,8 +1,9 @@
 use proto::messages::{CancelGroupInvitation, GetExtendedProfile, GroupInvitationAction, GroupInvitationActionResult};
 
-use super::confirm::{Answer, Confirm, Confirmed};
+use super::confirm::{Confirm, Confirmed};
 use super::{FILTER_FIELD, Groups, NAME, PAGE_FIELD, members, texts};
 use crate::host::{Ctx, Focus};
+use crate::windows::question::Answer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Kick {

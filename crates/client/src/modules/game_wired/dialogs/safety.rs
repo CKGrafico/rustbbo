@@ -1,5 +1,6 @@
 use assets::gamedata::Variables;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Window;
 
 use crate::content::UiContent;
@@ -82,7 +83,7 @@ impl SafetyWarning {
         let accept_bottom = below(dialog, ACKNOWLEDGE, note_bottom + BUTTON_GAP);
         let cancel_bottom = below(dialog, CANCEL, accept_bottom + CANCEL_GAP);
         let bottom = if kind == WarningKind::OptOut { cancel_bottom } else { accept_bottom };
-        let content_h = dialog.find_tag("_CONTENT").map_or(0, |c| c.rect.h);
+        let content_h = dialog.find_tag(tag::CONTENT).map_or(0, |c| c.rect.h);
         let (w, h) = (dialog.rect.w, dialog.rect.h + bottom + BUTTON_GAP - content_h);
         dialog.resize(w, h);
         window.arrange();

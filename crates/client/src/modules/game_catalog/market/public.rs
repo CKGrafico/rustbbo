@@ -3,18 +3,19 @@ use proto::messages::{GetMarketplaceOffers, MarketplaceItemStats, OfferSource};
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Window;
 
 use super::Env;
 use super::chart::{Chart, Labels};
 use super::offer::MarketOffer;
 use super::row;
+use crate::content::layouts::MarketplaceLayouts;
 use crate::content::localization::Params;
+use crate::content::localization::fill;
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::engine::text::TextCache;
 use crate::host::Boot;
-use crate::content::layouts::MarketplaceLayouts;
-use crate::content::localization::fill;
 use crate::search::spelling;
 use crate::windows::path::has;
 
@@ -42,7 +43,6 @@ const CHART_FONT: &str = "Volter";
 const CHART_FONT_SIZE: &str = "9";
 const SOURCES: [&str; 3] = ["All", "Collectibles", "Furni"];
 const DEFAULT_SORT: i32 = 1;
-const ITEMLIST: &str = "_ITEMLIST";
 const CHART_KEY: &str = "market_chart";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,7 +136,7 @@ pub struct PublicWidget {
 
 fn list_mut(window: &mut Window) -> Option<&mut Node> {
     let list = window.node_mut(LIST)?;
-    if list.find_tag(ITEMLIST).is_some() { list.find_tag_mut(ITEMLIST) } else { Some(list) }
+    if list.find_tag(tag::ITEMLIST).is_some() { list.find_tag_mut(tag::ITEMLIST) } else { Some(list) }
 }
 
 pub fn row_index(path: &[String]) -> Option<usize> {
@@ -162,7 +162,14 @@ fn price(text: &str) -> i32 {
 
 impl PublicWidget {
     pub fn new() -> Self {
-        Self { category: Category::Activity, combine_uniques: true, source: OfferSource::All, dont_get: false, shown: Vec::new(), detail: None }
+        Self {
+            category: Category::Activity,
+            combine_uniques: true,
+            source: OfferSource::All,
+            dont_get: false,
+            shown: Vec::new(),
+            detail: None,
+        }
     }
 
     pub fn open(&mut self, window: &mut Window, layouts: &MarketplaceLayouts, texts: &Variables) -> Option<GetMarketplaceOffers> {
@@ -190,7 +197,8 @@ impl PublicWidget {
         let was = self.dont_get;
         self.dont_get = true;
         window.select(COMBINE, self.combine_uniques);
-        let sorts: Vec<String> = category.sorts().iter().map(|t| texts.get(&format!("catalog.marketplace.sort.{t}")).unwrap_or_default()).collect();
+        let sorts: Vec<String> =
+            category.sorts().iter().map(|t| texts.get(&format!("catalog.marketplace.sort.{t}")).unwrap_or_default()).collect();
         crate::windows::dropdown::populate(window, SORT_MENU, sorts, 0);
         crate::windows::dropdown::populate(window, SOURCE_MENU, SOURCES.iter().map(|s| s.to_string()).collect(), self.source.index());
         self.dont_get = was;
@@ -371,7 +379,8 @@ impl PublicWidget {
         };
         row::set(details, "item_price", fill(&texts.get(price_key).unwrap_or_default(), "price", &offer.price.to_string()));
         let average = if offer.average_price == 0 { " - ".to_string() } else { offer.average_price.to_string() };
-        let average_text = fill(&fill(&texts.get(average_key).unwrap_or_default(), "days", &average_period.to_string()), "average", &average);
+        let average_text =
+            fill(&fill(&texts.get(average_key).unwrap_or_default(), "days", &average_period.to_string()), "average", &average);
         row::set(details, "average_price", average_text);
         for (i, name) in CHART_BUTTONS.iter().enumerate() {
             if let Some(n) = details.find_mut(name) {
@@ -445,7 +454,8 @@ impl PublicWidget {
             if chart.available() {
                 let (zx, zy) = Chart::zero_position(labels, bitmap.h);
                 max.rect = ui::skin::Rect::new(bitmap.x, bitmap.y, labels.max_width as i32 + 4, labels.height as i32 + 4);
-                zero.rect = ui::skin::Rect::new(bitmap.x + zx as i32, bitmap.y + zy as i32, labels.zero_width as i32 + 4, labels.height as i32 + 4);
+                zero.rect =
+                    ui::skin::Rect::new(bitmap.x + zx as i32, bitmap.y + zy as i32, labels.zero_width as i32 + 4, labels.height as i32 + 4);
                 if let Some(holder) = details.children.iter_mut().find(|c| c.find(CHART).is_some()) {
                     holder.children.push(max);
                     holder.children.push(zero);

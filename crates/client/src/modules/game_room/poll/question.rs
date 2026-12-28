@@ -1,7 +1,7 @@
 use proto::messages::{PollContents, PollQuestion, PollQuestionKind};
 use ui::layout::Node;
 use ui::skin::State as Look;
-use ui::window::{Context, Window};
+use ui::window::{Caret, Context, Window};
 
 use super::questionnaire::{Answer, Questionnaire};
 use super::{FIELD, NAME, label};
@@ -26,7 +26,6 @@ const CHOICE_TEXT: &str = "poll_answer_entity_text";
 const CHOICE_PREFIX: &str = "poll_answer_entity#";
 const SELECTABLE: &str = "POLL_SELECTABLE_ITEM";
 const INPUT: &str = "poll_answer_input";
-const CARET: &str = "caret";
 const CONFIRM_VIEW: &str = "poll_cancel_confirm";
 const CONFIRM_OK: &str = "poll_cancel_confirm_button_ok";
 const CONFIRM_CANCEL: &str = "poll_cancel_confirm_button_cancel";
@@ -194,10 +193,8 @@ impl QuestionDialog {
         if input.caption != self.written {
             input.caption.clone_from(&self.written);
         }
-        let caret = if typed.is_some() { "true" } else { "false" };
-        if input.var(CARET) != Some(caret) {
-            input.vars.insert(CARET.into(), caret.into());
-        }
+        let caret = Caret::when(typed.is_some());
+        input.set_caret(caret);
     }
 
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {

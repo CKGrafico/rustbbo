@@ -1,34 +1,8 @@
 use super::Window;
 use crate::layout::Node;
-
-const CARET: &str = "caret";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Caret {
-    Shown,
-    Hidden,
-}
-
-impl Caret {
-    pub fn when(focused: bool) -> Self {
-        if focused { Self::Shown } else { Self::Hidden }
-    }
-
-    fn value(self) -> &'static str {
-        match self {
-            Self::Shown => "true",
-            Self::Hidden => "false",
-        }
-    }
-}
+use crate::property::{CARET, Caret};
 
 impl Node {
-    pub fn write_var(&mut self, key: &str, value: &str) {
-        if self.var(key) != Some(value) {
-            self.vars.insert(key.into(), value.into());
-        }
-    }
-
     pub fn write_caption(&mut self, text: &str) {
         if self.caption != text {
             text.clone_into(&mut self.caption);

@@ -1,14 +1,14 @@
 use crate::content::localization::Params;
 use proto::messages::{CancelPetBreeding, ConfirmBreedingRequest, ConfirmPetBreeding, PetFigure, RarityCategory};
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use crate::host::{Focus, State};
 use crate::imaging::pet_image::pet_figure;
 use crate::modules::game_avatar::Unit;
 use crate::modules::game_pet::preview::{PetSubject, Preview, Subject};
 use crate::modules::game_pet::{fill, fit, index_of, room_pet, titled};
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 
 const INPUT: &str = "puppy.name.input";
 const BUTTONS: [&str; 2] = ["save_button", "cancel_button"];
@@ -116,7 +116,7 @@ impl NestDialog {
         {
             self.name.clone_from(&focus.text);
         }
-        show_input(&mut self.dialog.window, INPUT, &self.name, Caret::of(focus));
+        self.dialog.window.write(&[INPUT], &self.name, Caret::when(focus.is_some()));
     }
 
     pub fn confirmation(&self) -> Option<ConfirmPetBreeding> {

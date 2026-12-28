@@ -37,7 +37,7 @@ pub fn build(template: &Node, title: &str, message: String, notice: &Notice) -> 
     match notice.illustration {
         Some(asset) => {
             if let Some(node) = root.find_mut(ILLUSTRATION) {
-                node.vars.insert("asset_uri".into(), asset.into());
+                node.set_image(asset);
             }
         }
         None => {

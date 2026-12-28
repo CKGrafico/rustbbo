@@ -149,7 +149,7 @@ fn friend_row(layouts: &FriendListLayouts, entry: &FriendEntry, odd: bool, optio
     if let Some(region) = row.find_mut(RELATIONSHIP_REGION) {
         region.visible = friend.id > 0 && options.relationships;
         if let Some(status) = region.find_tag_mut("bitmap") {
-            status.vars.insert("asset_uri".into(), relationship_asset(friend.relationship_status).into());
+            status.set_image(relationship_asset(friend.relationship_status));
         }
     }
     if let Some(face) = row.find_mut("face") {

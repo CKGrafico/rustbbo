@@ -1,6 +1,6 @@
 use proto::messages::{AdRoom, CatalogOffer, EventCategory, PurchaseRoomAd, RoomAdPurchaseInfo};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::price::{Price, fill_price};
 use super::{Catalog, NAME};
@@ -193,7 +193,7 @@ impl RoomAds {
             }
             if let Some(input) = window.node_mut(field) {
                 input.caption.clone_from(value);
-                input.vars.insert("caret".into(), if typed.is_some() { "true" } else { "false" }.into());
+                input.set_caret(Caret::when(typed.is_some()));
             }
         }
     }

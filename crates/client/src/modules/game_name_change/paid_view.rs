@@ -328,7 +328,7 @@ impl PaidView {
         let soft = !matches!(blocking, Blocking::Unavailable | Blocking::Banned);
         if let Some(icon) = root.find_mut("notice_icon") {
             let asset = if soft { "common_check_mark_grey" } else { "inventory_trading_trading_locked_icon" };
-            icon.vars.insert("asset_uri".into(), asset.into());
+            icon.set_image(asset);
         }
         for requirement in Requirement::ALL {
             if let Some(label) = requirements.label(requirement, texts)
@@ -363,7 +363,7 @@ impl PaidView {
             container.rect.y = y;
             if let Some(mark) = container.find_mut("mark") {
                 let asset = if met { "common_check_mark" } else { "common_check_mark_grey" };
-                mark.vars.insert("asset_uri".into(), asset.into());
+                mark.set_image(asset);
             }
             let label_h = match container.find("label") {
                 Some(label) => {
@@ -458,6 +458,7 @@ impl PaidView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ui::tag;
 
     struct FixedSizes;
 
@@ -474,7 +475,7 @@ mod tests {
         let named = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
         let items = Node {
             kind: "itemlist_vertical".into(),
-            tags: vec!["_ITEMLIST".into()],
+            tags: vec![tag::ITEMLIST.into()],
             params: ui::param::H_STRETCH | ui::param::V_STRETCH,
             vars: [("spacing".into(), "1".into())].into_iter().collect(),
             ..named("items", Rect::new(0, 0, 448, 78))

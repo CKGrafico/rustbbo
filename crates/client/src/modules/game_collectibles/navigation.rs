@@ -1,4 +1,5 @@
 use ui::layout::Node;
+use ui::property;
 
 use crate::windows::lists;
 
@@ -6,7 +7,6 @@ pub const LIST: &str = "navigationList";
 const TITLE: &str = "ITEM_TITLE";
 const HIGHLIGHT: &str = "SELECTION_HILIGHT";
 const COLORED: &str = "SELECTION_COLOR";
-const TEXT_COLOR: &str = "text_color";
 const ETCHING: &str = "etching_color";
 const SELECTED_TEXT: &str = "0xffffff";
 
@@ -70,11 +70,12 @@ impl Navigation {
 
     fn look(&self, root: &mut Node, index: usize) {
         let lit = self.active == Some(index) || self.hovered == Some(index);
-        let normal = self.template.find_tag(TITLE).map(|label| (label.vars.get(TEXT_COLOR).cloned(), label.vars.get(ETCHING).cloned()));
+        let normal =
+            self.template.find_tag(TITLE).map(|label| (label.vars.get(property::TEXT_COLOR).cloned(), label.vars.get(ETCHING).cloned()));
         let Some(row) = self.row_mut(root, index) else { return };
         if let Some(label) = row.find_tag_mut(COLORED) {
             let (color, etching) = normal.unwrap_or_default();
-            label.vars.insert(TEXT_COLOR.into(), if lit { SELECTED_TEXT.into() } else { color.unwrap_or_default() });
+            label.set_text_color(if lit { SELECTED_TEXT.into() } else { color.unwrap_or_default() });
             match etching.filter(|_| lit) {
                 Some(etching) => label.vars.insert(ETCHING.into(), etching),
                 None => label.vars.insert(ETCHING.into(), "0x00000000".into()),

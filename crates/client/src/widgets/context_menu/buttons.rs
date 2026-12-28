@@ -39,7 +39,7 @@ pub fn paint_button(button: &mut Node) {
     let vip = button.children.iter().any(|c| &*c.name == ICON_VIP && c.visible);
     let label = if button.state == State::Disabled || vip { LABEL_DISABLED } else { LABEL_ENABLED };
     if let Some(text) = button.find_mut(LABEL) {
-        text.vars.insert("text_color".into(), label.into());
+        text.set_text_color(label);
     }
 }
 
@@ -135,6 +135,7 @@ pub fn clicked_button(path: &[String]) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
+    use ui::property;
     use super::*;
 
     fn path(names: &[&str]) -> Vec<String> {
@@ -157,7 +158,8 @@ mod tests {
             let button = Node { name: BUTTON.into(), rect: rect(-3, 107), params: H_STRETCH, children: vec![label], ..Node::default() };
             Node { rect: rect(1, 101), params: H_STRETCH, children: vec![button], visible, ..Node::default() }
         };
-        let list = Node { name: BUTTONS.into(), rect: rect(2, 103), params: H_CENTER, children: vec![item(true), item(false)], ..Node::default() };
+        let list =
+            Node { name: BUTTONS.into(), rect: rect(2, 103), params: H_CENTER, children: vec![item(true), item(false)], ..Node::default() };
         let icon = Node { name: ICON.into(), rect: rect(45, 13), ..Node::default() };
         let minimize = Node { name: MINIMIZE.into(), rect: rect(4, 100), children: vec![icon], ..Node::default() };
         let border = Node { name: BORDER.into(), rect: rect(0, 107), children: vec![list, minimize], ..Node::default() };
@@ -193,12 +195,15 @@ mod tests {
         let mut button = Node { name: BUTTON.into(), ..Node::default() };
         button.children.push(Node { name: LABEL.into(), ..Node::default() });
         paint_button(&mut button);
-        assert_eq!((button.color, button.find(LABEL).and_then(|l| l.var("text_color"))), (Some(BUTTON_DEFAULT), Some(LABEL_ENABLED)));
+        assert_eq!(
+            (button.color, button.find(LABEL).and_then(|l| l.var(property::TEXT_COLOR))),
+            (Some(BUTTON_DEFAULT), Some(LABEL_ENABLED))
+        );
         button.state = State::Hovering;
         paint_button(&mut button);
         assert_eq!(button.color, Some(BUTTON_HOVER));
         button.state = State::Disabled;
         paint_button(&mut button);
-        assert_eq!(button.find(LABEL).and_then(|l| l.var("text_color")), Some(LABEL_DISABLED));
+        assert_eq!(button.find(LABEL).and_then(|l| l.var(property::TEXT_COLOR)), Some(LABEL_DISABLED));
     }
 }

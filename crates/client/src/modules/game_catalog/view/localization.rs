@@ -50,7 +50,7 @@ pub fn localize_page(page: &mut Node, code: &str, texts: &[String], images: &[St
     for (i, image) in images.iter().enumerate() {
         let Some(name) = image_field(code, i).filter(|&n| n != HEADER_IMAGE && !image.is_empty()) else { continue };
         if let Some(n) = page.find_mut(name) {
-            n.vars.insert("asset_uri".into(), image_url(image).into());
+            n.set_image(image_url(image));
         }
     }
 }

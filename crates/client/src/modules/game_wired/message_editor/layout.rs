@@ -1,5 +1,6 @@
 use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::skin::State;
+use ui::tag;
 
 use super::super::form::{Caption, Control, ControlId, Detached};
 use super::super::hit::Hit;
@@ -13,7 +14,6 @@ const SWATCH_LIST: &str = "swatch_list";
 const SWATCH_SPACING: i32 = 3;
 const BUTTON_SPACING: i32 = 5;
 const EXPANDED_BOTTOM_PADDING: i32 = 5;
-const CONTENT: &str = "_CONTENT";
 const TAGS: [(&str, Tool, &str); 4] = [
     ("bold_button", Tool::Bold, "bold.tooltip"),
     ("italic_button", Tool::Italic, "italic.tooltip"),
@@ -34,7 +34,7 @@ fn offset_of(node: &Node, name: &str) -> Option<(i32, i32)> {
 
 impl<E: Env> Layouter<'_, E> {
     fn color_text(&self, node: &mut Node, color: u32) {
-        node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+        node.set_text_color(format!("0x{color:06x}"));
     }
 
     fn captioned_button(&mut self, toolbar: &mut Node, name: &str, hit: Hit, caption: &str) -> i32 {
@@ -122,7 +122,7 @@ impl<E: Env> Layouter<'_, E> {
         let button = Hit::Tool(id, Tool::Color.code()).name();
         let Some(height) = frame.find(&button).map(|b| b.rect.h) else { return };
         let palette = self.message_palette(id);
-        let Some(content) = frame.find_tag_mut(CONTENT) else { return };
+        let Some(content) = frame.find_tag_mut(tag::CONTENT) else { return };
         let Some((x, y)) = offset_of(content, &button) else { return };
         content.children.push(at(palette, x, y + height));
     }

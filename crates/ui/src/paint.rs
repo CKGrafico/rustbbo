@@ -7,7 +7,7 @@ const SHAPE_COLOR: u32 = 0xFFFF_FFFF;
 const PASSWORD_MASK: char = '*';
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::spec::hex;
-pub use crate::spec::{text_margins, Align, HtmlRun, TextSpec, html_runs, plain_html, text_spec};
+pub use crate::spec::{Align, HtmlRun, TextSpec, html_runs, plain_html, text_margins, text_spec};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
 use crate::text::{EtchingPosition, TextStyles};
 
@@ -165,7 +165,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             (true, false) => None,
         };
         let fixed_field = sized_by_text && &*node.kind != "label" && node.var("auto_size").is_none_or(|a| a == "none");
-        let sized_by_picture = node.var("asset_uri").is_some() && node.var("fit_size_to_contents") == Some("true");
+        let sized_by_picture = node.image().is_some() && node.var("fit_size_to_contents") == Some("true");
         let grows = sized_by_text || sized_by_picture;
         let clip = if ((own_context || node.clipping) && !grows) || fixed_field { narrow(outer, rect) } else { outer };
         let forced = match (own_context, node.clipping) {
@@ -190,7 +190,9 @@ impl<'a, S: Skins> Painter<'a, S> {
                 let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
                 out.push(Command::Skeleton { rect: inner, line: spec.size as i32 + SKELETON_LEADING });
             }
-            "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper" if loading => out.push(Command::Skeleton { rect, line: 0 }),
+            "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper" if loading => {
+                out.push(Command::Skeleton { rect, line: 0 })
+            }
             "text" | "input" | "password" | "label" | "formatted_text" | "html" | "link" => {
                 if node.background {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND) & 0xFF_FFFF, effect: local });
@@ -227,7 +229,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             }
             "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper" => {
                 let local = Effect { etching: local.etching.or_else(|| bitmap_etching(node)), ..local };
-                match node.var("asset_uri") {
+                match node.image() {
                     Some("") => {}
                     Some(asset) => out.push(Command::Image {
                         asset,
@@ -239,14 +241,17 @@ impl<'a, S: Skins> Painter<'a, S> {
                         color: node.color,
                         effect: local,
                     }),
-                    None if !node.name.is_empty() && !culled => out.push(Command::Bitmap { name: &node.name, dest: rect, around: outer, effect: local }),
+                    None if !node.name.is_empty() && !culled => {
+                        out.push(Command::Bitmap { name: &node.name, dest: rect, around: outer, effect: local })
+                    }
                     None => {}
                 }
             }
             kind @ ("shape" | "gradient") => {
                 self.spans.clear();
                 if kind == "shape" {
-                    let color = node.color.or_else(|| self.theme.descriptions.get(kind, node.style).and_then(|d| d.color)).unwrap_or(SHAPE_COLOR);
+                    let color =
+                        node.color.or_else(|| self.theme.descriptions.get(kind, node.style).and_then(|d| d.color)).unwrap_or(SHAPE_COLOR);
                     crate::shape::shape(node, rect, color, &mut self.spans);
                 } else {
                     crate::shape::gradient(node, rect, &mut self.spans);
@@ -268,7 +273,15 @@ impl<'a, S: Skins> Painter<'a, S> {
         let skin_only = node.params & PARENT_CONTEXT != 0
             && !matches!(
                 &*node.kind,
-                "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper"
+                "text"
+                    | "input"
+                    | "label"
+                    | "formatted_text"
+                    | "link"
+                    | "static_bitmap"
+                    | "bitmap"
+                    | "bitmap_fill"
+                    | "display_object_wrapper"
             );
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
         let passed = Inherited { clip, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
@@ -307,6 +320,7 @@ impl<'a, S: Skins> Painter<'a, S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tag;
 
     #[test]
     fn html_tags_become_plain_text() {
@@ -323,12 +337,13 @@ mod tests {
             }
             fn request(&self, _: &str) {}
         }
-        let bar = |y: i32| Node { kind: "container".into(), rect: Rect::new(0, y, 10, 5), background: true, color: Some(1), ..Node::default() };
+        let bar =
+            |y: i32| Node { kind: "container".into(), rect: Rect::new(0, y, 10, 5), background: true, color: Some(1), ..Node::default() };
         let list = Node {
             kind: "itemlist".into(),
             rect: Rect::new(0, 0, 10, 20),
             params: PARENT_CONTEXT,
-            tags: vec!["_ITEMLIST".into()],
+            tags: vec![tag::ITEMLIST.into()],
             children: vec![bar(0), bar(17), bar(20)],
             ..Node::default()
         };
@@ -361,7 +376,8 @@ mod tests {
         let theme = Theme::default();
         let mut out = Vec::new();
         Painter::new(&theme, &NoSkins).paint(&root, (0, 0), &mut out);
-        let alphas: Vec<f32> = out.iter().filter_map(|c| if let Command::Text { spec, .. } = c { Some(spec.alpha) } else { None }).collect();
+        let alphas: Vec<f32> =
+            out.iter().filter_map(|c| if let Command::Text { spec, .. } = c { Some(spec.alpha) } else { None }).collect();
         assert_eq!(alphas, [0.6, 0.25, 0.25]);
     }
 
@@ -375,8 +391,9 @@ mod tests {
             fn request(&self, _: &str) {}
         }
         let picture = |fits: &str| {
-            let mut node = Node { kind: "static_bitmap".into(), rect: Rect::new(10, 60, 40, 30), params: PARENT_CONTEXT, ..Node::default() };
-            node.vars.insert("asset_uri".into(), "hotel".into());
+            let mut node =
+                Node { kind: "static_bitmap".into(), rect: Rect::new(10, 60, 40, 30), params: PARENT_CONTEXT, ..Node::default() };
+            node.set_image("hotel");
             node.vars.insert("fit_size_to_contents".into(), fits.into());
             node
         };

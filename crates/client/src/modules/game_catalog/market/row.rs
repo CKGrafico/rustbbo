@@ -57,7 +57,7 @@ pub fn usage(row: &mut Node, offer: &MarketOffer, texts: &Variables) {
         Some(false) => texts.get("catalog.marketplace.offer.unused").unwrap_or_default(),
         None => String::new(),
     };
-    n.vars.insert("text_color".into(), if usage == Some(true) { USED_COLOR } else { UNUSED_COLOR }.into());
+    n.set_text_color(if usage == Some(true) { USED_COLOR } else { UNUSED_COLOR });
 }
 
 pub fn overlays(row: &mut Node, env: &Env, offer: &MarketOffer) {

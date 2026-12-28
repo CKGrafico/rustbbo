@@ -7,6 +7,7 @@ use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
 use ui::window::Window;
+use ui::property;
 
 use self::reminder::ChatReminder;
 use self::styles::{Cells, Pick, StyleSelector};
@@ -360,9 +361,9 @@ impl Module<Client> for Hud {
             let ink = state.chat_dress.ink.as_deref().unwrap_or(TYPED_COLOR);
             let flag = |on: bool| if on { "true" } else { "false" };
             for (key, value) in [
-                ("text_color", if placeholder { PLACEHOLDER_COLOR } else { ink }),
+                (property::TEXT_COLOR, if placeholder { PLACEHOLDER_COLOR } else { ink }),
                 ("italic", flag(placeholder)),
-                ("caret", flag(focused)),
+                (property::CARET, flag(focused)),
             ] {
                 if input.var(key) != Some(value) {
                     input.vars.insert(key.into(), value.into());

@@ -21,10 +21,8 @@ const NOT_TRADEABLE: &str = "${inventory.furni.preview.not_tradeable}";
 const RECYCLABLE: &str = "${inventory.furni.preview.recyclable_amount}";
 const NOT_RECYCLABLE: &str = "${inventory.furni.preview.not_recyclable}";
 const EXTRA: &str = "furni_extra";
-const ASSET_VAR: &str = "asset_uri";
 const GLOW: &str = "number_glow";
 const GLOW_OFFSETS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
-const TEXT_COLOR: &str = "text_color";
 const WHITE: &str = "0xffffff";
 const RENT_WARNING: &str = "purchase.rent.warning_duration_seconds";
 const DEFAULT_RENT_WARNING: i64 = 172_800;
@@ -147,7 +145,7 @@ fn glow(region: &mut Node, name: &str) {
         .map(|(x, y)| {
             let mut copy = Node { name: GLOW.into(), ..number.clone() };
             (copy.rect.x, copy.rect.y) = (number.rect.x + x, number.rect.y + y);
-            copy.vars.insert(TEXT_COLOR.into(), WHITE.into());
+            copy.set_text_color(WHITE);
             copy
         })
         .collect();
@@ -157,7 +155,7 @@ fn glow(region: &mut Node, name: &str) {
 impl InventoryView {
     fn set_indicator(&mut self, indicator: &Indicator, count: usize, (on, off): (&str, &str), tip: String) {
         if let Some(icon) = self.tab_node_mut(Category::Furni, indicator.icon) {
-            icon.vars.insert(ASSET_VAR.into(), if count == 0 { off } else { on }.into());
+            icon.set_image(if count == 0 { off } else { on });
         }
         if let Some(number) = self.tab_node_mut(Category::Furni, indicator.number) {
             number.visible = count > 0;

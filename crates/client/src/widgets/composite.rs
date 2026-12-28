@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::param::{H_CENTER, PARENT_CONTEXT, RESIZE_TO_CHILDREN};
+use ui::property;
 
 use super::{balloon, countdown, input, progress_indicator, separator};
 use crate::content::UiContent;
@@ -18,7 +19,7 @@ pub(super) fn timestamp() -> Node {
         kind: "label".into(),
         params: PARENT_CONTEXT,
         style: TIMESTAMP_STYLE,
-        vars: [("text_color".into(), TIMESTAMP_COLOR.into())].into_iter().collect(),
+        vars: [(property::TEXT_COLOR.into(), TIMESTAMP_COLOR.into())].into_iter().collect(),
         ..Node::default()
     }
 }

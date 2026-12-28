@@ -2,6 +2,7 @@ mod views;
 
 use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
+use ui::property;
 use ui::window::Window;
 
 use super::SnowWarEvent;
@@ -93,7 +94,7 @@ impl Bar {
         }
         let flag = |on: bool| if on { "true" } else { "false" };
         let color = if is_placeholder { PLACEHOLDER_COLOR } else { TYPED_COLOR };
-        for (key, value) in [("text_color", color), ("italic", flag(is_placeholder)), ("caret", flag(is_focused))] {
+        for (key, value) in [(property::TEXT_COLOR, color), ("italic", flag(is_placeholder)), (property::CARET, flag(is_focused))] {
             if input.var(key) != Some(value) {
                 input.vars.insert(key.into(), value.into());
             }

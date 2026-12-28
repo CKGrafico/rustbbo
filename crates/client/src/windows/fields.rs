@@ -212,6 +212,8 @@ pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, 
 
 #[cfg(test)]
 mod tests {
+    use ui::window::Caret;
+
     use super::{Inked, Node, pieces};
 
     #[test]
@@ -226,7 +228,7 @@ mod tests {
     #[test]
     fn only_visible_text_fields_with_a_caret_follow_the_blink() {
         let mut input = Node { kind: "input".into(), ..Node::default() };
-        input.vars.insert("caret".into(), "true".into());
+        input.set_caret(Caret::Shown);
         let mut root = Node { children: vec![input], ..Node::default() };
         assert!(root.shows_caret());
         root.children[0].visible = false;

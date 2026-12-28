@@ -14,6 +14,7 @@ use proto::wire::Reader;
 use render::Quad;
 use ui::hscroll::{self, HPart, HRange};
 use ui::skin::State as Look;
+use ui::window::Caret;
 
 use self::meter::{Jump, Progress};
 use self::panes::{PANORAMA, SCROLL_BAR, STRIP};
@@ -24,7 +25,6 @@ use crate::imaging::likeness::{Cut, Likeness};
 use crate::session::notification::HelpRequest;
 use crate::session::talents;
 use crate::widgets::badge;
-use crate::windows::dialog::Caret;
 use crate::windows::modal;
 use crate::windows::path::{has, is_close};
 use crate::windows::view_panel::{Layer, Panel};
@@ -386,7 +386,7 @@ impl Module<Client> for Track {
         if let Some(focus) = focus {
             dialog.email.clone_from(&focus.text);
         }
-        dialog.show_email(Caret::of(focus));
+        dialog.show_email(Caret::when(focus.is_some()));
         dialog.panel.draw(ctx, frame, &[]);
     }
 }

@@ -1,13 +1,13 @@
 use ui::layout::Node;
 use ui::param::V_STRETCH;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Window;
 
 use super::view::lowest_point;
 
 const TOP_CONTENT: &str = "top_content";
 const SUB_CONTENT: &str = "subContentArea";
-const CONTENT_TAG: &str = "_CONTENT";
 const SUB_CONTENT_GAP: i32 = 5;
 const DO_NOT_DISABLE: &str = "DO_NOT_DISABLE";
 const SECTION_BLEND: f32 = 0.5;
@@ -43,7 +43,7 @@ fn resize_to_fit_contents(window: &mut Window) {
         area.rect.h = if area.visible { lowest_point(area) } else { 0 };
     }
     let bottom_margin = window.root.margins[3];
-    let Some(content) = window.root.find_tag_mut(CONTENT_TAG) else { return };
+    let Some(content) = window.root.find_tag_mut(tag::CONTENT) else { return };
     content.rect.h = content.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
     let height = content.rect.y + content.rect.h + bottom_margin;
     grow_frame(&mut window.root, height);
@@ -54,7 +54,7 @@ fn grow_frame(root: &mut Node, height: i32) {
     let growth = height - root.rect.h;
     root.rect.h = height;
     let size = (root.rect.w, height);
-    root.children.iter_mut().filter(|child| !child.has_tag(CONTENT_TAG)).for_each(|child| child.follow_parent(0, growth, size));
+    root.children.iter_mut().filter(|child| !child.has_tag(tag::CONTENT)).for_each(|child| child.follow_parent(0, growth, size));
 }
 
 fn disable_section(node: &mut Node, disabled: bool) {
@@ -102,12 +102,17 @@ mod tests {
     fn the_resize_corner_stays_in_its_place_through_a_trade() {
         let named = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
         let content = Node {
-            tags: vec![CONTENT_TAG.into()],
+            tags: vec![tag::CONTENT.into()],
             children: vec![named(TOP_CONTENT, Rect::new(0, 0, 300, 200)), named(SUB_CONTENT, Rect::new(0, 200, 300, 0))],
             ..named("content", Rect::new(5, 30, 300, 200))
         };
         let corner = Node { params: H_MOVE | V_MOVE, tags: vec!["_SCALER".into()], ..named("corner", Rect::new(290, 220, 20, 20)) };
-        let root = Node { height_limits: (240, 0), margins: [0, 0, 0, 10], children: vec![content, corner], ..named("frame", Rect::new(0, 0, 310, 240)) };
+        let root = Node {
+            height_limits: (240, 0),
+            margins: [0, 0, 0, 10],
+            children: vec![content, corner],
+            ..named("frame", Rect::new(0, 0, 310, 240))
+        };
         let mut window = Window::new(root);
         let below = |window: &Window| window.root.rect.h - window.root.find("corner").map_or(0, |corner| corner.rect.y);
         let trade = Node { rect: Rect::new(0, 0, 300, 150), ..Node::default() };

@@ -4,6 +4,7 @@ use ahash::AHashMap;
 
 use crate::dom::{self, Element};
 use crate::param::{self, H_CENTER, H_MOVE, H_STRETCH, V_CENTER, V_MOVE, V_STRETCH};
+use crate::property;
 use crate::skin::{Rect, State};
 use crate::style::DynamicStyle;
 use crate::wording::{Place, Worded};
@@ -83,7 +84,11 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%'
-            && let Some(c) = s.get(i + 1..i + 6).and_then(|code| code.strip_prefix('u')).and_then(|hex| u32::from_str_radix(hex, 16).ok()).and_then(char::from_u32)
+            && let Some(c) = s
+                .get(i + 1..i + 6)
+                .and_then(|code| code.strip_prefix('u'))
+                .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+                .and_then(char::from_u32)
         {
             out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
             i += 6;
@@ -135,7 +140,7 @@ pub const TEXT_KINDS: [&str; 7] = ["text", "input", "password", "label", "format
 
 impl Node {
     pub fn shows_caret(&self) -> bool {
-        let editable = TEXT_KINDS.contains(&&*self.kind) && self.var("caret") == Some("true");
+        let editable = TEXT_KINDS.contains(&&*self.kind) && self.var(property::CARET) == Some("true");
         self.visible && (editable || self.children.iter().any(Node::shows_caret))
     }
 
@@ -192,7 +197,8 @@ impl Node {
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| {
                 let (key, value) = (v.attr("key")?, v.attr("value")?);
-                let value = if key == TOOL_TIP_CAPTION { localize_at(Place::ToolTip, value, lookup, &mut worded) } else { value.to_string() };
+                let value =
+                    if key == TOOL_TIP_CAPTION { localize_at(Place::ToolTip, value, lookup, &mut worded) } else { value.to_string() };
                 Some((key.into(), value.into()))
             })
             .collect();
@@ -427,11 +433,7 @@ impl Node {
     }
 
     pub(crate) fn centered(&self, parent: i32, size: i32) -> i32 {
-        if parent < size && self.params & crate::param::PARENT_CONTEXT != 0 {
-            0
-        } else {
-            parent.div_euclid(2) - size.div_euclid(2)
-        }
+        if parent < size && self.params & crate::param::PARENT_CONTEXT != 0 { 0 } else { parent.div_euclid(2) - size.div_euclid(2) }
     }
 }
 

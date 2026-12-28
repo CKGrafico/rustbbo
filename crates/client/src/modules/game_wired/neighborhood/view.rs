@@ -37,7 +37,7 @@ impl<E: Env> Layouter<'_, E> {
         node.name = Hit::Button(id).name().into();
         let name = style::asset_full_name(self.style.kind, button.asset, |n| self.env.has_asset(n));
         if let Some(image) = node.find_mut(ASSET_IMAGE) {
-            image.vars.insert("asset_uri".into(), name.into());
+            image.set_image(name);
         }
         if button.selected {
             node.state = if self.style.m.volter { State::Hovering } else { State::Pressed };

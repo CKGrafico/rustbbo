@@ -4,6 +4,8 @@ mod tests;
 mod view;
 mod views;
 
+use ui::property;
+
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{AddSpamWallPostIt, SetItemData, StickieData};
 
@@ -125,7 +127,7 @@ impl Stickies {
 
     fn observe(view: &mut StickieWindow, state: &mut State) {
         let focused = state.focus.as_ref().filter(|f| f.is(NAME, field(view.note.kind))).map(|f| f.text.as_str());
-        let shown = view.window.root.find(TEXT_FIELD).map(|n| (n.caption.as_str(), n.var("caret") == Some("true")));
+        let shown = view.window.root.find(TEXT_FIELD).map(|n| (n.caption.as_str(), n.var(property::CARET) == Some("true")));
         match (focused, shown) {
             (Some(text), Some((caption, true))) if text == caption => return,
             (None, Some((caption, false))) if caption == view.field => return,

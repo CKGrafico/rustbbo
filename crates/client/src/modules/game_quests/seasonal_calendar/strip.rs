@@ -46,7 +46,7 @@ fn pulse(elapsed_ms: f64) -> f64 {
 
 fn show_image(node: &mut Node, uri: String) {
     node.kind = "static_bitmap".into();
-    node.vars.insert("asset_uri".into(), uri.into());
+    node.set_image(uri);
 }
 
 fn natural_size(node: &mut Node) {

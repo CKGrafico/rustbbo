@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::param::{PARENT_CONTEXT, RESIZE_TO_CHILDREN};
+use ui::property;
 use ui::skin::Rect;
 
 pub const TYPE: &str = "progress_indicator";
@@ -30,7 +31,7 @@ pub fn resize(node: &mut Node, size: usize) {
         kind: "static_bitmap".into(),
         rect: Rect::new(0, 0, width, height),
         params: PARENT_CONTEXT,
-        vars: [("asset_uri".into(), asset(&style, false))].into_iter().collect(),
+        vars: [(property::ASSET_URI.into(), asset(&style, false))].into_iter().collect(),
         ..Node::default()
     };
     let disks = Node {
@@ -50,7 +51,7 @@ pub fn place(node: &mut Node, position: usize) {
     let style = node.var(STYLE).unwrap_or(FLAT).to_owned();
     let Some(disks) = node.children.first_mut() else { return };
     for (index, disk) in disks.children.iter_mut().enumerate() {
-        disk.vars.insert("asset_uri".into(), asset(&style, index + 1 == position));
+        disk.set_image(asset(&style, index + 1 == position));
     }
 }
 
@@ -64,8 +65,7 @@ mod tests {
         let mut node = Node { vars, ..Node::default() };
         build(&mut node);
         place(&mut node, 2);
-        let shown =
-            |node: &Node| node.children[0].children.iter().filter_map(|d| d.var("asset_uri").map(str::to_owned)).collect::<Vec<_>>();
+        let shown = |node: &Node| node.children[0].children.iter().filter_map(|d| d.image().map(str::to_owned)).collect::<Vec<_>>();
         assert_eq!(shown(&node), ["progress_disk_etched_off", "progress_disk_etched_on", "progress_disk_etched_off"]);
         place(&mut node, 0);
         assert!(shown(&node).iter().all(|asset| asset.ends_with("_off")));

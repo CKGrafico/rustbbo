@@ -6,16 +6,17 @@ use proto::messages::{
 };
 use ui::layout::Node;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Window;
 
 use super::offer::MarketOffer;
 use super::pages::Direction;
 use super::{Env, FAILED_TOPIC, OPEN, SOLD, emit_confirm, not_enough_credits, row};
-use crate::engine::text::TextCache;
-use crate::search::fuzzy::{Query, keep_best};
-use crate::host::{AlertKind, ConfirmAction, Ctx};
 use crate::content::layouts::MarketplaceLayouts;
+use crate::engine::text::TextCache;
+use crate::host::{AlertKind, ConfirmAction, Ctx};
 use crate::modules::game_catalog::product::alert;
+use crate::search::fuzzy::{Query, keep_best};
 use crate::windows::path::has;
 
 const HOLDER: &str = "marketPlacePrivateWidget";
@@ -32,7 +33,6 @@ const USAGE_GAP: i32 = 12;
 const STATUS_HEIGHTS: (i32, i32) = (50, 20);
 const TOOLBAR_GAP: i32 = 6;
 const FITTED: [&str; 5] = ["item_name", "item_desc", "item_price", "item_usage_state", "offer_count"];
-const ITEMLIST: &str = "_ITEMLIST";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Key {
@@ -70,7 +70,7 @@ pub struct PrivateWidget {
 
 fn list_mut(window: &mut Window) -> Option<&mut Node> {
     let list = window.node_mut(LIST)?;
-    if list.find_tag(ITEMLIST).is_some() { list.find_tag_mut(ITEMLIST) } else { Some(list) }
+    if list.find_tag(tag::ITEMLIST).is_some() { list.find_tag_mut(tag::ITEMLIST) } else { Some(list) }
 }
 
 fn row_id(path: &[String]) -> Option<i32> {
@@ -90,7 +90,12 @@ pub fn render_ctx<'a>(ctx: &'a mut Ctx) -> Option<Render<'a>> {
     let state = &mut *ctx.state;
     let boot = state.boot.as_ref()?;
     Some(Render {
-        env: Env { gamedata: &boot.gamedata, ui: &boot.content.ui, safety_locked: state.me.as_ref().is_some_and(|m| m.account_safety_locked), overlays: state.item_overlays.as_deref() },
+        env: Env {
+            gamedata: &boot.gamedata,
+            ui: &boot.content.ui,
+            safety_locked: state.me.as_ref().is_some_and(|m| m.account_safety_locked),
+            overlays: state.item_overlays.as_deref(),
+        },
         friends: &state.friends,
         text: &mut state.text,
     })
@@ -183,7 +188,13 @@ impl PrivateWidget {
         if !name.is_empty() {
             return name;
         }
-        row::text_with(&env.gamedata.texts, "catalog.marketplace.private.unknown_furni", "Furniture #%id%", "id", &offer.furni_id.to_string())
+        row::text_with(
+            &env.gamedata.texts,
+            "catalog.marketplace.private.unknown_furni",
+            "Furniture #%id%",
+            "id",
+            &offer.furni_id.to_string(),
+        )
     }
 
     fn other(&self, r: &Render, offer: &PrivateOffer) -> String {
@@ -289,7 +300,9 @@ impl PrivateWidget {
 
     fn toolbar(&self, window: &mut Window, texts: &Variables, count: usize, right: i32) {
         let rect = |w: &Window, n: &str| w.root.find(n).map(|n| n.rect);
-        if let (Some(refresh), Some(search), Some(_)) = (rect(window, "refresh"), rect(window, "search_button"), rect(window, "search_border")) {
+        if let (Some(refresh), Some(search), Some(_)) =
+            (rect(window, "refresh"), rect(window, "search_button"), rect(window, "search_border"))
+        {
             let refresh_x = right - refresh.w;
             let search_x = refresh_x - search.w - TOOLBAR_GAP;
             if let Some(n) = window.node_mut("refresh") {
@@ -420,7 +433,8 @@ impl PrivateWidget {
             return None;
         }
         let id = row_id(path).filter(|_| has("buy_button"))?;
-        let enabled = window.root.find(&format!("{ROW_PREFIX}{id}")).and_then(|r| r.find("buy_button")).is_some_and(|b| b.state != State::Disabled);
+        let enabled =
+            window.root.find(&format!("{ROW_PREFIX}{id}")).and_then(|r| r.find("buy_button")).is_some_and(|b| b.state != State::Disabled);
         let offer = self.offers.as_ref().and_then(|o| o.iter().find(|o| o.offer_id == id)).filter(|o| o.status == OPEN)?;
         if !enabled {
             return None;
@@ -484,7 +498,9 @@ impl PrivateWidget {
                 "shop.marketplace.recall.all.items",
                 "Take back all your open private offers, including offers outside this search?",
             ),
-            Some(_) => row::text_or(texts, "shop.marketplace.recall.item", "Are you sure you want to recall this item from the marketplace?"),
+            Some(_) => {
+                row::text_or(texts, "shop.marketplace.recall.item", "Are you sure you want to recall this item from the marketplace?")
+            }
         };
         emit_confirm(ctx, title, summary, ConfirmAction::PrivateMarketplaceRecall(target));
     }

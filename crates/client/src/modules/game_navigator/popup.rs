@@ -76,7 +76,7 @@ fn show_marks(window: &mut Window, marks: GroupMarks, variables: &Variables) {
     for (name, icon) in marks.icons(variables) {
         if let (Some(node), Some(icon)) = (window.node_mut(name), icon) {
             node.visible = true;
-            node.vars.insert("asset_uri".into(), icon.into());
+            node.set_image(icon);
         }
     }
 }
@@ -144,7 +144,7 @@ impl RoomInfoPopup {
             show_marks(&mut window, marks, options.variables);
         }
         if let Some(n) = window.node_mut(THUMBNAIL_NODE) {
-            n.vars.insert("asset_uri".into(), DEFAULT_THUMBNAIL.into());
+            n.set_image(DEFAULT_THUMBNAIL);
         }
         let mut properties = vec![(text("navigator.roompopup.property.trading"), text(trading_key(room.trade_mode)))];
         if options.ranking_enabled {
@@ -233,7 +233,7 @@ impl RoomInfoPopup {
 
     fn set_icon(&mut self, name: &str, asset: String) {
         if let Some(n) = self.window.node_mut(name) {
-            n.vars.insert("asset_uri".into(), asset.into());
+            n.set_image(asset);
         }
     }
 

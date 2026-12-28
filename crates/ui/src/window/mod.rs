@@ -4,6 +4,7 @@ use crate::expand::{BUTTON_TEXT, HELP_BUTTON, HELP_PAGE, TEXT_GUTTER};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
 use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, PARENT_CONTEXT, V_CENTER};
+pub use crate::property::Caret;
 use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
@@ -26,7 +27,6 @@ mod tree;
 mod typing;
 
 pub use tree::{Print, Tree};
-pub use typing::Caret;
 
 pub const CLOSE_BUTTON: &str = "header_button_close";
 const CLOSE_TAG: &str = "close";

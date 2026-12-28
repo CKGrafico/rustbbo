@@ -4,22 +4,22 @@ mod rules;
 use ahash::AHashSet;
 use assets::gamedata::color_index;
 use proto::messages::{
-    BuyMarketplaceTokens, GetMarketplaceCanMakeOffer, GetMarketplaceConfiguration, GetMarketplaceItemStats, GetNftMarketplaceItemStats, InventoryItem,
-    MakeNftMarketplaceOffer, MakeOffer,
-    MakePrivateOffer, MarketplaceCanMakeOfferResult, MarketplaceConfiguration, MarketplaceItemStats, OFFER_FLOOR, OFFER_WALL,
+    BuyMarketplaceTokens, GetMarketplaceCanMakeOffer, GetMarketplaceConfiguration, GetMarketplaceItemStats, GetNftMarketplaceItemStats,
+    InventoryItem, MakeNftMarketplaceOffer, MakeOffer, MakePrivateOffer, MarketplaceCanMakeOfferResult, MarketplaceConfiguration,
+    MarketplaceItemStats, OFFER_FLOOR, OFFER_WALL,
 };
 use proto::wire::Reader;
 use render::Quad;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use self::dialog::{AMOUNT_INPUT, Click, Currency, IMAGE_SLOT, Limits, OfferDialog, PRICE_INPUT, RECIPIENT_MENU, SEARCH_INPUT};
 use self::rules::{DEFAULT_BULK_LIMIT, Recipient};
 use super::{Inventory, NAME};
-use crate::windows::dropdown::DropPopup;
+use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus, Frame};
 use crate::imaging::furni_image::{FurniLook, item_class};
 use crate::imaging::item_overlay::Mark;
-use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
+use crate::windows::dropdown::DropPopup;
 
 pub const PACKETS: [&str; 9] = [
     "MarketplaceConfiguration",
@@ -205,9 +205,16 @@ impl Inventory {
             }
             "MarketplaceMakeOfferResult" | "MarketplaceMakePrivateOfferResult" | "NftMarketplaceMakeOfferResult" => {
                 let code = r.int().unwrap_or(0);
-                let title = if code == 1 { "${inventory.marketplace.result.title.success}" } else { "${inventory.marketplace.result.title.failure}" };
-                let summary =
-                    if code == 5 { "${shop.marketplace.item.not.tradeable}".to_string() } else { format!("${{inventory.marketplace.result.{code}}}") };
+                let title = if code == 1 {
+                    "${inventory.marketplace.result.title.success}"
+                } else {
+                    "${inventory.marketplace.result.title.failure}"
+                };
+                let summary = if code == 5 {
+                    "${shop.marketplace.item.not.tradeable}".to_string()
+                } else {
+                    format!("${{inventory.marketplace.result.{code}}}")
+                };
                 alert(ctx, title.to_string(), summary);
             }
             "MarketplaceItemStats" => {
@@ -245,7 +252,9 @@ impl Inventory {
         match result {
             1 => {
                 let Some(ids) = self.selling.group.clone() else { return self.release_offer() };
-                let Some(group) = self.groups.iter().find(|g| g.items.iter().any(|i| ids.contains(&i.id))) else { return self.release_offer() };
+                let Some(group) = self.groups.iter().find(|g| g.items.iter().any(|i| ids.contains(&i.id))) else {
+                    return self.release_offer();
+                };
                 let offer: Vec<InventoryItem> = group.items.iter().filter(|i| i.sellable && !self.is_locked(i.ref_id)).cloned().collect();
                 if offer.is_empty() {
                     return self.release_offer();
@@ -260,7 +269,12 @@ impl Inventory {
             4 => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 let c = self.selling.config.unwrap_or_default();
-                let mut window = dialog::tokens_window(&boot.content.ui.selling.buy_tokens.root, &boot.gamedata.texts, c.token_batch_price, c.token_batch_size);
+                let mut window = dialog::tokens_window(
+                    &boot.content.ui.selling.buy_tokens.root,
+                    &boot.gamedata.texts,
+                    c.token_batch_price,
+                    c.token_batch_size,
+                );
                 center(&mut window, ctx);
                 self.selling.tokens = Some(window);
             }
@@ -353,7 +367,8 @@ impl Inventory {
         if let Some(r) = &recipient {
             text = format!("{text}\n\n{}", dialog::offered_to(texts, &r.name));
         }
-        let title = texts.get("inventory.marketplace.confirm_offer.title").unwrap_or_else(|| "inventory.marketplace.confirm_offer.title".into());
+        let title =
+            texts.get("inventory.marketplace.confirm_offer.title").unwrap_or_else(|| "inventory.marketplace.confirm_offer.title".into());
         self.selling.pending = Some(Pending { price, amount, recipient });
         ctx.emit(Event::Alert(Alert { kind: AlertKind::ConfirmThen(ConfirmAction::MarketplaceOffer), title, summary: text }));
     }
@@ -443,7 +458,9 @@ impl Inventory {
                 ctx.state.clipboard = Some(d.suggested.to_string());
                 d.check_price(texts, &limits);
             }
-            Some(Click::Menu) => self.selling.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &d.window, RECIPIENT_MENU, ctx.state.ui.desktop),
+            Some(Click::Menu) => {
+                self.selling.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &d.window, RECIPIENT_MENU, ctx.state.ui.desktop)
+            }
             Some(Click::Field(input)) => {
                 let text = d.window.root.find(input).map(|n| n.caption.clone()).unwrap_or_default();
                 ctx.state.focus = Some(Focus::new(NAME, input_field(input), text));
@@ -468,9 +485,9 @@ impl Inventory {
         let Some(d) = self.selling.dialog.as_mut() else { return };
         let focused = ctx.state.focus.as_ref().filter(|f| f.owner == NAME).and_then(|f| Some((field_input(f.field)?, f.text.clone())));
         for input in [PRICE_INPUT, AMOUNT_INPUT, SEARCH_INPUT] {
-            let caret = if focused.as_ref().is_some_and(|(i, _)| *i == input) { "true" } else { "false" };
+            let caret = Caret::when(focused.as_ref().is_some_and(|(i, _)| *i == input));
             if let Some(n) = d.window.node_mut(input) {
-                n.vars.insert("caret".into(), caret.into());
+                n.set_caret(caret);
             }
         }
         let Some((input, text)) = focused else { return };
@@ -512,7 +529,9 @@ impl Inventory {
         for window in self.selling.dialog.as_mut().map(|d| &mut d.window).into_iter().chain(self.selling.tokens.as_mut()) {
             crate::windows::autosize(window, ui, &mut state.text);
             let slots: [(&str, &[Quad]); 1] = [(IMAGE_SLOT, &self.selling.image)];
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots).window(window, &mut state.ui);
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                .with_bitmaps(&slots)
+                .window(window, &mut state.ui);
         }
         if let Some(p) = self.selling.popup.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut p.window, &mut state.ui);
@@ -536,5 +555,9 @@ fn backdrop(quads: &[Quad], white: render::TexRect) -> Option<Quad> {
     for c in quads.iter().flat_map(corners) {
         bounds = [bounds[0].min(c[0]), bounds[1].min(c[1]), bounds[2].max(c[0]), bounds[3].max(c[1])];
     }
-    Some(Quad::sprite(white, bounds[0], bounds[1], false).scaled(bounds[2] - bounds[0], bounds[3] - bounds[1]).tint(PREVIEW_BACKGROUND, OPAQUE))
+    Some(
+        Quad::sprite(white, bounds[0], bounds[1], false)
+            .scaled(bounds[2] - bounds[0], bounds[3] - bounds[1])
+            .tint(PREVIEW_BACKGROUND, OPAQUE),
+    )
 }

@@ -7,6 +7,7 @@ mod tabs;
 use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::Friend;
 use ui::layout::Node;
+use ui::tag;
 
 use self::nodes::refresh_button;
 use self::tabs::{refresh_header, tab_content};
@@ -23,7 +24,6 @@ const SCROLLBAR_WIDTH: i32 = 22;
 const LIST_MARGIN: i32 = 10;
 const FRAME_CHROME: i32 = 30;
 const LIST: &str = "list_content";
-const ITEMLIST_TAG: &str = "_ITEMLIST";
 
 #[derive(Debug, Clone, Default)]
 pub struct Field {
@@ -140,7 +140,7 @@ pub fn build(layouts: &FriendListLayouts, input: Input, measure: &mut impl Measu
         }
         main_height = main.rect.y + main.rect.h;
     }
-    let content_height = match root.find_tag_mut("_CONTENT").and_then(|c| c.children.iter_mut().find(|n| &*n.name == "footer")) {
+    let content_height = match root.find_tag_mut(tag::CONTENT).and_then(|c| c.children.iter_mut().find(|n| &*n.name == "footer")) {
         Some(footer) => {
             footer.rect.y = main_height;
             footer.rect.w = tabs.window_width;

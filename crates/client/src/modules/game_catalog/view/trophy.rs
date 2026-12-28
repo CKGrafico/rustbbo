@@ -1,13 +1,14 @@
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
+use ui::window::Caret;
 
-use super::{CatalogView, set_var};
+use super::CatalogView;
 
 pub const INSCRIPTION: &str = "input_text";
 pub const TEASER: &str = "ctlg_teaserimg_1";
 const CELL_BACKGROUND: u32 = 0xFFFFFF;
 const COLOUR_GRID: &str = "colourGrid";
-const ITEM_GRID: &str = "_ITEMGRID";
 pub const TROPHY_CELLS: Cells = Cells {
     assets: [("border", "ctlg_clr_40x32_1"), ("color", "ctlg_clr_40x32_2"), ("chosen", "ctlg_clr_40x32_3")],
     size: None,
@@ -38,7 +39,7 @@ impl CatalogView {
                 }
                 for (name, asset) in cells.assets {
                     if let Some(n) = cell.find_mut(name) {
-                        set_var(n, "asset_uri", asset);
+                        n.set_image(asset);
                     }
                 }
                 if let Some(n) = cell.find_mut("color") {
@@ -51,7 +52,7 @@ impl CatalogView {
             })
             .collect();
         if let Some(grid) = self.window.root.find_mut(COLOUR_GRID) {
-            let target = if grid.find_tag(ITEM_GRID).is_some() { grid.find_tag_mut(ITEM_GRID) } else { Some(grid) };
+            let target = if grid.find_tag(tag::ITEMGRID).is_some() { grid.find_tag_mut(tag::ITEMGRID) } else { Some(grid) };
             if let Some(target) = target {
                 target.children = cells;
             }
@@ -83,14 +84,14 @@ impl CatalogView {
 
     pub fn clear_teaser(&mut self) {
         if let Some(n) = self.window.node_mut(TEASER) {
-            n.vars.remove("asset_uri");
+            n.take_image();
         }
     }
 
     pub fn set_inscription(&mut self, text: &str, focused: bool) {
         if let Some(input) = self.window.node_mut(INSCRIPTION) {
             input.caption = text.to_string();
-            set_var(input, "caret", if focused { "true" } else { "false" });
+            input.set_caret(Caret::when(focused));
         }
     }
 }

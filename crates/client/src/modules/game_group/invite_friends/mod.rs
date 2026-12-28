@@ -5,12 +5,12 @@ mod window;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetExtendedProfile, GetGroupDetails, GroupDetails, GroupInviteResult, InviteFriendToGroup, InviteRoomUserToGroup};
 use proto::wire::Reader;
+use ui::window::Caret;
 
 use self::ledger::Ledger;
 use self::window::{Click, InviteWindow};
 use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::session::notification::{Notification, NotificationStyle};
-use crate::windows::dialog::Caret;
 use crate::windows::panel;
 
 const NAME: &str = "game_group_invite_friends";
@@ -170,7 +170,7 @@ impl Module<Client> for InviteFriends {
             window.renew(ctx, &self.ledger);
         }
         let focus = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, SEARCH));
-        let caret = Caret::of(focus);
+        let caret = Caret::when(focus.is_some());
         if let Some(typed) = focus.map(|focus| &focus.text).filter(|typed| *typed != window.search()) {
             window.set_search(ctx, typed, &self.ledger);
         }

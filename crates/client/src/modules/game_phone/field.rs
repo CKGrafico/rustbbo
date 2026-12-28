@@ -1,10 +1,8 @@
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::NAME;
 use crate::host::{Focus, State};
-use crate::windows::dialog::{Caret, show_input};
 
-const TEXT_COLOR: &str = "text_color";
 const TYPED_COLOR: &str = "0x000000";
 const REFUSED_COLOR: &str = "0xff0000";
 const MAX_CHARS: &str = "max_chars";
@@ -61,7 +59,7 @@ impl Field {
 
     fn color(&self, window: &mut Window, color: &'static str) {
         if let Some(input) = window.node_mut(self.name) {
-            input.vars.insert(TEXT_COLOR.into(), color.into());
+            input.set_text_color(color);
         }
     }
 
@@ -70,7 +68,7 @@ impl Field {
         if let Some(focus) = focus.filter(|focus| focus.text != self.text) {
             self.text.clone_from(&focus.text);
         }
-        self.caret = Caret::of(focus);
-        show_input(window, self.name, &self.text, self.caret);
+        self.caret = Caret::when(focus.is_some());
+        window.write(&[self.name], &self.text, self.caret);
     }
 }

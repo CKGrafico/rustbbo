@@ -1,14 +1,14 @@
 use ui::layout::{Node, localize};
+use ui::tag;
 
 use super::super::model::{Entry, SetModel};
 use super::targets::{Tab, TileRef};
-use super::{BITMAP_SUFFIX, HubView, ITEMLIST, find_list};
+use super::{BITMAP_SUFFIX, HubView, find_list};
 use crate::content::localization::Params;
 use crate::host::Boot;
 use crate::session::activity_points::CurrencyIcons;
 use crate::windows::disable_section;
 
-const ITEMGRID: &str = "_ITEMGRID";
 const VISIBLE_SLOTS: usize = 20;
 const TRAY_BOTTOM_PADDING: i32 = 8;
 
@@ -72,7 +72,7 @@ impl HubView {
             empty.name = format!("empty_{j}").into();
             tiles.push(empty);
         }
-        if let Some(grid) = find_list(&mut self.window.root, "set_grid", ITEMGRID) {
+        if let Some(grid) = find_list(&mut self.window.root, "set_grid", tag::ITEMGRID) {
             grid.children = tiles;
         }
         self.refresh_reward(Some(&set), boot, lookup);
@@ -193,7 +193,7 @@ impl HubView {
         if let Some(n) = root.find_mut("tray_summary") {
             n.caption = summary;
         }
-        if let Some(list) = find_list(root, "tray_group_list", ITEMLIST) {
+        if let Some(list) = find_list(root, "tray_group_list", tag::ITEMLIST) {
             list.children = nodes;
             list.scroll = 0;
         }
@@ -201,7 +201,7 @@ impl HubView {
 
     pub(super) fn resize_groups(&mut self) {
         let (base_h, base_grid) = self.group_base;
-        let Some(list) = find_list(&mut self.window.root, "tray_group_list", ITEMLIST) else { return };
+        let Some(list) = find_list(&mut self.window.root, "tray_group_list", tag::ITEMLIST) else { return };
         let mut changed = false;
         for group in &mut list.children {
             let Some(grid) = group.find_mut("tray_group_grid") else { continue };

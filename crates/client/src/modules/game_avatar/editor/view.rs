@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
+use ui::tag;
 use ui::window::Window;
 
 use super::category::{CategoryData, ItemKind};
@@ -14,8 +15,6 @@ const SIDE: &str = "sideContainer";
 const THUMBS: &str = "thumbs";
 const PALETTES: [&str; 2] = ["palette0", "palette1"];
 const PALETTE_GAP: i32 = 10;
-const ITEMGRID: &str = "_ITEMGRID";
-const ITEMLIST: &str = "_ITEMLIST";
 pub const PREVIEW: &str = "avatarWidget";
 const SELECTED_BORDER: &str = "avatar_editor_editor_clr_13x21_3";
 const UNSELECTED_BORDER: &str = "avatar_editor_editor_clr_13x21_1";
@@ -57,11 +56,11 @@ pub struct EditorView {
 }
 
 fn items_of(node: &mut Node) -> &mut Node {
-    if node.find_tag(ITEMGRID).is_some() {
-        return node.find_tag_mut(ITEMGRID).unwrap_or_else(|| unreachable!());
+    if node.find_tag(tag::ITEMGRID).is_some() {
+        return node.find_tag_mut(tag::ITEMGRID).unwrap_or_else(|| unreachable!());
     }
-    if node.find_tag(ITEMLIST).is_some() {
-        return node.find_tag_mut(ITEMLIST).unwrap_or_else(|| unreachable!());
+    if node.find_tag(tag::ITEMLIST).is_some() {
+        return node.find_tag_mut(tag::ITEMLIST).unwrap_or_else(|| unreachable!());
     }
     node
 }
@@ -84,15 +83,11 @@ fn remove_tab(node: &mut Node, name: &str) -> bool {
     node.children.iter_mut().any(|c| remove_tab(c, name))
 }
 
-fn set_asset(node: &mut Node, asset: &str) {
-    node.vars.insert("asset_uri".into(), asset.into());
-}
-
 fn tab_image(node: &mut Node, name: &str, active: bool) {
     let Some(bitmap) = node.find_mut(name).and_then(|n| n.find_tag_mut("BITMAP")) else { return };
-    let Some(base) = bitmap.var("asset_uri").map(|a| a.replace(INACTIVE_SUFFIX, "")) else { return };
+    let Some(base) = bitmap.image().map(|a| a.replace(INACTIVE_SUFFIX, "")) else { return };
     let asset = if active { base } else { format!("{base}{INACTIVE_SUFFIX}") };
-    set_asset(bitmap, &asset);
+    bitmap.set_image(asset);
 }
 
 impl EditorView {
@@ -404,11 +399,11 @@ impl EditorView {
                 let mut node = self.swatch.clone();
                 node.name = format!("{}{i}", COLOR_PREFIXES[layer]).into();
                 if let Some(color) = node.find_tag_mut("COLOR_IMAGE") {
-                    set_asset(color, COLORIZATION);
+                    color.set_image(COLORIZATION);
                     color.color = Some(item.color.rgb & 0xFF_FFFF);
                 }
                 if let Some(border) = node.find_tag_mut("BORDER") {
-                    set_asset(border, if item.selected { SELECTED_BORDER } else { UNSELECTED_BORDER });
+                    border.set_image(if item.selected { SELECTED_BORDER } else { UNSELECTED_BORDER });
                 }
                 if let Some(icon) = node.find_tag_mut("CLUB_ICON") {
                     icon.visible = item.color.club > 0;
@@ -432,7 +427,7 @@ impl EditorView {
             && let Some(item) = editor.nfts.selected.and_then(|i| editor.nfts.items.get(i))
             && let Some(text) = self.window.root.find_mut("avatar_info_text")
         {
-            text.vars.insert("text_color".into(), format!("0x{:06x}", collection_text_color(&item.contract_key) & 0xFF_FFFF).into());
+            text.set_text_color(format!("0x{:06x}", collection_text_color(&item.contract_key) & 0xFF_FFFF));
         }
     }
 
@@ -476,7 +471,7 @@ impl EditorView {
                 if let Some(border) =
                     self.window.root.find_mut(&format!("{}{i}", COLOR_PREFIXES[layer])).and_then(|n| n.find_tag_mut("BORDER"))
                 {
-                    set_asset(border, if on || selected { SELECTED_BORDER } else { UNSELECTED_BORDER });
+                    border.set_image(if on || selected { SELECTED_BORDER } else { UNSELECTED_BORDER });
                 }
             }
             Hovered::SubTab(name) => {

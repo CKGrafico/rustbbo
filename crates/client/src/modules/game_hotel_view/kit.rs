@@ -15,7 +15,6 @@ use crate::widgets::composite;
 const COLORABLE: &str = "COLORABLE";
 const ACTION_PREFIX: &str = "landing_action_";
 const WIDGET_PREFIX: &str = "landing_widget_";
-const ASSET: &str = "asset_uri";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -147,20 +146,16 @@ pub fn show(node: &mut Node, name: &str, visible: bool) {
     }
 }
 
-pub fn set_image(node: &mut Node, uri: impl Into<Box<str>>) {
-    node.vars.insert(ASSET.into(), uri.into());
-}
-
 pub fn image(node: &mut Node, name: &str, uri: impl Into<Box<str>>) {
     if let Some(target) = node.find_mut(name) {
-        set_image(target, uri);
+        target.set_image(uri);
     }
 }
 
 pub fn colorize(node: &mut Node, common: &CommonSettings) {
     if node.has_tag(COLORABLE) {
         if let Some(color) = common.text_color() {
-            node.vars.insert("text_color".into(), format!("0x{color:08x}").into());
+            node.set_text_color(format!("0x{color:08x}"));
         }
         if let Some(color) = common.etching_color() {
             node.vars.insert("etching_color".into(), format!("0x{color:08x}").into());
@@ -222,6 +217,7 @@ pub fn position_after_and_stretch(node: &mut Node, anchor: &str, stretched: &str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ui::property;
     use ui::skin::Rect;
 
     fn child(x: i32, y: i32, w: i32, h: i32) -> Node {
@@ -251,7 +247,7 @@ mod tests {
         let common = CommonSettings { text_color: 0xffffff, etching_color: 0, etching_position: "top".into() };
         let mut node = Node { tags: vec![COLORABLE.into()], ..Node::default() };
         colorize(&mut node, &common);
-        assert_eq!(node.var("text_color"), Some("0x00ffffff"));
+        assert_eq!(node.var(property::TEXT_COLOR), Some("0x00ffffff"));
         assert_eq!(node.var("etching_color"), Some("0x00000000"));
         assert_eq!(node.var("etching_position"), Some("top"));
     }

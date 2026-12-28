@@ -1,8 +1,7 @@
 use proto::messages::SetObjectData;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use crate::host::{Ctx, Focus};
-use crate::windows::dialog::{Caret, show_input};
 use crate::windows::path::has;
 
 const OWNER: &str = "game_infostand";
@@ -50,7 +49,7 @@ impl ObjectFields {
                 field.value.clone_from(&focus.text);
             }
             if typed.is_some() || editing.is_some() != (before == Some(field.input)) {
-                show_input(window, field.input, &field.value, Caret::of(editing));
+                window.write(&[field.input], &field.value, Caret::when(editing.is_some()));
             }
         }
     }

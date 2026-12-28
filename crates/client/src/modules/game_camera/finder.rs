@@ -15,7 +15,6 @@ use crate::scene::capture::{Finder, RoomCapture};
 use crate::windows::WindowPainter;
 use crate::windows::path::has;
 
-const ASSET_URI: &str = "asset_uri";
 const IMAGE: &str = "image";
 const FLASH: &str = "flash";
 const RELEASE: &str = "button_release";
@@ -76,7 +75,7 @@ pub struct ViewFinder {
 
 fn set_asset(window: &mut Window, name: &str, asset: &str) {
     if let Some(node) = window.node_mut(name) {
-        node.vars.insert(ASSET_URI.into(), asset.into());
+        node.set_image(asset);
     }
 }
 

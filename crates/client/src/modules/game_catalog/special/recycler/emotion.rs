@@ -51,7 +51,7 @@ impl Emotions {
             let mut node = template.clone();
             node.name = NODE.into();
             node.visible = true;
-            node.vars.insert("asset_uri".into(), emotion.image.into());
+            node.set_image(emotion.image);
             node.rect.x = emotion.left;
             node.rect.y = (f64::from(emotion.top) + emotion.speed * elapsed) as i32;
             node.blend = emotion.blend as f32;

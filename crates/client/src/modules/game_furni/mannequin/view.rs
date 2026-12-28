@@ -1,5 +1,6 @@
 use assets::gamedata::Variables;
 use ui::layout::Layout;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::name::NameState;
@@ -8,7 +9,6 @@ use crate::modules::game_furni::dialog::Dialog;
 use crate::modules::game_furni::slider::set_asset;
 use crate::windows::path::has;
 
-const FRAME_CONTENT: &str = "_CONTENT";
 pub const PREVIEW: &str = "preview_image";
 pub const NAME_FIELD: &str = "outfit_name_set";
 const SHOWN_NAME: &str = "outfit_name_show";
@@ -92,7 +92,7 @@ pub struct Shown<'a> {
 pub fn show_content(dialog: &mut Dialog, layouts: &MannequinLayouts, texts: &Variables, shown: &Shown) {
     let &Shown { content, club_level, saved_name } = shown;
     let window = &mut dialog.window;
-    if let Some(holder) = window.root.find_tag_mut(FRAME_CONTENT) {
+    if let Some(holder) = window.root.find_tag_mut(tag::CONTENT) {
         holder.children = vec![content.layout(layouts).root.clone()];
     }
     if let Some(icon) = window.node_mut(CLUB_ICON) {
@@ -113,7 +113,7 @@ pub fn show_content(dialog: &mut Dialog, layouts: &MannequinLayouts, texts: &Var
 
 pub fn show_name_state(window: &mut Window, state: NameState) {
     if let Some(field) = window.node_mut(NAME_FIELD) {
-        field.vars.insert("text_color".into(), state.color().into());
+        field.set_text_color(state.color());
         field.vars.insert("italic".into(), if state == NameState::Hint { "true" } else { "false" }.into());
     }
 }

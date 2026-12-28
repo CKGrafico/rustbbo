@@ -1,9 +1,10 @@
 use taffy::geometry::Size;
 use taffy::prelude::{AvailableSpace, NodeId, TaffyMaxContent, TaffyTree};
 use taffy::style::LengthPercentage;
-use ui::expand::{CONTENT, Templates, expand};
+use ui::expand::{Templates, expand};
 use ui::layout::Node;
 use ui::skin::{Descriptions, Rect};
+use ui::tag;
 
 use crate::Error;
 use crate::document::{Document, Item};
@@ -28,7 +29,7 @@ struct Built {
 
 fn content_at(node: &Node, origin: (i32, i32)) -> Option<Rect> {
     let at = (origin.0 + node.rect.x, origin.1 + node.rect.y);
-    if node.has_tag(CONTENT) {
+    if node.has_tag(tag::CONTENT) {
         return Some(Rect::new(at.0, at.1, node.rect.w, node.rect.h));
     }
     node.children.iter().find_map(|c| content_at(c, at))

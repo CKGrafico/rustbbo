@@ -6,7 +6,6 @@ use crate::host::Ctx;
 
 const STATIC_BITMAP: &str = "static_bitmap";
 const NAMESPACE: &str = "badge_image:";
-const ASSET: &str = "asset_uri";
 const AXES: [&str; 2] = ["stretched_x", "stretched_y"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,7 +29,7 @@ fn show_image(node: &mut Node, key: &str) {
             node.vars.entry(axis.into()).or_insert_with(|| "false".into());
         }
     }
-    node.vars.insert(ASSET.into(), key.into());
+    node.set_image(key);
 }
 
 impl BadgeSlots {
@@ -52,7 +51,7 @@ impl BadgeSlots {
             if std::mem::take(&mut slot.changed)
                 && let Some(node) = root.find_mut(&slot.node)
             {
-                node.vars.remove(ASSET);
+                node.take_image();
             }
             let loaded = slot.key.as_ref().is_some_and(|key| ctx.state.assets.peek_image(key).is_some());
             if loaded {
@@ -82,7 +81,7 @@ mod tests {
         node.vars.insert("badge_image:stretched_x".into(), "true".into());
         show_image(&mut node, "badge_a");
         show_image(&mut node, "badge_b");
-        assert_eq!((&*node.kind, node.var(ASSET), node.var("pivot_point")), (STATIC_BITMAP, Some("badge_b"), Some("center")));
+        assert_eq!((&*node.kind, node.image(), node.var("pivot_point")), (STATIC_BITMAP, Some("badge_b"), Some("center")));
         assert_eq!((node.var("stretched_x"), node.var("stretched_y")), (Some("true"), Some("false")));
     }
 

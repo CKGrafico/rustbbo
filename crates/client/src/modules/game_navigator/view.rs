@@ -1,6 +1,8 @@
 use proto::messages::{ResultBlock, SearchResults};
 use ui::layout::Node;
 use ui::param::H_STRETCH;
+use ui::property;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::results::{Rendering, ResultTemplates, is_open};
@@ -179,7 +181,7 @@ impl NavigatorView {
         self.links = links.len();
         self.hovered_link = None;
         if let Some(list) = self.window.root.find_mut("quicklinks_list") {
-            match list.find_tag_mut("_ITEMLIST") {
+            match list.find_tag_mut(tag::ITEMLIST) {
                 Some(items) => items.children = links,
                 None => list.children = links,
             }
@@ -264,11 +266,11 @@ impl NavigatorView {
 
     pub fn set_search_text(&mut self, text: &str, focused: bool) {
         let vacant = text.is_empty() && !focused;
-        self.window.set_var(&["search_input"], "text_color", if vacant { PLACEHOLDER_COLOR } else { TEXT_COLOR });
+        self.window.set_var(&["search_input"], property::TEXT_COLOR, if vacant { PLACEHOLDER_COLOR } else { TEXT_COLOR });
         if vacant {
             self.window.amend(&["search_input"], |input| {
                 input.vars.get("placeholder").map_or("", |text| text).clone_into(&mut input.caption);
-                input.write_var("caret", "false");
+                input.set_caret(Caret::Hidden);
             });
         } else {
             self.window.write(&["search_input"], text, Caret::when(focused));
@@ -303,7 +305,7 @@ impl NavigatorView {
                 .map(|(i, (b, &open))| self.results.block(i, b, open, title(b), rendering, &mut self.tiles))
                 .collect()
         };
-        if let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut("_ITEMLIST")) {
+        if let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut(tag::ITEMLIST)) {
             list.children = blocks;
             list.scroll = 0;
         }
@@ -320,7 +322,7 @@ impl NavigatorView {
     pub fn replace_block(&mut self, index: usize, block: &ResultBlock, open: bool, rendering: &Rendering, title: String) {
         self.tiles.clear_block(index);
         let node = self.results.block(index, block, open, title, rendering, &mut self.tiles);
-        let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut("_ITEMLIST")) else { return };
+        let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut(tag::ITEMLIST)) else { return };
         if let Some(slot) = list.children.get_mut(index) {
             *slot = node;
         }
@@ -357,7 +359,7 @@ mod tests {
     fn view() -> NavigatorView {
         let tiles = named("navigator_entry_tile_container", vec![named("navigator_entry_tile", Vec::new())]);
         let category = named("category_container", vec![named("navigator_entry_row_container", Vec::new()), tiles]);
-        let list = Node { tags: vec!["_ITEMLIST".into()], ..Node::default() };
+        let list = Node { tags: vec![tag::ITEMLIST.into()], ..Node::default() };
         let parts = vec![
             category,
             named("category_container_collapsed", Vec::new()),
@@ -379,7 +381,11 @@ mod tests {
             view: ViewMode::Tiles,
             rooms: Vec::new(),
         };
-        let results = SearchResults { code: "official_view".into(), filter: String::new(), blocks: vec![block("lobbies", false), block("games", true)] };
+        let results = SearchResults {
+            code: "official_view".into(),
+            filter: String::new(),
+            blocks: vec![block("lobbies", false), block("games", true)],
+        };
         let source = ThumbnailSource::default();
         let rendering = Rendering { search_code: "official_view", thumbnails_allowed: true, source: &source };
         let mut view = view();

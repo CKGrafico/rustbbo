@@ -93,7 +93,7 @@ impl Templates {
             caption(&mut pane, &format!("level_{part}"), texts.get(&format!("talent.track.{track}.level.{}.{part}", level.level)));
         }
         if let Some(picture) = pane.find_mut(ILLUSTRATION) {
-            picture.vars.insert("asset_uri".into(), format!("${{image.library.url}}talent/{track}_{}.png", level.level).into());
+            picture.set_image(format!("${{image.library.url}}talent/{track}_{}.png", level.level));
         }
         for task in level.tasks.iter().filter_map(|task| self.task(task, texts)) {
             let [top, bottom] = LISTS.map(|list| pane.find(list).map_or(0, |list| list.children.len()));
@@ -196,7 +196,7 @@ mod tests {
         let pane = root.find(&pane_name(0)).unwrap();
         assert!(pane.find("task_achieved").is_none() && pane.find("task_locked").is_none());
         assert_eq!(pane.find(REWARD).map(|reward| reward.visible), Some(false));
-        assert_eq!(pane.find(ILLUSTRATION).and_then(|picture| picture.var("asset_uri")), Some("${image.library.url}talent/helper_4.png"));
+        assert_eq!(pane.find(ILLUSTRATION).and_then(|picture| picture.image()), Some("${image.library.url}talent/helper_4.png"));
     }
 
     #[test]

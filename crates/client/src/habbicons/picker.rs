@@ -1,6 +1,7 @@
 use render::{Quad, TexRect};
 use ui::layout::{Layout, Node};
-use ui::window::Window;
+use ui::tag;
+use ui::window::{Caret, Window};
 
 use super::sections::{Section, Sections};
 use super::store::Revisions;
@@ -10,7 +11,6 @@ use crate::engine::assets::AssetStore;
 use crate::host::State;
 use crate::windows::WindowPainter;
 
-const ITEMLIST: &str = "_ITEMLIST";
 const LIST: &str = "habbicon_section_list";
 const SECTION_TEMPLATE: &str = "habbicon_section_template";
 const GRID: &str = "habbicon_grid";
@@ -168,9 +168,9 @@ impl Picker {
 
     pub fn hover(&mut self, x: i32, y: i32) {
         let tile = if self.contains(x, y) {
-            self.window.hit(x, y).and_then(|p| {
-                p.iter().rev().find_map(|n| n.strip_prefix(TILE_PREFIX).and_then(|k| k.parse::<usize>().ok()))
-            })
+            self.window
+                .hit(x, y)
+                .and_then(|p| p.iter().rev().find_map(|n| n.strip_prefix(TILE_PREFIX).and_then(|k| k.parse::<usize>().ok())))
         } else {
             None
         };
@@ -296,7 +296,7 @@ impl Picker {
             nodes.push(node);
         }
         let empty = nodes.is_empty();
-        if let Some(list) = self.window.root.find_mut(LIST).and_then(|l| l.find_tag_mut(ITEMLIST)) {
+        if let Some(list) = self.window.root.find_mut(LIST).and_then(|l| l.find_tag_mut(tag::ITEMLIST)) {
             list.children = nodes;
         }
         self.search_state(!self.query.is_empty());
@@ -307,7 +307,7 @@ impl Picker {
 
     fn update_height(&mut self) {
         let style = self.style;
-        let content = self.window.root.find(LIST).and_then(|l| l.find_tag(ITEMLIST)).map_or(0, |l| l.extent);
+        let content = self.window.root.find(LIST).and_then(|l| l.find_tag(tag::ITEMLIST)).map_or(0, |l| l.extent);
         let list_height = (content + 2).max(MIN_LIST_HEIGHT).min(style.max_height - style.top_bar - style.bottom_padding);
         let height = style.min_height.max(style.top_bar + list_height + style.bottom_padding);
         let width = self.window.root.rect.w;
@@ -333,7 +333,7 @@ impl Picker {
             if input.caption != self.query {
                 input.caption.clone_from(&self.query);
             }
-            input.vars.insert("caret".into(), if focused { "true".into() } else { "false".into() });
+            input.set_caret(Caret::when(focused));
         }
     }
 

@@ -2,10 +2,10 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
-use ui::window::{Context, Window};
+use ui::window::{Caret, Context, Window};
 
 use crate::host::{Client, Ctx, Event, Focus, Frame};
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
@@ -104,7 +104,7 @@ impl Module<Client> for RoomPassword {
         if let Some(focus) = focus.filter(|focus| focus.text != self.typed) {
             self.typed.clone_from(&focus.text);
         }
-        show_input(&mut dialog.window, FIELD, &self.typed, Caret::of(focus));
+        dialog.window.write(&[FIELD], &self.typed, Caret::when(focus.is_some()));
         let Some(boot) = state.boot.as_ref() else { return };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .window(&mut dialog.window, &mut state.ui);

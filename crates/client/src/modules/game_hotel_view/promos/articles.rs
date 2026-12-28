@@ -1,7 +1,7 @@
 use proto::messages::{ArticleLink, PromoArticle};
 use ui::layout::Node;
 
-use crate::modules::game_hotel_view::kit::{Action, Kit, accommodate, caption, colorize, image, set_image, show};
+use crate::modules::game_hotel_view::kit::{Action, Kit, accommodate, caption, colorize, image, show};
 use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request};
 use crate::windows::path::has;
 
@@ -132,7 +132,7 @@ impl Articles {
             region.visible = index < self.articles.len();
             let lit = index == self.current || self.pointed == Some(index);
             if let Some(disk) = region.children.first_mut() {
-                set_image(disk, if lit { DISK_ON } else { DISK_OFF });
+                disk.set_image(if lit { DISK_ON } else { DISK_OFF });
             }
         }
     }

@@ -1,6 +1,8 @@
 use assets::gamedata::Variables;
 use ui::layout::Node;
+use ui::property;
 use ui::skin::State;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::look::{Look, caption, numbered};
@@ -13,7 +15,6 @@ use crate::windows::path::has;
 
 pub const VIEW: &str = "issue_browser";
 const TABS: &str = "tab_context";
-const TAB_CONTENT: &str = "_CONTENT";
 const LIST: &str = "issue_list";
 const ICON: &str = "target_icon";
 const ROW_PREFIX: &str = "bundle_";
@@ -83,7 +84,7 @@ pub fn classify(path: &[String]) -> Option<BrowserClick> {
 
 fn show_icon(row: &mut Node, asset: &str) {
     if let Some(icon) = row.find_mut(ICON) {
-        for (name, value) in [("asset_uri", asset), ("stretched_x", "false"), ("stretched_y", "false")] {
+        for (name, value) in [(property::ASSET_URI, asset), ("stretched_x", "false"), ("stretched_y", "false")] {
             icon.vars.insert(name.into(), value.into());
         }
     }
@@ -126,7 +127,7 @@ impl Browser {
 
     pub fn select(&mut self, active: usize) {
         self.active = active;
-        let size = self.window.root.find(TABS).and_then(|tabs| tabs.find_tag(TAB_CONTENT)).map(|content| content.rect);
+        let size = self.window.root.find(TABS).and_then(|tabs| tabs.find_tag(tag::CONTENT)).map(|content| content.rect);
         for (index, tab) in TABS_SHOWN.iter().enumerate() {
             let chosen = index == active;
             if let Some(button) = self.window.node_mut(tab.button) {
@@ -202,7 +203,7 @@ mod tests {
             let bundle = Bundle::new(9, Case { issue, received_ms: 0.0 });
             let row = row(&template, &bundle, 0, &Variables::default(), Some(&icons), 0.0).unwrap();
             let texts: Vec<String> = row.children[..3].iter().map(|node| node.caption.clone()).collect();
-            (texts.join("|"), row.children[3].var("asset_uri").map(str::to_owned))
+            (texts.join("|"), row.children[3].image().map(str::to_owned))
         };
         assert_eq!(shown(5), ("4|Room|Alma".into(), Some("user".into())));
         assert_eq!(shown(0), ("4|Room|".into(), Some("room".into())));

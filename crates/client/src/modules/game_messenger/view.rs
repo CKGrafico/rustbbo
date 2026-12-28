@@ -1,7 +1,8 @@
 use plugins::events::TextPlace;
 use proto::messages::MessageContent;
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::tag;
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::model::{Avatar, Bubble, Item};
 use crate::content::MessengerLayouts;
@@ -16,7 +17,6 @@ const CONFIRMED_TEXT: u32 = 0;
 const HABBICON_SIZE: i32 = 80;
 const HABBICON_BITMAP: &str = "habbicon_bitmap";
 const PENDING_BLEND: f32 = 0.45;
-const ITEMLIST: &str = "_ITEMLIST";
 pub const SEPARATOR: &str = "separator_canvas";
 
 pub fn head_slot(id: i32) -> String {
@@ -174,7 +174,7 @@ impl MessengerView {
             label.visible = content.separator.is_some();
             label.caption = content.separator.clone().unwrap_or_default();
         }
-        if let Some(list) = root.find_mut("conversation").and_then(|c| c.find_tag_mut(ITEMLIST)) {
+        if let Some(list) = root.find_mut("conversation").and_then(|c| c.find_tag_mut(tag::ITEMLIST)) {
             list.children = items;
         }
         if let Some(widget) = root.find_mut("input_widget") {
@@ -187,7 +187,7 @@ impl MessengerView {
             let root_w = widget.children.first().map_or(0, |c| c.rect.w);
             if let Some(input) = widget.find_mut("input") {
                 input.caption = content.input.to_string();
-                input.vars.insert("caret".into(), if content.focused { "true" } else { "false" }.into());
+                input.set_caret(Caret::when(content.focused));
                 input.rect.w = submit_x.unwrap_or(root_w) - input.rect.x * 2;
             }
             if let Some(empty) = widget.find_mut("empty_message") {
@@ -318,7 +318,7 @@ impl MessengerView {
             MessageContent::Text(text) => {
                 let mut node = self.templates.bubble.text(text, width);
                 let color = if awaiting > 0 { PENDING_TEXT } else { CONFIRMED_TEXT };
-                node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+                node.set_text_color(format!("0x{color:06x}"));
                 node
             }
             MessageContent::Habbicon(_) => {
@@ -337,7 +337,7 @@ impl MessengerView {
     }
 
     pub fn fit_bubbles(&mut self) {
-        let Some(list) = self.window.root.find_mut("conversation").and_then(|c| c.find_tag_mut(ITEMLIST)) else { return };
+        let Some(list) = self.window.root.find_mut("conversation").and_then(|c| c.find_tag_mut(tag::ITEMLIST)) else { return };
         for item in &mut list.children {
             if let Some(root) = item.children.first_mut() {
                 chat_bubble::fit(root);
@@ -347,11 +347,11 @@ impl MessengerView {
     }
 
     pub fn conversation(&self) -> Option<&Node> {
-        self.window.root.find("conversation").and_then(|c| c.find_tag(ITEMLIST))
+        self.window.root.find("conversation").and_then(|c| c.find_tag(tag::ITEMLIST))
     }
 
     pub fn conversation_mut(&mut self) -> Option<&mut Node> {
-        self.window.root.find_mut("conversation").and_then(|c| c.find_tag_mut(ITEMLIST))
+        self.window.root.find_mut("conversation").and_then(|c| c.find_tag_mut(tag::ITEMLIST))
     }
 
     pub fn scroll_to_end(&mut self) {

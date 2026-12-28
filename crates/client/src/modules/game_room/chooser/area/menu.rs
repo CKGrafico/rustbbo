@@ -249,12 +249,13 @@ fn picture(state: &mut State, target: Target, composer: &mut Composer, pets: &mu
 #[cfg(test)]
 mod tests {
     use ui::skin::Rect;
+    use ui::tag;
 
     use super::*;
 
     fn menu(count: i32) -> AreaMenu {
         let template = Node { name: TEMPLATE.into(), rect: Rect::new(0, 0, 218, 38), color: Some(5), alpha: 9, ..Node::default() };
-        let list = Node { tags: vec!["_ITEMLIST".into()], children: vec![template], ..Node::default() };
+        let list = Node { tags: vec![tag::ITEMLIST.into()], children: vec![template], ..Node::default() };
         let root = Node { name: LIST.into(), rect: Rect::new(0, 0, 218, 38), children: vec![list], ..Node::default() };
         let rows = (0..count).map(|id| Row::new(Target::Furni(id), format!("Chair {id}"))).collect();
         AreaMenu::new(root, rows, (400, 500), (1000, 700)).unwrap()

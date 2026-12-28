@@ -168,7 +168,7 @@ pub fn grid_nodes(template: &Node, grid: &EffectsGrid) -> Vec<Node> {
             node.name = format!("{PART_PREFIX}{i}").into();
             let icon = item.map_or_else(|| REMOVE_ICON.to_string(), |e| format!("fx_icon_{}_png", e.kind));
             if let Some(bitmap) = node.find_mut("bitmap") {
-                bitmap.vars.insert("asset_uri".into(), icon.into());
+                bitmap.set_image(icon);
             }
             set_amount(&mut node, item.map_or(1, |e| e.amount));
             if let Some(e) = item.filter(|e| e.permanent || e.active) {
@@ -321,8 +321,8 @@ mod tests {
         g.items[1].seconds_left = 30;
         let nodes = grid_nodes(&template, &g);
         assert_eq!(nodes.len(), 3);
-        assert_eq!(nodes[0].find("bitmap").and_then(|b| b.var("asset_uri")), Some(REMOVE_ICON));
-        assert_eq!(nodes[2].find("bitmap").and_then(|b| b.var("asset_uri")), Some("fx_icon_9_png"));
+        assert_eq!(nodes[0].find("bitmap").and_then(|b| b.image()), Some(REMOVE_ICON));
+        assert_eq!(nodes[2].find("bitmap").and_then(|b| b.image()), Some("fx_icon_9_png"));
         assert!(nodes[2].find("duration_container").is_some_and(|n| n.visible));
         assert!(!nodes[1].find("duration_container").is_some_and(|n| n.visible));
         assert!(grid_nodes(&template, &EffectsGrid::default()).is_empty());

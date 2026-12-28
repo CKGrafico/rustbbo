@@ -82,7 +82,7 @@ impl SeasonalIndicator {
         }
         if let Some(name) = window.node_mut("seasonal_name") {
             name.caption = activity_points::name(kind, gamedata);
-            name.vars.insert("text_color".into(), format!("0x{:06x}", colors.text & 0xFFFFFF).into());
+            name.set_text_color(format!("0x{:06x}", colors.text & 0xFFFFFF));
         }
         for name in ["seasonal_bg", OVERLAY] {
             if let Some(n) = window.node_mut(name) {

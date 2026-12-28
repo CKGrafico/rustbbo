@@ -13,7 +13,6 @@ const GLYPH_HEIGHT: i32 = 5;
 const MAX_NUMBER: i32 = 999_999;
 const CONTAINER: &str = "container";
 const IMAGE: &str = "static_bitmap";
-const IMAGE_ASSET: &str = "asset_uri";
 const WIDGET_TYPE: &str = "widget_type";
 const CHEST_NUMBER: &str = "chest_plaque_number_bitmap";
 const CHEST_PLAQUE: &str = "chest_plaque_bitmap";
@@ -139,7 +138,7 @@ fn start(number: i32, width: i32) -> i32 {
 
 fn image(asset: String, rect: Rect) -> Node {
     let mut node = Node { kind: IMAGE.into(), rect, params: PARENT_CONTEXT, ..Node::default() };
-    node.vars.insert(IMAGE_ASSET.into(), asset.into());
+    node.set_image(asset);
     node
 }
 
@@ -174,7 +173,7 @@ pub fn chest(widget: &mut Node, layout: &Node, color: &str, contents: i32) {
     let mut root = layout.clone();
     number(&mut root, CHEST_NUMBER, contents);
     if let Some(plaque) = root.find_mut(CHEST_PLAQUE) {
-        plaque.vars.insert(IMAGE_ASSET.into(), format!("chest_overlay_{color}_plaque").into());
+        plaque.set_image(format!("chest_overlay_{color}_plaque"));
     }
     overlay(widget, root);
 }

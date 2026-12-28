@@ -3,6 +3,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
 use ui::window::Window;
 
 use super::panel::{Panel, template};
@@ -58,7 +59,7 @@ fn shape(root: &mut Node, text: String, measure: impl FnOnce(&Node) -> i32) {
     if let Some(header) = frame.find_tag_mut("_HEADER") {
         header.visible = false;
     }
-    if let Some(content) = frame.find_tag_mut("_CONTENT") {
+    if let Some(content) = frame.find_tag_mut(tag::CONTENT) {
         grow(content, by);
         content.rect.y -= TITLE_HEIGHT;
     }
@@ -196,7 +197,7 @@ mod tests {
     fn root() -> Node {
         let text = node("text", Rect::new(0, 0, 189, 37), Vec::new());
         let click = node("click", Rect::new(14, 8, 189, 37), vec![text]);
-        let content = Node { tags: vec!["_CONTENT".into()], ..node("", Rect::new(6, 25, 218, 55), vec![click]) };
+        let content = Node { tags: vec![tag::CONTENT.into()], ..node("", Rect::new(6, 25, 218, 55), vec![click]) };
         let frame = node("frame", Rect::new(9, 0, 230, 87), vec![content]);
         let arrow = |name: &str| node(name, Rect::new(0, 14, 12, 20), Vec::new());
         node("welcome_screen", Rect::new(0, 0, 251, 87), vec![frame, arrow("arrow"), arrow("arrow_right")])
@@ -208,7 +209,7 @@ mod tests {
         shape(&mut root, "hello".into(), |_| 52);
         assert_eq!(root.find("text").unwrap().rect.h, 57);
         assert_eq!((root.find("frame").unwrap().rect.h, root.rect.h), (87, 87));
-        assert_eq!(root.find_tag("_CONTENT").unwrap().rect, Rect::new(6, 5, 218, 75));
+        assert_eq!(root.find_tag(tag::CONTENT).unwrap().rect, Rect::new(6, 5, 218, 75));
     }
 
     #[test]

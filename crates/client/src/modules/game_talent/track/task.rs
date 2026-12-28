@@ -1,8 +1,8 @@
 use proto::messages::{EmailStatus, TalentTask};
+use ui::window::Caret;
 
 use super::texts::Texts;
 use crate::widgets::badge;
-use crate::windows::dialog::{Caret, show_input};
 use crate::windows::path::{has, is_close};
 use crate::windows::view_panel::Panel;
 
@@ -116,7 +116,7 @@ impl TaskDialog {
 
     pub fn show_email(&mut self, caret: Caret) {
         if self.kind == Kind::Email {
-            show_input(&mut self.panel.window, EMAIL_FIELD, &self.email, caret);
+            self.panel.window.write(&[EMAIL_FIELD], &self.email, caret);
         }
     }
 

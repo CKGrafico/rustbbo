@@ -1,6 +1,7 @@
 use proto::messages::WiredVariable;
 use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::skin::Rect;
+use ui::tag;
 use ui::window::{Context, Window};
 
 use super::super::variables::{TYPE_CUSTOM, TYPE_DYNAMIC, TYPE_INTERNAL};
@@ -21,7 +22,6 @@ const DISABLED_BLEND: f32 = 0.55;
 const TAB_PREFIX: &str = "vp_tab_";
 const NODE_PREFIX: &str = "vp_node_";
 const LIST_PREFIX: &str = "vp_list_";
-const ITEM_LIST: &str = "_ITEMLIST";
 
 fn list_name(level: usize) -> String {
     format!("{LIST_PREFIX}{level}")
@@ -87,7 +87,7 @@ impl VariablePicker {
             .as_ref()
             .is_some_and(|last| last.tab == self.tab && last.text == self.text && last.hover.get(..level) == self.hover.get(..level));
         let before = self.popup.as_ref().filter(|_| is_same).and_then(|popup| popup.root.find(&list_name(level)));
-        before.and_then(|list| list.find_tag(ITEM_LIST)).map_or(0, |list| list.scroll)
+        before.and_then(|list| list.find_tag(tag::ITEMLIST)).map_or(0, |list| list.scroll)
     }
 
     fn list_node(&self, t: &Templates, nodes: &[TreeNode], level: usize, width: i32, root: bool, texts: &impl Fn(&str) -> String) -> Node {
@@ -149,12 +149,12 @@ impl VariablePicker {
                 if let Some(bar) = items.children.iter_mut().find(|c| ui::scrollbar::is_scrollbar(c)) {
                     bar.visible = false;
                 }
-                if let Some(inner) = items.find_tag_mut(ITEM_LIST) {
+                if let Some(inner) = items.find_tag_mut(tag::ITEMLIST) {
                     let h = inner.rect.h;
                     inner.resize(w - inner.rect.x, h);
                 }
             }
-            match items.find_tag_mut(ITEM_LIST) {
+            match items.find_tag_mut(tag::ITEMLIST) {
                 Some(inner) => {
                     inner.children = rows;
                     inner.scroll = self.kept_scroll(level);
@@ -203,7 +203,7 @@ impl VariablePicker {
                     n.color = Some(shadow);
                 }
                 if let Some(n) = b.find_mut("button_img") {
-                    n.vars.insert("asset_uri".into(), tab.asset().into());
+                    n.set_image(tab.asset());
                     n.blend = if active {
                         0.6
                     } else if hovered {

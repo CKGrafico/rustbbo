@@ -53,8 +53,8 @@ impl Arrow {
     pub fn apply(&self, root: &mut Node) {
         let Some(node) = root.find_mut(self.button) else { return };
         let image = self.images[self.look as usize];
-        if node.var("asset_uri") != Some(image) {
-            node.vars.insert("asset_uri".into(), image.into());
+        if node.image() != Some(image) {
+            node.set_image(image);
         }
         let offset = if self.pressed { PRESSED_OFFSET } else { 0 };
         (node.rect.x, node.rect.y) = (self.place.0 + offset, self.place.1 + offset);
@@ -73,14 +73,14 @@ mod tests {
         arrow.hover(true);
         arrow.press();
         arrow.apply(&mut root);
-        assert_eq!((root.children[0].var("asset_uri"), root.children[0].rect.x, arrow.is_held()), (Some("off"), 1, false));
+        assert_eq!((root.children[0].image(), root.children[0].rect.x, arrow.is_held()), (Some("off"), 1, false));
         arrow.set_active(true);
         arrow.hover(true);
         arrow.apply(&mut root);
-        assert_eq!((root.children[0].var("asset_uri"), arrow.is_held()), (Some("over"), true));
+        assert_eq!((root.children[0].image(), arrow.is_held()), (Some("over"), true));
         arrow.release();
         arrow.set_active(false);
         arrow.apply(&mut root);
-        assert_eq!((root.children[0].var("asset_uri"), root.children[0].rect.x), (Some("off"), 0));
+        assert_eq!((root.children[0].image(), root.children[0].rect.x), (Some("off"), 0));
     }
 }

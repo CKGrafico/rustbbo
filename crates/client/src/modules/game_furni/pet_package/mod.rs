@@ -5,8 +5,9 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{OpenPetPackage, OpenPetPackageRequested, OpenPetPackageResult};
 use proto::wire::{Reader, WireResult};
 use render::Quad;
+use ui::window::Caret;
 
-use self::form::{Caret, Click, PET_IMAGE, PET_IMAGE_SIZE};
+use self::form::{Click, PET_IMAGE, PET_IMAGE_SIZE};
 use super::dialog::Dialog;
 use super::picture::{Picture, PicturePainter};
 use crate::content::pet_names::name_error;

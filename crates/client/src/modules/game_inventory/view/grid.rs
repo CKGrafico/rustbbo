@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
 
 use super::category::Category;
 use super::{InventoryView, THUMB_NORMAL, THUMB_PREFIX, THUMB_UNSEEN};
@@ -80,7 +81,7 @@ impl InventoryView {
         }
         if let (Some(period), Some(state)) = (thumb.rent, node.find_mut("rent_state")) {
             state.visible = true;
-            state.vars.insert("asset_uri".into(), period.asset().into());
+            state.set_image(period.asset());
         }
         if let Some(overlay) = thumb.overlay {
             self.add_overlay(&mut node, overlay);
@@ -102,7 +103,7 @@ impl InventoryView {
         };
         if let Some(background) = thumb.find_mut("chest_background_bitmap") {
             background.visible = true;
-            background.vars.insert("asset_uri".into(), format!("chest_overlay_{color}_background").into());
+            background.set_image(format!("chest_overlay_{color}_background"));
         }
         if let Some(widget) = thumb.find_mut("chest_overlay_container") {
             item_overlay::chest(widget, &self.chest, color, contents);
@@ -130,14 +131,14 @@ impl InventoryView {
     }
 
     pub fn scroll_to_top(&mut self, category: Category, grid: &str) {
-        if let Some(grid) = self.tab_node_mut(category, grid).and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = self.tab_node_mut(category, grid).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.scroll = 0;
         }
     }
 
     pub fn set_grid(&mut self, category: Category, grid: &str, thumbs: &[Thumb]) {
         let nodes: Vec<Node> = thumbs.iter().map(|t| self.thumb_node(t)).collect();
-        if let Some(grid) = self.tab_node_mut(category, grid).and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = self.tab_node_mut(category, grid).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children = nodes;
         }
         self.window.arrange();

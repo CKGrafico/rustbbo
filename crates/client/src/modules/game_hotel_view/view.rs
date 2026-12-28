@@ -14,7 +14,6 @@ use super::widget::{Change, FIXED, Widget};
 const TIMING_VARIABLE: &str = "landing.view.bgtiming";
 const PLACEHOLDER_PREFIX: &str = "widget_placeholder_";
 const BOTTOM_PLACEHOLDER: &str = "widget_placeholder_bottom_slot";
-const IMAGE: &str = "asset_uri";
 const DIMMER: &str = "right_pane_dimmer";
 const NAVIGATOR_PLACER: &str = "navigator_placer";
 const BACKGROUNDS: [&str; 9] = [
@@ -54,7 +53,7 @@ pub struct LandingView {
 fn images_settled(node: &Node, loaded: &impl Fn(&str) -> bool) -> bool {
     let drawn = node.rect.w > 0 && node.rect.h > 0;
     !node.visible
-        || (node.var(IMAGE).filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded)
+        || (node.image().filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded)
             && node.children.iter().all(|c| images_settled(c, loaded)))
 }
 
@@ -86,7 +85,7 @@ impl LandingView {
             .collect();
         let layout_images = BACKGROUNDS
             .into_iter()
-            .filter_map(|name| Some((name, background.find(name)?.var(IMAGE).map(Into::into))))
+            .filter_map(|name| Some((name, background.find(name)?.image().map(Into::into))))
             .collect();
         let has_grid = compose::has_grid(&background);
         let slots = std::array::from_fn(|i| {
@@ -176,9 +175,9 @@ impl LandingView {
         for (name, image) in &self.layout_images {
             let Some(node) = self.background.find_mut(name) else { continue };
             match image {
-                Some(image) => node.vars.insert(IMAGE.into(), image.clone()),
-                None => node.vars.remove(IMAGE),
-            };
+                Some(image) => node.set_image(image.clone()),
+                None => drop(node.take_image()),
+            }
         }
         let code = std::mem::take(&mut self.timing_code);
         self.set_backgrounds(variables, &code);
@@ -216,7 +215,7 @@ impl LandingView {
             node.visible = true;
             let uri = property(variables, &format!("landing.view.{prefix}{name}.uri"));
             if !uri.is_empty() {
-                node.vars.insert(IMAGE.into(), uri.into());
+                node.set_image(uri);
             }
         }
     }
@@ -285,7 +284,7 @@ mod tests {
 
     fn image(uri: &str, w: i32) -> Node {
         let mut node = Node { rect: Rect::new(0, 0, w, 10), ..Node::default() };
-        node.vars.insert("asset_uri".into(), uri.into());
+        node.set_image(uri);
         node
     }
 

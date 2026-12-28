@@ -1,6 +1,7 @@
 use ui::layout::Node;
 use ui::param::{EXPAND_TO_CHILDREN, INPUT_PROCESSOR};
 use ui::skin::Rect;
+use ui::tag;
 use ui::window::{Context, Window};
 
 use crate::content::UiContent;
@@ -8,7 +9,6 @@ use crate::windows::dropdown::DropPopup;
 
 const TITLE: &str = "_DROPLIST_TITLETEXT";
 const ITEM_LIST: &str = "_DROPLIST_ITEMLIST";
-const LIST_ITEMS: &str = "_ITEMLIST";
 const ITEM: &str = "droplist_item";
 
 pub fn show(menu: &mut Node, item: Node) {
@@ -18,7 +18,7 @@ pub fn show(menu: &mut Node, item: Node) {
     let Some(list) = menu.find_mut(ITEM_LIST) else { return };
     let width = list.rect.w;
     list.resize(width, item.rect.h);
-    if let Some(items) = list.find_tag_mut(LIST_ITEMS) {
+    if let Some(items) = list.find_tag_mut(tag::ITEMLIST) {
         items.children = vec![item];
     }
 }

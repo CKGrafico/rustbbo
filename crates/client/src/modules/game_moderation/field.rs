@@ -1,9 +1,7 @@
 use ui::layout::Node;
-use ui::window::{Window, WindowId};
+use ui::window::{Caret, Window, WindowId};
 
 use crate::host::{Ctx, Focus};
-
-const CARET: &str = "caret";
 
 #[derive(Debug, Default)]
 pub struct Field {
@@ -38,10 +36,8 @@ impl Field {
         if node.caption != self.text {
             node.caption.clone_from(&self.text);
         }
-        let caret = if typed.is_some() { "true" } else { "false" };
-        if node.var(CARET) != Some(caret) {
-            node.vars.insert(CARET.into(), caret.into());
-        }
+        let caret = Caret::when(typed.is_some());
+        node.set_caret(caret);
     }
 }
 
@@ -76,6 +72,7 @@ impl Typing {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ui::property;
 
     #[test]
     fn the_hint_of_a_field_is_not_a_message_and_goes_away_on_focus() {
@@ -92,8 +89,8 @@ mod tests {
     fn typed_text_reaches_the_field_and_its_node() {
         let (mut field, mut node) = (Field::default(), Node::default());
         field.sync(&mut node, Some("hello"));
-        assert_eq!((field.text.as_str(), node.caption.as_str(), node.var(CARET)), ("hello", "hello", Some("true")));
+        assert_eq!((field.text.as_str(), node.caption.as_str(), node.var(property::CARET)), ("hello", "hello", Some("true")));
         field.sync(&mut node, None);
-        assert_eq!((node.caption.as_str(), node.var(CARET)), ("hello", Some("false")));
+        assert_eq!((node.caption.as_str(), node.var(property::CARET)), ("hello", Some("false")));
     }
 }

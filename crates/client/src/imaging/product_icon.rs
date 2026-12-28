@@ -118,7 +118,7 @@ fn show<'a>(root: &'a mut Node, name: &str) -> Option<&'a mut Node> {
 
 fn set_asset(node: &mut Node, asset: String) {
     node.kind = STATIC_BITMAP.into();
-    node.vars.insert("asset_uri".into(), asset.into());
+    node.set_image(asset);
     node.vars.insert("pivot_point".into(), "center".into());
     for axis in ["stretched_x", "stretched_y"] {
         node.vars.insert(axis.into(), "false".into());

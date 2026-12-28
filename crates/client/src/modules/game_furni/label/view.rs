@@ -2,7 +2,7 @@ use proto::messages::FurnitureLabel;
 use render::DrawList;
 use room::furni::Layer;
 use ui::layout::Node;
-use ui::window::{Frame as UiFrame, Pointer, Window};
+use ui::window::{Caret, Frame as UiFrame, Pointer, Window};
 
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
@@ -175,7 +175,7 @@ impl LabelView {
         let Some(input) = window.node_mut(INPUT) else { return false };
         input.caption.clone_from(&self.input);
         input.vars.insert("word_wrap".into(), "false".into());
-        input.vars.insert("caret".into(), if self.focused { "true" } else { "false" }.into());
+        input.set_caret(Caret::when(self.focused));
         let (min_w, max_w) = input.width_limits;
         let (min_h, max_h) = input.height_limits;
         let [left, top, right, bottom] = ui::spec::text_margins(input);

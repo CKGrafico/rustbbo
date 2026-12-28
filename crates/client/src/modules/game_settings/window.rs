@@ -4,7 +4,7 @@ use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::skin::State as WidgetState;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::controls::{Access, Click, Control, KeyLook, Line, Page, WORD_FIELD};
 use super::place::Section;
@@ -68,13 +68,13 @@ fn caption(root: &mut Node, name: &str, text: impl Into<String>) {
 
 fn picture(root: &mut Node, name: &str, asset: &str) {
     if let Some(node) = root.find_mut(name) {
-        node.vars.insert("asset_uri".into(), asset.into());
+        node.set_image(asset);
     }
 }
 
 fn text_color(root: &mut Node, name: &str, color: &str) {
     if let Some(node) = root.find_mut(name) {
-        node.vars.insert("text_color".into(), color.into());
+        node.set_text_color(color);
     }
 }
 
@@ -192,7 +192,7 @@ impl Builder<'_> {
             Control::Word { label } => {
                 let mut field = self.template("field");
                 if let Some(input) = field.find_mut(WORD_FIELD) {
-                    input.vars.insert("caret".into(), if self.editing_word { "true" } else { "false" }.into());
+                    input.set_caret(Caret::when(self.editing_word));
                 }
                 vec![field, self.action(Click::Button(super::controls::Button::AddWord), label)]
             }

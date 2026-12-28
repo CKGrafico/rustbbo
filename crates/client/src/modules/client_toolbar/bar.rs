@@ -123,7 +123,7 @@ impl BottomBar {
             item.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), addition.tip.as_str().into());
             if let Some(picture) = item.children.first_mut() {
                 picture.name = format!("picture_{}", addition.id).into();
-                picture.vars.insert("asset_uri".into(), addition.image.as_str().into());
+                picture.set_image(addition.image.as_str());
             }
             if addition.is_active {
                 item.children.push(light());

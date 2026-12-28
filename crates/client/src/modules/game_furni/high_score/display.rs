@@ -56,6 +56,7 @@ pub fn fill(window: &mut Window, table: &HighScore, text: impl Fn(&str) -> Strin
 mod tests {
     use super::*;
     use proto::messages::HighScoreEntry;
+    use ui::tag;
 
     fn named(name: &str, children: Vec<Node>) -> Node {
         Node { name: name.into(), children, ..Node::default() }
@@ -63,7 +64,7 @@ mod tests {
 
     fn window() -> Window {
         let row = named(TEMPLATE, vec![named(USERNAMES, vec![]), named(SCORE, vec![])]);
-        let content = named("_CONTENT", vec![row]);
+        let content = named(tag::CONTENT, vec![row]);
         let root = named("", vec![named(TITLE, vec![named("", vec![])]), named(SCORE_HEADER, vec![]), named(ENTRIES, vec![content])]);
         Window::new(root)
     }

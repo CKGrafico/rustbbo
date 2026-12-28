@@ -1,4 +1,5 @@
 use proto::messages::ModeratorUserInfo;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::event::Anchor;
@@ -10,7 +11,6 @@ use crate::windows::path::has;
 
 const VIEW: &str = "user_info_frame";
 const TITLE: &str = "User Info";
-const CONTENT: &str = "_CONTENT";
 
 struct Profile {
     user_id: i32,
@@ -53,7 +53,7 @@ impl Profiles {
         }
         let Some(mut root) = instantiate(ctx, VIEW) else { return };
         root.set_caption(TITLE);
-        let Some(content) = root.find_tag_mut(CONTENT) else { return };
+        let Some(content) = root.find_tag_mut(tag::CONTENT) else { return };
         let panel = UserPanel::load(ctx, content, user_id, issue_id);
         let desktop = ctx.state.screen.size();
         self.shelf.show(Profile { user_id, window: Window::new(root), panel, dirty: true }, anchor, desktop);

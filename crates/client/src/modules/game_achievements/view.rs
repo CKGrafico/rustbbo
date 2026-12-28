@@ -2,15 +2,16 @@ use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use proto::messages::{Achievement, DISPLAY_NEVER_SHOW_PROGRESS};
 use ui::layout::Node;
+use ui::tag;
 use ui::window::{Print, Window};
 
 use super::categories::Category;
 use super::controller::Controller;
-use crate::session::activity_points::icon_style;
 use super::progress::{ProgressBar, attach};
 use crate::content::AchievementLayouts;
-use crate::session::badges::{PointLimits, badge_description, badge_name, split_level};
 use crate::modules::game_inventory::badges_view::badge_url;
+use crate::session::activity_points::icon_style;
+use crate::session::badges::{PointLimits, badge_description, badge_name, split_level};
 use crate::windows::path::{has, is_close};
 
 pub const ACHIEVEMENT_COLUMNS: usize = 6;
@@ -37,7 +38,6 @@ const LEVEL_PROGRESS_KEY: &str = "achievements.details.progress";
 const TOTAL_PROGRESS_KEY: &str = "achievements.categories.totalprogress";
 const REWARD_ROW: [&str; 3] = ["reward_caption_txt", "reward_amount_txt", "currency_icon"];
 const BADGE_VAR_PREFIX: &str = "badge_image:";
-const SCROLLABLE_LIST: &str = "_ITEMLIST";
 pub const CATEGORY_PREFIX: &str = "category:";
 pub const ACHIEVEMENT_PREFIX: &str = "achievement:";
 
@@ -105,7 +105,7 @@ pub(super) fn badge_image(node: &mut Node, code: &str, greyscale: bool) {
         node.vars.iter().filter_map(|(k, v)| Some((k.strip_prefix(BADGE_VAR_PREFIX)?.into(), v.clone()))).collect();
     node.kind = "static_bitmap".into();
     node.vars.extend(vars);
-    node.vars.insert("asset_uri".into(), badge_url(code).into());
+    node.set_image(badge_url(code));
     node.vars.insert("greyscale".into(), greyscale.to_string().into());
 }
 
@@ -156,7 +156,7 @@ impl AchievementsView {
             attach(footer, &layouts.progress_bar.root, TOTAL_BAR_AT, TOTAL_BAR_WIDTH);
         }
         if let Some(area) = window.node_mut("achievements_scrollarea") {
-            area.tags.push(SCROLLABLE_LIST.into());
+            area.tags.push(tag::ITEMLIST.into());
         }
         window.center(screen);
         Self {
@@ -174,7 +174,7 @@ impl AchievementsView {
     }
 
     fn content(&mut self) -> Option<&mut Node> {
-        self.window.root.find_tag_mut("_CONTENT")
+        self.window.root.find_tag_mut(tag::CONTENT)
     }
 
     pub fn refresh(&mut self, model: &Controller, texts: &Texts) {
@@ -206,7 +206,7 @@ impl AchievementsView {
             caption(&mut node, "header_txt", texts.category_name(&c.code));
             caption(&mut node, "completion_txt", format!("{}/{}", c.progress(), c.max_progress()));
             if let Some(pic) = node.find_mut("category_pic_bitmap") {
-                pic.vars.insert("asset_uri".into(), format!("{QUESTING}ach_category_{}.png", c.code).into());
+                pic.set_image(format!("{QUESTING}ach_category_{}.png", c.code));
             }
             let unseen = model.unseen_in(&c.code);
             if unseen > 0 {
@@ -271,7 +271,7 @@ impl AchievementsView {
         caption(header, "category_name_txt", texts.category_name(&c.code));
         caption(header, "category_progress_txt", progress);
         if let Some(pic) = header.find_mut("category_pic_bitmap") {
-            pic.vars.insert("asset_uri".into(), format!("{QUESTING}achicon_{}.png", c.code).into());
+            pic.set_image(format!("{QUESTING}achicon_{}.png", c.code));
         }
     }
 
@@ -335,7 +335,8 @@ impl AchievementsView {
         };
         let badge = achieved_badge(a);
         let lookup = |k: &str| texts.get(k);
-        let level = self.level_template.fill_param("level", &a.achieved_levels().to_string()).fill_param("limit", &a.level_count.to_string());
+        let level =
+            self.level_template.fill_param("level", &a.achieved_levels().to_string()).fill_param("limit", &a.level_count.to_string());
         let reward = !(a.level_reward_point_type < 0 || a.level_reward_points < 1) && !a.final_level;
         self.level_bar.refresh(a.current_points(), a.score_limit(), a.id as i64 * 10_000 + a.level as i64, a.score_at_start_of_level);
         self.level_bar.visible = a.display_method != DISPLAY_NEVER_SHOW_PROGRESS && !a.final_level;

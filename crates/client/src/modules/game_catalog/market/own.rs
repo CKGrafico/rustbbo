@@ -1,6 +1,7 @@
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::skin::State;
+use ui::tag;
 use ui::window::Window;
 
 use super::offer::MarketOffer;
@@ -21,7 +22,6 @@ const CATEGORIES: [(&str, &str); 3] = [
     ("shop.marketplace.own.offers.category.sold", "SOLD"),
     ("shop.marketplace.own.offers.category.expired", "EXPIRED"),
 ];
-const ITEMLIST: &str = "_ITEMLIST";
 
 pub enum Action {
     None,
@@ -42,7 +42,7 @@ pub struct OwnWidget {
 
 fn list_mut(window: &mut Window) -> Option<&mut Node> {
     let list = window.node_mut(LIST)?;
-    if list.find_tag(ITEMLIST).is_some() { list.find_tag_mut(ITEMLIST) } else { Some(list) }
+    if list.find_tag(tag::ITEMLIST).is_some() { list.find_tag_mut(tag::ITEMLIST) } else { Some(list) }
 }
 
 fn row_id(path: &[String]) -> Option<i32> {
@@ -180,7 +180,11 @@ impl OwnWidget {
         row::set(&mut row, "item_price", price.fill_param("price", &offer.price.to_string()));
         match offer.status {
             OPEN => row::set(&mut row, "item_time", row::time_left(texts, offer.time_left_minutes)),
-            SOLD => row::set(&mut row, "item_sold", status_text(texts, offer, "catalog.marketplace.offer.sold", "catalog.marketplace.offer.sold_at")),
+            SOLD => row::set(
+                &mut row,
+                "item_sold",
+                status_text(texts, offer, "catalog.marketplace.offer.sold", "catalog.marketplace.offer.sold_at"),
+            ),
             _ => row::set(
                 &mut row,
                 "item_expired",

@@ -78,7 +78,7 @@ fn cell(template: &Node, index: usize, color: u32) -> Node {
     cell.resize(CELL_SIZE.0, CELL_SIZE.1);
     for (tag, asset) in CELL_ASSETS {
         if let Some(node) = cell.find_tag_mut(tag) {
-            node.vars.insert("asset_uri".into(), asset.into());
+            node.set_image(asset);
         }
     }
     if let Some(node) = cell.find_mut("color") {

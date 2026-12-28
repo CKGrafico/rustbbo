@@ -1,10 +1,12 @@
 use ui::layout::Node;
+use ui::tag;
+use ui::window::Caret;
 
 use super::super::model::{Requests, TabId};
 use super::colors::{tab_background, tab_text_color};
 use super::nodes::{HEADER_ARROW_DOWN, HEADER_ARROW_RIGHT, place_arrow, prepare_bitmap, refresh_button, set_enabled, set_text_color};
 use super::rows::{friend_rows, request_rows, search_rows};
-use super::{Face, Field, ITEMLIST_TAG, Input, LIST, LIST_MARGIN, Measure, SCROLLBAR_WIDTH, SCROLLER_INSET, sync_scroller};
+use super::{Face, Field, Input, LIST, LIST_MARGIN, Measure, SCROLLBAR_WIDTH, SCROLLER_INSET, sync_scroller};
 use crate::content::FriendListLayouts;
 
 pub(super) const PAGER_ROW: i32 = 15;
@@ -28,7 +30,7 @@ pub(super) fn refresh_header(
         if !visible {
             continue;
         }
-        bitmap.vars.insert("asset_uri".into(), format!("{name}_png").into());
+        bitmap.set_image(format!("{name}_png"));
         bitmap.rect.w = width;
         if let Some((_, h)) = size {
             bitmap.rect.h = h;
@@ -104,8 +106,8 @@ pub(super) fn tab_content(
         if let Some(items) = list.find_mut(LIST) {
             items.resize(entry_width, list_height);
             items.color = Some(tab_background(tab));
-            if !items.has_tag(ITEMLIST_TAG) {
-                items.tags.push(ITEMLIST_TAG.into());
+            if !items.has_tag(tag::ITEMLIST) {
+                items.tags.push(tag::ITEMLIST.into());
             }
             items.scroll = input.scroll.clamp(0, (extent - list_height).max(0));
             items.children = rows
@@ -146,7 +148,7 @@ fn friends_footer(layouts: &FriendListLayouts, input: &Input) -> Node {
         field.visible = filter_open;
         if let Some(filter) = input.filter_field {
             field.caption = filter.text.clone();
-            field.vars.insert("caret".into(), if filter.focused { "true" } else { "false" }.into());
+            field.set_caret(Caret::when(filter.focused));
         }
     }
     footer
@@ -165,7 +167,7 @@ fn search_footer(layouts: &FriendListLayouts, query: &Field) -> Node {
     refresh_button(&mut footer, "search", true);
     if let Some(field) = footer.find_mut("search_str") {
         field.caption = query.text.clone();
-        field.vars.insert("caret".into(), if query.focused { "true" } else { "false" }.into());
+        field.set_caret(Caret::when(query.focused));
     }
     footer
 }

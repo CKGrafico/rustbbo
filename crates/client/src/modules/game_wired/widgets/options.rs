@@ -132,7 +132,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let asset = s::asset_full_name(self.style.kind, name, |n| self.env.has_asset(n));
         let (w, h) = self.env.image_size(&asset).unwrap_or((0, 0));
         let mut node = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
-        node.vars.insert("asset_uri".into(), asset.into());
+        node.set_image(asset);
         node.vars.insert("stretched_x".into(), "false".into());
         node.vars.insert("stretched_y".into(), "false".into());
         node.vars.insert("fit_size_to_contents".into(), "true".into());

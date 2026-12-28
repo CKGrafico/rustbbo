@@ -1,4 +1,5 @@
 use proto::messages::{RoomSettingsData, RoomSettingsSaveError};
+use ui::window::Caret;
 
 use super::control::text;
 use super::form::SettingsForm;
@@ -139,6 +140,6 @@ fn set_filter_caption(editor: &mut Editor, focused: bool) {
     let caption = editor.lists.filter.clone();
     if let Some(input) = editor.form.window.node_mut(editor::FILTER) {
         input.caption = caption;
-        input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+        input.set_caret(Caret::when(focused));
     }
 }

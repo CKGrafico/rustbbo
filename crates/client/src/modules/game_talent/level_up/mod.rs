@@ -63,7 +63,7 @@ impl Templates {
     fn product(&self, product: &TalentProduct, days: impl FnOnce(i32) -> String) -> Node {
         if product.vip_days == 0 {
             let mut node = self.product.clone();
-            node.vars.insert("asset_uri".into(), product_picture(&product.code).into());
+            node.set_image(product_picture(&product.code));
             return node;
         }
         let mut node = self.vip.clone();

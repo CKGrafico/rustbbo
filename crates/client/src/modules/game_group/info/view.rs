@@ -37,10 +37,10 @@ pub fn badge_widget(node: &mut Node, asset: Option<&str>) {
     }
     match asset {
         Some(asset) => {
-            node.vars.insert("asset_uri".into(), asset.into());
+            node.set_image(asset);
         }
         None => {
-            node.vars.remove("asset_uri");
+            node.take_image();
         }
     }
 }
@@ -48,7 +48,7 @@ pub fn badge_widget(node: &mut Node, asset: Option<&str>) {
 pub fn bitmap_slot(node: &mut Node, name: String) {
     node.kind = "bitmap".into();
     node.name = name.into();
-    node.vars.remove("asset_uri");
+    node.take_image();
 }
 
 #[cfg(test)]
@@ -62,11 +62,8 @@ mod tests {
         node.vars.insert("badge_image:pivot_point".into(), "center".into());
         badge_widget(&mut node, Some("group_badge:b0101"));
         assert_eq!(&*node.kind, "static_bitmap");
-        assert_eq!(
-            (node.var("zoom_x"), node.var("pivot_point"), node.var("asset_uri")),
-            (Some("2"), Some("center"), Some("group_badge:b0101"))
-        );
+        assert_eq!((node.var("zoom_x"), node.var("pivot_point"), node.image()), (Some("2"), Some("center"), Some("group_badge:b0101")));
         badge_widget(&mut node, None);
-        assert_eq!(node.var("asset_uri"), None);
+        assert_eq!(node.image(), None);
     }
 }

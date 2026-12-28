@@ -89,7 +89,7 @@ fn place_metadata(row: &mut Node, look: &Metadata, visible: bool, tip: &str, tex
     if let Some(node) = row.find_mut(METADATA) {
         node.set_caption(text);
         node.vars.insert("font_size".into(), look.font_size.into());
-        node.vars.insert("text_color".into(), look.color.into());
+        node.set_text_color(look.color);
     }
 }
 

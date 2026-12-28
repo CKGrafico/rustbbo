@@ -1,11 +1,11 @@
 use ui::layout::Node;
 use ui::skin::State;
+use ui::tag;
 use ui::window::{Context, Window};
 
 use super::own::Button;
 use crate::widgets::context_menu::buttons;
 
-const CONTENT: &str = "_CONTENT";
 const SIGNS_GRID: &str = "signs_grid";
 const NAME_DEFAULT: &str = "0xffffff";
 const NAME_HOVER: &str = "0x91c2ff";
@@ -18,7 +18,7 @@ fn list_bottom(window: &Window) -> Option<i32> {
 
 pub fn menu_window(template: &Node) -> (Window, i32, String) {
     let mut window = Window::new(template.clone()).in_context(Context::Widgets);
-    let content = window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
+    let content = window.root.find_tag(tag::CONTENT).map_or(0, |c| c.rect.h);
     if let Some(border) = window.node_mut("border") {
         border.rect.h = content;
     }
@@ -40,13 +40,13 @@ pub fn show_buttons(window: &mut Window, shown: &[&str]) {
 pub fn relationship_icon(window: &mut Window, status: i32) {
     let asset = RELATIONSHIP_ASSETS.get(status as usize).copied().unwrap_or(RELATIONSHIP_ASSETS[0]);
     if let Some(icon) = window.node_mut("relationship_status") {
-        icon.vars.insert("asset_uri".into(), asset.into());
+        icon.set_image(asset);
     }
 }
 
 pub fn fit(window: &mut Window, gap: i32) {
     let Some(bottom) = list_bottom(window) else { return };
-    let chrome = window.root.rect.h - window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
+    let chrome = window.root.rect.h - window.root.find_tag(tag::CONTENT).map_or(0, |c| c.rect.h);
     let Some(border) = window.node_mut("border") else { return };
     let width = border.rect.w;
     border.resize(width, bottom + gap);
@@ -79,6 +79,6 @@ pub fn paint_states(window: &mut Window) {
     buttons::paint_items(window, SIGNS_GRID);
     let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == State::Hovering);
     if let Some(name) = window.node_mut("name") {
-        name.vars.insert("text_color".into(), if hovered { NAME_HOVER } else { NAME_DEFAULT }.into());
+        name.set_text_color(if hovered { NAME_HOVER } else { NAME_DEFAULT });
     }
 }

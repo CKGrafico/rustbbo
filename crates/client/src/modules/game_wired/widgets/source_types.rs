@@ -62,7 +62,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             let (iw, ih) = self.env.image_size(&asset).unwrap_or((0, 0));
             let h = node.rect.h;
             if let Some(image) = node.children.iter_mut().find(|c| &*c.name == "type_image") {
-                image.vars.insert("asset_uri".into(), asset.into());
+                image.set_image(asset);
                 image.rect.w = iw;
                 image.rect.h = ih;
                 image.rect.y = ((h + 1) as f64 / 2.0 - (ih + 1) as f64 / 2.0) as i32;

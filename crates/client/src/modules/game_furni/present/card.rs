@@ -21,7 +21,6 @@ const UNTRUSTED_COLOR: u32 = 0xB1_004C;
 const UNTRUSTED_NAME: &str = "not trusted gift sender";
 const TRUSTED_DIVISOR: f64 = 1.5;
 const UNTRUSTED_DIVISOR: f64 = 2.0;
-const ASSET: &str = "asset_uri";
 const LIST_LEFT: i32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,7 +41,7 @@ fn text(texts: &Variables, key: &str) -> String {
 
 pub fn set_asset(root: &mut Node, name: &str, asset: &str) {
     if let Some(node) = root.find_mut(name) {
-        node.vars.insert(ASSET.into(), asset.into());
+        node.set_image(asset);
     }
 }
 

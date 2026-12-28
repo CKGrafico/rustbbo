@@ -59,7 +59,7 @@ pub fn paint(clock: &mut Node, widget: &Node) {
     let style = widget.var(COLOR_STYLE).and_then(|style| style.parse::<usize>().ok());
     let Some((text, etching)) = style.and_then(|style| COLOR_STYLES.get(style)) else { return };
     for unit in clock.children.iter_mut().filter_map(|counter| counter.find_mut(UNIT)) {
-        unit.vars.insert("text_color".into(), (*text).into());
+        unit.set_text_color(*text);
         unit.vars.insert("etching_color".into(), (*etching).into());
     }
 }

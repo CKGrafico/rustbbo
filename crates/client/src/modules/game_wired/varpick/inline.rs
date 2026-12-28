@@ -1,4 +1,5 @@
 use ui::layout::Node;
+use ui::window::Caret;
 
 use super::{ILLUMINA_STYLE, INPUT, VariablePicker};
 
@@ -7,7 +8,7 @@ impl VariablePicker {
         if let Some(input) = region.find_mut(INPUT) {
             input.caption = self.text.clone();
             if focused {
-                input.vars.insert("caret".into(), "true".into());
+                input.set_caret(Caret::Shown);
             }
         }
         if let Some(p) = region.find_mut("input_placeholder_text") {

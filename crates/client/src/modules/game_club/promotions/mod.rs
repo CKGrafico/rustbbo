@@ -6,6 +6,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetClubExtendOffer, StartCampaign};
 use proto::wire::Reader;
+use ui::property;
 use ui::window::Window;
 
 use self::flash::Flash;
@@ -64,7 +65,7 @@ fn discount_window(ui: &UiContent, state: &mut State, text: &str) -> Window {
     }
     window.show(SHINE, false);
     if let Some(shine) = window.node_mut(SHINE) {
-        for (key, value) in [("asset_uri", SHINE_ASSET), ("stretched_x", "false"), ("pivot_point", "top left")] {
+        for (key, value) in [(property::ASSET_URI, SHINE_ASSET), ("stretched_x", "false"), ("pivot_point", "top left")] {
             shine.vars.insert(key.into(), value.into());
         }
     }
@@ -197,7 +198,7 @@ impl Module<Client> for ClubPromotions {
                 let Some(window) = self.shown_window() else { return };
                 let over = window.rect_of(TEXT_REGION).is_some_and(|r| r.contains(x, y));
                 if let Some(text) = window.node_mut(PROMO_TEXT) {
-                    text.vars.insert("text_color".into(), if over { LINK_HOVER_COLOR } else { LINK_COLOR }.into());
+                    text.set_text_color(if over { LINK_HOVER_COLOR } else { LINK_COLOR });
                 }
             }
             _ => {}

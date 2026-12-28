@@ -5,6 +5,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetMySanctionStatus, Sanction, parse_sanctions};
 use proto::wire::Reader;
 use ui::layout::Node;
+use ui::tag;
 
 use super::panel::{Layer, Panel};
 use crate::engine::browser;
@@ -16,7 +17,6 @@ use crate::windows::text_height;
 const VIEW: &str = "sanction_info";
 const LIST: &str = "main_contents_list";
 const DIVIDER: &str = "divider";
-const ITEMLIST: &str = "_ITEMLIST";
 const FAQ_URL: &str = "cfh.faq.url";
 const TEXT_PADDING: i32 = 10;
 const LOGIN_REMINDER: &str = "show.sanction.info.on.login";
@@ -56,7 +56,7 @@ impl Sanctions {
     fn open(&mut self, ctx: &mut Ctx, sanctions: &[Sanction]) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(mut panel) = Panel::open(ctx, VIEW, Layer::Window).map(Panel::centred) else { return };
-        let list = panel.window.node_mut(LIST).and_then(|list| list.find_tag_mut(ITEMLIST));
+        let list = panel.window.node_mut(LIST).and_then(|list| list.find_tag_mut(tag::ITEMLIST));
         let Some(list) = list else { return };
         let mut templates = std::mem::take(&mut list.children);
         let divider = templates.iter().position(|node| *node.name == *DIVIDER).map(|at| templates.remove(at));

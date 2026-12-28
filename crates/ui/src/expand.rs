@@ -3,19 +3,17 @@ use ahash::AHashMap;
 use crate::layout::{INHERIT_STYLE, Layout, Node};
 use crate::param::{H_SCALE_TRIGGER, INHERIT_CAPTION, SCALE_TARGET, V_SCALE_TRIGGER};
 use crate::skin::{Descriptions, Rect};
+use crate::tag;
 
 const TEXT_STYLE: &str = "text_style";
 pub(crate) const TEXT_GUTTER: i32 = 4;
 pub(crate) const BUTTON_TEXT: &str = "_BTN_TEXT";
-pub const CONTENT: &str = "_CONTENT";
 pub const COLORIZE: &str = "_COLORIZE";
-const ITEMLIST: &str = "_ITEMLIST";
 const SELECTOR: &str = "_SELECTOR";
 pub const INTERNAL: &str = "_INTERNAL";
 pub(crate) const HELP_PAGE: &str = "help_page";
 pub(crate) const HELP_BUTTON: &str = "header_button_help";
 const MENU_BUTTON: &str = "header_button_menu";
-const ITEMGRID: &str = "_ITEMGRID";
 const POINTER: &str = "_POINTER";
 const SCALER: &str = "_SCALER";
 const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
@@ -186,8 +184,10 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         selector.children = tabs;
         originals = rest;
     }
-    let target =
-        [CONTENT, ITEMLIST, ITEMGRID].into_iter().find(|t| shell.children.iter().any(|c| c.find_tag(t).is_some())).unwrap_or(CONTENT);
+    let target = [tag::CONTENT, tag::ITEMLIST, tag::ITEMGRID]
+        .into_iter()
+        .find(|t| shell.children.iter().any(|c| c.find_tag(t).is_some()))
+        .unwrap_or(tag::CONTENT);
     match shell.children.iter_mut().find_map(|c| c.find_tag_mut(target)) {
         Some(content) => {
             if let (Some(left), Some(top), Some(right), Some(bottom)) =
@@ -323,7 +323,9 @@ mod tests {
             .insert("frame_layout", r#"<layout width="64" height="64"><window><container name="header_button_help" x="40" y="2" width="19" height="20"/></window></layout>"#)
             .unwrap();
         let frame = |vars: &str| {
-            let xml = format!(r#"<layout><window><frame x="0" y="0" width="200" height="100" params="0" style="3">{vars}</frame></window></layout>"#);
+            let xml = format!(
+                r#"<layout><window><frame x="0" y="0" width="200" height="100" params="0" style="3">{vars}</frame></window></layout>"#
+            );
             let mut root = Layout::parse(&xml, |_| None).unwrap().root;
             expand(&mut root, &descriptions, &templates);
             root.find(HELP_BUTTON).unwrap().visible
@@ -376,7 +378,8 @@ mod tests {
         )
         .unwrap();
         let mut templates = Templates::default();
-        for (name, kind, tag) in [("list_layout", "itemlist_vertical", ITEMLIST), ("grid_layout", "itemgrid_vertical", ITEMGRID)] {
+        for (name, kind, tag) in [("list_layout", "itemlist_vertical", tag::ITEMLIST), ("grid_layout", "itemgrid_vertical", tag::ITEMGRID)]
+        {
             let layout = format!(
                 r#"<layout width="40" height="40"><window><{kind} name="{tag}" x="0" y="0" width="23" height="40" tags="{tag}"><variables>
                     <var key="scale_to_fit_items" value="false" type="Boolean"/><var key="spacing" value="0" type="int"/></variables></{kind}></window></layout>"#
@@ -396,7 +399,7 @@ mod tests {
         };
         let set = r#"<var key="spacing" value="12" type="int"/><var key="scale_to_fit_items" value="true" type="Boolean"/>
             <var key="inverse_resize_on_item_update" value="true" type="Boolean"/><var key="tool_tip_delay" value="1" type="int"/>"#;
-        for (kind, tag, inverse) in [(SCROLLABLE_LIST, ITEMLIST, Some("true")), (SCROLLABLE_GRID, ITEMGRID, None)] {
+        for (kind, tag, inverse) in [(SCROLLABLE_LIST, tag::ITEMLIST, Some("true")), (SCROLLABLE_GRID, tag::ITEMGRID, None)] {
             let spaced = items(kind, tag, set);
             assert_eq!((spaced.var("spacing"), spaced.var("scale_to_fit_items")), (Some("12"), Some("true")), "{kind}");
             assert_eq!((spaced.var("inverse_resize_on_item_update"), spaced.var("tool_tip_delay")), (inverse, None), "{kind}");
@@ -414,7 +417,9 @@ mod tests {
             .insert("frame_layout", r#"<layout width="20" height="22"><window><label name="_BTN_TEXT" x="0" y="0" width="20" height="22"><variables><var key="text_style" value="plain" type="String"/></variables></label></window></layout>"#)
             .unwrap();
         for (vars, style) in [("", "plain"), (r#"<variables><var key="text_style" value="white" type="String"/></variables>"#, "white")] {
-            let xml = format!(r#"<layout><window><frame x="0" y="0" width="60" height="22" params="0" style="3">{vars}</frame></window></layout>"#);
+            let xml = format!(
+                r#"<layout><window><frame x="0" y="0" width="60" height="22" params="0" style="3">{vars}</frame></window></layout>"#
+            );
             let mut root = Layout::parse(&xml, |_| None).unwrap().root;
             expand(&mut root, &descriptions, &templates);
             assert_eq!(root.find(BUTTON_TEXT).unwrap().var(TEXT_STYLE), Some(style));

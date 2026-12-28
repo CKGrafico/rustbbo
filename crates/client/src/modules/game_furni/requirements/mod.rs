@@ -71,7 +71,7 @@ fn respect_notice(ui: &UiContent, texts: &Variables, variables: &Variables, miss
     }
     window.caption("body_txt", body);
     if let Some(image) = window.node_mut("respectFailedNotificationBitmap") {
-        image.vars.insert("asset_uri".into(), format!("${{image.library.url}}notifications/habbo_talent_show_{missing}.png").into());
+        image.set_image(format!("${{image.library.url}}notifications/habbo_talent_show_{missing}.png"));
     }
     window
 }

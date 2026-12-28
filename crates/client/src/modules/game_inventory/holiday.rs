@@ -100,7 +100,7 @@ impl Inventory {
         }
         if let Some(icon) = root.find_mut(ICON) {
             icon.kind = "static_bitmap".into();
-            icon.vars.insert("asset_uri".into(), ICON_ASSET.into());
+            icon.set_image(ICON_ASSET);
         }
         let mut window = Window::new(root);
         crate::windows::autosize(&mut window, &boot.content.ui, &mut state.text);

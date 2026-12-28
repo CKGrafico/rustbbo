@@ -1,17 +1,18 @@
 use proto::messages::{PermanentVariables, VariableOwnersPage, WiredLogPage, WiredVariable};
-use ui::window::Window;
+use ui::property;
+use ui::window::{Caret, Window};
 
 use super::holder::{HolderAction, HolderView, VALUE_INPUT as HOLDER_VALUE};
 use super::inspection::VALUE_INPUT;
 use super::logs::{self, LogsAction};
 use super::owners::OwnersAction;
 use super::paged::{Nav, PAGE_INPUT};
+use super::{Env, NAME, WiredMenu, search};
+use crate::host::{Ctx, Focus};
 use crate::modules::game_wired::variables::Listener;
 use crate::modules::game_wired::varpick::{PickerEvent, VariablePicker};
-use super::{Env, NAME, WiredMenu, search};
-use crate::windows::dropdown::DropPopup;
-use crate::host::{Ctx, Focus};
 use crate::session::notification::{Notification, NotificationStyle};
+use crate::windows::dropdown::DropPopup;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Win {
@@ -84,8 +85,6 @@ impl Field {
     }
 }
 
-const CARET: &str = "caret";
-
 fn picker_texts<'e>(env: &'e Env<'_, '_>) -> impl Fn(&str) -> String + 'e {
     move |k: &str| env.loc(k)
 }
@@ -102,14 +101,14 @@ impl WiredMenu {
     fn show_caret(&mut self, field: Field) {
         let Some((win, name)) = field.input() else { return };
         if let Some(input) = self.window_mut(win).and_then(|window| window.root.find_mut(name)) {
-            input.vars.insert(CARET.into(), "true".into());
+            input.set_caret(Caret::Shown);
         }
     }
 
     fn hide_caret(&mut self, field: Field) {
         let Some((win, name)) = field.input() else { return };
         if let Some(input) = self.window_mut(win).and_then(|window| window.root.find_mut(name)) {
-            input.vars.remove(CARET);
+            input.vars.remove(property::CARET);
         }
     }
 
@@ -176,7 +175,8 @@ impl WiredMenu {
             }
             Listener::Holder => {
                 let Some(data) = self.pending_holder.take() else { return };
-                let holder = self.holder.get_or_insert_with(|| HolderView::new(&l.holder.root, &boot.content.ui.table.root, &l.picker.root, &env));
+                let holder =
+                    self.holder.get_or_insert_with(|| HolderView::new(&l.holder.root, &boot.content.ui.table.root, &l.picker.root, &env));
                 holder.on_data(&env, data, list, screen);
             }
             Listener::HolderBubble => {
@@ -327,7 +327,9 @@ impl WiredMenu {
                 match self.logs.click(&mut env, &path) {
                     Some(LogsAction::OpenMenu(menu)) => {
                         if let Some(w) = self.logs.view.as_ref() {
-                            self.menu = DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &w.window, menu, env.ctx.state.ui.desktop).map(|p| (Win::Logs, p));
+                            self.menu =
+                                DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &w.window, menu, env.ctx.state.ui.desktop)
+                                    .map(|p| (Win::Logs, p));
                         }
                     }
                     Some(LogsAction::FocusInput(PAGE_INPUT, text)) => {
@@ -346,7 +348,9 @@ impl WiredMenu {
                 match self.owners.click(&mut env, &path) {
                     Some(OwnersAction::OpenMenu(menu)) => {
                         if let Some(w) = self.owners.view.as_ref() {
-                            self.menu = DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &w.window, menu, env.ctx.state.ui.desktop).map(|p| (Win::Owners, p));
+                            self.menu =
+                                DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &w.window, menu, env.ctx.state.ui.desktop)
+                                    .map(|p| (Win::Owners, p));
                         }
                     }
                     Some(OwnersAction::FocusInput(text)) => {
@@ -616,7 +620,6 @@ impl WiredMenu {
             _ => {}
         }
     }
-
 }
 
 pub(super) fn focus_of(f: &Focus) -> Option<Field> {

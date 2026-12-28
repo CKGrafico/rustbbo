@@ -4,7 +4,7 @@ use std::sync::Arc;
 use assets::gamedata::Gamedata;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::colors::ColorGrid;
 use super::data::{Data, RIGHTS_MEMBERS, Settings, Step, TYPE_EXCLUSIVE, TYPE_PRIVATE, TYPE_REGULAR};
@@ -180,10 +180,8 @@ pub fn inputs(window: &mut Window, fields: [(&str, &str, bool); 2]) {
             if n.caption != text {
                 n.caption = text.to_string();
             }
-            let caret = if focused { "true" } else { "false" };
-            if n.var("caret") != Some(caret) {
-                n.vars.insert("caret".into(), caret.into());
-            }
+            let caret = Caret::when(focused);
+            n.set_caret(caret);
         }
     }
 }

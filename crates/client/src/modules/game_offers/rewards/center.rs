@@ -81,7 +81,7 @@ impl Center {
         if let Some(icon) = row.find_mut(ICON) {
             if let Some(asset) = asset(reward) {
                 icon.kind = "static_bitmap".into();
-                icon.vars.insert("asset_uri".into(), asset.into());
+                icon.set_image(asset);
             } else if let Some(class) = furni_class(reward, boot) {
                 let slot = format!("{ICON}_{}", self.shown);
                 icon.name = slot.as_str().into();

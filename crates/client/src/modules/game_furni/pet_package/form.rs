@@ -1,4 +1,4 @@
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use crate::content::layouts::GiftLayouts;
 use crate::modules::game_furni::picture::Picture;
@@ -6,19 +6,12 @@ use crate::modules::game_furni::picture::Picture;
 pub const PET_IMAGE: &str = "pet_image";
 pub const PET_IMAGE_SIZE: (i32, i32) = (60, 60);
 pub const INPUT: &str = "input";
-const CARET: &str = "caret";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
     Pick,
     Cancel,
     Input,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Caret {
-    Shown,
-    Hidden,
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
@@ -36,10 +29,7 @@ pub fn build(layouts: &GiftLayouts, picture: Option<&Picture>) -> Window {
 }
 
 pub fn show_name(window: &mut Window, name: &str, caret: Caret) {
-    if let Some(input) = window.node_mut(INPUT) {
-        name.clone_into(&mut input.caption);
-        input.vars.insert(CARET.into(), if caret == Caret::Shown { "true" } else { "false" }.into());
-    }
+    window.write(&[INPUT], name, caret);
 }
 
 #[cfg(test)]

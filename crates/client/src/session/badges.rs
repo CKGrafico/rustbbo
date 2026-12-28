@@ -160,7 +160,7 @@ pub fn fill_details(window: &mut Window, details: &Details) {
         window.caption("rarity_border", rarity.label.clone());
         if let Some(node) = window.node_mut("rarity") {
             node.caption = rarity.label.clone();
-            node.vars.insert("text_color".into(), RARITY_TEXT_COLOR.into());
+            node.set_text_color(RARITY_TEXT_COLOR);
         }
         if let Some(tag) = window.node_mut("rarity_tag") {
             tag.color = Some(rarity.color);

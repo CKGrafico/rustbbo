@@ -37,7 +37,7 @@ pub fn display(root: &mut Node, template: &Node, field: &'static str, message: S
         let mut popup = template.clone();
         popup.name = name.clone().into();
         if let Some(arrow) = popup.find_mut(ARROW) {
-            arrow.vars.insert("asset_uri".into(), ARROW_ASSET.into());
+            arrow.set_image(ARROW_ASSET);
         }
         parent.children.push(popup);
     }

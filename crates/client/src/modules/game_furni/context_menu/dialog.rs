@@ -1,9 +1,9 @@
 use crate::content::localization::Params;
 use ui::layout::Node;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 pub const AVATAR_PREVIEW: &str = "avatar_preview";
-const CONTENT: &str = "_CONTENT";
 const TITLE_KEY: &str = "useproduct.widget.title.bind_clothing";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,7 +40,7 @@ pub fn window(frame: &Node, controller: &Node, texts: Texts, screen: (i32, i32))
             n.caption = n.caption.fill_param("productName", texts.product);
         }
     }
-    if let Some(holder) = root.find_tag_mut(CONTENT) {
+    if let Some(holder) = root.find_tag_mut(tag::CONTENT) {
         holder.children.push(content);
     }
     let mut window = Window::new(root);
@@ -75,7 +75,7 @@ mod tests {
         let mut controller = Node::default();
         controller.children.push(Node { name: "description".into(), caption: "Wear %productName%?".into(), ..Node::default() });
         let mut frame = Node::default();
-        frame.children.push(Node { tags: vec![CONTENT.into()], ..Node::default() });
+        frame.children.push(Node { tags: vec![tag::CONTENT.into()], ..Node::default() });
         let window = window(&frame, &controller, Texts { title: "Bind %name%", product: "Cap" }, (100, 100));
         assert_eq!(window.root.find("description").map(|n| n.caption.as_str()), Some("Wear Cap?"));
     }

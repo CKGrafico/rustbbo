@@ -16,7 +16,6 @@ use crate::modules::client_plugins::cover::Cover;
 use crate::modules::client_plugins::images::Images;
 use crate::windows::disable_section;
 
-const ASSET: &str = "asset_uri";
 const FONT_SIZE: &str = "font_size";
 const LARGEST_FONT: u16 = 72;
 const LARGEST_SIDE: i32 = 4_096;
@@ -156,11 +155,11 @@ fn keep_sane_sizes(node: &mut Node) {
 }
 
 fn keep_own_images(node: &mut Node, images: &Images) {
-    if let Some(asset) = node.var(ASSET).map(str::to_owned) {
+    if let Some(asset) = node.image().map(str::to_owned) {
         if let Some(key) = images.key(&asset) {
-            node.vars.insert(ASSET.into(), key.into());
+            node.set_image(key);
         } else if asset.contains(STRANGE) {
-            node.vars.remove(ASSET);
+            node.take_image();
         }
     }
     node.children.iter_mut().for_each(|child| keep_own_images(child, images));
@@ -182,7 +181,7 @@ fn fill(root: &mut Node, part: &Part, images: &Images) {
         }
         PartValue::Image(image) => {
             if let Some(key) = images.key(image.file()) {
-                node.vars.insert(ASSET.into(), key.into());
+                node.set_image(key);
             }
         }
         _ => {}

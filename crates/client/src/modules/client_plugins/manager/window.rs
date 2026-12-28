@@ -1,6 +1,6 @@
 use ui::layout::Node;
 use ui::skin::State as Look;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::click::Click;
 use super::pages::{Content, Page};
@@ -9,7 +9,6 @@ use super::texts::Texts;
 use super::{NAME, SEARCH};
 use crate::additions::PLUGINS_ICON;
 use crate::host::{Ctx, State};
-use crate::windows::dialog::{Caret, show_input};
 use crate::windows::lists;
 
 const FOLDER_BUTTON: &str = "open_folder";
@@ -48,7 +47,7 @@ fn entries(texts: &Texts, is_for_developers: bool) -> Vec<Entry> {
 
 fn picture(root: &mut Node, name: &str, asset: &str) {
     if let Some(node) = root.find_mut(name) {
-        node.vars.insert("asset_uri".into(), asset.into());
+        node.set_image(asset);
     }
 }
 
@@ -199,7 +198,7 @@ impl ManagerWindow {
 
     pub fn write_search(&mut self, state: &State, words: &str) {
         let editing = state.focus.as_ref().filter(|focus| focus.is(NAME, SEARCH));
-        show_input(&mut self.window, SEARCH, words, Caret::of(editing));
+        self.window.write(&[SEARCH], words, Caret::when(editing.is_some()));
     }
 }
 

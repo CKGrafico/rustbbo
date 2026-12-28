@@ -1,5 +1,6 @@
 use crate::content::localization::Params;
 use ui::layout::Node;
+use ui::window::Caret;
 
 use super::super::controls::{Invalid, NumberInput};
 use super::super::form::{Caption, ControlId};
@@ -32,7 +33,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 field.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.as_str().into());
             }
             if focused {
-                field.vars.insert("caret".into(), "true".into());
+                field.set_caret(Caret::Shown);
             }
         }
         if let Some(invalid) = &n.invalid {

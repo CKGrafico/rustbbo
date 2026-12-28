@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Context, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Context, Window};
 
 pub const DATA: &str = "data";
 const SAVE: &str = "save";
@@ -49,7 +49,7 @@ impl ImportExportDialog {
         }
         self.caret = focused;
         if let Some(node) = self.window.node_mut(DATA) {
-            node.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            node.set_caret(Caret::when(focused));
         }
     }
 

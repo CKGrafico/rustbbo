@@ -2,6 +2,7 @@ use assets::gamedata::Variables;
 use proto::messages::WiredUiConfiguration;
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
 use ui::window::{Context, Window};
 
 use super::keyboard_layout::{self as layout, ARROWS, CHAT_KEY, ROWS, WASD};
@@ -93,14 +94,24 @@ impl Keyboard {
         let template = take(&mut root, "key_template").unwrap_or_default();
         raise_to_frame(&mut root);
         if let Some(icon) = root.find_mut("header_icon") {
-            icon.vars.insert("asset_uri".into(), "dialog_icons_keyboard".into());
+            icon.set_image("dialog_icons_keyboard");
             icon.rect.w = ICON_WIDTH;
             icon.rect.x -= ICON_SHIFT;
         }
         let keys = layout::keys().map(|code| Key { code, ..Key::default() }).collect();
         let mut window = Window::new(root).in_context(Context::Widgets);
         window.visible = false;
-        Self { window, data: WiredUiConfiguration::default(), template, keys, held: Vec::new(), layout: 0, chat_pending: false, chat: Chat::Left, translucent: false }
+        Self {
+            window,
+            data: WiredUiConfiguration::default(),
+            template,
+            keys,
+            held: Vec::new(),
+            layout: 0,
+            chat_pending: false,
+            chat: Chat::Left,
+            translucent: false,
+        }
     }
 
     fn target(&self, code: i32) -> i32 {
@@ -119,7 +130,15 @@ impl Keyboard {
         if self.data.bind_wasd_to_arrows { swap(code, self.layout) } else { code }
     }
 
-    pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, layout: i32, desktop: (i32, i32)) {
+    pub fn show(
+        &mut self,
+        ui: &UiContent,
+        texts: &Variables,
+        cache: &mut TextCache,
+        data: WiredUiConfiguration,
+        layout: i32,
+        desktop: (i32, i32),
+    ) {
         self.reset();
         self.data = data;
         self.layout = layout;
@@ -129,7 +148,8 @@ impl Keyboard {
             let navigation = ARROWS.contains(&code) || (self.data.bind_wasd_to_arrows && WASD.contains(&code));
             self.keys[i].shown = self.has(code) || (arrows && navigation);
         }
-        let title = if self.data.title.is_empty() { texts.get("wired.ui.default.title.3").unwrap_or_default() } else { self.data.title.clone() };
+        let title =
+            if self.data.title.is_empty() { texts.get("wired.ui.default.title.3").unwrap_or_default() } else { self.data.title.clone() };
         self.window.root.set_caption(&title);
         self.layout_keys();
         self.render(ui, cache);
@@ -178,7 +198,8 @@ impl Keyboard {
         let both = self.data.bind_wasd_to_arrows && arrows;
         let cross = 3 * KEY_WIDTH + 2 * GAP;
         let navigation = if both { 2 * cross + SPLIT } else { cross };
-        let listed: Vec<i32> = ROWS.iter().flat_map(|r| r.iter().copied()).filter(|&c| self.has(c) && !(both && WASD.contains(&c))).collect();
+        let listed: Vec<i32> =
+            ROWS.iter().flat_map(|r| r.iter().copied()).filter(|&c| self.has(c) && !(both && WASD.contains(&c))).collect();
         let digits: Vec<i32> = listed.iter().copied().filter(|c| (48..=57).contains(c)).collect();
         let letters: Vec<i32> = listed.iter().copied().filter(|c| (65..=90).contains(c)).collect();
         let columns = MAX_COLUMNS.min(digits.len().max(letters.len()) as i32);
@@ -218,7 +239,7 @@ impl Keyboard {
         }
         let height = y + BOTTOM;
         let root = &mut self.window.root;
-        let (content_w, content_h) = root.find_tag("_CONTENT").map_or((0, 0), |c| (c.rect.w, c.rect.h));
+        let (content_w, content_h) = root.find_tag(tag::CONTENT).map_or((0, 0), |c| (c.rect.w, c.rect.h));
         let (w, h) = (root.rect.w + width - content_w, root.rect.h + height - content_h);
         root.resize(w, h);
     }
@@ -261,7 +282,7 @@ impl Keyboard {
             }
             nodes.push(node);
         }
-        if let Some(content) = self.window.root.find_tag_mut("_CONTENT") {
+        if let Some(content) = self.window.root.find_tag_mut(tag::CONTENT) {
             content.children.retain(|c| !c.name.starts_with(KEY_PREFIX));
             content.children.extend(nodes);
         }
@@ -396,11 +417,22 @@ pub(super) mod tests {
     use super::*;
 
     pub(in super::super) fn keyboard(keys: Vec<i32>, bind: bool) -> Keyboard {
-        let data = WiredUiConfiguration { keys, bind_wasd_to_arrows: bind, repeat_trigger_when_pressed: true, ..WiredUiConfiguration::default() };
+        let data =
+            WiredUiConfiguration { keys, bind_wasd_to_arrows: bind, repeat_trigger_when_pressed: true, ..WiredUiConfiguration::default() };
         let mut window = Window::new(Node::default());
         window.visible = true;
         let keys = layout::keys().map(|code| Key { code, shown: true, ..Key::default() }).collect();
-        Keyboard { window, data, template: Node::default(), keys, held: Vec::new(), layout: 0, chat_pending: false, chat: Chat::Left, translucent: false }
+        Keyboard {
+            window,
+            data,
+            template: Node::default(),
+            keys,
+            held: Vec::new(),
+            layout: 0,
+            chat_pending: false,
+            chat: Chat::Left,
+            translucent: false,
+        }
     }
 
     #[test]
@@ -421,7 +453,14 @@ pub(super) mod tests {
     fn the_transparency_button_takes_the_place_of_the_close_button() {
         let named = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
         let place = Rect::new(200, 9, 19, 20);
-        let content = Node { children: vec![named(BACKGROUND, Rect::new(3, 47, 224, 129)), named(TRANSPARENCY, Rect::default()), named("key", Rect::default())], ..named("content", Rect::default()) };
+        let content = Node {
+            children: vec![
+                named(BACKGROUND, Rect::new(3, 47, 224, 129)),
+                named(TRANSPARENCY, Rect::default()),
+                named("key", Rect::default()),
+            ],
+            ..named("content", Rect::default())
+        };
         let close = Node { tags: vec!["close".into()], ..named("close", place) };
         let mut root = Node { children: vec![content, close], ..Node::default() };
         raise_to_frame(&mut root);

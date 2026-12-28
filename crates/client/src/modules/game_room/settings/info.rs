@@ -1,6 +1,7 @@
 use plugins::events::TextPlace;
 use proto::messages::RoomGroup;
 use ui::layout::Node;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::room::{Navigation, ROOM_CONTROLLER, column, hide_children, lowest_point};
@@ -8,7 +9,6 @@ use crate::content::localization::fill;
 use crate::imaging::badge_slots::BadgeSlots;
 use crate::windows::words::{Author, letting_read};
 
-const CONTENT_TAG: &str = "_CONTENT";
 const DETAILS: [&str; 8] =
     ["room_name", "owner_name_cont", "rating_cont", "ranking_cont", "padding_cont", "tags", "room_desc", "thumbnail_container"];
 const BUTTONS: [&str; 7] = [
@@ -142,7 +142,7 @@ pub fn classify(path: &[String]) -> Option<InfoClick> {
 fn bitmap(window: &mut Window, name: &str, visible: bool) {
     if let Some(n) = window.node_mut(name) {
         n.visible = visible;
-        n.vars.insert("asset_uri".into(), format!("{name}_png").into());
+        n.set_image(format!("{name}_png"));
     }
 }
 
@@ -168,7 +168,7 @@ pub struct InfoView {
 impl InfoView {
     pub fn new(template: &Node, guild: Option<Node>) -> Self {
         let mut window = Window::new(template.clone());
-        if let Some(content) = window.root.find_tag_mut(CONTENT_TAG) {
+        if let Some(content) = window.root.find_tag_mut(tag::CONTENT) {
             content.children.extend(guild);
         }
         Self { window, badge: BadgeSlots::default(), badge_code: String::new() }
@@ -203,7 +203,7 @@ impl InfoView {
         let Some(entered) = nav.entered.as_ref() else { return };
         let room = &entered.room;
         let w = &mut self.window;
-        if let Some(content) = w.root.find_tag_mut(CONTENT_TAG) {
+        if let Some(content) = w.root.find_tag_mut(tag::CONTENT) {
             hide_children(content);
         }
         let home = room.id == nav.home_room;
@@ -253,7 +253,7 @@ impl InfoView {
         if let Thumbnail::Shown { url } = &flags.thumbnail {
             w.show("add_thumbnail_region", flags.can_edit);
             if let Some(image) = w.node_mut("thumbnail_image") {
-                image.vars.insert("asset_uri".into(), url.as_str().into());
+                image.set_image(url.as_str());
             }
         }
         if let Some(details) = w.node_mut("room_details") {
@@ -284,7 +284,7 @@ impl InfoView {
             tag.resize(txt_w + TAG_PAD, tag.rect.h);
             for piece in ["l", "m", "r"] {
                 if let Some(bg) = tag.find_mut(&format!("bg_{piece}")) {
-                    bg.vars.insert("asset_uri".into(), format!("tag_{piece}_png").into());
+                    bg.set_image(format!("tag_{piece}_png"));
                 }
             }
             container.children.push(tag);
@@ -349,7 +349,7 @@ impl InfoView {
     }
 
     fn layout_content(&mut self) {
-        let Some(content) = self.window.root.find_tag_mut(CONTENT_TAG) else { return };
+        let Some(content) = self.window.root.find_tag_mut(tag::CONTENT) else { return };
         column(content, &SECTIONS, 0, ROW_SPACING);
         if let Some(guild) = content.find_mut("guild_info") {
             guild.rect.x = GUILD_X;

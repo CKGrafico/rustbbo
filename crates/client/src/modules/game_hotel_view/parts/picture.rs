@@ -1,7 +1,7 @@
 use ui::layout::Node;
 
 use crate::modules::game_hotel_view::config::parse_int;
-use crate::modules::game_hotel_view::kit::{Kit, set_image};
+use crate::modules::game_hotel_view::kit::Kit;
 use crate::modules::game_hotel_view::live::{Live, Outbox};
 
 pub struct Picture {
@@ -19,7 +19,7 @@ impl Picture {
                 *field = parse_int(value).unwrap_or(0);
             }
         }
-        set_image(&mut node, uri.as_str());
+        node.set_image(uri.as_str());
         Some(Self { node, uri, fitted: false })
     }
 }

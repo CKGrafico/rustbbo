@@ -49,7 +49,7 @@ fn show_pictures(content: &mut Node) {
         let Some(picture) = content.find_mut(name) else { continue };
         if let Some(asset) = picture.var(PICTURE_ASSET).map(Box::from) {
             picture.kind = "static_bitmap".into();
-            picture.vars.insert("asset_uri".into(), asset);
+            picture.set_image(asset);
         }
     }
 }
@@ -173,7 +173,7 @@ mod tests {
         picture.vars.insert(PICTURE_ASSET.into(), "plant_seed_preview_bg_png".into());
         let mut content = Node { children: vec![picture], ..Node::default() };
         show_pictures(&mut content);
-        assert_eq!(content.children[0].var("asset_uri"), Some("plant_seed_preview_bg_png"));
+        assert_eq!(content.children[0].image(), Some("plant_seed_preview_bg_png"));
         assert_eq!(&*content.children[0].kind, "static_bitmap");
     }
 }

@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use crate::host::{Focus, State};
 use crate::windows::path::has;
@@ -58,7 +58,7 @@ pub fn limit(widget: &mut Node, max_chars: i32) {
 fn show(widget: &mut Node, text: &str, focused: bool) {
     if let Some(field) = widget.find_mut(FIELD) {
         text.clone_into(&mut field.caption);
-        field.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+        field.set_caret(Caret::when(focused));
     }
     if let Some(empty) = widget.find_mut(EMPTY) {
         empty.visible = text.is_empty();

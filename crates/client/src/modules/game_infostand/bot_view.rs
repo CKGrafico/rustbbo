@@ -23,7 +23,7 @@ pub fn prepare_rentable(window: &mut Window) {
         crate::modules::game_group::info::view::badge_widget(node, None);
     }
     if let Some(home) = window.node_mut("home_icon") {
-        home.vars.remove("asset_uri");
+        home.take_image();
     }
     window.show("expire_time_left", false);
     window.show("expire_time_info", false);
@@ -47,7 +47,7 @@ pub fn apply_rentable(window: &mut Window, content: &Content, ui: &UiContent, te
     }
     let badge = content.badges.first().cloned().flatten();
     if let Some(node) = window.node_mut(BADGE) {
-        node.vars.insert("asset_uri".into(), badge.as_deref().map(badge_url).unwrap_or_default().into());
+        node.set_image(badge.as_deref().map(badge_url).unwrap_or_default());
         node.visible = badge.is_some();
     }
     crate::windows::autosize(window, ui, text);

@@ -1,12 +1,11 @@
 use ui::layout::Node;
 use ui::scrollbar;
 use ui::target;
-use ui::window::{Window, WindowId};
+use ui::window::{Caret, Window, WindowId};
 
 use crate::host::Focus;
 
 const FIELD: &str = "reading";
-const CARET: &str = "caret";
 
 #[derive(Debug, Default)]
 pub struct Reading {
@@ -42,10 +41,8 @@ impl Reading {
         let focus = focus.filter(|focus| focus.is(owner, FIELD));
         let reads = node.is_some_and(|node| {
             let reads = focus.is_some_and(|focus| focus.text == node.caption);
-            let caret = if reads { "true" } else { "false" };
-            if node.var(CARET) != Some(caret) {
-                node.vars.insert(CARET.into(), caret.into());
-            }
+            let caret = Caret::when(reads);
+            node.set_caret(caret);
             reads
         });
         if !reads {
@@ -57,6 +54,7 @@ impl Reading {
 #[cfg(test)]
 mod tests {
     use ui::param::INPUT_PROCESSOR;
+    use ui::property;
     use ui::skin::Rect;
 
     use super::*;
@@ -82,10 +80,10 @@ mod tests {
         reading.press("module", &window, (5, 25), &mut focus);
         assert_eq!(focus.as_ref().map(|focus| focus.text.as_str()), Some("last"));
         reading.sync("module", &mut window, focus.as_ref());
-        assert_eq!(window.root.children[2].var(CARET), Some("true"));
+        assert_eq!(window.root.children[2].var(property::CARET), Some("true"));
         reading.press("module", &window, (5, 5), &mut focus);
         assert_eq!(focus.as_ref().map(|focus| focus.text.as_str()), Some("first"));
         reading.sync("module", &mut window, None);
-        assert_eq!((window.root.children[0].var(CARET), reading.spot), (Some("false"), None));
+        assert_eq!((window.root.children[0].var(property::CARET), reading.spot), (Some("false"), None));
     }
 }

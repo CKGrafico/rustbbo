@@ -103,6 +103,7 @@ impl DerefMut for Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::property::Caret;
 
     #[test]
     fn an_amendment_renews_the_print_only_when_it_changes_the_node() {
@@ -128,7 +129,7 @@ mod tests {
         assert_ne!(tree.print(), first);
         tree.children[0].caption.pop();
         assert_eq!(tree.print(), first);
-        tree.children[0].vars.insert("caret".into(), "true".into());
+        tree.children[0].set_caret(Caret::Shown);
         assert!(tree.print().caret);
     }
 

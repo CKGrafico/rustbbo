@@ -1,10 +1,11 @@
 use ui::layout::Node;
+use ui::tag;
 use ui::window::Window;
 
 use super::{Wired, layout};
 
 fn scroll_list(window: &Window) -> Option<&Node> {
-    window.root.find(layout::SCROLL_VIEW).and_then(|v| v.find_tag(layout::ITEMLIST))
+    window.root.find(layout::SCROLL_VIEW).and_then(|v| v.find_tag(tag::ITEMLIST))
 }
 
 pub(super) fn scroll_offset(window: &Window) -> i32 {
@@ -13,7 +14,7 @@ pub(super) fn scroll_offset(window: &Window) -> i32 {
 
 pub(super) fn set_scroll_offset(window: &mut Window, scroll: i32) {
     let Some(view) = window.root.find_mut(layout::SCROLL_VIEW) else { return };
-    if let Some(list) = view.find_tag_mut(layout::ITEMLIST) {
+    if let Some(list) = view.find_tag_mut(tag::ITEMLIST) {
         list.scroll = scroll.clamp(0, (list.extent - list.rect.h).max(0));
     }
     layout::arrange_subtree(view);

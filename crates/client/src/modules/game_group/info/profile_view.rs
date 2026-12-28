@@ -2,6 +2,7 @@ use plugins::events::TextPlace;
 use proto::messages::{ExtendedProfile, GroupEntry, OnlineStatus, RelationshipStatusInfo};
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Window};
 
 use super::view::{Texts, badge_widget, bitmap_slot};
@@ -16,7 +17,6 @@ pub const RELATIONSHIPS: [(i32, &str); 3] = [(1, "heart"), (2, "smile"), (3, "bo
 pub const DEFAULT_FIGURE: &str = "hd-180-1.ch-210-66.lg-270-82.sh-290-81";
 const GROUP_CONTAINER: &str = "group_cont";
 const GROUPS_LIST: &str = "groups_list";
-const ITEMLIST: &str = "_ITEMLIST";
 const CLOSE_TAG: &str = "close";
 const CHANGE_NAME_KEY: &str = "help.tutorial.button.changename";
 const CHANGE_NAME_FALLBACK: &str = "Change Name";
@@ -186,7 +186,7 @@ fn group_entry(template: &Node, index: usize, group: &GroupEntry, own: bool, bad
 
 fn list_items(window: &mut Window) -> Option<&mut Node> {
     let list = window.node_mut(GROUPS_LIST)?;
-    if list.find_tag(ITEMLIST).is_some() { list.find_tag_mut(ITEMLIST) } else { Some(list) }
+    if list.find_tag(tag::ITEMLIST).is_some() { list.find_tag_mut(tag::ITEMLIST) } else { Some(list) }
 }
 
 pub fn fill_groups(
@@ -244,7 +244,7 @@ pub fn select_group(window: &mut Window, data: &ExtendedProfile, selected: i32) 
 
 pub fn set_badge(window: &mut Window, slot: usize, code: Option<&str>) {
     if let Some(node) = window.node_mut(&format!("badge_{slot}")) {
-        node.vars.insert("asset_uri".into(), code.map(crate::modules::game_inventory::badges_view::badge_url).unwrap_or_default().into());
+        node.set_image(code.map(crate::modules::game_inventory::badges_view::badge_url).unwrap_or_default());
     }
 }
 

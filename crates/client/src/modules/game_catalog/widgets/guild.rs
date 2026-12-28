@@ -194,7 +194,7 @@ impl Catalog {
                 self.view.as_mut().and_then(|view| view.window.node_mut(BADGE)).and_then(|holder| holder.find_mut(BADGE_IMAGE))
         {
             badge.kind = "static_bitmap".into();
-            badge.vars.insert("asset_uri".into(), asset.unwrap_or_default().into());
+            badge.set_image(asset.unwrap_or_default());
             guild.shown_badge = asset.map(str::to_owned);
         }
     }

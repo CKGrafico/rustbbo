@@ -73,7 +73,7 @@ impl OfferView {
         window.caption("txt_title", texts.get(&offer.data.title, &offer.data.title, offer));
         let icon = if offer.data.icon_image_url.is_empty() { DEFAULT_ICON } else { &offer.data.icon_image_url };
         if let Some(n) = window.node_mut("bmp_icon") {
-            n.vars.insert("asset_uri".into(), format!("{}{icon}", texts.image_library).into());
+            n.set_image(format!("{}{icon}", texts.image_library));
         }
         let time_template = texts.get("targeted.offer.minimized.timeleft", "", offer);
         Self { kind: Kind::Minimized, window, quantity: 1, time_template, timed: offer.has_expiration() }
@@ -95,7 +95,7 @@ impl OfferView {
             DEFAULT_ILLUSTRATION
         };
         if let Some(n) = window.node_mut("bmp_illustration") {
-            n.vars.insert("asset_uri".into(), format!("{}{image}", texts.image_library).into());
+            n.set_image(format!("{}{image}", texts.image_library));
         }
         window.caption(QUANTITY_INPUT, quantity.to_string());
         let time_template = texts.get("targeted.offer.timeleft", "", offer);

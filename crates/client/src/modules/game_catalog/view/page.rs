@@ -1,10 +1,9 @@
 use proto::messages::LimitedEdition;
 use ui::arrange::VERTICAL_SPACING;
 use ui::layout::Node;
+use ui::tag;
 
-use super::{
-    CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, PREVIEW_ACTION, PREVIEW_ZOOM, ROOM, Preview, Product, ROTATE, bundle_slot, offer_slot, set_var,
-};
+use super::{CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, PREVIEW_ACTION, PREVIEW_ZOOM, ROOM, Preview, Product, ROTATE, bundle_slot, offer_slot};
 use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay::Mark;
 use crate::modules::game_catalog::price::{Price, fill_price};
@@ -108,8 +107,8 @@ fn attach(page: &mut Node, name: &str, widget: &Node, stretch: bool) {
 pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node, builder: bool) -> Node {
     attach(&mut page, "productViewWidget", &layouts.product_view.root, true);
     attach(&mut page, "itemGridWidget", &layouts.item_grid.root, true);
-    if let Some(cells) = page.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
-        set_var(cells, VERTICAL_SPACING, "0");
+    if let Some(cells) = page.find_mut("itemGrid").and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
+        cells.write_var(VERTICAL_SPACING, "0");
     }
     attach(&mut page, "purchaseWidget", &layouts.purchase.root, false);
     attach(&mut page, "colourGridWidget", &layouts.colour_grid.root, true);
@@ -146,7 +145,7 @@ pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node, builder: b
     for name in ["ctlg_product_name", "ctlg_description"] {
         if let Some(n) = page.find_mut(name) {
             n.caption.clear();
-            set_var(n, "text_color", PRODUCT_TEXT);
+            n.set_text_color(PRODUCT_TEXT);
         }
     }
     if let Some(n) = page.find_mut("default_buttons") {
@@ -183,7 +182,7 @@ fn show_picture(cell: &mut Node, slot: String, picture: Option<&str>) {
     let Some(image) = cell.find_mut("image") else { return };
     image.name = slot.into();
     if let Some(asset) = picture {
-        set_var(image, "asset_uri", asset);
+        image.set_image(asset);
     }
 }
 
@@ -227,7 +226,7 @@ fn show_addon(cell: &mut Node, addon: Addon) {
     };
     n.visible = true;
     n.resize(width, height);
-    set_var(n, "asset_uri", asset);
+    n.set_image(asset);
 }
 
 fn group_colours(page: &mut Node) {
@@ -291,7 +290,7 @@ impl CatalogView {
     }
     pub fn set_cards(&mut self, cards: &[OfferCard]) {
         let items: Vec<Node> = cards.iter().enumerate().map(|(i, card)| self.grid_item(i, card)).collect();
-        if let Some(grid) = self.window.root.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = self.window.root.find_mut("itemGrid").and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children = items;
         }
         self.window.arrange();
@@ -311,7 +310,7 @@ impl CatalogView {
                 title.caption = item.title.clone();
             }
             if let (Some(image), Some(url)) = (node.find_mut("item_image"), &item.image) {
-                set_var(image, "asset_uri", url);
+                image.set_image(url.as_str());
             }
             if let Some(catcher) = node.find_mut("event_catcher_region") {
                 catcher.name = format!("featured_{index}").into();
@@ -331,7 +330,7 @@ impl CatalogView {
                 node
             })
             .collect();
-        if let Some(list) = page.find_mut("itemlist_featured").and_then(|l| l.find_tag_mut("_ITEMLIST")) {
+        if let Some(list) = page.find_mut("itemlist_featured").and_then(|l| l.find_tag_mut(tag::ITEMLIST)) {
             list.children = rest;
         }
         if let Some(n) = page.find_mut("ctlg_txt2") {
@@ -341,7 +340,7 @@ impl CatalogView {
         self.window.arrange();
     }
     pub fn select_offer(&mut self, index: Option<usize>) {
-        let Some(grid) = self.window.root.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) else { return };
+        let Some(grid) = self.window.root.find_mut("itemGrid").and_then(|g| g.find_tag_mut(tag::ITEMGRID)) else { return };
         for (i, item) in grid.children.iter_mut().enumerate() {
             if let Some(hilight) = item.find_tag_mut("ITEM_HILIGHT") {
                 hilight.visible = Some(i) == index;
@@ -478,9 +477,9 @@ impl CatalogView {
         };
         if let Some(preview) = view.find_mut(PREVIEW) {
             match image {
-                Some(asset) => set_var(preview, "asset_uri", asset),
+                Some(asset) => preview.set_image(asset),
                 None => {
-                    preview.vars.remove("asset_uri");
+                    preview.take_image();
                 }
             }
         }
@@ -499,7 +498,7 @@ impl CatalogView {
         for (field, text) in [("ctlg_product_name", name), ("ctlg_description", description)] {
             if let Some(n) = view.find_mut(field) {
                 n.caption = text;
-                set_var(n, "text_color", color);
+                n.set_text_color(color);
             }
         }
         let shown = [(ROOM, in_room), (PREVIEW_ACTION, worn), (PREVIEW_ZOOM, worn)];
@@ -543,7 +542,7 @@ impl CatalogView {
                 node
             })
             .collect();
-        if let Some(grid) = self.window.root.find_mut("bundleGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+        if let Some(grid) = self.window.root.find_mut("bundleGrid").and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children = items;
         }
         self.window.arrange();
@@ -587,7 +586,7 @@ mod tests {
         widen(&mut cell);
         show_picture(&mut cell, offer_slot(0), Some("style"));
         assert_eq!((cell.rect.w, cell.children[0].visible, cell.children[1].visible), (73, false, true));
-        assert_eq!(cell.children[1].children[0].var("asset_uri"), Some("style"));
+        assert_eq!(cell.children[1].children[0].image(), Some("style"));
     }
 
     #[test]
@@ -595,7 +594,7 @@ mod tests {
         let mut cell = named("", vec![named("image", Vec::new()), named("multiContainer", vec![named("multiCounter", Vec::new())])]);
         show_picture(&mut cell, offer_slot(3), None);
         show_copies(&mut cell, 5);
-        assert_eq!((&*cell.children[0].name, cell.children[0].var("asset_uri")), ("offer_icon_3", None));
+        assert_eq!((&*cell.children[0].name, cell.children[0].image()), ("offer_icon_3", None));
         assert_eq!(cell.children[1].children[0].caption, "x5");
     }
 }

@@ -275,7 +275,7 @@ impl MonitorTab {
                 let (x, y) = local?;
                 let (x0, x1, y0, y1) = MONITOR_HIT;
                 if x >= x0 && x <= x1 && y >= y0 && y <= y1 {
-                    let uri = node.find("monitor_image_2").and_then(|n| n.var("asset_uri")).unwrap_or_default().to_string();
+                    let uri = node.find("monitor_image_2").and_then(|n| n.image()).unwrap_or_default().to_string();
                     env.send("ProgressTreasureHunt", |w| {
                         w.str(TREASURE_HUNT).str(&uri);
                     });

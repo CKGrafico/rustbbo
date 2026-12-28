@@ -1,8 +1,8 @@
 use proto::messages::{EditRoomEvent, RoomAdError, RoomEventData};
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use crate::host::{Ctx, Event, Focus, Frame};
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 use crate::windows::field_errors::{self, Originals};
 use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize, text_width};
@@ -156,8 +156,8 @@ impl EventEditor {
         self.dialog.place(ctx);
         let state = &mut *ctx.state;
         for (field, text) in [(NAME, &self.name), (DESCRIPTION, &self.description)] {
-            let caret = Caret::of(state.focus.as_ref().filter(|focus| focus.is(OWNER, field)));
-            show_input(&mut self.dialog.window, field, text, caret);
+            let caret = Caret::when(state.focus.as_ref().filter(|focus| focus.is(OWNER, field)).is_some());
+            self.dialog.window.write(&[field], text, caret);
         }
         let Some(boot) = state.boot.as_ref() else { return };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)

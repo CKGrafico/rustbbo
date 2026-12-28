@@ -84,7 +84,7 @@ pub fn fill(window: &mut Window, group: &GroupDetails, texts: &Texts, badge: Opt
     window.show("manage_guild_region", group.is_guild && group.is_owner);
     let (icon, text) = role(group);
     if let Some(node) = window.node_mut("role_icon") {
-        node.vars.insert("asset_uri".into(), icon.into());
+        node.set_image(icon);
     }
     window.caption("membership_role", texts.get(text));
     window.arrange();

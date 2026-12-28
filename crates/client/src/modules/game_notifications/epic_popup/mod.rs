@@ -11,7 +11,6 @@ use crate::windows::dialog::Dialog;
 const VIEW: &str = "epic_popup_frame";
 const PICTURE: &str = "content_static_bitmap";
 const CLOSE: &str = "close_button";
-const ASSET: &str = "asset_uri";
 
 struct Popup {
     dialog: Dialog,
@@ -52,7 +51,7 @@ impl Module<Client> for EpicPopup {
         };
         let Some(mut root) = ctx.state.instantiate(VIEW) else { return };
         if let Some(picture) = root.find_mut(PICTURE) {
-            picture.vars.insert(ASSET.into(), image.as_str().into());
+            picture.set_image(image.as_str());
         }
         self.shown = Some(Popup { dialog: Dialog::new(Window::new(root)), waiting_for: Some(image) });
     }

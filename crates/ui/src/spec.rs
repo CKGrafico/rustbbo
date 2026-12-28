@@ -1,5 +1,6 @@
 use crate::layout::Node;
 use crate::param::H_CENTER;
+use crate::property;
 use crate::style::Etching;
 use crate::text::{AntiAlias, EtchingPosition, Rendering, TextStyles};
 use crate::wrap::Spaces;
@@ -89,14 +90,14 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         italic: node.var("italic").map_or(base.italic, |i| i == "true"),
         underline: node.var("underline").map_or(base.underline, |u| u == "true"),
         kerning: node.var("kerning").map_or(base.kerning, |k| k == "true"),
-        color: node.var("text_color").and_then(hex).or(base.color).unwrap_or(0) & 0xFF_FFFF,
+        color: node.var(property::TEXT_COLOR).and_then(hex).or(base.color).unwrap_or(0) & 0xFF_FFFF,
         align,
         field_align,
         rendering,
         etching,
-        caret: node.var("caret") == Some("true"),
+        caret: node.var(property::CARET) == Some("true"),
         wrap: node.var("word_wrap") == Some("true"),
-        spaces: if node.var("caret") == Some("true") { Spaces::Kept } else { Spaces::Hanging },
+        spaces: if node.var(property::CARET) == Some("true") { Spaces::Kept } else { Spaces::Hanging },
         multiline: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
         newlines: node.var("multiline") == Some("true"),
         max_chars: node.var("max_chars").and_then(|m| m.parse().ok()).unwrap_or(0),

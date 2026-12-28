@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::skin::Rect;
+use ui::tag;
 
 use super::form::Caption;
 
@@ -15,7 +16,6 @@ const HOVER_COLOR: u32 = 0xFFE0_E0E0;
 const SELECTED_COLOR: u32 = 0xFFB8_E2FC;
 const EVEN_COLOR: u32 = 0xFFEF_EFEF;
 const ODD_COLOR: u32 = 0xFFF9_F9FA;
-const ITEM_LIST: &str = "_ITEMLIST";
 const COLUMN_PREFIX: &str = "hierarchy_column_";
 pub const ROW_PREFIX: &str = "hierarchy_row_";
 const UNSELECTED: &str = "wired.ui.input.select";
@@ -244,7 +244,7 @@ impl Hierarchy {
         let selected_value = (!self.selected.is_empty()).then_some(self.value.as_str());
         if let Some(nodes) = node.find_mut("nodes") {
             nodes.resize(width - COLUMN_BORDER, height);
-            if let Some(list) = nodes.find_tag_mut(ITEM_LIST) {
+            if let Some(list) = nodes.find_tag_mut(tag::ITEMLIST) {
                 list.scroll = column.scroll;
                 list.children = level
                     .iter()
@@ -288,7 +288,7 @@ impl Hierarchy {
 }
 
 pub fn column_scroll(popup: &Node, depth: usize) -> i32 {
-    popup.find(&format!("{COLUMN_PREFIX}{depth}")).and_then(|c| c.find_tag(ITEM_LIST)).map_or(0, |list| list.scroll)
+    popup.find(&format!("{COLUMN_PREFIX}{depth}")).and_then(|c| c.find_tag(tag::ITEMLIST)).map_or(0, |list| list.scroll)
 }
 
 pub fn row_at(path: &[String]) -> Option<(usize, usize)> {

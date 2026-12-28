@@ -201,7 +201,7 @@ impl View {
         let mut window = self.error_info.take().unwrap_or_else(|| Window::new(boot.content.ui.wired_menu.error_info.root.clone()));
         set_caption(&mut window.root, "error_name", error.error_name.clone());
         if let Some(icon) = window.root.find_mut("type_icon") {
-            icon.vars.insert("asset_uri".into(), format!("icon_wired_{}_png", error.category.to_lowercase()).into());
+            icon.set_image(format!("icon_wired_{}_png", error.category.to_lowercase()));
         }
         set_caption(&mut window.root, "error_text", env.loc(&format!("wiredmenu.error_info.{}", error.error_id)));
         crate::windows::autosize(&mut window, &boot.content.ui, &mut env.ctx.state.text);

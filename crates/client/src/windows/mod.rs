@@ -21,6 +21,7 @@ mod painter;
 pub mod panel;
 pub mod path;
 pub mod placeholders;
+pub mod question;
 pub mod reading;
 mod repaint;
 pub mod rich_html;

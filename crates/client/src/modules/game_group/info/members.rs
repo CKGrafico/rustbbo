@@ -128,7 +128,7 @@ fn set_close_icons(region: &mut Node, over: bool) {
 fn set_link_color(entry: &mut Node, hover: bool) {
     if let Some(link) = entry.find_mut("action_link") {
         let color = if hover { LINK_HOVER } else { LINK_NORMAL };
-        link.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+        link.set_text_color(format!("0x{color:06x}"));
     }
 }
 

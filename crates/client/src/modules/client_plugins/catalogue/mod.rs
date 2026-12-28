@@ -3,6 +3,7 @@ mod views;
 mod window;
 
 use framework::{Manifest, Module, ModuleDef};
+use ui::window::Caret;
 
 use self::items::{Group, Item, Preview};
 use self::window::{CatalogueWindow, Click};
@@ -10,7 +11,6 @@ use crate::additions::CATALOGUE_LINK;
 use crate::host::{Client, Ctx, Event, Focus, Frame, State};
 use crate::modules::game_sound::SoundRequest;
 use crate::search::fuzzy::{self, Match, Query};
-use crate::windows::dialog::{Caret, show_input};
 use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, panel};
 
@@ -184,7 +184,7 @@ impl Module<Client> for Catalogue {
         view.fit(state.screen.size());
         view.refresh(state, |index| self.found.get(index)?.item(&self.groups, &self.furni));
         let editing = state.focus.as_ref().filter(|focus| focus.is(NAME, SEARCH));
-        show_input(&mut view.window, SEARCH, &self.search, Caret::of(editing));
+        view.window.write(&[SEARCH], &self.search, Caret::when(editing.is_some()));
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .window(&mut view.window, &mut state.ui);
     }

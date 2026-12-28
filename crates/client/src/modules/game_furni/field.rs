@@ -1,8 +1,6 @@
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use crate::host::{Focus, State};
-
-const CARET: &str = "caret";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FieldChange {
@@ -55,7 +53,7 @@ impl Field {
     fn show(&self, window: &mut Window) {
         if let Some(node) = window.node_mut(self.node) {
             self.text.clone_into(&mut node.caption);
-            node.vars.insert(CARET.into(), if self.focused { "true" } else { "false" }.into());
+            node.set_caret(Caret::when(self.focused));
         }
     }
 

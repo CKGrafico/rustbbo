@@ -101,10 +101,6 @@ fn items(gamedata: &Gamedata, key: &str) -> Vec<Item> {
     list.split(';').filter_map(item).collect()
 }
 
-fn set_image(node: &mut Node, asset: &str) {
-    node.vars.insert("asset_uri".into(), asset.into());
-}
-
 impl Showcase {
     fn open(ctx: &mut Ctx, key: &str) -> Option<Self> {
         let boot = ctx.state.boot.clone()?;
@@ -158,7 +154,7 @@ impl Showcase {
         if let Some(pages) = self.panel.window.node_mut(PAGES) {
             for (index, page) in pages.children.iter_mut().enumerate() {
                 if let Some(image) = page.find_mut(PAGE_IMAGE) {
-                    set_image(image, if index == target { PAGE_ON } else { PAGE_OFF });
+                    image.set_image(if index == target { PAGE_ON } else { PAGE_OFF });
                 }
             }
         }

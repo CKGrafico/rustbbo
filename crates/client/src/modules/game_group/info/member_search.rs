@@ -2,6 +2,7 @@ use ahash::AHashSet;
 use avatar::figure::parse_figure;
 use proto::messages::GroupMembers;
 use render::Quad;
+use ui::property;
 use ui::window::{Caret, Window};
 
 use super::members::{AVATAR_PREFIX, PAGE_RATE_LIMIT, SEARCH_DELAY};
@@ -222,7 +223,7 @@ impl Groups {
         let focus = ctx.state.focus.as_ref();
         let filter_focused = focus.is_some_and(|f| f.is(NAME, FILTER_FIELD));
         let placeholder = !filter_focused && self.search.filter.is_empty();
-        window.set_var(&[FILTER_INPUT], "text_color", if placeholder { PLACEHOLDER_COLOR } else { INPUT_COLOR });
+        window.set_var(&[FILTER_INPUT], property::TEXT_COLOR, if placeholder { PLACEHOLDER_COLOR } else { INPUT_COLOR });
         let hint = if placeholder { boot.gamedata.texts.get(SEARCH_HINT) } else { None };
         let shown = if placeholder { hint.as_deref().unwrap_or(SEARCH_HINT) } else { &self.search.filter };
         window.write(&[FILTER_INPUT], shown, Caret::when(filter_focused));

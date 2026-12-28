@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::param::{PARENT_CONTEXT, RESIZE_TO_CHILDREN};
+use ui::property;
 use ui::skin::Rect;
 
 pub const TYPE: &str = "balloon";
@@ -61,7 +62,7 @@ pub fn build(node: &mut Node) {
         rect,
         params: PARENT_CONTEXT,
         color: node.color,
-        vars: [("asset_uri".into(), asset.into())].into_iter().collect(),
+        vars: [(property::ASSET_URI.into(), asset.into())].into_iter().collect(),
         ..Node::default()
     };
     node.kind = "container".into();

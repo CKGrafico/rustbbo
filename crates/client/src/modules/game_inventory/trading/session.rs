@@ -1,15 +1,16 @@
 use proto::messages::{TradeNftAssets, TradeOpenFailed, TradeSilver, TradingAccept, TradingClose, TradingItemList, TradingOpen, UnitKind};
 use proto::wire::Reader;
 use ui::skin::State;
+use ui::window::Caret;
 
 use super::model::{InvalidTransition, OfferedKind};
 use super::view::{self, Side, TradeClick};
 use super::{COMMIT_ERROR_ENABLED, COUNT_FIELD, WARNING_ENABLED, enabled};
 use crate::host::{Ctx, Event, Focus};
-use crate::session::recycler::RecyclerEvent;
 use crate::modules::game_inventory::collectibles::trading_enabled;
 use crate::modules::game_inventory::view::{Category, PLACE_BUTTON};
 use crate::modules::game_inventory::{Inventory, NAME};
+use crate::session::recycler::RecyclerEvent;
 use crate::windows::path::has;
 
 const POST_IT: i32 = 5;
@@ -176,7 +177,9 @@ impl Inventory {
 
     pub(in crate::modules::game_inventory) fn unlocked_count(&self, index: usize) -> i32 {
         let group = &self.groups[index];
-        if group.category == POST_IT || (self.trading.locked_refs().is_empty() && self.selling.locked.is_empty() && self.recycled.is_empty()) {
+        if group.category == POST_IT
+            || (self.trading.locked_refs().is_empty() && self.selling.locked.is_empty() && self.recycled.is_empty())
+        {
             return group.count();
         }
         group.items.iter().filter(|i| !self.is_locked(i.ref_id)).count() as i32
@@ -247,10 +250,8 @@ impl Inventory {
             if input.caption != *caption {
                 input.caption.clone_from(caption);
             }
-            let caret = if typed.is_some() { "true" } else { "false" };
-            if input.var("caret") != Some(caret) {
-                input.vars.insert("caret".into(), caret.into());
-            }
+            let caret = Caret::when(typed.is_some());
+            input.set_caret(caret);
         });
     }
 }
@@ -268,7 +269,8 @@ mod tests {
 
     fn stocked() -> (Engine, Bus<Client>, Inventory) {
         let engine = Engine::new(Settings::default(), |_| {});
-        let stacked = InventoryItem { type_id: 7, tradeable: true, groupable: true, expires_in: -1, flat_id: -1, ..InventoryItem::default() };
+        let stacked =
+            InventoryItem { type_id: 7, tradeable: true, groupable: true, expires_in: -1, flat_id: -1, ..InventoryItem::default() };
         let item = |id: i32| InventoryItem { id, ref_id: id, ..stacked.clone() };
         let mut inventory = Inventory { items: (1..=OWNED).map(item).collect(), loaded: true, ..Inventory::default() };
         inventory.wired.model.sub_page_shown(true);

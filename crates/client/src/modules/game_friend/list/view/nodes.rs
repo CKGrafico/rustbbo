@@ -23,7 +23,7 @@ pub(super) fn show<'a>(node: &'a mut Node, name: &str, visible: bool) -> Option<
 pub fn prepare_bitmap(node: &mut Node, asset: &str) {
     let target = if matches!(&*node.kind, "bitmap" | "static_bitmap") { Some(node) } else { node.find_tag_mut("bitmap") };
     let Some(bitmap) = target else { return };
-    bitmap.vars.insert("asset_uri".into(), format!("{asset}_png").into());
+    bitmap.set_image(format!("{asset}_png"));
     bitmap.vars.insert("fit_size_to_contents".into(), "true".into());
 }
 
@@ -34,7 +34,7 @@ pub(super) fn refresh_button(node: &mut Node, name: &str, visible: bool) {
 }
 
 pub(super) fn set_text_color(node: &mut Node, color: u32) {
-    node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+    node.set_text_color(format!("0x{color:06x}"));
 }
 
 pub(super) fn lowest_point(node: &Node) -> i32 {

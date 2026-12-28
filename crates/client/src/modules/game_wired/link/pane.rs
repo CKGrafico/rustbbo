@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use crate::content::UiContent;
 use crate::host::{Frame, State};
@@ -85,7 +85,7 @@ impl<R: TableRow> Pane<R> {
 
     pub fn status_color(&mut self, color: u32) {
         if let Some(node) = self.dialog.window.node_mut(STATUS) {
-            node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+            node.set_text_color(format!("0x{color:06x}"));
         }
     }
 
@@ -100,10 +100,8 @@ impl<R: TableRow> Pane<R> {
             if input.caption != self.name {
                 input.caption.clone_from(&self.name);
             }
-            let caret = if typed.is_some() { "true" } else { "false" };
-            if input.var("caret") != Some(caret) {
-                input.vars.insert("caret".into(), caret.into());
-            }
+            let caret = Caret::when(typed.is_some());
+            input.set_caret(caret);
         }
     }
 

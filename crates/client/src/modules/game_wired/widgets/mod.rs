@@ -6,6 +6,7 @@ mod value_input;
 
 use ui::layout::Node;
 use ui::skin::State;
+use ui::window::Caret;
 
 use self::palette::palette_node;
 use super::controls::SliderBar;
@@ -59,7 +60,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                         field.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.as_str().into());
                     }
                     if focused {
-                        field.vars.insert("caret".into(), "true".into());
+                        field.set_caret(Caret::Shown);
                     }
                     if input.disabled {
                         field.state = State::Disabled;
@@ -194,7 +195,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         node.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tooltip.into());
         let asset = s::asset_full_name(self.style.kind, button.asset, |n| self.env.has_asset(n));
         if let Some(image) = node.find_mut(ASSET_IMAGE) {
-            image.vars.insert("asset_uri".into(), asset.into());
+            image.set_image(asset);
         }
         at(node, 0, 0)
     }

@@ -1,12 +1,13 @@
 use super::group_actions::join;
-use super::{Groups, NAME, PAGE_FIELD, confirm, details, members, profile_view, room_info};
+use super::{Groups, NAME, PAGE_FIELD, details, members, profile_view, room_info};
 use crate::host::Ctx;
+use crate::windows::question;
 use ui::window::CLOSE_BUTTON;
 
 impl Groups {
     pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(index) = self.confirms.iter().rposition(|c| c.window.accepts(&ctx.state.ui, x, y)) {
-            if let Some(answer) = self.confirms[index].window.hit(x, y).and_then(|p| confirm::classify(&p)) {
+            if let Some(answer) = self.confirms[index].window.hit(x, y).and_then(|p| question::answer(&p)) {
                 self.answer(ctx, index, answer);
             }
             return;

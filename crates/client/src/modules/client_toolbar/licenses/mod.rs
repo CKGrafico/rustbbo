@@ -3,6 +3,7 @@ mod views;
 
 use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef};
+use ui::tag;
 
 use self::list::License;
 use crate::host::{Client, Ctx, Event, Frame, State};
@@ -17,7 +18,6 @@ const LABEL: &str = "licenses_label";
 const MENU: &str = "licenses_menu";
 const TEXT: &str = "license_text";
 const SCROLL: &str = "license_scroll";
-const ITEMS_TAG: &str = "_ITEMLIST";
 const TITLE_TEXT: (&str, &str) = ("memenu.settings.other.licenses", "Third-party licenses");
 const SELECT_TEXT: (&str, &str) = ("memenu.settings.licenses.select", "Select a library");
 const LOADING_TEXT: (&str, &str) = ("memenu.settings.licenses.loading", "Loading licenses...");
@@ -63,7 +63,7 @@ impl View {
         self.panel.caption(TEXT, text);
         if let Some(list) = self.panel.window.node_mut(SCROLL) {
             list.scroll = 0;
-            if let Some(items) = list.find_tag_mut(ITEMS_TAG) {
+            if let Some(items) = list.find_tag_mut(tag::ITEMLIST) {
                 items.scroll = 0;
             }
         }

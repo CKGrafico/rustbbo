@@ -1,15 +1,15 @@
 use proto::messages::{ChangeUserNameInRoom, CheckUserName, NameCheck, NameResult};
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::tag;
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::{NAME, texts};
 use crate::content::UiContent;
-use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
 use crate::content::localization::fill;
+use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
 
 const FIELD: &str = "welcome_name";
-const CONTENT: &str = "_CONTENT";
 const MAIN: &str = "main_view";
 const SELECTION: &str = "selection_view";
 const CONFIRMATION: &str = "confirmation_view";
@@ -129,7 +129,7 @@ impl Welcome {
         if self.window.is_none() {
             let layouts = &boot.content.ui.name_change;
             let mut root = layouts.welcome.root.clone();
-            if let Some(content) = root.find_tag_mut(CONTENT) {
+            if let Some(content) = root.find_tag_mut(tag::CONTENT) {
                 if let Some(main) = content.children.first_mut() {
                     main.name = MAIN.into();
                 }
@@ -160,7 +160,7 @@ impl Welcome {
         }
         self.panel = Some(panel);
         let size = window.root.find(panel.node()).map(|n| (n.rect.w, n.rect.h));
-        let content = window.root.find_tag(CONTENT).map(|n| (n.rect.w, n.rect.h));
+        let content = window.root.find_tag(tag::CONTENT).map(|n| (n.rect.w, n.rect.h));
         if let (Some(view), Some(content)) = (size, content) {
             let (w, h) = (window.root.rect.w + view.0 - content.0, window.root.rect.h + view.1 - content.1);
             window.root.resize(w, h);
@@ -386,7 +386,7 @@ impl Welcome {
         let text = self.input.clone();
         self.set(INPUT, |n| {
             n.caption = text;
-            n.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            n.set_caret(Caret::when(focused));
         });
     }
 }

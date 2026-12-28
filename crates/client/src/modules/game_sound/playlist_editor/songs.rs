@@ -107,10 +107,7 @@ mod tests {
     }
 
     fn pictures(rows: &[Node]) -> Vec<(&str, Option<u32>)> {
-        rows.iter()
-            .filter_map(|row| row.find(DISK_PICTURE))
-            .map(|picture| (picture.var("asset_uri").unwrap_or(""), picture.color))
-            .collect()
+        rows.iter().filter_map(|row| row.find(DISK_PICTURE)).map(|picture| (picture.image().unwrap_or(""), picture.color)).collect()
     }
 
     #[test]

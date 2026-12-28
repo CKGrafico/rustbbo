@@ -56,7 +56,7 @@ const HIDDEN: [&str; 14] = [
 fn show_nft(window: &mut Window) {
     if let Some(icon) = window.node_mut(NFT_ICON) {
         icon.kind = "static_bitmap".into();
-        icon.vars.insert("asset_uri".into(), NFT_ASSET.into());
+        icon.set_image(NFT_ASSET);
     }
     if let Some(indicator) = window.node_mut(NFT_INDICATOR) {
         indicator.visible = true;

@@ -253,7 +253,7 @@ fn nonzero(ms: f64) -> f64 {
 pub fn icon_slot(root: &mut Node, asset: &str) {
     if let Some(icon) = root.find_tag_mut(ICON_TAG) {
         icon.kind = "static_bitmap".into();
-        icon.vars.insert("asset_uri".into(), asset.into());
+        icon.set_image(asset);
         icon.vars.insert("pivot_point".into(), "center".into());
         icon.vars.insert("square_icon".into(), "true".into());
     }
@@ -261,7 +261,7 @@ pub fn icon_slot(root: &mut Node, asset: &str) {
 
 pub fn static_icon(root: &mut Node, asset: &str) {
     if let Some(icon) = root.find_tag_mut(STATIC_ICON_TAG) {
-        icon.vars.insert("asset_uri".into(), asset.into());
+        icon.set_image(asset);
     }
 }
 

@@ -2,9 +2,10 @@ use assets::gamedata::Gamedata;
 use proto::messages::ChestStorage;
 use render::Quad;
 use ui::layout::Node;
+use ui::tag;
 
 use super::super::storage::{Group, POSTER, matches};
-use super::{ChestWindow, GRID, ITEM_GRID, ITEM_PREFIX, Look, PREVIEW};
+use super::{ChestWindow, GRID, ITEM_PREFIX, Look, PREVIEW};
 use crate::imaging::item_overlay;
 
 const ICON_PREFIX: &str = "chest_icon_";
@@ -63,7 +64,7 @@ impl ChestWindow {
         }
         self.icons = icons;
         self.window.show("no_items_text", nodes.is_empty());
-        if let Some(grid) = self.window.node_mut(GRID).and_then(|g| g.find_tag_mut(ITEM_GRID)) {
+        if let Some(grid) = self.window.node_mut(GRID).and_then(|g| g.find_tag_mut(tag::ITEMGRID)) {
             grid.children = nodes;
         }
         self.outline();

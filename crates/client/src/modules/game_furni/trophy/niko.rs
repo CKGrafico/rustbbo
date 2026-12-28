@@ -34,7 +34,7 @@ impl Niko {
 
 fn image(window: &mut Window, node: &str, name: &str) {
     if let Some(node) = window.node_mut(node) {
-        node.vars.insert("asset_uri".into(), format!("${{image.library.url}}niko/{name}.png").into());
+        node.set_image(format!("${{image.library.url}}niko/{name}.png"));
     }
 }
 

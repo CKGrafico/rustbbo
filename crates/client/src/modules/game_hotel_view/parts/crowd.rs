@@ -2,7 +2,7 @@ use proto::messages::{ConcurrentUsersGoal, ConcurrentUsersState};
 use ui::layout::Node;
 
 use crate::modules::game_hotel_view::config::parse_int;
-use crate::modules::game_hotel_view::kit::{Kit, caption, colorize, image, set_image, show};
+use crate::modules::game_hotel_view::kit::{Kit, caption, colorize, image, show};
 use crate::modules::game_hotel_view::live::{Headings, Live, Outbox, Reply, Request};
 use crate::windows::path::has;
 
@@ -35,7 +35,7 @@ impl CrowdMeter {
         let param = |index: usize| params.get(index).copied().unwrap_or_default();
         let mut node = kit.widget("element_concurrentusersmeter")?;
         (node.rect.x, node.rect.y) = (parse_int(param(2)).unwrap_or(0), parse_int(param(3)).unwrap_or(0));
-        set_image(&mut node, param(1));
+        node.set_image(param(1));
         Some(Self { node, uri: param(1).to_owned(), fitted: false, stale: false })
     }
 }
@@ -49,7 +49,7 @@ impl Live for CrowdMeter {
         if let Reply::ConcurrentUsers(goal) = reply
             && let Some(uri) = meter_image(goal).filter(|uri| *uri != self.uri)
         {
-            set_image(&mut self.node, uri.as_str());
+            self.node.set_image(uri.as_str());
             self.uri = uri;
             (self.fitted, self.stale) = (false, true);
         }

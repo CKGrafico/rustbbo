@@ -1,7 +1,8 @@
 use ui::layout::Node;
 use ui::param::{EXPAND_TO_CHILDREN, H_STRETCH, PARENT_CONTEXT};
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::tag;
+use ui::window::{Caret, Window};
 
 use super::form::{ControlId, Pick};
 use super::hit::Hit;
@@ -22,7 +23,6 @@ const HINT_TEXT: &str = "generic.search";
 const HINT_BLEND: f32 = 0.5;
 const ITEM_LIST: &str = "_DROPLIST_ITEMLIST";
 const MARGIN: i32 = 4;
-const LIST_ITEMS: &str = "_ITEMLIST";
 const ROWS_SHOWN: i32 = 12;
 
 #[derive(Debug)]
@@ -73,7 +73,7 @@ impl Search {
         let mut hint = style.text(false);
         if let Some(field) = input.find_mut(INPUT_FIELD) {
             field.caption.clone_from(&self.text);
-            field.vars.insert("caret".into(), "true".into());
+            field.set_caret(Caret::Shown);
             hint.rect = field.rect;
         }
         if self.text.is_empty() {
@@ -90,7 +90,7 @@ impl Search {
         menu.items = self.listed.iter().filter_map(|&i| self.menu.items.get(i).cloned()).collect();
         let selected = self.selected.and_then(|option| self.listed.iter().position(|&listed| listed == option));
         let mut window = drop_list(ui, text, &menu, self.anchor, selected, (desktop.0, i32::MAX / 2));
-        let row = window.root.find_tag(LIST_ITEMS).and_then(|items| items.children.first()).map_or(0, |row| row.rect.h);
+        let row = window.root.find_tag(tag::ITEMLIST).and_then(|items| items.children.first()).map_or(0, |row| row.rect.h);
         let scrolls = self.listed.len() as i32 > ROWS_SHOWN;
         let width = window.root.rect.w;
         let mut input = self.field(style, width - 2 * MARGIN);
@@ -104,7 +104,7 @@ impl Search {
             list.params &= !EXPAND_TO_CHILDREN;
             list.resize(list.rect.w, height - 2 * border);
             list.rect.y = border + lowered;
-            if let Some(items) = list.find_tag_mut(LIST_ITEMS) {
+            if let Some(items) = list.find_tag_mut(tag::ITEMLIST) {
                 let width = items.rect.w;
                 for row in items.children.iter_mut().filter(|_| scrolls) {
                     row.params |= PARENT_CONTEXT;

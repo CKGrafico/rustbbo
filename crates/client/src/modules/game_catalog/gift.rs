@@ -4,7 +4,7 @@ use assets::gamedata::{Gamedata, Variables, color_index};
 use proto::messages::{GiftPurchase, GiftWrappingConfiguration};
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::suggestions::{Step, Suggestions, row_of};
 use crate::content::localization::Params;
@@ -139,7 +139,7 @@ impl GiftDialog {
             && let Some(n) = root.find_mut("gift_card")
         {
             let library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
-            n.vars.insert("asset_uri".into(), format!("{library}Giftcards/{card}.png").into());
+            n.set_image(format!("{library}Giftcards/{card}.png"));
         }
         for name in ["show_face_checkbox", "show_face_checkbox_title"] {
             if let Some(n) = root.find_mut(name) {
@@ -309,9 +309,9 @@ impl GiftDialog {
                 self.window.show("message_from", self.show_face);
                 if let Some(n) = self.window.node_mut(AVATAR_IMAGE) {
                     if self.show_face {
-                        n.vars.remove("asset_uri");
+                        n.take_image();
                     } else {
-                        n.vars.insert("asset_uri".into(), INCOGNITO.into());
+                        n.set_image(INCOGNITO);
                     }
                 }
                 return;
@@ -328,7 +328,7 @@ impl GiftDialog {
         ] {
             if let Some(n) = self.window.root.find_mut(input) {
                 n.caption = value.clone();
-                n.vars.insert("caret".into(), if focus == Some(field) { "true" } else { "false" }.into());
+                n.set_caret(Caret::when(focus == Some(field)));
             }
             if let Some(n) = self.window.root.find_mut(hint) {
                 n.caption = text(texts, key);

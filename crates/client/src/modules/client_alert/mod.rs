@@ -7,13 +7,9 @@ use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::engine::browser;
 use crate::host::{Alert, AlertKind, AlertLink, Client, ConfirmAction, Ctx, Event, Frame, Notice};
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, question};
 
-const OK_BUTTON: &str = "_alert_button_ok";
-const CANCEL_BUTTON: &str = "_alert_button_cancel";
-const BUTTON_LIST: &str = "_alert_button_list";
-const UNUSED_BUTTONS: [&str; 2] = ["_alert_button_cancel", "_alert_button_custom"];
-const DESCRIPTION: &str = "DESCRIPTION";
+const UNUSED_BUTTONS: [&str; 2] = [question::CANCEL, question::CUSTOM];
 const CLIENT_LINK: &str = "event:";
 const COLLECTIBLES_TITLE: u32 = 0x2A_2A_2A;
 
@@ -26,8 +22,8 @@ enum Answer {
 
 fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|p| match p.as_str() {
-        "_alert_button_ok" | "close_button" => Some(Answer::Ok),
-        "_alert_button_cancel" | CLOSE_BUTTON => Some(Answer::Cancel),
+        question::OK | "close_button" => Some(Answer::Ok),
+        question::CANCEL | CLOSE_BUTTON => Some(Answer::Cancel),
         simple::LINK => Some(Answer::Link),
         _ => None,
     })
@@ -63,16 +59,12 @@ fn title_color(kind: &AlertKind) -> Option<u32> {
 }
 
 fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Window {
-    let mut root = template.clone();
-    root.set_caption(&text(&alert.title));
+    let mut root = question::root(template, &text(&alert.title), &text(&alert.summary));
     if let Some(color) = title_color(&alert.kind) {
         root.colorize(color);
     }
-    if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
-        summary.caption = text(&alert.summary);
-    }
     if matches!(alert.kind, AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) | AlertKind::AlertLabelled { .. })
-        && let Some(list) = root.find_mut(BUTTON_LIST)
+        && let Some(list) = root.find_mut(question::BUTTONS)
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
@@ -81,7 +73,7 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
         AlertKind::AlertLabelled { ok, .. } => (Some(ok), None),
         _ => (None, None),
     };
-    for (name, label) in [(OK_BUTTON, ok), (CANCEL_BUTTON, cancel)] {
+    for (name, label) in [(question::OK, ok), (question::CANCEL, cancel)] {
         if let (Some(button), Some(label)) = (root.find_mut(name), label) {
             button.set_caption(&text(label));
         }
@@ -210,7 +202,7 @@ mod tests {
     #[test]
     fn buttons_answer_the_dialog() {
         let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(classify(&path(&["_alert_frame", "_alert_button_list", "_alert_button_ok"])), Some(Answer::Ok));
+        assert_eq!(classify(&path(&["_alert_frame", question::BUTTONS, question::OK])), Some(Answer::Ok));
         assert_eq!(classify(&path(&["_alert_frame", CLOSE_BUTTON])), Some(Answer::Cancel));
         assert_eq!(classify(&path(&["_alert_frame"])), None);
         assert_eq!(classify(&path(&["", "list", "list_bottom", "close_button"])), Some(Answer::Ok));

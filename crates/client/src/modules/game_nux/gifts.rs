@@ -77,7 +77,7 @@ fn option(template: &Node, index: usize, gift: &NewUserGift, names: &Names) -> N
         heading.caption = names.gift(gift);
     }
     if let (Some(picture), Some(thumbnail)) = (option.find_mut(PICTURE), &gift.thumbnail) {
-        picture.vars.insert("asset_uri".into(), format!("{IMAGE_LIBRARY}{thumbnail}").into());
+        picture.set_image(format!("{IMAGE_LIBRARY}{thumbnail}"));
     }
     if let Some(button) = option.find_mut(BUTTON) {
         button.name = format!("{GIFT_PREFIX}{index}").into();

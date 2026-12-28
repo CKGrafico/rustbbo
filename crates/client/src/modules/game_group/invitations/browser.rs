@@ -1,11 +1,11 @@
 use proto::messages::{GroupSearchResult, GroupSection, GroupSummary, ListedGroup, ListedGroupDetail, ReceivedGroupInvitation};
+use ui::window::Caret;
 
 use super::inbox::Inbox;
 use super::pages::{GroupPages, PAGE_SIZE, Page, Received};
 use super::window::{OverviewWindow, Paging, Scroll, Status, empty_text};
 use super::{NAME, SEARCH};
 use crate::host::{Ctx, Focus};
-use crate::windows::dialog::Caret;
 
 const SEARCH_DELAY: f64 = 0.3;
 const MAX_SEARCH: usize = 30;
@@ -258,7 +258,7 @@ impl Browser {
             return;
         }
         let focus = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, SEARCH));
-        let caret = Caret::of(focus);
+        let caret = Caret::when(focus.is_some());
         if let Some(typed) = focus.map(|focus: &Focus| &focus.text).filter(|typed| **typed != self.typed) {
             self.typed.clone_from(typed);
             self.search = accepted_search(&self.typed);

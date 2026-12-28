@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use assets::gamedata::{Gamedata, Variables};
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::entries::{Choice, Entry, Kind, owners};
 use crate::content::UiContent;
@@ -189,10 +189,8 @@ impl Panel {
             if input.caption != self.text {
                 input.caption.clone_from(&self.text);
             }
-            let caret = if typed.is_some() { "true" } else { "false" };
-            if input.var("caret") != Some(caret) {
-                input.vars.insert("caret".into(), caret.into());
-            }
+            let caret = Caret::when(typed.is_some());
+            input.set_caret(caret);
         }
         changed
     }

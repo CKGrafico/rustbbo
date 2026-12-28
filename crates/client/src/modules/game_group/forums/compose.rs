@@ -1,6 +1,6 @@
 use proto::messages::{ForumData, ForumMessage, ForumThread, PostForumMessage};
 use render::Quad;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::markup::quoted_line;
 use super::rows::{Look, set_caption};
@@ -198,7 +198,7 @@ impl Compose {
                     input.caption.clone_from(text);
                 }
                 let caret = focus.is_some_and(|focus| focus.field == field);
-                input.vars.insert("caret".into(), if caret { "true" } else { "false" }.into());
+                input.set_caret(Caret::when(caret));
             }
         }
     }

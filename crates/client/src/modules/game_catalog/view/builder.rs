@@ -1,6 +1,7 @@
 use ui::layout::Node;
+use ui::tag;
 
-use super::{CatalogView, set_var};
+use super::CatalogView;
 use crate::content::{CatalogLayouts, UiContent};
 use crate::engine::text::TextCache;
 use crate::modules::game_catalog::price::{Price, fill_price};
@@ -114,7 +115,7 @@ impl CatalogView {
             BuilderError::Shown { icon, message } => {
                 self.window.show(ERROR_CONTAINER, true);
                 if let Some(n) = self.window.node_mut(ERROR_ICON) {
-                    set_var(n, "asset_uri", icon);
+                    n.set_image(*icon);
                 }
                 self.window.caption(ERROR_MESSAGE, message.clone());
             }
@@ -145,7 +146,7 @@ impl CatalogView {
         let price_template = self.templates.price.clone();
         let currency = &self.currency;
         for (name, loyalty) in [(ADDONS_LIST, false), (LOYALTY_LIST, true)] {
-            let Some(list) = self.window.root.find_mut(name).and_then(|l| l.find_tag_mut("_ITEMLIST")) else { continue };
+            let Some(list) = self.window.root.find_mut(name).and_then(|l| l.find_tag_mut(tag::ITEMLIST)) else { continue };
             if list.children.is_empty() {
                 continue;
             }

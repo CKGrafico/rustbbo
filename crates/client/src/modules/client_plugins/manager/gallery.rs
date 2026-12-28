@@ -216,7 +216,7 @@ impl Viewer {
         let (width, height) = size(picture, times);
         let captions = [(VIEW, title.to_owned())];
         let mut window = state.views.window(VIEW, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &captions)?;
-        window.node_mut(WHOLE)?.vars.insert("asset_uri".into(), asset.as_str().into());
+        window.node_mut(WHOLE)?.set_image(asset.as_str());
         window.root.resize(width as i32 + FRAME.0, height as i32 + FRAME.1);
         window.arrange();
         window.center(desktop);

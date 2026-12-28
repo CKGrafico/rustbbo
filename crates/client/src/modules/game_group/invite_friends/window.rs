@@ -3,13 +3,13 @@ use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::Friend;
 use render::Quad;
 use ui::layout::Node;
-use ui::window::{CLOSE_BUTTON, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::ledger::{InviteState, Ledger};
 use crate::content::localization::fill;
 use crate::host::{Ctx, Frame, State};
 use crate::imaging::portrait::{FaceIcon, Faces};
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 use crate::windows::{WindowPainter, autosize, disable_section, lists};
 
 const VIEW: &str = "group_invite_friends";
@@ -234,7 +234,7 @@ impl InviteWindow {
     }
 
     pub fn show_search(&mut self, caret: Caret) {
-        show_input(&mut self.dialog.window, INPUT, &self.search, caret);
+        self.dialog.window.write(&[INPUT], &self.search, caret);
         self.dialog.window.show(PLACEHOLDER, self.search.is_empty());
     }
 

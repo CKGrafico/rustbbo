@@ -1,8 +1,8 @@
 use ui::layout::Node;
 use ui::skin::Rect;
 
+use super::CatalogView;
 use super::page::{product_panel, product_view};
-use super::{CatalogView, set_var};
 
 const EXTRA: &str = "dynamic_badge";
 const BACKGROUND: &str = "asset_image";
@@ -44,7 +44,7 @@ impl ProductExtra {
         (extra.rect.x, extra.rect.y) = self.place(panel);
         if let Some(background) = extra.find_mut(BACKGROUND) {
             background.resize(width, height);
-            set_var(background, "asset_uri", asset);
+            background.set_image(asset);
         }
         let (badge, style) = match self {
             Self::Badge(url) => (Some(url), None),
@@ -56,8 +56,8 @@ impl ProductExtra {
             node.visible = picture.is_some();
             if let Some(url) = picture {
                 node.kind = "static_bitmap".into();
-                set_var(node, "asset_uri", url);
-                set_var(node, "pivot_point", "center");
+                node.set_image(url.as_str());
+                node.write_var("pivot_point", "center");
             }
         }
         extra

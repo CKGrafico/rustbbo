@@ -103,7 +103,7 @@ impl Prizes {
             }
         }
         if let Some(icon) = row.find_mut("star_icon") {
-            icon.vars.insert("asset_uri".into(), format!("star_small_{}", star(level.id)).into());
+            icon.set_image(format!("star_small_{}", star(level.id)));
         }
         let pictures = Pictures::new(boot, &state.assets.aliases);
         if let Some(grid) = row.find_mut("itemGrid") {

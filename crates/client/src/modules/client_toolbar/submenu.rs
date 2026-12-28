@@ -16,7 +16,7 @@ pub fn highlight(window: &mut Window, item: &str, on: bool) {
     window.show(&format!("{item}_icon_color"), on);
     window.show(&format!("{item}_icon_grey"), !on);
     if let Some(text) = window.node_mut(item).and_then(|n| n.find_mut(FIELD_TEXT)) {
-        text.vars.insert("text_color".into(), if on { HOVER_TEXT } else { TEXT }.into());
+        text.set_text_color(if on { HOVER_TEXT } else { TEXT });
     }
 }
 

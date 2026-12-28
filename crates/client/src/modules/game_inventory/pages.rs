@@ -171,7 +171,7 @@ impl Pages {
                     part.color = Some(paint.fill);
                     part.vars.insert("stroke_color".into(), paint.stroke.into());
                 } else {
-                    part.vars.insert("text_color".into(), paint.text.into());
+                    part.set_text_color(paint.text);
                 }
             }
         }

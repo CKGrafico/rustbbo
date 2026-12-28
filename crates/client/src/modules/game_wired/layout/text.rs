@@ -19,7 +19,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             node.vars.insert("font_size".into(), size.to_string().into());
         }
         if let Some(color) = t.color {
-            node.vars.insert("text_color".into(), hex(color));
+            node.set_text_color(hex(color));
         }
         if t.underline {
             node.vars.insert("underline".into(), "true".into());

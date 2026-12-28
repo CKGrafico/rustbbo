@@ -5,7 +5,6 @@ const BUTTON: &str = "slider_button";
 const MOVEMENT_AREA: &str = "slider_movement_area";
 const BASE: &str = "slider_base";
 const SHAFT: &str = "shaft_click_area";
-const ASSET_URI: &str = "asset_uri";
 
 #[derive(Debug, Default)]
 pub struct StrengthSlider {
@@ -28,7 +27,7 @@ impl StrengthSlider {
         let range = width(window, MOVEMENT_AREA) - width(window, BUTTON);
         for (name, asset) in [(BASE, "camera_fx_slider_bottom_active"), (BUTTON, "camera_fx_slider_button")] {
             if let Some(node) = window.node_mut(name) {
-                node.vars.insert(ASSET_URI.into(), asset.into());
+                node.set_image(asset);
             }
         }
         let slider = Self { base_width, range: range.max(1), grabbed: None };

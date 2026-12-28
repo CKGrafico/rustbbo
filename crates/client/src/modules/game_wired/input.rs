@@ -6,14 +6,10 @@ use super::search_menu::{self, Search};
 use super::style::WiredStyle;
 use super::{FIELD, ModeMenu, NAME, Surface, Wired, texts, toast};
 use crate::host::{Ctx, Focus};
-use crate::windows::copying;
-use crate::windows::path::has;
-use ui::window::CLOSE_BUTTON;
+use crate::windows::{copying, question::{self, Answer}};
 
 const MODE_MENU_WIDTH: i32 = 90;
 const API_DOCS_LINK: &str = "wired.api.docs.link";
-const CONFIRM_OK: &str = "_alert_button_ok";
-const CONFIRM_CANCEL: [&str; 2] = ["_alert_button_cancel", CLOSE_BUTTON];
 
 impl Wired {
     pub(super) fn with_control(&mut self, id: ControlId, f: impl FnOnce(&mut Control)) {
@@ -263,16 +259,12 @@ impl Wired {
             }
             let path = c.window.hit(x, y).unwrap_or_default();
             let undo = c.undo;
-            if has(&path, CONFIRM_OK) {
-                self.confirm = None;
-                if undo.is_none() {
-                    self.confirmed(ctx);
-                }
-            } else if path.iter().any(|p| CONFIRM_CANCEL.contains(&p.as_str())) {
-                self.confirm = None;
-                if let Some((id, option)) = undo {
-                    self.uncheck(id, option);
-                }
+            let Some(answer) = question::answer(&path) else { return };
+            self.confirm = None;
+            match (answer, undo) {
+                (Answer::Ok, None) => self.confirmed(ctx),
+                (Answer::Cancel, Some((id, option))) => self.uncheck(id, option),
+                (Answer::Ok, Some(_)) | (Answer::Cancel, None) => {}
             }
             return;
         }

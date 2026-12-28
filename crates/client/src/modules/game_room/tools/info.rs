@@ -161,7 +161,7 @@ impl RoomInfo {
         }
         for (index, color) in [(self.lit, TAG_COLOR), (lit, TAG_COLOR_HOVER)] {
             if let Some(node) = index.and_then(|index| self.window.node_mut(TAGS[index].text)) {
-                node.vars.insert("text_color".into(), color.into());
+                node.set_text_color(color);
             }
         }
         self.lit = lit;

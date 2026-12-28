@@ -28,7 +28,6 @@ pub(super) const AVATAR_VIEW: &str = "avatar_image_view";
 const BORDER: &str = "border";
 
 pub const SCROLL_VIEW: &str = "wired_scroll_view";
-pub const ITEMLIST: &str = "_ITEMLIST";
 pub(super) const SCROLLBAR_WIDTH: i32 = 9;
 pub(super) const SCROLLBAR_MARGIN: i32 = 3;
 
@@ -205,7 +204,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     pub(super) fn image(&mut self, asset: &str) -> Node {
         let (w, h) = self.env.image_size(asset).unwrap_or((0, 0));
         let mut image = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), params: PARENT_CONTEXT, ..Node::default() };
-        image.vars.insert("asset_uri".into(), asset.into());
+        image.set_image(asset);
         image
     }
 

@@ -20,6 +20,7 @@ use proto::messages::{
 };
 use proto::wire::{Reader, WireResult};
 use ui::layout::Node;
+use ui::window::Caret;
 
 use self::claims::Claims;
 use self::collections::{Collections, PrizeKind};
@@ -34,7 +35,6 @@ use crate::host::{Client, ConfirmAction, Ctx, Event, Focus, Frame, State};
 use crate::modules::client_login::hotel;
 use crate::session::activity_points::{EMERALD, SILVER};
 use crate::session::unseen::UnseenCategory;
-use crate::windows::dialog::{Caret, show_input};
 use crate::windows::menu::{Choice, Menu, MenuClick};
 use crate::windows::path::{has, is_close};
 use crate::windows::view_panel::{Layer, Panel};
@@ -428,7 +428,7 @@ impl Hub {
         let now = ctx.time();
         let elapsed = (now - std::mem::replace(&mut self.drawn_at, now)).max(0.0);
         let focus = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, collections::SEARCH_FIELD));
-        let (caret, typed) = (Caret::of(focus), focus.map(|focus| focus.text.clone()));
+        let (caret, typed) = (Caret::when(focus.is_some()), focus.map(|focus| focus.text.clone()));
         let stage = &mut stage(&mut self.panel, self.tab);
         match self.tab {
             Tab::Rewards => self.claims.draw(ctx.state, stage, elapsed),
@@ -445,7 +445,7 @@ impl Hub {
         }
         let language = ctx.state.language_hotel().map_or("", hotel::environment);
         self.reload.show(&mut self.panel, now, language);
-        show_input(&mut self.panel.window, collections::SEARCH_FIELD, self.collections.search_text(), caret);
+        self.panel.window.write(&[collections::SEARCH_FIELD], self.collections.search_text(), caret);
         let mut slots = Vec::new();
         match self.tab {
             Tab::Rewards => self.claims.slots(&mut slots),

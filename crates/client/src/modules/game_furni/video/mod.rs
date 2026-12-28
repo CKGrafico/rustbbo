@@ -2,6 +2,7 @@ pub(super) mod screens;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
+use ui::tag;
 use ui::window::Window;
 
 use super::dialog::Dialog;
@@ -73,7 +74,7 @@ fn build(state: &mut State, player: Player, detail: &str) -> Option<Window> {
     let width = root.rect.w;
     let mut window = Window::new(root);
     window.show("video_wrapper", false);
-    if let Some(playlists) = window.node_mut("playlists").and_then(|list| list.find_tag_mut("_ITEMLIST")) {
+    if let Some(playlists) = window.node_mut("playlists").and_then(|list| list.find_tag_mut(tag::ITEMLIST)) {
         playlists.children.clear();
     }
     window.caption("no_videos_label", format!("{} playback is not supported in this client yet.\n{detail}", player.title()));

@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::skin::{Rect, State};
+use ui::window::Caret;
 
 use super::super::form::{Caption, ControlId, Text};
 use super::super::hit::Hit;
@@ -31,7 +32,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             field.caption = value.text().to_string();
             field.rect.w = (e - margin - VALUE_ICON_WIDTH).max(0);
             if focused {
-                field.vars.insert("caret".into(), "true".into());
+                field.set_caret(Caret::Shown);
             }
         }
         let mut icons = self.style.value_icons();
@@ -73,7 +74,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             region.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), self.localize(&Caption::key(VARIABLE_ICON_TOOLTIP)).into());
             let rw = region.rect.w;
             if let Some(bitmap) = region.find_mut("variable_bitmap") {
-                bitmap.vars.insert("asset_uri".into(), VARIABLE_ICON.into());
+                bitmap.set_image(VARIABLE_ICON);
                 bitmap.rect = Rect::new((rw - bw) / 2, (h - bh) / 2, bw, bh);
             }
         }

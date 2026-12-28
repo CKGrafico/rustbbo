@@ -1,15 +1,15 @@
 use ui::layout::Node;
+use ui::tag;
 
-const ITEMS: &str = "_ITEMLIST";
 const AUTO_HIDE: &str = "auto_hide_scroll_bar";
 const SCROLL_BAR: &str = "_SCROLLBAR";
 
 pub fn items_mut<'a>(root: &'a mut Node, list: &str) -> Option<&'a mut Node> {
-    root.find_mut(list)?.find_tag_mut(ITEMS)
+    root.find_mut(list)?.find_tag_mut(tag::ITEMLIST)
 }
 
 pub fn items<'a>(root: &'a Node, list: &str) -> Option<&'a Node> {
-    root.find(list)?.find_tag(ITEMS)
+    root.find(list)?.find_tag(tag::ITEMLIST)
 }
 
 pub fn keep_scroll_bar(root: &mut Node, list: &str) {

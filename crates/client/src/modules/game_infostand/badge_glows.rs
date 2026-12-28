@@ -6,7 +6,6 @@ use crate::modules::game_infostand::badge_glow::{BadgeGlow, GlowImage, Phase};
 use crate::host::State;
 
 pub const NODES: [&str; BADGE_SLOTS] = ["badge_0", "badge_1", "badge_2", "badge_3", "badge_4"];
-const ASSET: &str = "asset_uri";
 
 struct Glowing {
     glow: BadgeGlow,
@@ -58,13 +57,13 @@ impl BadgeGlows {
             }
             let glowing = !self.quads[slot].is_empty();
             let Some(node) = window.root.find(name) else { continue };
-            if node.var(ASSET).is_some() != glowing {
+            if node.image().is_some() != glowing {
                 continue;
             }
             if glowing {
-                window.amend(&[name], |node| node.vars.remove(ASSET));
+                window.amend(&[name], |node| node.take_image());
             } else if let Some(url) = finished.or_else(|| self.slots[slot].as_ref().map(|g| g.url.clone())) {
-                window.amend(&[name], |node| node.vars.insert(ASSET.into(), url.into()));
+                window.amend(&[name], |node| node.set_image(url));
             }
         }
     }

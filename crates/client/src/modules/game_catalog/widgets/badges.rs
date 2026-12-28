@@ -1,6 +1,7 @@
 use proto::messages::{BadgesFragment, StuffValues};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::tag;
+use ui::window::{Caret, Window};
 
 use super::{BADGE_SEARCH_FIELD, field};
 use crate::host::{Ctx, Focus};
@@ -12,7 +13,6 @@ use crate::windows::path::has;
 
 const WIDGET: &str = "userBadgeSelectorWidget";
 const GRID: &str = "badgeGrid";
-const CELLS: &str = "_ITEMGRID";
 const ITEM_VIEW: &str = "badge_grid_item";
 const ITEM_PREFIX: &str = "shop_badge_";
 const ITEM_BADGE: &str = "badgeWidget";
@@ -93,7 +93,8 @@ impl BadgeSelector {
         let codes = owned.codes.iter().filter(|code| !excluded.split(',').any(|other| other == code.as_str()));
         self.entries = codes
             .map(|code| Entry {
-                text: format!("{code} {} {}", badge_name(texts, code), badge_description(texts, &ctx.state.badge_limits, code)).to_lowercase(),
+                text: format!("{code} {} {}", badge_name(texts, code), badge_description(texts, &ctx.state.badge_limits, code))
+                    .to_lowercase(),
                 code: code.clone(),
             })
             .collect();
@@ -115,7 +116,7 @@ impl BadgeSelector {
     }
 
     pub fn refresh(&mut self, window: &mut Window) {
-        let Some(cells) = window.root.find_mut(GRID).and_then(|grid| grid.find_tag_mut(CELLS)) else { return };
+        let Some(cells) = window.root.find_mut(GRID).and_then(|grid| grid.find_tag_mut(tag::ITEMGRID)) else { return };
         let Self { item, entries, shown, grid, selected, .. } = self;
         let changed = grid.refresh(cells, (item.rect.w, item.rect.h), |cell| {
             let code = &entries[shown[cell]].code;
@@ -126,7 +127,7 @@ impl BadgeSelector {
             }
             if let Some(badge) = node.find_mut(ITEM_BADGE) {
                 badge.kind = "static_bitmap".into();
-                badge.vars.insert("asset_uri".into(), badge_url(code).into());
+                badge.set_image(badge_url(code));
                 badge.vars.insert("pivot_point".into(), "center".into());
             }
             node
@@ -188,7 +189,7 @@ impl Catalog {
         }
         if let Some(input) = view.window.node_mut(SEARCH) {
             input.caption.clone_from(&badges.search);
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+            input.set_caret(Caret::when(focused));
         }
         view.window.show(PLACEHOLDER, badges.search.is_empty());
         view.window.show(CLEAR, !badges.search.is_empty());

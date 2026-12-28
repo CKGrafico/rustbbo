@@ -2,13 +2,12 @@ use crate::layout::Node;
 use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::State;
+use crate::tag;
 
-const ITEMLIST: &str = "_ITEMLIST";
 const HORIZONTAL_LIST: &str = "itemlist_horizontal";
 const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", HORIZONTAL_LIST];
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const SCALE_TO_FIT_ITEMS: &str = "scale_to_fit_items";
-const ITEMGRID: &str = "_ITEMGRID";
 pub const VERTICAL_SPACING: &str = "vertical_spacing";
 const SCROLLBAR: &str = "_SCROLLBAR";
 const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
@@ -16,7 +15,7 @@ const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
 const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
 
 pub(crate) fn viewport(node: &Node) -> bool {
-    node.has_tag(ITEMLIST) || node.has_tag(ITEMGRID) || node.scrolled
+    node.has_tag(tag::ITEMLIST) || node.has_tag(tag::ITEMGRID) || node.scrolled
 }
 
 pub(crate) fn bind_scrollbars(node: &mut Node) {
@@ -43,7 +42,7 @@ fn sync_scrollbars(node: &mut Node) {
 
 fn auto_hide_scrollbar(node: &mut Node) {
     let list = match &*node.kind {
-        SCROLLABLE_LIST => node.children.iter().position(|c| c.has_tag(ITEMLIST)),
+        SCROLLABLE_LIST => node.children.iter().position(|c| c.has_tag(tag::ITEMLIST)),
         SCROLLABLE_GRID => None,
         _ => return,
     };

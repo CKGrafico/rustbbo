@@ -127,7 +127,7 @@ impl<E: Env> Layouter<'_, E> {
             }
         }
         if let Some(icon) = button.find_mut("mini_button_icon") {
-            icon.vars.insert("asset_uri".into(), asset.into());
+            icon.set_image(asset);
         }
         if let Some(click) = button.find_mut("mini_button_click") {
             click.name = Hit::Picks(id).name().into();

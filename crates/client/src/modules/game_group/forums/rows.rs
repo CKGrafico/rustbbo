@@ -46,7 +46,7 @@ pub fn set_visible(node: &mut Node, name: &str, visible: bool) {
 
 pub fn set_icon(node: &mut Node, asset: &str) {
     if let Some(icon) = node.find_mut(ICON) {
-        icon.vars.insert("asset_uri".into(), asset.into());
+        icon.set_image(asset);
     }
 }
 

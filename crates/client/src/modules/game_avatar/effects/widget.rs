@@ -1,5 +1,6 @@
 use ui::layout::Node;
 use ui::window::Window;
+use ui::tag;
 
 use super::row::{RowView, row_kind};
 use crate::modules::game_avatar::avatar_effects::{AvatarEffects, Effect};
@@ -7,7 +8,6 @@ use crate::content::layouts::EffectsLayouts;
 use crate::windows::path::has;
 
 const LIST: &str = "list";
-const ITEMLIST: &str = "_ITEMLIST";
 const LIST_HEIGHT_MAX: i32 = 320;
 const LIST_HEIGHT_MIN: i32 = 48;
 const TOOLBAR_MARGIN: i32 = 2;
@@ -26,7 +26,7 @@ pub struct EffectsWidget {
 
 fn items(window: &mut Window) -> Option<&mut Node> {
     let list = window.node_mut(LIST)?;
-    if list.find_tag(ITEMLIST).is_some() { list.find_tag_mut(ITEMLIST) } else { Some(list) }
+    if list.find_tag(tag::ITEMLIST).is_some() { list.find_tag_mut(tag::ITEMLIST) } else { Some(list) }
 }
 
 impl EffectsWidget {

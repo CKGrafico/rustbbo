@@ -89,9 +89,9 @@ impl GoalWidget {
         for level in 0..=LEVELS {
             for suffix in ["", "_icon", "_icon_locked"] {
                 if let Some(picture) = self.node.find_mut(&format!("meter_level_{level}{suffix}"))
-                    && let Some(uri) = picture.var("asset_uri").and_then(|uri| campaign_image(uri, code))
+                    && let Some(uri) = picture.image().and_then(|uri| campaign_image(uri, code))
                 {
-                    picture.vars.insert("asset_uri".into(), uri.into());
+                    picture.set_image(uri);
                 }
             }
         }

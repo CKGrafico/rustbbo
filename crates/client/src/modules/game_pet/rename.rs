@@ -2,11 +2,12 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{PetRequestResult, RenamePet};
 use proto::wire::Reader;
 use ui::skin::State as Look;
+use ui::window::Caret;
 
 use super::PetRequest;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::dialog::Dialog;
 use crate::windows::path::has;
 
 const NAME: &str = "game_pet_rename";
@@ -43,7 +44,7 @@ impl Renaming {
     fn show_typed(&mut self, caret: Caret) {
         let enabled = self.new_name().is_some();
         let window = &mut self.dialog.window;
-        show_input(window, INPUT, &self.typed, caret);
+        window.write(&[INPUT], &self.typed, caret);
         if let Some(save) = window.node_mut(SAVE)
             && (save.state == Look::Disabled) == enabled
         {
@@ -166,7 +167,7 @@ impl Module<Client> for PetRename {
         {
             open.typed.clone_from(&focus.text);
         }
-        open.show_typed(Caret::of(focus));
+        open.show_typed(Caret::when(focus.is_some()));
         let Some(boot) = state.boot.as_ref() else { return };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .window(&mut open.dialog.window, &mut state.ui);

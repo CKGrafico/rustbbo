@@ -39,5 +39,5 @@ pub fn paint(node: &mut Node, name: &str, color: u32) {
 }
 
 pub fn color_text(node: &mut Node, color: u32) {
-    node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
+    node.set_text_color(format!("0x{color:06x}"));
 }

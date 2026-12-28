@@ -24,7 +24,6 @@ const FRIENDLY_THRESHOLD: f64 = 3.0;
 const SECONDS_PER_MINUTE: f64 = 60.0;
 const SECONDS_PER_DAY: f64 = 86_400.0;
 const SOON_MINUTES: i32 = 60;
-const ASSET: &str = "asset_uri";
 const AMOUNT_ICON: &str = "special_amount_icon";
 const AMOUNT_PARTS: [&str; 4] = [AMOUNT_ICON, "special_amount_title", "special_amount_content", "special_breakdown_link"];
 const PAYDAY_PARTS: [&str; 3] = ["special_breakdown_link", "special_content", POSTIT];
@@ -98,7 +97,7 @@ impl Writer<'_> {
 }
 
 fn show_badge(node: &mut Node, code: &str) {
-    node.vars.insert(ASSET.into(), badge_url(code).into());
+    node.set_image(badge_url(code));
 }
 
 impl CenterView {
@@ -117,8 +116,8 @@ impl CenterView {
             avatar.kind = "bitmap".into();
             avatar.clipping = false;
         }
-        if let Some(icon) = window.node_mut(AMOUNT_ICON).filter(|n| n.var(ASSET).is_some_and(|a| writer.ui.url(a).is_none())) {
-            icon.vars.remove(ASSET);
+        if let Some(icon) = window.node_mut(AMOUNT_ICON).filter(|n| n.image().is_some_and(|a| writer.ui.url(a).is_none())) {
+            icon.take_image();
         }
         let mut html = HtmlTexts::default();
         for (name, key) in HTML_CAPTIONS {
