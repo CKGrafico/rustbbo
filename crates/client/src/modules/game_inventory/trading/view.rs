@@ -166,7 +166,6 @@ impl CoinThumb {
         if let Some(bitmap) = thumb.find_mut("bitmap") {
             bitmap.kind = "static_bitmap".into();
             bitmap.set_image(COIN_ICON);
-            bitmap.vars.insert("pivot_point".into(), "center".into());
         }
         Self(thumb)
     }
