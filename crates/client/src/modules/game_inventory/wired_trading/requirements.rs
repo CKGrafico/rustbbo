@@ -26,7 +26,6 @@ const CUSTOM_TEXT_MINIMAL_WIDTH: i32 = 100;
 const HTML_LINE_HEIGHT: i32 = 15;
 const HTML_EXTRA: i32 = 2;
 const BUBBLE_GAP: i32 = 4;
-const POINTER: &str = "_POINTER";
 const POINTER_OVERHANG: i32 = 2;
 const LIST_SPACING: i32 = 6;
 const ROW_SPACING: i32 = 3;
@@ -401,7 +400,7 @@ pub fn build(
         highlight.rect.w += width_grow;
     }
     let (bubble_w, bubble_h) = (bubble.rect.w, bubble.rect.h);
-    for child in bubble.children.iter_mut().filter(|c| c.has_tag(POINTER) || c.has_tag(tag::CONTENT)) {
+    for child in bubble.children.iter_mut().filter(|c| c.has_tag(tag::POINTER) || c.has_tag(tag::CONTENT)) {
         if child.has_tag(tag::CONTENT) {
             child.rect.w += width_grow;
             child.rect.h += grow;

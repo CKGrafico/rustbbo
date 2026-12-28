@@ -9,6 +9,7 @@ use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::spec::hex;
 pub use crate::spec::{Align, HtmlRun, TextSpec, html_runs, plain_html, text_margins, text_spec};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
+use crate::tag;
 use crate::text::{EtchingPosition, TextStyles};
 
 const DEFAULT_BITMAP_ETCHING: (i32, i32) = (0, -1);
@@ -82,6 +83,7 @@ pub struct Painter<'a, S: Skins> {
 #[derive(Clone, Copy, Default)]
 struct Inherited {
     clip: Option<Rect>,
+    around: Option<Rect>,
     forced: Option<Rect>,
     viewport: Option<Rect>,
     effect: Effect,
@@ -160,6 +162,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         let local = Effect { dx: 0, dy: 0, ..effect };
         let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "password" | "formatted_text" | "html" | "link");
         let outer = match (own_context, node.params & FORCE_CLIPPING != 0) {
+            (false, _) if node.has_tag(tag::POINTER) => inherited.around,
             (false, _) => inherited.clip,
             (true, true) => inherited.forced,
             (true, false) => None,
@@ -284,7 +287,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                     | "display_object_wrapper"
             );
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
-        let passed = Inherited { clip, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
+        let passed = Inherited { clip, around: outer, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);
@@ -320,7 +323,14 @@ impl<'a, S: Skins> Painter<'a, S> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tag;
+
+    struct NoSkins;
+    impl Skins for NoSkins {
+        fn skin(&self, _: &str) -> Option<&Skin> {
+            None
+        }
+        fn request(&self, _: &str) {}
+    }
 
     #[test]
     fn html_tags_become_plain_text() {
@@ -330,13 +340,6 @@ mod tests {
 
     #[test]
     fn own_context_children_scrolled_out_of_a_list_are_not_drawn() {
-        struct NoSkins;
-        impl Skins for NoSkins {
-            fn skin(&self, _: &str) -> Option<&Skin> {
-                None
-            }
-            fn request(&self, _: &str) {}
-        }
         let bar =
             |y: i32| Node { kind: "container".into(), rect: Rect::new(0, y, 10, 5), background: true, color: Some(1), ..Node::default() };
         let list = Node {
@@ -356,13 +359,6 @@ mod tests {
 
     #[test]
     fn texts_and_labels_are_drawn_with_the_blend_of_their_node() {
-        struct NoSkins;
-        impl Skins for NoSkins {
-            fn skin(&self, _: &str) -> Option<&Skin> {
-                None
-            }
-            fn request(&self, _: &str) {}
-        }
         let text = |kind: &str, blend: f32| Node {
             kind: kind.into(),
             caption: "Hi".into(),
@@ -383,13 +379,6 @@ mod tests {
 
     #[test]
     fn a_picture_that_sizes_its_node_is_only_cut_by_what_is_around_it() {
-        struct NoSkins;
-        impl Skins for NoSkins {
-            fn skin(&self, _: &str) -> Option<&Skin> {
-                None
-            }
-            fn request(&self, _: &str) {}
-        }
         let picture = |fits: &str| {
             let mut node =
                 Node { kind: "static_bitmap".into(), rect: Rect::new(10, 60, 40, 30), params: PARENT_CONTEXT, ..Node::default() };
@@ -409,14 +398,21 @@ mod tests {
     }
 
     #[test]
+    fn the_pointer_of_a_bubble_is_not_cut_by_its_edge() {
+        let clip_of = |tags: Vec<Box<str>>| {
+            let pointer = Node { rect: Rect::new(20, 40, 16, 12), params: PARENT_CONTEXT, tags, ..Node::default() };
+            let bubble = Node { rect: Rect::new(0, 0, 60, 50), children: vec![pointer], ..Node::default() };
+            let mut out = Vec::new();
+            let theme = Theme::default();
+            Painter::new(&theme, &NoSkins).paint(&bubble, (0, 0), &mut out);
+            out.iter().rev().find_map(|command| if let Command::Clip(clip) = command { *clip } else { None })
+        };
+        assert_eq!(clip_of(vec![]), Some(Rect::new(20, 40, 16, 10)));
+        assert_eq!(clip_of(vec![tag::POINTER.into()]), Some(Rect::new(20, 40, 16, 12)));
+    }
+
+    #[test]
     fn own_context_children_escape_ancestor_clipping() {
-        struct NoSkins;
-        impl Skins for NoSkins {
-            fn skin(&self, _: &str) -> Option<&Skin> {
-                None
-            }
-            fn request(&self, _: &str) {}
-        }
         let fill = |name: &str, rect: Rect, params: u32| Node {
             name: name.into(),
             kind: "container".into(),

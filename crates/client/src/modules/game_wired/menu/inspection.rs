@@ -31,6 +31,24 @@ enum Phase {
     Fetching,
     Awaiting,
     Displaying,
+    Refreshing,
+}
+
+impl Phase {
+    fn shows_values(self) -> bool {
+        matches!(self, Self::Displaying | Self::Refreshing)
+    }
+
+    fn is_ready(self) -> bool {
+        self == Self::Nothing || self.shows_values()
+    }
+
+    fn awaiting_variables(self) -> Self {
+        match self {
+            Self::Displaying => Self::Refreshing,
+            _ => Self::Awaiting,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -219,7 +237,7 @@ impl InspectionTab {
     }
 
     pub fn ready(&self) -> bool {
-        matches!(self.phase, Phase::Nothing | Phase::Displaying)
+        self.phase.is_ready()
     }
 
     fn object_id(&self) -> i32 {
@@ -265,7 +283,7 @@ impl InspectionTab {
     }
 
     fn inspect(&mut self, env: &mut Env, node: &mut Node, kind: i32, id: i32, force: bool, viewing: bool) -> bool {
-        if !viewing || (self.pinned && self.phase == Phase::Displaying && !force) {
+        if !viewing || (self.pinned && self.phase.shows_values() && !force) {
             return false;
         }
         if force {
@@ -308,14 +326,14 @@ impl InspectionTab {
         }
         let old = self.data.replace(data);
         self.data_changed(node, old.as_ref());
-        self.phase = Phase::Awaiting;
+        self.phase = self.phase.awaiting_variables();
         let all_known = self.data.as_ref().is_some_and(|d| d.values.iter().all(|(id, _)| self.variables.contains_key(id)));
         Some(InspectionAction::NeedVariables { refresh: !all_known })
     }
 
     pub fn on_variables(&mut self, env: &Env, node: &mut Node, all: &[WiredVariable]) {
         self.variables = all.iter().map(|v| (v.id.clone(), v.clone())).collect();
-        if self.phase == Phase::Awaiting {
+        if matches!(self.phase, Phase::Awaiting | Phase::Refreshing) {
             self.phase = Phase::Displaying;
             self.update_table(env, node);
             self.update_preview(node);
@@ -323,7 +341,7 @@ impl InspectionTab {
     }
 
     pub fn on_not_found(&mut self, env: &Env, node: &mut Node) -> bool {
-        if self.phase == Phase::Displaying {
+        if self.phase.shows_values() {
             return false;
         }
         self.clear_data(env, node);
@@ -376,8 +394,8 @@ impl InspectionTab {
             (_, false, false, _) => Preview::Clear,
             (_, true, _, Phase::Nothing) => Preview::FurniInstructions,
             (_, _, true, Phase::Nothing) => Preview::UserInstructions,
-            (_, true, _, Phase::Displaying) => Preview::Furni(self.data.as_ref().map_or(0, |d| d.object_id)),
-            (_, _, true, Phase::Displaying) => Preview::User(self.data.as_ref().map_or(0, |d| d.user_index)),
+            (_, true, _, phase) if phase.shows_values() => Preview::Furni(self.data.as_ref().map_or(0, |d| d.object_id)),
+            (_, _, true, phase) if phase.shows_values() => Preview::User(self.data.as_ref().map_or(0, |d| d.user_index)),
             _ => self.preview,
         };
         set_visible(node, "preview_instruction_furni", self.preview == Preview::FurniInstructions);
@@ -395,7 +413,7 @@ impl InspectionTab {
                 self.search.forget_rows();
                 disable(node, TABLE_ROOM, true);
             }
-            Phase::Displaying => {
+            Phase::Displaying | Phase::Refreshing => {
                 disable(node, TABLE_ROOM, false);
                 let Some(data) = self.data.as_ref() else { return };
                 let mut list: Vec<WiredVariable> = data.values.iter().filter_map(|(id, _)| self.variables.get(id).cloned()).collect();
@@ -583,5 +601,16 @@ impl InspectionTab {
 fn set_pin(node: &mut Node, on: bool) {
     if let Some(n) = node.find_mut("pin_checkbox") {
         n.state = if on { State::Selected } else { State::Default };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values_that_are_already_shown_stay_while_the_variables_are_asked_again() {
+        assert!(Phase::Displaying.awaiting_variables().is_ready());
+        assert!(!Phase::Fetching.awaiting_variables().is_ready());
     }
 }

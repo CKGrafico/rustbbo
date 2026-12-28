@@ -79,7 +79,7 @@ impl Bubble {
         };
         self.window.origin = placement.origin((width, height), screen);
         if let Some(bubble) = self.window.node_mut(BUBBLE) {
-            for pointer in bubble.children.iter_mut().filter(|child| child.has_tag("_POINTER")) {
+            for pointer in bubble.children.iter_mut().filter(|child| child.has_tag(ui::tag::POINTER)) {
                 pointer.visible = *pointer.name == *placement.pointer.name();
                 if pointer.visible {
                     pointer.rect.x = placement.pointer_x(width);

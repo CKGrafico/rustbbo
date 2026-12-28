@@ -53,6 +53,18 @@ To add one, write its entry in the area it belongs to, in the same commit as the
   so the border is broken at the corners.
 - **Code**: `views/skin/skins/skin_bubble_7.css`, which `layout_views` leaves as it is (`MENDED_SKINS`).
 
+### The pointer of the bubbles
+
+- **Here**: it is seen whole, over what is beside the bubble.
+- **Reference**: the bubble cuts it where it ends, so it loses its point.
+- **Code**: `tag::POINTER` in `ui::paint`.
+
+### The inspector of the wired while its variables are asked again
+
+- **Here**: the values that are already shown stay until the new ones arrive.
+- **Reference**: the whole window says that it is loading for a moment, such as when "Give variable" is clicked.
+- **Code**: `Phase::Refreshing` in `game_wired/menu/inspection.rs`.
+
 ### Windows that open centred
 
 These windows open in the centre the first time instead of at a fixed place:

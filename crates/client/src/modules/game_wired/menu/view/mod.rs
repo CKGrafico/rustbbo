@@ -14,7 +14,7 @@ mod pointer;
 mod tabs;
 mod updates;
 
-use proto::messages::WiredPreferences;
+use proto::messages::{WiredPreferences, WiredVariable};
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -29,7 +29,6 @@ use super::settings::SettingsTab;
 use super::{Env, set_visible};
 use crate::host::ConfirmAction;
 use crate::modules::game_wired::variables::Listener;
-use crate::modules::game_wired::varpick::PickerEvent;
 use crate::windows::dropdown::DropPopup;
 
 pub const PREVIEW_SLOT: &str = "preview_image_bitmap";
@@ -155,15 +154,12 @@ impl View {
         std::mem::take(&mut self.room_logs_requested)
     }
 
-    pub fn picker_event(&mut self, env: &mut Env, event: &PickerEvent) {
-        if let PickerEvent::Changed(v) = event {
-            let v = v.clone();
-            with_tab!(self, TabId::Inspection, |n| self.inspection.picker_changed(n, v.as_ref()));
-        } else {
-            with_tab!(self, TabId::Inspection, |n| self.inspection.refresh_picker(n));
-        }
-        let texts = |k: &str| env.loc(k);
-        self.inspection.var_picker.rebuild_popup(&texts);
+    pub fn picker_changed(&mut self, v: Option<&WiredVariable>) {
+        with_tab!(self, TabId::Inspection, |n| self.inspection.picker_changed(n, v));
+    }
+
+    pub fn refresh_picker(&mut self) {
+        with_tab!(self, TabId::Inspection, |n| self.inspection.refresh_picker(n));
     }
 
     pub fn picker(&mut self) -> &mut crate::modules::game_wired::varpick::VariablePicker {
@@ -186,7 +182,7 @@ impl View {
         let accepted: String = text.to_string();
         if self.inspection.value != accepted {
             self.inspection.value = accepted;
-            with_tab!(self, TabId::Inspection, |n| self.inspection.refresh_picker(n));
+            self.refresh_picker();
         }
     }
 

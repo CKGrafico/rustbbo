@@ -14,7 +14,6 @@ pub const INTERNAL: &str = "_INTERNAL";
 pub(crate) const HELP_PAGE: &str = "help_page";
 pub(crate) const HELP_BUTTON: &str = "header_button_help";
 const MENU_BUTTON: &str = "header_button_menu";
-const POINTER: &str = "_POINTER";
 const SCALER: &str = "_SCALER";
 const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
 const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
@@ -211,7 +210,7 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         title.caption = first;
     }
     if let Some(direction) = node.var("direction").map(str::to_string) {
-        for pointer in node.children.iter_mut().filter(|c| c.has_tag(POINTER)) {
+        for pointer in node.children.iter_mut().filter(|c| c.has_tag(tag::POINTER)) {
             pointer.visible = *pointer.name == *direction;
         }
     }

@@ -228,19 +228,17 @@ impl WiredMenu {
     }
 
     fn picker_event(&mut self, ctx: &mut Ctx, holder: bool, event: PickerEvent) {
-        match (&event, holder) {
-            (PickerEvent::Focus(text), true) => self.focus(ctx, Field::HolderPicker, text.clone()),
-            (PickerEvent::Focus(text), false) => self.focus(ctx, Field::Picker, text.clone()),
+        match (event, holder) {
+            (PickerEvent::Focus(text), true) => self.focus(ctx, Field::HolderPicker, text),
+            (PickerEvent::Focus(text), false) => self.focus(ctx, Field::Picker, text),
             (PickerEvent::Changed(v), true) => {
-                let v = v.clone();
                 if let Some(h) = self.holder.as_mut() {
                     h.picker_changed(v.as_ref());
                 }
             }
-            (PickerEvent::Changed(_), false) => {
-                let mut env = menu_env!(self, ctx);
+            (PickerEvent::Changed(v), false) => {
                 if let Some(view) = self.view.as_mut() {
-                    view.picker_event(&mut env, &event);
+                    view.picker_changed(v.as_ref());
                 }
             }
         }
@@ -253,6 +251,7 @@ impl WiredMenu {
             }
         } else if let Some(view) = self.view.as_mut() {
             view.picker().rebuild_popup(&texts);
+            view.refresh_picker();
         }
     }
 
