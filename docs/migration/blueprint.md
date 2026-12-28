@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2734 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 383 209 |
-| largest file | | 1273 lines; 12 files over the 600 hard limit, see phase E |
+| files | 6411 | 2769 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 387 897 |
+| largest file | | 1273 lines; 16 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) the terminal of Windows and what only the system knows about the process (memory, time and priority, on Windows and macOS) |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -30,7 +30,7 @@ its own client never uses: the [dead messages](dead-messages.md) and the [dead w
 | protocol | 1195 | 1195 | 100.0 |
 | interfaces (window layouts the reference uses, ported as views) | 562 | 562 | 100.0 |
 | port (overall: messages and windows) | 1757 | 1757 | 100.0 |
-| roadmap items checked (only what has been planned so far) | 297 | 315 | 94.3 |
+| roadmap items checked (only what has been planned so far) | 303 | 321 | 94.4 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -457,6 +457,8 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] a place in the windows of a plugin where it draws what it wants (`ui.canvas`): shapes, texts, pictures, furni, avatars and badges that can be touched and dragged, seen larger and moved by the client alone, with layers that only run again when they change, curves and soft edges for charts, and things that slide to their place; and `FloorEditor.taken`, the tiles of the floor that have furni
 - [x] a plugin can copy the look of a window of the client: a `<canvas>` inside of its views, the pictures of the client and the colours of the floor in what it draws, buttons that stay pressed, menus with any text, the colour of its frame, and views and canvases that grow with the window
 - [x] a plugin saves the floor it has drawn (`FloorEditor.save`, permission `floor`) only right after a click in its window, and has keys that only work while the pointer is over it (`ui.key`)
+- [x] a plugin gives colour to its bar over the chat with the same `ui.frame` of its windows, fades to another look (`ui.fade_on_change`) and reads one value of the wired by its name (`wired_value`), such as the state they use, which is not what the furni draws
+- [x] the changelog of a release is in English from the commits and in Spanish from `changelog/<version>.es.md`, and the client shows the one of the language of the player
 - [x] a key runs one plugin: the one the player chose it for, then the client, then the plugin installed first; the one left without it is told once with a notification that opens its page
 - [ ] first list published (needs a published client with plugins and the public repository)
 

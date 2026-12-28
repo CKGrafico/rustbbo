@@ -1,4 +1,4 @@
-1.4.0 1 9
+1.5.0 1 10
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -177,6 +177,7 @@ Asked CameraCall[6] Follow { index: i32 }
 Asked CameraCall[7] StopFollowing {  }
 Asked CameraCall[8] Mirror {  }
 Asked CameraCall[9] IsMirrored {  }
+Asked CanvasLook { width: u32, height: u32, most_zoom: u32, is_movable: bool, drags_to_move: bool, is_stretched: bool, follows_pointer: bool, follows_wheel: bool, sight: ?Sight, layers: [bytes] }
 Asked ChatCall[0] Say { text: text }
 Asked ChatCall[10] Written {  }
 Asked ChatCall[11] Write { text: text }
@@ -409,8 +410,12 @@ Asked Expression[3] Sleep
 Asked Expression[4] Jump
 Asked Expression[5] ThumbUp
 Asked Expression[6] SixSeven
+Asked Figure { at: Point, shape: Shape, color: ?Color, border: ?Color, opacity: u8, id: ?u32, is_draggable: bool, is_smooth: bool, glides: bool }
 Asked FloorEditorCall[0] Plan {  }
 Asked FloorEditorCall[1] SetPlan { plan: FloorPlan }
+Asked FloorEditorCall[2] Taken {  }
+Asked FloorEditorCall[3] CanSave {  }
+Asked FloorEditorCall[4] Save {  }
 Asked FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
 Asked FriendsCall[0] All {  }
 Asked FriendsCall[10] OpenChat { id: i32 }
@@ -1231,7 +1236,11 @@ Asked Kind[25] Slot(SlotLook)
 Asked Kind[26] FurniView { name: text, look: FurniLook }
 Asked Kind[27] Popup([Widget])
 Asked Kind[28] RightClick
+Asked Kind[29] Canvas(CanvasLook)
 Asked Kind[2] Separator
+Asked Kind[30] Frame(Color)
+Asked Kind[31] Key(Shortcut)
+Asked Kind[32] Fade(u32)
 Asked Kind[3] Space(u32)
 Asked Kind[4] Button { label: text, question: text }
 Asked Kind[5] Link(text)
@@ -2001,6 +2010,8 @@ Asked PartValue[2] Field(text)
 Asked PartValue[3] IsOn(bool)
 Asked PartValue[4] Picked { options: [text], chosen: ?u32 }
 Asked PartValue[5] Image(Image)
+Asked PartValue[6] Button { text: ?text, is_active: bool }
+Asked PartValue[7] Canvas(CanvasLook)
 Asked PetOrder[0] Free
 Asked PetOrder[10] Speak
 Asked PetOrder[11] Play
@@ -2060,6 +2071,7 @@ Asked Place[6] Tab { at: Page, label: text }
 Asked Place[7] Settings
 Asked Place[8] Panel { at: Panel, label: text }
 Asked Place[9] Overlay
+Asked Point { x: i32, y: i32 }
 Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
 Asked PointerCall[2] Held {  }
@@ -2137,6 +2149,18 @@ Asked ScreenPart[2] Side
 Asked ScreenPart[3] Friends
 Asked ScreenPart[4] Bar
 Asked ScreenPart[5] IgnoredMark
+Asked Shape[0] Line { to: Point, width: u32 }
+Asked Shape[10] Badge(text)
+Asked Shape[11] ClientImage(text)
+Asked Shape[1] Path { points: [Point], width: u32, is_curved: bool, fills_to: ?i32 }
+Asked Shape[2] Rect { width: u32, height: u32, round: u32 }
+Asked Shape[3] Circle { radius: u32 }
+Asked Shape[4] Polygon([Point])
+Asked Shape[5] Text { text: text, size: u32, is_bold: bool, is_centred: bool }
+Asked Shape[6] Image(Image)
+Asked Shape[7] FurniIcon(text)
+Asked Shape[8] Furni(text, FurniLook)
+Asked Shape[9] Avatar { figure: text, facing: Direction, is_head: bool }
 Asked ShopCall[0] AskPages {  }
 Asked ShopCall[1] AskOffers { page: i32 }
 Asked ShopCall[2] Open { page: i32 }
@@ -2144,6 +2168,7 @@ Asked ShopCall[3] OpenOffer { page: i32, offer: i32 }
 Asked ShopCall[4] AskToBuy { page: i32, offer: i32 }
 Asked ShopCall[5] OpenFurni { furni: text }
 Asked Shortcut { modifier: ?Modifier, key: Key }
+Asked Sight { zoom: u32, corner: Point, width: u32, height: u32 }
 Asked Sign[0] Zero
 Asked Sign[10] Ten
 Asked Sign[11] Heart
@@ -2303,11 +2328,13 @@ Asked Zoom[4] Eight
 Asked Zoom[5] Sixteen
 Asked answer -> Output
 Asked call -> Call
+Asked canvas -> [Figure]
 Asked permission automation
 Asked permission chat
 Asked permission click
 Asked permission clipboard
 Asked permission external_variables
+Asked permission floor
 Asked permission friends
 Asked permission furni
 Asked permission groups
@@ -3200,6 +3227,7 @@ Told Camera.set_zoom -> ()
 Told Camera.set_zoom_percent -> ()
 Told Camera.stop_following -> ()
 Told Camera.zoom -> Zoom
+Told CanvasTouch { gesture: Gesture, at: Point, from: Point, id: ?u32, over: ?u32, path: [Point], held: Held, is_dragging: bool, since: Point }
 Told CarriedSpot { class: FurniClass, tile: Tile, direction: Direction, height: f32, fits: bool }
 Told Carried[0] Furni(FurniClass)
 Told Carried[1] Lent { class: FurniClass, color: ?Color }
@@ -3211,6 +3239,9 @@ Told Change[2] Number(f64)
 Told Change[3] Picked(u32)
 Told Change[4] Color(Color)
 Told Change[5] Slot(SlotTouch)
+Told Change[6] Canvas(CanvasTouch)
+Told Change[7] Seen(Sight)
+Told Change[8] Key
 Told Chat.blocked_seconds -> ?u32
 Told Chat.bubble -> Bubble
 Told Chat.choose_bubble -> ()
@@ -3395,8 +3426,11 @@ Told EventKind[97] RoomBans
 Told EventKind[98] Moods
 Told EventKind[99] PetCare
 Told EventKind[9] RoomChange
+Told FloorEditor.can_save -> bool
 Told FloorEditor.plan -> ?FloorPlan
+Told FloorEditor.save -> ()
 Told FloorEditor.set_plan -> ()
+Told FloorEditor.taken -> [Tile]
 Told FloorPlan { rows: [[?u8]], door: ?Tile, door_direction: Direction }
 Told Friend { id: i32, name: text, motto: text, look: Look, is_online: bool, can_be_followed: bool, relationship: ?Relationship }
 Told FriendRequest { id: i32, name: text }
@@ -3449,6 +3483,14 @@ Told GarmentChoice { number: u32, colors: u32, needs_club: bool, is_sold: bool }
 Told GarmentColor { number: u32, color: Color, needs_club: bool }
 Told Gender[0] Male
 Told Gender[1] Female
+Told Gesture[0] Pressed
+Told Gesture[1] Dragged
+Told Gesture[2] Released
+Told Gesture[3] Clicked
+Told Gesture[4] RightClicked
+Told Gesture[5] Hovered
+Told Gesture[6] Left
+Told Gesture[7] Wheel(i32)
 Told GhostId(u32)
 Told Groups.ask -> ()
 Told Groups.ask_members -> ()
@@ -3581,6 +3623,7 @@ Told Pets.ask_orders -> ()
 Told Pets.order -> ()
 Told Pets.scratch -> ()
 Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
+Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
 Told Pointer.held -> Held
 Told Pointer.target -> Target
@@ -3660,6 +3703,7 @@ Told Shop.open -> ()
 Told Shop.open_furni -> bool
 Told Shop.open_offer -> ()
 Told ShownGroup { id: i32, name: text }
+Told Sight { zoom: u32, corner: Point, width: u32, height: u32 }
 Told SlotTouch[0] Clicked
 Told SlotTouch[1] ClickedRight
 Told SlotTouch[2] Dropped(Carried)
