@@ -209,7 +209,7 @@ impl Module<Client> for WiredContracts {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
-            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
+            event if event.ends_room() => {
                 self.requested = None;
                 self.hide_all(ctx);
                 self.place = None;

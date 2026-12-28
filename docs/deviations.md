@@ -59,6 +59,13 @@ To add one, write its entry in the area it belongs to, in the same commit as the
 - **Reference**: the bubble cuts it where it ends, so it loses its point.
 - **Code**: `tag::POINTER` in `ui::paint`.
 
+### The title of the window of the keyboard controls
+
+- **Here**: the window grows until its title is read whole. A title that is still too long ends with "...".
+- **Reference**: the width only depends on the keys, so the button at the right covers the end of a long title, such as "Controles do
+  teclado".
+- **Code**: `width_for_title` in `game_wired/dialogs/keyboard.rs`.
+
 ### The inspector of the wired while its variables are asked again
 
 - **Here**: the values that are already shown stay until the new ones arrive.

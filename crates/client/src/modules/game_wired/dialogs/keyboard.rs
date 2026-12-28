@@ -34,6 +34,9 @@ const BACKGROUND: &str = "keyboard_background";
 const TRANSLUCENT: f32 = 0.3;
 const ICON_WIDTH: i32 = 38;
 const ICON_SHIFT: i32 = 4;
+const TITLE_GAP: i32 = 6;
+const CROSS: i32 = 3 * KEY_WIDTH + 2 * GAP;
+const WIDEST: i32 = 2 * CROSS + SPLIT + SIDE;
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Key {
@@ -151,7 +154,14 @@ impl Keyboard {
         let title =
             if self.data.title.is_empty() { texts.get("wired.ui.default.title.3").unwrap_or_default() } else { self.data.title.clone() };
         self.window.root.set_caption(&title);
-        self.layout_keys();
+        let title_width = self.window.root.find_tag(tag::TITLE).map_or(0, |title| crate::windows::text_width(ui, cache, title));
+        self.layout_keys(title_width);
+        let root = &self.window.root;
+        if let Some((title, button)) = root.find_tag(tag::TITLE).zip(root.find(TRANSPARENCY)) {
+            let room = button.rect.x - TITLE_GAP - title.rect.x;
+            let title = crate::windows::text_within(ui, cache, title, room);
+            self.window.root.set_caption(&title);
+        }
         self.render(ui, cache);
         self.window.center(desktop);
         self.window.origin.0 = (desktop.0 - self.window.root.rect.w - RIGHT_MARGIN).max(0) - self.window.root.rect.x;
@@ -193,17 +203,17 @@ impl Keyboard {
         }
     }
 
-    fn layout_keys(&mut self) {
+    fn layout_keys(&mut self, title_width: i32) {
         let (space, enter, arrows) = (self.has(32), self.has(13), self.arrows());
         let both = self.data.bind_wasd_to_arrows && arrows;
-        let cross = 3 * KEY_WIDTH + 2 * GAP;
-        let navigation = if both { 2 * cross + SPLIT } else { cross };
+        let navigation = if both { 2 * CROSS + SPLIT } else { CROSS };
         let listed: Vec<i32> =
             ROWS.iter().flat_map(|r| r.iter().copied()).filter(|&c| self.has(c) && !(both && WASD.contains(&c))).collect();
         let digits: Vec<i32> = listed.iter().copied().filter(|c| (48..=57).contains(c)).collect();
         let letters: Vec<i32> = listed.iter().copied().filter(|c| (65..=90).contains(c)).collect();
         let columns = MAX_COLUMNS.min(digits.len().max(letters.len()) as i32);
-        let width = MIN_WIDTH.max(navigation + SIDE).max(columns * (KEY_WIDTH + GAP) - GAP + SIDE);
+        let titled = width_for_title(&self.window.root, title_width).min(WIDEST);
+        let width = MIN_WIDTH.max(navigation + SIDE).max(columns * (KEY_WIDTH + GAP) - GAP + SIDE).max(titled);
         let mut y = self.rows(&digits, width, TOP);
         if !digits.is_empty() && !letters.is_empty() {
             y += GROUP_GAP;
@@ -216,7 +226,7 @@ impl Keyboard {
             let mut x = (width - navigation) / 2;
             if both {
                 self.cross(WASD, x, y);
-                x += cross + SPLIT;
+                x += CROSS + SPLIT;
             }
             self.cross(ARROWS, x, y);
             y += 2 * (KEY_HEIGHT + GAP);
@@ -393,6 +403,12 @@ impl Keyboard {
     }
 }
 
+fn width_for_title(root: &Node, title_width: i32) -> i32 {
+    let parts = (root.find_tag(tag::TITLE), root.find(TRANSPARENCY), root.find_tag(tag::CONTENT));
+    let (Some(title), Some(button), Some(content)) = parts else { return 0 };
+    title.rect.x + title_width + TITLE_GAP - button.rect.x + content.rect.w
+}
+
 fn raise_to_frame(root: &mut Node) {
     if let Some(background) = take(root, BACKGROUND) {
         root.children.insert(0, background);
@@ -467,6 +483,15 @@ pub(super) mod tests {
         let order: Vec<(&str, bool)> = root.children.iter().map(|child| (&*child.name, child.visible)).collect();
         assert_eq!(order, [(BACKGROUND, true), ("content", true), ("close", false), (TRANSPARENCY, true)]);
         assert_eq!((root.children[3].rect, root.children[1].children.len()), (place, 1));
+    }
+
+    #[test]
+    fn a_long_title_asks_for_a_wider_window() {
+        let tagged = |tag: &str, rect: Rect| Node { tags: vec![tag.into()], rect, ..Node::default() };
+        let button = Node { name: TRANSPARENCY.into(), rect: Rect::new(202, 22, 19, 20), ..Node::default() };
+        let children = vec![tagged(tag::TITLE, Rect::new(72, 22, 54, 20)), tagged(tag::CONTENT, Rect::new(3, 50, 224, 127)), button];
+        let root = Node { rect: Rect::new(0, 0, 230, 180), children, ..Node::default() };
+        assert_eq!((width_for_title(&root, 124), width_for_title(&root, 134)), (224, 234));
     }
 
     #[test]

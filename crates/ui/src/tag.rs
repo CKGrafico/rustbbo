@@ -4,3 +4,4 @@ pub const ITEMGRID: &str = "_ITEMGRID";
 pub const ITEMLIST: &str = "_ITEMLIST";
 pub const POINTER: &str = "_POINTER";
 pub const SCROLLBAR: &str = "_SCROLLBAR";
+pub const TITLE: &str = "_TITLE";

@@ -150,7 +150,7 @@ impl Module<Client> for WiredRewards {
                     self.open(ctx, id);
                 }
             }
-            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
+            event if event.ends_room() => {
                 self.views.clear();
             }
             &Event::Click { x, y } => {

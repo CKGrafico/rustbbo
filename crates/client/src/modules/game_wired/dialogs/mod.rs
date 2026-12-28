@@ -25,7 +25,7 @@ use self::keyboard::{Chat, Click as KeyboardClick, Keyboard};
 use self::keyboard_layout::CHAT_KEY;
 use self::safety::{Reminder, SafetyWarning, WarningClick, WarningKind};
 use crate::engine::text::TextCache;
-use crate::host::{Client, Ctx, Event, Focus, Frame, OptOut};
+use crate::host::{Client, Ctx, Event, Focus, Frame, OptOut, State};
 use crate::modules::game_settings::UiFlag;
 use crate::windows::WindowPainter;
 
@@ -35,6 +35,10 @@ const LAST_DIALOG_KIND: i16 = UI_KEYBOARD;
 
 fn supported(kind: i16) -> bool {
     (0..=LAST_DIALOG_KIND).contains(&kind) || kind == UI_CUTSCENE
+}
+
+fn can_show(state: &State, kind: i16) -> bool {
+    supported(kind) && state.room.is_some()
 }
 
 enum View {
@@ -136,7 +140,7 @@ impl WiredDialogs {
     }
 
     fn show(&mut self, ctx: &mut Ctx, data: WiredUiConfiguration) {
-        if !supported(data.kind) {
+        if !can_show(ctx.state, data.kind) {
             return;
         }
         if data.kind != UI_KEYBOARD {
@@ -434,7 +438,7 @@ impl Module<Client> for WiredDialogs {
                     k.chat = Chat::Left;
                 }
             }
-            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
+            ref event if event.ends_room() => {
                 self.clear(ctx.time());
                 self.configuration.clear(ctx);
             }
@@ -495,8 +499,25 @@ impl Module<Client> for WiredDialogs {
 mod tests {
     use super::*;
     use crate::engine::Engine;
+    use crate::modules::game_room::RoomView;
 
     const W: i32 = 87;
+
+    #[test]
+    fn a_dialog_goes_away_with_its_room_and_a_late_one_is_not_shown() {
+        let mut engine = Engine::new(Default::default(), |_| {});
+        for event in [Event::RoomLeft, Event::RoomSessionStarted { room_id: 2 }, Event::RoomEntered { room_id: 2 }] {
+            let mut dialogs = WiredDialogs::default();
+            let view = View::Keyboard(Box::new(keyboard::tests::keyboard(vec![W], false)));
+            dialogs.views.insert(1, Entry { view, pending: Pending::for_kind(UI_KEYBOARD) });
+            let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
+            dialogs.event(&mut ctx, &event);
+            assert!(dialogs.keyboard().is_none(), "{event:?}");
+        }
+        assert!(!can_show(&engine.state, UI_KEYBOARD), "the hotel sent it before it knew that the player had left");
+        engine.state.room = Some(RoomView::new(2, "model_a".into()));
+        assert!(can_show(&engine.state, UI_KEYBOARD));
+    }
 
     #[test]
     fn the_keys_stay_in_the_wired_until_the_chat_is_clicked_or_opened() {
