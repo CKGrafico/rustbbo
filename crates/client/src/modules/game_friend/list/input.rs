@@ -8,8 +8,8 @@ use super::view::{self, Click, Field};
 use super::{FILTER_FIELD, FriendList, INVITE_FIELD, NAME, QUERY_FIELD};
 use crate::additions::{AdditionUse, FriendMenu};
 use crate::host::{Ctx, Event, Focus, MessengerAction};
+use crate::windows::panel::wheel_distance;
 
-const WHEEL_STEP: i32 = 20;
 pub(super) const LIST: &str = "list_content";
 
 impl FriendList {
@@ -89,7 +89,7 @@ impl FriendList {
 
     pub(super) fn wheel(&mut self, x: i32, y: i32, steps: i32) {
         let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
-        if window.scroll_at(x, y, -steps * WHEEL_STEP) {
+        if window.scroll_at(x, y, wheel_distance(steps)) {
             view::sync_list_scroller(&mut window.root);
             self.scroll = window.root.find(LIST).map_or(0, |l| l.scroll);
         }

@@ -92,14 +92,6 @@ impl Forums {
         ]
     }
 
-    pub(super) fn windows_mut(&mut self) -> [Option<&mut Window>; 3] {
-        [
-            self.compose.as_mut().map(|compose| &mut compose.window),
-            self.settings.as_mut().map(|settings| &mut settings.window),
-            self.view.as_mut().map(|view| &mut view.window),
-        ]
-    }
-
     pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let [compose, settings, main] = self.windows().map(|window| window.and_then(|window| panel::clicked(window, &ctx.state.ui, x, y)));
         if let Some(path) = compose {

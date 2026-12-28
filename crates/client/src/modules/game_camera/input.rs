@@ -108,15 +108,6 @@ impl Camera {
         .filter(|w| w.visible)
     }
 
-    pub(super) fn window_mut(&mut self, part: Part) -> Option<&mut Window> {
-        match part {
-            Part::Finder => self.finder.as_mut().map(|f| &mut f.window),
-            Part::Lab => self.lab.as_mut().map(|l| &mut l.window),
-            Part::Dialog => self.dialog.as_mut().map(|d| &mut d.window),
-        }
-        .filter(|w| w.visible)
-    }
-
     fn part_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Part> {
         [Part::Dialog, Part::Lab, Part::Finder].into_iter().find(|&part| self.window(part).is_some_and(|w| w.accepts(&ctx.state.ui, x, y)))
     }

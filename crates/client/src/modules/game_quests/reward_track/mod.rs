@@ -317,11 +317,6 @@ impl Module<Client> for RewardTrackModule {
             }
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => {
-                if let Some(view) = self.shown_mut() {
-                    panel::wheel(&mut view.window, steps, x as i32, y as i32);
-                }
-            }
             _ => {}
         }
     }

@@ -416,11 +416,6 @@ impl Module<Client> for Quests {
             Event::LanguageChanged => self.reword(ctx),
             Event::RoomLeft => self.on_room_exit(),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Wheel { steps, x, y } => {
-                if let Some(w) = self.list.window.as_mut().filter(|w| w.visible) {
-                    panel::wheel(w, steps, x as i32, y as i32);
-                }
-            }
             _ => {}
         }
     }

@@ -5,7 +5,6 @@ use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD, gift, market, room_ad, w
 use crate::host::{Ctx, Event, ToolbarIcon};
 use crate::modules::game_sound::MusicEvent;
 
-const WHEEL_STEP: i32 = 21;
 
 impl Catalog {
     pub(super) fn event_received(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -103,14 +102,6 @@ impl Catalog {
                     let other = self.other();
                     self.in_mode(ctx, other, |c, ctx| c.hover(ctx, x as i32, y as i32));
                 }
-            }
-            Event::Wheel { steps, x, y } => {
-                let mode = if self.other_window_at(&ctx.state.ui, x as i32, y as i32) { self.other() } else { self.mode };
-                self.in_mode(ctx, mode, |c, _| {
-                    if let Some(view) = c.view.as_mut().filter(|_| c.visible) {
-                        view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                    }
-                });
             }
             _ => {}
         }

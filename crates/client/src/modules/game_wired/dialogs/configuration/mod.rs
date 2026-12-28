@@ -28,7 +28,6 @@ const MIN_SCROLL_HEIGHT: i32 = 160;
 const SCROLL_MARGIN: i32 = 80;
 const WINDOW_ID_LENGTH: usize = 64;
 const RESTRICT: &str = "a-zA-Z_0-9 ";
-const WHEEL_STEP: i32 = 20;
 
 enum Editor {
     Dialog(Box<DialogEditor>),
@@ -369,18 +368,6 @@ impl Configuration {
             let path = window.hit(x, y).unwrap_or_default();
             self.dirty |= e.hover(&path);
         }
-    }
-
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) -> bool {
-        let Some(window) = self.ui.as_mut().and_then(|u| u.window.as_mut()) else { return false };
-        if !window.contains(x, y) {
-            return false;
-        }
-        if window.rect_of(crate::modules::game_wired::layout::SCROLL_VIEW).is_some_and(|r| r.contains(x, y)) {
-            let current = crate::modules::game_wired::scroll_offset(window);
-            crate::modules::game_wired::set_scroll_offset(window, current - steps * WHEEL_STEP);
-        }
-        true
     }
 
     pub fn double_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {

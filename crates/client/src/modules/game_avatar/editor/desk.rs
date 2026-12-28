@@ -21,7 +21,6 @@ use crate::host::{Boot, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
 const HOT_LOOKS: i8 = 20;
-const WHEEL_STEP: i32 = 20;
 const THUMB: Size = Size { w: 50, h: 50 };
 const OUTFIT: Size = Size { w: 35, h: 60 };
 const SLOT: Size = Size { w: 22, h: 48 };
@@ -403,13 +402,6 @@ impl Desk {
         match *event {
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            Event::Wheel { steps, x, y } => {
-                if let (Some(view), Some(editor)) = (self.view.as_mut(), self.editor.as_ref())
-                    && editor.open
-                {
-                    view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                }
-            }
             _ => {}
         }
         self.flush(ctx);

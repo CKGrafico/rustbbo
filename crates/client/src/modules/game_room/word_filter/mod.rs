@@ -186,7 +186,6 @@ impl Module<Client> for RoomWordFilter {
         let path = panel.dialog.handle(&ctx.state.ui, event);
         match *event {
             Event::Hover { x, y } => panel.hover(&mut self.words, x as i32, y as i32),
-            Event::Wheel { steps, x, y } => panel::wheel(&mut panel.dialog.window, steps, x as i32, y as i32),
             _ => {}
         }
         if let Some(path) = path {

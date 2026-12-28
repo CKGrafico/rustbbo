@@ -2,7 +2,7 @@ use ui::window::WindowId;
 
 use crate::host::{Ctx, Event, Frame};
 use crate::windows::dropdown::DropPopup;
-use crate::windows::{WindowPainter, panel};
+use crate::windows::WindowPainter;
 
 #[derive(Default)]
 pub struct Menu {
@@ -39,13 +39,6 @@ impl Menu {
         }
         let again = owner_menu(popup.owner, popup.menu).is_some_and(|rect| rect.contains(x, y));
         if again || popup.window.contains(x, y) { MenuClick::Dismissed } else { MenuClick::Elsewhere }
-    }
-
-    pub fn track(&mut self, event: &Event) {
-        let Some(popup) = self.popup.as_mut() else { return };
-        if let Event::Wheel { steps, x, y } = *event {
-            panel::wheel(&mut popup.window, steps, x as i32, y as i32);
-        }
     }
 
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {

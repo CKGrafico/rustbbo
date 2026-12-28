@@ -370,7 +370,6 @@ impl Module<Client> for Crafting {
             _ => {}
         }
         let Some(view) = self.view.as_mut() else { return };
-        view.follow(&ctx.state.ui, event);
         match *event {
             Event::Press { x, y } => {
                 if let Some(press) = view.pressed(&ctx.state.ui, x as i32, y as i32) {

@@ -230,18 +230,9 @@ impl HubView {
         }
     }
 
-    pub fn release(&mut self) {
-    }
-
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) {
-        if !self.open {
-            return;
-        }
-        if self.popup.tile.is_some() {
+    pub fn wheel(&mut self) {
+        if self.open && self.popup.tile.is_some() {
             self.hide_popup();
-        }
-        if self.window.contains(x, y) {
-            self.window.scroll_at(x, y, -steps * 20);
         }
     }
 

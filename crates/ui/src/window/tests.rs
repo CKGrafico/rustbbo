@@ -30,19 +30,18 @@ fn viewport_lists_scroll_within_their_content() {
 }
 
 #[test]
-fn an_open_list_follows_the_wheel_unless_its_owner_already_moved_it() {
+fn a_window_follows_the_wheel_unless_its_owner_did_or_keeps_it() {
     let xml = r#"<layout><window><itemlist_vertical x="0" y="0" width="50" height="20" params="0" style="0" name="list" tags="_ITEMLIST"><children>
         <region x="0" y="0" width="50" height="45" params="0" style="0" name="a"/>
     </children></itemlist_vertical></window></layout>"#;
-    let turned = |context: Context, is_moved: bool| {
-        let (mut w, mut frame) = (Window::new(Layout::parse(xml, |_| None).unwrap().root).in_context(context), Frame::default());
+    let turned = |owner: fn(&mut Window, &mut Frame)| {
+        let (mut w, mut frame) = (Window::new(Layout::parse(xml, |_| None).unwrap().root), Frame::default());
         w.arrange();
         for is_turn in [false, true, false] {
             if is_turn {
                 frame.turn_wheel((10, 10), 7);
-                if is_moved {
-                    w.scroll_at(10, 10, 7);
-                }
+                frame.turn_wheel((10, 10), 5);
+                owner(&mut w, &mut frame);
             }
             frame.begin();
             w.pointer(&mut frame);
@@ -51,8 +50,9 @@ fn an_open_list_follows_the_wheel_unless_its_owner_already_moved_it() {
         }
         w.root.scroll
     };
-    assert_eq!((turned(Context::Popups, false), turned(Context::Popups, true)), (7, 7));
-    assert_eq!(turned(Context::Desktop, false), 0, "its module does it");
+    assert_eq!(turned(|_, _| {}), 12, "both turns count");
+    let scrolls = |w: &mut Window, _: &mut Frame| assert!(w.scroll_at(10, 10, 3));
+    assert_eq!((turned(scrolls), turned(|_, frame| frame.keep_the_wheel())), (3, 0));
 }
 
 #[test]

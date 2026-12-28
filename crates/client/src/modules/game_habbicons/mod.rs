@@ -267,14 +267,9 @@ impl Module<Client> for HabbiconsModule {
                     hub.hover(x, y);
                 }
             }
-            Event::Release { .. } => {
+            Event::Wheel { .. } => {
                 if let Some(hub) = self.hub.as_mut() {
-                    hub.release();
-                }
-            }
-            Event::Wheel { steps, x, y } => {
-                if let Some(hub) = self.hub.as_mut() {
-                    hub.wheel(*x as i32, *y as i32, *steps);
+                    hub.wheel();
                 }
             }
             _ => {}

@@ -412,12 +412,6 @@ impl Module<Client> for WiredLink {
                     }
                 });
             }
-            &Event::Wheel { steps, x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                each_pane!(self, pane => if pane.dialog.window.accepts(&ctx.state.ui, x, y) {
-                    pane.dialog.window.scroll_at(x, y, -steps * super::WHEEL_STEP);
-                });
-            }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             _ => {}
         }

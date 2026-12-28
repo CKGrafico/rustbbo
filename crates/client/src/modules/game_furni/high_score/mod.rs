@@ -7,7 +7,7 @@ use proto::messages::{HighScore, StuffValues};
 use ui::window::Window;
 
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::{WindowPainter, panel};
+use crate::windows::WindowPainter;
 
 const NAME: &str = "game_furni_high_score";
 const VIEW: &str = "high_score_display";
@@ -53,11 +53,6 @@ impl Module<Client> for HighScoreDisplay {
             Event::HighScoreDisplay { id, show: true } => self.show(ctx, id),
             Event::HighScoreDisplay { id, show: false } if self.open.as_ref().is_some_and(|o| o.id == id) => self.open = None,
             Event::RoomLeft | Event::RoomSessionStarted { .. } => self.open = None,
-            Event::Wheel { steps, x, y } => {
-                if let Some(open) = self.open.as_mut().filter(|open| open.window.accepts(&ctx.state.ui, x as i32, y as i32)) {
-                    panel::wheel(&mut open.window, steps, x as i32, y as i32);
-                }
-            }
             _ => {}
         }
     }

@@ -3,9 +3,9 @@ use ui::window::Window;
 
 use super::form::{Caption, Control, ControlId, Form, Pick};
 use super::hit::Hit;
-use super::layout::{Layouter, SCROLL_VIEW, Scroll};
+use super::layout::{Layouter, Scroll};
 use super::style::WiredStyle;
-use super::{ClientEnv, WHEEL_STEP, scroll_offset, set_scroll_offset};
+use super::{ClientEnv, scroll_offset, set_scroll_offset};
 use crate::host::{Ctx, Focus, Frame};
 use crate::windows::WindowPainter;
 
@@ -145,14 +145,6 @@ impl FormWindow {
             if let Control::Rule(rule) = control {
                 self.dirty |= rule.hover(over.filter(|(id, _)| id.0 == i).map(|(_, part)| part));
             }
-        }
-    }
-
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) {
-        let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
-        if window.rect_of(SCROLL_VIEW).is_some_and(|r| r.contains(x, y)) {
-            let current = scroll_offset(window);
-            set_scroll_offset(window, current - steps * WHEEL_STEP);
         }
     }
 

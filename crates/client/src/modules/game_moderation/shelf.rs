@@ -111,11 +111,6 @@ impl<T: Tool> Shelf<T> {
 
     pub fn handle(&mut self, desktop: &Desktop, event: &Event) -> Option<Click> {
         match *event {
-            Event::Wheel { steps, x, y } => {
-                for tool in self.iter_mut().filter(|tool| tool.window().accepts(desktop, x as i32, y as i32)) {
-                    panel::wheel(tool.window_mut(), steps, x as i32, y as i32);
-                }
-            }
             Event::Click { x, y } => {
                 let clicked = |shelved: &Shelved<T>| panel::clicked(shelved.tool.window(), desktop, x as i32, y as i32);
                 return self.open.iter().enumerate().find_map(|(index, shelved)| Some(Click { index, path: clicked(shelved)? }));

@@ -338,9 +338,6 @@ impl Issues {
         let Some(browser) = self.browser.as_mut().filter(|_| self.browsing) else { return };
         let window = &mut browser.window;
         match *event {
-            Event::Wheel { steps, x, y } if window.accepts(&ctx.state.ui, x as i32, y as i32) => {
-                panel::wheel(window, steps, x as i32, y as i32);
-            }
             Event::Click { x, y } => {
                 let path = panel::clicked(window, &ctx.state.ui, x as i32, y as i32);
                 if let Some(click) = path.and_then(|path| browser::classify(&path)) {
@@ -352,7 +349,6 @@ impl Issues {
     }
 
     fn input(&mut self, ctx: &mut Ctx, event: &Event) {
-        self.menu.track(event);
         let handlers = &mut self.handlers;
         let owner = |id, menu: &str| handlers.iter_mut().find(|handler| handler.window.id() == id)?.window.rect_of(menu);
         match self.menu.click(event, owner) {

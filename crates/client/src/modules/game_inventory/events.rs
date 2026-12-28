@@ -5,7 +5,6 @@ use super::{Inventory, NAME};
 use crate::host::{ConfirmAction, Ctx, Event, ToolbarIcon};
 use crate::modules::game_sound::MusicEvent;
 
-const WHEEL_STEP: i32 = 21;
 
 impl Inventory {
     pub(super) fn event_received(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -59,11 +58,6 @@ impl Inventory {
                 }
                 self.hover_room(x as i32, y as i32);
                 self.hover_page(x as i32, y as i32);
-            }
-            &Event::Wheel { steps, x, y } => {
-                if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
-                    view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                }
             }
             Event::FurnidataUpdated if self.loaded => self.refresh(ctx),
             &Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),

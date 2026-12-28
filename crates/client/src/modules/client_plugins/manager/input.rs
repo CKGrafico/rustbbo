@@ -144,12 +144,7 @@ impl Manager {
         }
         let view = self.view.as_mut()?;
         match *event {
-            Event::Wheel { steps, x, y } => {
-                self.categories = None;
-                if view.window.accepts(&ctx.state.ui, x as i32, y as i32) {
-                    panel::wheel(&mut view.window, steps, x as i32, y as i32);
-                }
-            }
+            Event::Wheel { .. } => self.categories = None,
             Event::Click { x, y } => {
                 let click = panel::clicked(&view.window, &ctx.state.ui, x as i32, y as i32).and_then(|path| Click::of(&path));
                 match click {

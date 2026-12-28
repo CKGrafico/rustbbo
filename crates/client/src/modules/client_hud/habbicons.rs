@@ -139,10 +139,6 @@ impl ChatHabbicons {
         }
     }
 
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) -> bool {
-        self.picker.as_mut().is_some_and(|p| p.visible() && p.wheel(x, y, steps))
-    }
-
     pub fn sync(&mut self, ctx: &mut Ctx) {
         let Some(picker) = self.picker.as_mut().filter(|p| p.visible()) else { return };
         let focus = ctx.state.focus.as_mut().filter(|f| f.is(super::NAME, SEARCH_FIELD));

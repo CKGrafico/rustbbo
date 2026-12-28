@@ -94,9 +94,9 @@ impl FloorPlanEditor {
     }
 
     pub(super) fn wheel(&mut self, ctx: &mut Ctx, steps: i32, x: i32, y: i32) {
-        let shift = ctx.state.modifiers.shift;
-        if let Some(view) = self.view.as_mut().filter(|v| v.window.accepts(&ctx.state.ui, x, y)) {
-            view.wheel(x, y, steps, shift);
+        let view = self.view.as_mut().filter(|v| ctx.state.modifiers.shift && v.window.accepts(&ctx.state.ui, x, y));
+        if view.is_some_and(|view| view.wheel_sideways(x, y, steps)) {
+            ctx.state.ui.keep_the_wheel();
         }
     }
 

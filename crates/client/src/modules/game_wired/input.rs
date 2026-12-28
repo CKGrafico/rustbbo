@@ -481,20 +481,15 @@ impl Wired {
         self.hierarchy_popup = Some((id, window));
     }
 
-    pub(super) fn wheel_popups(&mut self, ctx: &Ctx, x: i32, y: i32, delta: i32) -> bool {
-        if let Some(menu) = self.mode_menu.as_mut().filter(|m| m.window.contains(x, y)) {
-            menu.window.scroll_at(x, y, delta);
-            return true;
-        }
-        let Some((id, window)) = self.hierarchy_popup.as_mut() else { return false };
+    pub(super) fn wheel_hierarchy(&mut self, ctx: &Ctx, x: i32, y: i32, delta: i32) {
+        let Some((id, window)) = self.hierarchy_popup.as_mut() else { return };
         let id = *id;
-        let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return false };
-        let Some(depth) = h.columns.iter().position(|c| c.rect.contains(x, y)) else { return false };
+        let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return };
+        let Some(depth) = h.columns.iter().position(|c| c.rect.contains(x, y)) else { return };
         if window.scroll_at(x, y, delta) {
             h.scroll_to(depth, super::hierarchy::column_scroll(&window.root, depth));
             self.rebuild_hierarchy(ctx, id);
         }
-        true
     }
 
     fn hierarchy_hover(&mut self, ctx: &Ctx, x: i32, y: i32) {

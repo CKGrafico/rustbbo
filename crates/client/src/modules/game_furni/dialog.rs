@@ -3,7 +3,6 @@ use ui::window::{Frame, Window};
 use crate::host::{Event, State};
 pub use crate::windows::dialog::fit_to_content;
 
-
 pub struct Dialog {
     pub window: Window,
 }

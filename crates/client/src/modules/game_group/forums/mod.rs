@@ -24,7 +24,6 @@ use self::settings::SettingsWindow;
 use self::texts::Texts;
 use self::window::ForumWindow;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::panel;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ForumData, ForumListCode, ForumMessageUpdate, ForumThreadUpdate, ForumThreads, ForumsList, ThreadMessages};
 use proto::wire::Reader;
@@ -126,11 +125,6 @@ impl Module<Client> for Forums {
             }
             &Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => {
-                for window in self.windows_mut().into_iter().flatten() {
-                    panel::wheel(window, steps, x as i32, y as i32);
-                }
-            }
             _ => {}
         }
     }

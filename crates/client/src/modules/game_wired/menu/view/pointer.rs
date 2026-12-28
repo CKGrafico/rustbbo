@@ -16,7 +16,6 @@ use crate::modules::game_wired::varpick::PickerEvent;
 use crate::windows::dropdown::DropPopup;
 
 const ERROR_INFO_EXTRA_HEIGHT: i32 = 48;
-const WHEEL_STEP: i32 = 20;
 
 impl View {
     fn windows_contain(&self, state: &ui::window::Frame, x: i32, y: i32) -> bool {
@@ -53,12 +52,6 @@ impl View {
         if self.editing.is_some() && !path.iter().any(|p| p.ends_with("input")) {
             self.cancel_cell();
             env.ctx.state.focus = None;
-        }
-    }
-
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) {
-        if self.window.contains(x, y) && self.window.scroll_at(x, y, -steps * WHEEL_STEP) {
-            self.relayout = true;
         }
     }
 

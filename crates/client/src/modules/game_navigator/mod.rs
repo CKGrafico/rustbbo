@@ -50,7 +50,6 @@ const NAME: &str = "game_navigator";
 const MODERATOR: i32 = 5;
 const SEARCH_FIELD: &str = "search";
 const DEFAULT_CODE: &str = "official_view";
-const WHEEL_STEP: i32 = 20;
 const HOTEL_VIEW: &str = "hotel_view";
 const FORWARD_TITLE: &str = "${navigator.forward_confirmation.title}";
 const FORWARD_TEXT: &str = "navigator.forward_confirmation.desc";
@@ -456,16 +455,6 @@ impl Module<Client> for Navigator {
                 let path = view.window.hit(x as i32, y as i32);
                 view.hover_quick_links(path.as_deref());
                 self.hover_info(ctx, path.as_deref());
-            }
-            &Event::Wheel { steps, x, y } => {
-                if let Some(create) = self.create.as_mut().filter(|_| self.create_visible)
-                    && create.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP)
-                {
-                    return;
-                }
-                if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
-                    view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                }
             }
             Event::Submit { focus } if focus.is(NAME, SEARCH_FIELD) => {
                 let code = self.last.as_ref().map_or(DEFAULT_CODE.to_string(), |l| l.0.clone());

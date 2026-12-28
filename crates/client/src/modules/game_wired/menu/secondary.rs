@@ -85,7 +85,6 @@ impl Field {
 }
 
 const CARET: &str = "caret";
-const WHEEL_STEP: i32 = 20;
 
 fn picker_texts<'e>(env: &'e Env<'_, '_>) -> impl Fn(&str) -> String + 'e {
     move |k: &str| env.loc(k)
@@ -394,13 +393,6 @@ impl WiredMenu {
         popup.window.contains(x, y)
     }
 
-
-    pub(super) fn secondary_wheel(&mut self, win: Win, x: i32, y: i32, steps: i32) {
-        if let Some(w) = self.window_mut(win) {
-            w.scroll_at(x, y, -steps * WHEEL_STEP);
-        }
-    }
-
     pub(super) fn secondary_double_click(&mut self, ctx: &mut Ctx, win: Win, x: i32, y: i32) {
         let Some(path) = self.window(win).and_then(|w| w.hit(x, y)) else { return };
         let text = match win {
@@ -624,7 +616,6 @@ impl WiredMenu {
             _ => {}
         }
     }
-
 
 }
 

@@ -351,17 +351,6 @@ impl Module<Client> for WiredMenu {
                 self.secondary_hover(x, y);
                 self.picker_hover(ctx, x, y);
             }
-            Event::Wheel { steps, x, y } => {
-                let (x, y) = (*x as i32, *y as i32);
-                match self.window_at(&ctx.state.ui, x, y) {
-                    Some(secondary::Win::Main) | None => {
-                        if let Some(view) = self.view.as_mut() {
-                            view.wheel(x, y, *steps);
-                        }
-                    }
-                    Some(win) => self.secondary_wheel(win, x, y, *steps),
-                }
-            }
             Event::Click { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
                 if self.menu_click(ctx, x, y) || self.picker_click(ctx, x, y) {

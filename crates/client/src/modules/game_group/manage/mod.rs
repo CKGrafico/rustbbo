@@ -26,7 +26,6 @@ use crate::windows::WindowPainter;
 
 pub const NAME: &str = "game_group_manage";
 const EDIT_FAIL_CLUB: i32 = 2;
-const WHEEL_STEP: i32 = 21;
 const PARTS_URL: &str = "image.library.badgepart.url";
 const FIELDS: [&str; 2] = [window::NAME_FIELD, window::DESC_FIELD];
 
@@ -295,11 +294,6 @@ impl Module<Client> for GroupManage {
         match event {
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => {
-                if let Some(w) = self.manage.window.as_mut().filter(|w| w.visible) {
-                    w.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                }
-            }
             Event::Confirmed(ConfirmAction::GroupManageAlertClosed) | Event::Dismissed(ConfirmAction::GroupManageAlertClosed) => {
                 self.manage.alert_shown = false;
             }

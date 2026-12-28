@@ -282,9 +282,6 @@ impl Module<Client> for Hud {
                 let over_button = self.help.visible && on(HELP_BUTTON);
                 self.help.hover(on(HELP_HOVER_REGION) || on(INPUT), over_button, ctx.time() * 1000.0);
             }
-            Event::Wheel { steps, x, y } => {
-                self.habbicons.wheel(x as i32, y as i32, steps);
-            }
             Event::Cancel { ref focus } if focus.is(NAME, habbicons::SEARCH_FIELD) => self.habbicons.cancel(ctx),
             Event::RoomEntered { .. } => {
                 self.selector = None;

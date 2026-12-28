@@ -14,7 +14,7 @@ use super::summary::Summary;
 use crate::content::localization::Params;
 use crate::host::{Ctx, Event};
 use crate::windows::lists;
-use crate::windows::panel::{self, clicked, has, is_close};
+use crate::windows::panel::{clicked, has, is_close};
 
 const VIEW: &str = "plugin_question";
 const BODY: &str = "plugin_asks";
@@ -224,9 +224,6 @@ impl Question {
 impl Question {
     pub fn event(&mut self, ctx: &Ctx, event: &Event) -> Option<Answer> {
         match *event {
-            Event::Wheel { steps, x, y } if self.window.accepts(&ctx.state.ui, x as i32, y as i32) => {
-                panel::wheel(&mut self.window, steps, x as i32, y as i32);
-            }
             Event::Click { x, y } => return answer(&clicked(&self.window, &ctx.state.ui, x as i32, y as i32)?),
             _ => {}
         }

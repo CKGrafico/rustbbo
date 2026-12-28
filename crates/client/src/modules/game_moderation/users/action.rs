@@ -240,7 +240,6 @@ impl Actions {
     }
 
     pub fn input(&mut self, ctx: &mut Ctx, event: &Event) {
-        self.menu.track(event);
         let shelf = &mut self.shelf;
         let owner = |id, menu: &str| shelf.iter_mut().find(|tool| tool.window.id() == id)?.window.rect_of(menu);
         match self.menu.click(event, owner) {

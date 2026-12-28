@@ -10,7 +10,6 @@ use super::requirements::Requirements;
 use super::texts::Texts;
 use super::{Measurer, NAME, texts};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus};
-use crate::windows::panel;
 
 const NAME_FIELD: &str = "paid_name";
 const DIAMONDS: i32 = 5;
@@ -472,13 +471,6 @@ impl Paid {
         let Some(view) = self.view.as_mut() else { return };
         if view.window.is_moving() {
             view.tip.visible = false;
-        }
-    }
-
-    pub fn wheel(&mut self, steps: i32, x: i32, y: i32) {
-        if let Some(view) = self.view.as_mut() {
-            let is_over_rules = view.tip.visible && view.tip.contains(x, y);
-            panel::wheel(if is_over_rules { &mut view.tip } else { &mut view.window }, steps, x, y);
         }
     }
 

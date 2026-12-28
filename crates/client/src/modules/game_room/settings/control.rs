@@ -16,7 +16,6 @@ use crate::content::localization::fill;
 use crate::imaging::room_thumbnail::ThumbnailSource;
 use crate::session::notification::HelpRequest;
 
-pub const WHEEL_STEP: i32 = 20;
 const COMMUNITY: i32 = 7;
 const GUILD_VIEW: &str = "guild_info";
 const EMBED_ENABLED: &str = "embed.showInRoomInfo";

@@ -134,6 +134,7 @@ impl Module<Client> for Pages {
                 let now_ms = ctx.time() * 1000.0;
                 if let Some(view) = self.visible() {
                     view.wheel(x as i32, y as i32, steps as f64 * WHEEL_DELTA, now_ms);
+                    ctx.state.ui.keep_the_wheel();
                 }
             }
             _ => {}

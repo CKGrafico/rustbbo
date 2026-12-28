@@ -12,7 +12,6 @@ use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 use crate::windows::lists::{items, items_mut};
-use crate::windows::panel::wheel;
 
 const LIST: &str = "furni_area_menu";
 const TEMPLATE: &str = "furni_row";
@@ -148,14 +147,6 @@ impl AreaMenu {
         let name = path.iter().find(|part| part.starts_with(ROW_PREFIX))?;
         let index = items(&self.window.root, LIST)?.children.iter().position(|row| *row.name == **name)?;
         self.rows.get(index).map(|row| row.target)
-    }
-
-    pub fn scroll(&mut self, ui: &Desktop, steps: i32, x: i32, y: i32) -> bool {
-        if !self.window.accepts(ui, x, y) {
-            return false;
-        }
-        wheel(&mut self.window, steps, x, y);
-        true
     }
 
     pub fn has_lost(&self, gone: impl Fn(Target) -> bool) -> bool {

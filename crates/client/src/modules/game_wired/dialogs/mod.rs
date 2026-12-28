@@ -406,9 +406,6 @@ impl Module<Client> for WiredDialogs {
             Event::DoubleClick { x, y } => {
                 self.configuration.double_click(ctx, x as i32, y as i32);
             }
-            Event::Wheel { steps, x, y } => {
-                self.configuration.wheel(x as i32, y as i32, steps);
-            }
             Event::Submit { ref focus } => self.configuration.submit(ctx, focus),
             Event::Cancel { ref focus } => self.configuration.cancel(ctx, focus),
             Event::Press { x, y } => {

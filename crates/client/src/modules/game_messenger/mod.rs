@@ -20,6 +20,7 @@ use crate::content::localization::Params;
 use crate::session::notification::HelpRequest;
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::windows::WindowPainter;
+use crate::windows::panel::wheel_distance;
 
 const LINK: &str = "messenger/";
 const NAME: &str = "game_messenger";
@@ -28,7 +29,6 @@ const INPUT_FIELD: &str = "input";
 const INPUT_WIDGET: &str = "input_widget";
 const HABBICON_BUTTON: &str = "habbicon_button";
 const MAX_CHARS: usize = 120;
-const WHEEL_STEP: i32 = 20;
 const SCROLL_TRIGGER_HEIGHT: i32 = 150;
 const TIMESTAMP_INTERVAL: f32 = 6e4 / 1e3;
 
@@ -272,11 +272,8 @@ impl Messenger {
     }
 
     fn wheel(&mut self, ctx: &mut Ctx, x: i32, y: i32, steps: i32) {
-        if self.picker.wheel(x, y, steps) {
-            return;
-        }
-        let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
-        if !view.window.scroll_at(x, y, -steps * WHEEL_STEP) {
+        let Some(view) = self.view.as_mut().filter(|v| v.window.accepts(&ctx.state.ui, x, y)) else { return };
+        if !view.window.scroll_at(x, y, wheel_distance(steps)) {
             return;
         }
         let Some(list) = view.conversation() else { return };

@@ -7,14 +7,6 @@ fn scroll_list(window: &Window) -> Option<&Node> {
     window.root.find(layout::SCROLL_VIEW).and_then(|v| v.find_tag(layout::ITEMLIST))
 }
 
-pub(super) fn scroll_by(window: &mut Window, x: i32, y: i32, delta: i32) {
-    if !window.rect_of(layout::SCROLL_VIEW).is_some_and(|r| r.contains(x, y)) {
-        return;
-    }
-    let current = scroll_offset(window);
-    set_scroll_offset(window, current + delta);
-}
-
 pub(super) fn scroll_offset(window: &Window) -> i32 {
     scroll_list(window).map_or(0, |l| l.scroll)
 }

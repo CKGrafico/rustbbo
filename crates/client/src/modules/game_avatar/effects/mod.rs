@@ -13,7 +13,6 @@ use crate::modules::game_avatar::avatar_effects::Outgoing;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
-const WHEEL_STEP: i32 = 20;
 const NO_EFFECT: i32 = -1;
 
 #[derive(Default)]
@@ -133,9 +132,6 @@ impl Module<Client> for Effects {
         let Some(widget) = self.widget.as_mut().filter(|w| w.window.visible) else { return };
         match *event {
             Event::Hover { x, y } => widget.hover(&ctx.state.avatar_effects, x as i32, y as i32),
-            Event::Wheel { steps, x, y } if widget.window.contains(x as i32, y as i32) => {
-                widget.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-            }
             Event::Click { x, y } => match widget.click(&ctx.state.avatar_effects, x as i32, y as i32) {
                 Some(Click::Close) => widget.window.visible = false,
                 Some(Click::Select { kind, in_use }) => self.select(ctx, kind, in_use),

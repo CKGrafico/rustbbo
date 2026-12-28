@@ -160,7 +160,6 @@ impl StaffTool {
     }
 
     fn input(&mut self, ctx: &mut Ctx, event: &Event) {
-        self.menu.track(event);
         let shelf = &self.shelf;
         match self.menu.click(event, |_, menu| shelf.get(0)?.window.rect_of(menu)) {
             MenuClick::Chosen(choice) => {

@@ -18,7 +18,6 @@ use crate::windows::WindowPainter;
 const NEW_ACHIEVEMENTS: &str = "achievements.new";
 const LOG_CATEGORY: &str = "Achievements";
 const LEVELED: &str = "Leveled";
-const WHEEL_STEP: i32 = 21;
 const LINK: &str = "questengine/achievements";
 
 fn linked_category(link: &str) -> Option<Option<&str>> {
@@ -141,11 +140,6 @@ impl Module<Client> for Achievements {
             Event::RoomLeft => self.model.close(),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => {
-                if let Some(view) = self.view.as_mut().filter(|_| self.model.visible) {
-                    view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                }
-            }
             _ => {}
         }
     }

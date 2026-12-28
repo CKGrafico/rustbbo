@@ -51,7 +51,6 @@ const LEVEL_ALL: i32 = 0;
 const GUILD_BASE_SEARCH: &str = "groups";
 const ROOM_INFO_ATTACH: &str = "groupRoomInfo.attach.enabled";
 const DELETION_ENABLED: &str = "group.deletion.enabled";
-const WHEEL_STEP: i32 = 21;
 const GROUP_LINK: &str = "group/";
 const LEADERBOARD_TOTAL_BADGES: i32 = 0;
 const LEADERBOARD_DEFAULT_RARITY: i32 = -1;
@@ -280,11 +279,6 @@ impl Module<Client> for Groups {
                 let user = ctx.state.units.get(*index).filter(|u| u.info.kind == proto::messages::UnitKind::User).map(|u| u.info.web_id);
                 if let Some(user) = user {
                     self.profile.update_visible(ctx, user);
-                }
-            }
-            &Event::Wheel { steps, x, y } => {
-                if let Some(w) = self.profile.window_mut().filter(|w| w.visible) {
-                    w.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
                 }
             }
             &Event::Hover { x, y } => {

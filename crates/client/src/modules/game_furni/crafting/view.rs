@@ -4,7 +4,7 @@ use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::window::{Frame, Window};
 
 use super::info::CraftButton;
-use crate::host::{Event, State};
+use crate::host::State;
 use crate::windows::modal;
 
 const VIEW: &str = "craftingwidget";
@@ -21,7 +21,6 @@ const NOT_OWNER_TEXT: &str = "crafting.btn.notowner";
 const PROGRESS: &str = "progress_bar";
 const CANCEL: &str = "btn_cancel";
 const BAR: &str = "bar";
-const WHEEL_STEP: i32 = 21;
 pub const INFO_ICON: &str = "furniture_icon";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -216,14 +215,6 @@ impl CraftingView {
         classify(&self.window.hit(x, y)?)
     }
 
-    pub fn follow(&mut self, frame: &Frame, event: &Event) {
-        match *event {
-            Event::Wheel { steps, x, y } if self.window.accepts(frame, x as i32, y as i32) => {
-                self.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-            }
-            _ => {}
-        }
-    }
 }
 
 #[cfg(test)]

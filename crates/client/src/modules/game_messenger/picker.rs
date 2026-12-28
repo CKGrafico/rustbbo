@@ -110,12 +110,6 @@ impl MessengerPicker {
         }
     }
 
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) -> bool {
-        let Some(picker) = self.shown_mut().filter(|p| p.contains(x, y)) else { return false };
-        picker.wheel(x, y, steps);
-        true
-    }
-
     pub fn raise(&mut self) {
         self.raised = false;
     }

@@ -171,11 +171,6 @@ impl Module<Client> for Catalogue {
         }
         let Some(view) = &mut self.view else { return };
         match *event {
-            Event::Wheel { steps, x, y } => {
-                if view.window.accepts(&ctx.state.ui, x as i32, y as i32) {
-                    panel::wheel(&mut view.window, steps, x as i32, y as i32);
-                }
-            }
             Event::Click { x, y } => {
                 if let Some(path) = panel::clicked(&view.window, &ctx.state.ui, x as i32, y as i32) {
                     self.click(ctx, &path);

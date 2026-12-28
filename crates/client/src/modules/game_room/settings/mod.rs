@@ -242,11 +242,6 @@ impl Module<Client> for RoomSettings {
             }
             Event::Hover { x, y } => self.hover(x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Wheel { steps, x, y } => {
-                if let Some(editor) = self.editor.as_mut() {
-                    editor.form.window.scroll_at(x as i32, y as i32, -steps * control::WHEEL_STEP);
-                }
-            }
             _ => {}
         }
     }

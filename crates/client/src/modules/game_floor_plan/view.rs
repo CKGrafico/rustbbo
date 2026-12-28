@@ -312,13 +312,13 @@ impl EditorView {
         }
     }
 
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32, horizontal: bool) {
-        if horizontal && self.over(HEIGHTMAP_WRAPPER, x, y) {
+    pub fn wheel_sideways(&mut self, x: i32, y: i32, steps: i32) -> bool {
+        let is_over = self.over(HEIGHTMAP_WRAPPER, x, y);
+        if is_over {
             self.h_scroll[Pane::Heightmap as usize] -= steps * WHEEL_STEP;
             self.apply_h_scroll(Pane::Heightmap);
-            return;
         }
-        self.window.scroll_at(x, y, -steps * WHEEL_STEP);
+        is_over
     }
 
     pub fn sync_scrolls(&mut self) {

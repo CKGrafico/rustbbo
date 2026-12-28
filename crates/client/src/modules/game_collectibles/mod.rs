@@ -409,7 +409,6 @@ impl Hub {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        self.menu.track(event);
         let window = &self.panel.window;
         match self.menu.click(event, |_, menu| window.rect_of(menu)) {
             MenuClick::Chosen(choice) => return self.choose(ctx, choice),

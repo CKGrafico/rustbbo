@@ -131,7 +131,6 @@ impl Module<Client> for NameChange {
                 self.paid.hover();
                 self.welcome.hover(x as i32, y as i32);
             }
-            &Event::Wheel { steps, x, y } => self.paid.wheel(steps, x as i32, y as i32),
             Event::Submit { focus } if focus.owner == NAME => ctx.state.focus = None,
             _ => {}
         }

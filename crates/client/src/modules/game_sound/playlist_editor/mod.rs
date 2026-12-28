@@ -237,9 +237,6 @@ impl Module<Client> for PlaylistEditor {
                 let Some(editor) = self.editor.as_mut().filter(|editor| editor.is_open()) else { return };
                 match *event {
                     Event::DoubleClick { .. } => self.clicked = self.clicked.take().and_then(doubled),
-                    Event::Wheel { steps, x, y } if editor.dialog.window.accepts(&ctx.state.ui, x as i32, y as i32) => {
-                        panel::wheel(&mut editor.dialog.window, steps, x as i32, y as i32);
-                    }
                     _ => {
                         if let Some(path) = editor.dialog.handle(&ctx.state.ui, event) {
                             self.clicked = classify(&path);

@@ -13,7 +13,6 @@ use crate::host::{AlertKind, Client, Ctx, Event, Frame};
 use crate::session::activity_points::{EMERALD, SILVER};
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::windows::dialog::Dialog;
-use crate::windows::panel::wheel;
 use crate::windows::{WindowPainter, autosize};
 
 const PRODUCT_IMAGE: &str = "nft_image";
@@ -121,9 +120,6 @@ impl Module<Client> for CollectibleOrders {
             return;
         }
         let Some(order) = self.order.as_mut() else { return };
-        if let Event::Wheel { steps, x, y } = *event {
-            wheel(&mut order.confirmation.window, steps, x as i32, y as i32);
-        }
         match order.confirmation.handle(&ctx.state.ui, event).and_then(|path| confirm::classify(&path)) {
             Some(Answer::Cancel) => self.order = None,
             Some(Answer::Disclaimer) if !order.sent => confirm::toggle_disclaimer(&mut order.confirmation.window),

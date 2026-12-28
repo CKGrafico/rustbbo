@@ -94,7 +94,7 @@ struct Held {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Turn {
-    popup: WindowId,
+    window: WindowId,
     at: (i32, i32),
     delta: i32,
 }
@@ -284,12 +284,20 @@ impl Frame {
     }
 
     pub fn turn_wheel(&mut self, at: (i32, i32), delta: i32) {
-        let popup = self.claim_at(at.0, at.1).and_then(|c| c.window.as_ref()).filter(|w| w.context == Context::Popups).map(|w| w.id);
-        self.wheel = popup.map(|popup| Turn { popup, at, delta });
+        let window = self.claim_at(at.0, at.1).and_then(|c| c.window.as_ref()).map(|w| w.id);
+        let before = self.wheel.take();
+        self.wheel = window.map(|window| {
+            let pending = before.filter(|turn| turn.window == window).map_or(0, |turn| turn.delta);
+            Turn { window, at, delta: pending + delta }
+        });
+    }
+
+    pub fn keep_the_wheel(&mut self) {
+        self.wheel = None;
     }
 
     pub(crate) fn take_turn(&mut self, id: WindowId) -> Option<((i32, i32), i32)> {
-        self.wheel.take_if(|turn| turn.popup == id).map(|turn| (turn.at, turn.delta))
+        self.wheel.take_if(|turn| turn.window == id).map(|turn| (turn.at, turn.delta))
     }
 
     pub fn hold(&mut self, id: WindowId, element: Rect) {

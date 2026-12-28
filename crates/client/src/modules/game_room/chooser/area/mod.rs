@@ -139,11 +139,8 @@ impl Module<Client> for FurniAreaMenu {
             Event::Press { x, y } if !ctx.state.over_ui(x, y) => self.close(ctx),
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Wheel { steps, x, y } => {
-                let scrolled = self.menu.as_mut().is_some_and(|menu| menu.scroll(&ctx.state.ui, steps, x as i32, y as i32));
-                if scrolled {
-                    self.unhover(ctx);
-                }
+            Event::Wheel { x, y, .. } if self.menu.as_ref().is_some_and(|menu| menu.window.accepts(&ctx.state.ui, x as i32, y as i32)) => {
+                self.unhover(ctx);
             }
             _ => {}
         }

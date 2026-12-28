@@ -12,7 +12,6 @@ use self::offer::{OfferDialog, Reply};
 use self::question::{Outcome, QuestionDialog};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::Dialog;
 
 const NAME: &str = "game_room_poll";
 const FIELD: &str = "answer";
@@ -32,9 +31,6 @@ struct Session {
     offer: Option<OfferDialog>,
     questions: Option<QuestionDialog>,
     end_message: String,
-}
-
-impl Session {
 }
 
 #[derive(Default)]

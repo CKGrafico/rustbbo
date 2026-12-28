@@ -9,7 +9,7 @@ use crate::host::{Ctx, Event, Frame, State};
 use crate::modules::game_messenger::time::friendly_key;
 use crate::widgets::{composite, countdown};
 use crate::windows::html_labels::HtmlLabels;
-use crate::windows::{WindowPainter, autosize, modal, panel::wheel};
+use crate::windows::{WindowPainter, autosize, modal};
 
 const STAMP_INTERVAL: f64 = 60.0;
 pub const AGO: &str = ".ago";
@@ -203,11 +203,6 @@ impl Panel {
 
     pub fn clicked(&mut self, ui: &ui::window::Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Wheel { steps, x, y } => {
-                if self.window.accepts(ui, x as i32, y as i32) {
-                    wheel(&mut self.window, steps, x as i32, y as i32);
-                }
-            }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if self.window.accepts(ui, x, y) && !self.window.is_disabled_at(x, y) {

@@ -154,11 +154,6 @@ impl Module<Client> for InviteFriends {
             Event::ClientLink(link) => self.follow(ctx, link),
             Event::InviteFriendsToGroup { group_id, group_name } => self.open(ctx, *group_id, group_name),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => {
-                if let Some(window) = self.window.as_mut() {
-                    panel::wheel(&mut window.dialog.window, steps, x as i32, y as i32);
-                }
-            }
             Event::Press { .. } | Event::Release { .. } | Event::Hover { .. } => {
                 if let Some(window) = self.window.as_mut() {
                     window.dialog.handle(&ctx.state.ui, event);

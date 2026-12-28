@@ -389,11 +389,6 @@ impl Module<Client> for Invitations {
                     window.hover(ctx, x, y);
                 }
             }
-            &Event::Wheel { steps, x, y } => {
-                if let Some(window) = self.browser.window_mut() {
-                    panel::wheel(&mut window.dialog.window, steps, x as i32, y as i32);
-                }
-            }
             &Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if !self.click_popup(ctx, x, y) && !self.click_settings(ctx, x, y) {

@@ -449,11 +449,6 @@ impl Module<Client> for Settings {
                 self.sliding = None;
             }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => {
-                if let Some(view) = self.view.as_mut().filter(|_| self.popup.is_none()) {
-                    panel::wheel(&mut view.window, steps, x as i32, y as i32);
-                }
-            }
             _ => {}
         }
     }

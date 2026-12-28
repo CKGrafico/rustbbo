@@ -119,11 +119,6 @@ impl Module<Client> for UpdateWindows {
                 let next = state.updates.request(request, &mut state.options.updates);
                 go_on(state, next);
             }
-            Event::Wheel { steps, x, y } => {
-                if let Some(shown) = &mut self.shown {
-                    panel::wheel(&mut shown.window, steps, x as i32, y as i32);
-                }
-            }
             Event::Click { x, y } => {
                 let Some(shown) = &self.shown else { return };
                 let answer = panel::clicked(&shown.window, &state.ui, x as i32, y as i32).and_then(|path| dialogs::choice(&path));

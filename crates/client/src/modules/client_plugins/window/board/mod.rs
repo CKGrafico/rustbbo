@@ -32,7 +32,7 @@ use crate::modules::client_plugins::NAME;
 use crate::modules::client_plugins::cover::Cover;
 use crate::modules::client_plugins::manager::texts;
 use crate::widgets::slider;
-use crate::windows::{WindowPainter, disable_section, drop_list, lists, panel};
+use crate::windows::{WindowPainter, disable_section, drop_list, lists};
 
 const BUTTONS: [&str; 2] = ["button", "button_thick"];
 
@@ -490,11 +490,6 @@ impl Board {
             Event::Release { .. } => {
                 self.sliding = None;
                 self.let_go();
-            }
-            Event::Wheel { steps, x, y } => {
-                if let Some(popup) = &mut self.popup {
-                    panel::wheel(popup.window_mut(), steps, x as i32, y as i32);
-                }
             }
             Event::Click { x, y } => {
                 let popup = self.popup.take()?;

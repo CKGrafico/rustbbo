@@ -21,7 +21,6 @@ use crate::windows::dropdown::DropPopup;
 
 const NAME: &str = "game_furni_recolor";
 const RECOLORABLE_LOGIC: &str = "furniture_recolorable";
-const WHEEL_STEP: i32 = 21;
 const ONLY_THIS_ONE: i32 = 0;
 
 struct Open {
@@ -206,11 +205,6 @@ impl Module<Client> for Recolor {
         let Some(open) = self.open.as_mut().filter(|open| open.is_shown()) else { return };
         if open.pick_scope(event) {
             return;
-        }
-        if let Event::Wheel { steps, x, y } = *event
-            && open.view.dialog.window.accepts(&ctx.state.ui, x as i32, y as i32)
-        {
-            open.view.dialog.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
         }
         let click = open.view.dialog.clicked(&ctx.state.ui, event).and_then(|path| open.view.classify(&path));
         if let Some(click) = click {

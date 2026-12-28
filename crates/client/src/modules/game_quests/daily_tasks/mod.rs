@@ -114,13 +114,6 @@ impl DailyTasks {
             ctx.post(&ClaimDailyTask { id });
         }
     }
-
-    fn wheel(&mut self, steps: i32, x: i32, y: i32) {
-        let Some(view) = self.view.as_mut() else { return };
-        for window in view.windows_mut() {
-            panel::wheel(window, steps, x, y);
-        }
-    }
 }
 
 impl Module<Client> for DailyTasks {
@@ -155,7 +148,6 @@ impl Module<Client> for DailyTasks {
         match event {
             Event::ClientLink(link) if link.split('/').take(2).eq(LINK.split('/')) => self.show(ctx),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Wheel { steps, x, y } => self.wheel(steps, x as i32, y as i32),
             _ => {}
         }
     }

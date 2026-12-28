@@ -259,12 +259,6 @@ impl Panel {
         self.table.cancel_edit();
     }
 
-    pub fn scroll(&mut self, ui: &ui::window::Frame, x: i32, y: i32, delta: i32) {
-        if self.dialog.window.accepts(ui, x, y) {
-            self.dialog.window.scroll_at(x, y, delta);
-        }
-    }
-
     fn render_table(&mut self, ui: &UiContent, state: &mut State, now: f64) {
         let Some(container) = self.dialog.window.root.find(TABLE) else { return };
         let size = (container.rect.w, container.rect.h);

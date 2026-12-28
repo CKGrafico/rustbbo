@@ -308,6 +308,7 @@ impl Track {
             Event::Release { .. } => open.lift = None,
             Event::Wheel { steps, x, y } if open.panel.window.accepts(&ctx.state.ui, x as i32, y as i32) => {
                 open.scroll_to(open.scroll - steps * WHEEL_STEP);
+                ctx.state.ui.keep_the_wheel();
                 return;
             }
             _ => {}

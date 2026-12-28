@@ -38,7 +38,6 @@ const OPEN_LINK: &str = "camera/open";
 const EFFECTS_ENABLED: &str = "camera.effects.enabled";
 const AVAILABLE_EFFECTS: &str = "camera.available.effects";
 const EMAIL_VERIFICATION_URL: &str = "email.verification.url";
-const WHEEL_STEP: i32 = 21;
 const ALERT_TITLE: &str = "${generic.alert.title}";
 const TOO_MUCH: &str = "${camera.alert.too_much_stuff}";
 
@@ -210,11 +209,6 @@ impl Module<Client> for Camera {
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Release { .. } => self.release(ctx),
-            Event::Wheel { steps, x, y } => {
-                if let Some(window) = self.window_mut(Part::Lab) {
-                    window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
-                }
-            }
             _ => {}
         }
     }

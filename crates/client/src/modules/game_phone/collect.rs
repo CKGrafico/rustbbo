@@ -7,7 +7,7 @@ use crate::content::UiContent;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::windows::dropdown::DropPopup;
 use crate::windows::view_panel::{Layer, Panel, has, is_close, template};
-use crate::windows::{WindowPainter, droplist, panel};
+use crate::windows::{WindowPainter, droplist};
 
 const VIEW: &str = "phonenumber_collect";
 const ITEM_VIEW: &str = "phonenumber_country_menu_item";
@@ -116,22 +116,16 @@ impl Collect {
 
     fn popup_event(&mut self, event: &Event) -> bool {
         let Some(popup) = self.popup.as_mut() else { return false };
-        match *event {
-            Event::Wheel { steps, x, y } => panel::wheel(&mut popup.window, steps, x as i32, y as i32),
-            Event::Click { x, y } => {
-                let picked = popup.picked(x as i32, y as i32);
-                let inside = popup.window.contains(x as i32, y as i32);
-                if picked.is_some() || !inside {
-                    self.popup = None;
-                }
-                if let Some(index) = picked {
-                    self.select(index);
-                }
-                return inside;
-            }
-            _ => return false,
+        let Event::Click { x, y } = *event else { return false };
+        let picked = popup.picked(x as i32, y as i32);
+        let inside = popup.window.contains(x as i32, y as i32);
+        if picked.is_some() || !inside {
+            self.popup = None;
         }
-        true
+        if let Some(index) = picked {
+            self.select(index);
+        }
+        inside
     }
 
     fn open_popup(&mut self, ui: &UiContent, desktop: (i32, i32)) {

@@ -43,7 +43,6 @@ const NAME: &str = "game_help";
 const FIELDS: [&str; 3] = ["message", "name", "email"];
 const SOUTH_EAST: u8 = 3;
 const HEAD: Portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: true };
-const WHEEL_STEP: i32 = 21;
 const FAQ_URL: &str = "cfh.faq.url";
 const GUIDES_ENABLED: &str = "guides.enabled";
 const FEEDBACK_ENABLED: &str = "chatreviewreporterfeedbackctrl.enabled";
@@ -283,11 +282,6 @@ impl Module<Client> for Help {
                 let Some(d) = self.dialog.as_ref().filter(|d| d.window.accepts(&ctx.state.ui, x, y)) else { return };
                 if let Some(click) = d.window.hit(x, y).and_then(|p| view::classify(&p)) {
                     self.click(ctx, click);
-                }
-            }
-            &Event::Wheel { steps, x, y } => {
-                if let Some(d) = self.dialog.as_mut() {
-                    d.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
                 }
             }
             _ => {}

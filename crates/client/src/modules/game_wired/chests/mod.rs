@@ -496,15 +496,6 @@ impl Module<Client> for Chests {
                 let Some(view) = self.view.as_mut().filter(|_| self.viewing.is_some()) else { return };
                 view.hover(x, y);
             }
-            &Event::Wheel { steps, x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                for form in self.forms() {
-                    form.wheel(x, y, steps);
-                }
-                if let Some(view) = self.view.as_mut().filter(|_| self.viewing.is_some()) {
-                    view.window.scroll_at(x, y, -steps * super::WHEEL_STEP);
-                }
-            }
             &Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(link) = self.view.as_ref().and_then(|v| v.bubble_link(x, y)) {

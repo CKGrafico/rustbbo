@@ -60,18 +60,18 @@ use self::client_env::ClientEnv;
 use self::editor::Editor;
 use self::form::ControlId;
 use self::frame_menu::{FrameMenu, Permissions};
-use self::surfaces::{Placement, Surface, scroll_by, scroll_offset, set_scroll_offset};
+use self::surfaces::{Placement, Surface, scroll_offset, set_scroll_offset};
 use crate::content::localization::Params;
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::session::notification::{Notification, NotificationStyle};
+use crate::windows::panel::wheel_distance;
 
 const NAME: &str = "game_wired";
 const FIELD: &str = "field";
 const ERROR_TITLE: &str = "wiredfurni.error.title";
 const ERROR_TITLE_FALLBACK: &str = "Update failed";
 const PRODUCT_DONATED: i32 = 6;
-const WHEEL_STEP: i32 = 20;
 const BADGE_DONATED: i32 = 7;
 
 struct ModeMenu {
@@ -349,18 +349,7 @@ impl Module<Client> for Wired {
             }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Wheel { steps, x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                let is_over_picker = self.popup_picker().is_some_and(|picker| picker.contains(x, y));
-                if is_over_picker || self.wheel_popups(ctx, x, y, -steps * WHEEL_STEP) {
-                    return;
-                }
-                if let Some(surface) = self.surface_under(x, y)
-                    && let Some(window) = self.surface_mut(surface)
-                {
-                    scroll_by(window, x, y, -steps * WHEEL_STEP);
-                }
-            }
+            Event::Wheel { steps, x, y } => self.wheel_hierarchy(ctx, x as i32, y as i32, wheel_distance(steps)),
             Event::Submit { ref focus } if focus.is(NAME, pickers::SEARCH) => self.search_submitted(ctx),
             Event::Submit { ref focus } if focus.is(NAME, search_menu::FIELD) => self.pick_first_found(ctx),
             Event::Submit { ref focus } if focus.is(NAME, FIELD) && self.focused_area() => {

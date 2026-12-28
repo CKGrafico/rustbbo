@@ -188,10 +188,6 @@ impl Picker {
         self.hovered = tile;
     }
 
-    pub fn wheel(&mut self, x: i32, y: i32, steps: i32) -> bool {
-        self.contains(x, y) && self.window.scroll_at(x, y, -steps * 20)
-    }
-
     fn search_state(&mut self, searching: bool) {
         self.window.show(PLACEHOLDER, !searching);
         self.window.show(CLEAR, searching);

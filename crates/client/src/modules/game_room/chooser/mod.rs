@@ -13,7 +13,6 @@ use crate::host::{Client, Ctx, Event, Focus, Frame, LockedWindow, State};
 
 const NAME: &str = "game_room_chooser";
 const ROOM_CONTROLLER: i32 = 1;
-const WHEEL_STEP: i32 = 20;
 
 #[derive(Default)]
 pub struct RoomChooser {
@@ -168,11 +167,6 @@ impl Module<Client> for RoomChooser {
                 if hovered != self.hovered {
                     self.hovered = hovered;
                     ctx.state.chooser.hovered = hovered;
-                }
-            }
-            Event::Wheel { steps, x, y } => {
-                for panel in &mut self.panels {
-                    panel.scroll(&ctx.state.ui, x as i32, y as i32, -steps * WHEEL_STEP);
                 }
             }
             Event::DoubleClick { x, y } => {

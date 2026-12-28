@@ -458,6 +458,9 @@ impl PluginWindow {
             hanging.and_then(|window| window.rect_of(&name)).or_else(|| self.frame.window.rect_of(&name))
         };
         let reply = self.board.follow_canvas(ctx, event, path.as_deref(), rect_of)?;
+        if let Event::Wheel { .. } = event {
+            ctx.state.ui.keep_the_wheel();
+        }
         Some(if let Reply::Told(touch) = reply { Step::Did(Outcome::Touched(touch)) } else { Step::Nothing })
     }
 
