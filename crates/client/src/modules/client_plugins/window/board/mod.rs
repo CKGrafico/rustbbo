@@ -14,8 +14,9 @@ use self::fields::{Draft, Marked, fields};
 use self::popup::Popup;
 use self::slots::Lifted;
 use self::spin::Spin;
+use super::canvas::{Canvases, Reply, take_drawings};
 use super::letters::Ground;
-use super::markup::{BODY, OWNER, scroll_name};
+use super::markup::{BODY, OWNER, ROWS, SCROLL, USUAL_FRAME, scroll_name};
 use super::measures::Measures;
 use super::names::Name;
 use super::page::Page;
@@ -38,6 +39,17 @@ const BUTTONS: [&str; 2] = ["button", "button_thick"];
 pub enum Outcome {
     Touched(Touch),
     Asked { question: String, touch: Touch },
+}
+
+pub struct Painted<'b> {
+    pub pictures: Vec<(&'b str, &'b [Quad])>,
+    pub prints: Vec<(&'b str, u64)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layout {
+    Same,
+    New,
 }
 
 pub trait Places {
@@ -74,6 +86,7 @@ pub struct Board {
     fields: Vec<u32>,
     right_clicks: Vec<(u32, u32)>,
     pictures: Pictures,
+    canvases: Canvases,
     pages: Vec<(u32, Page)>,
     popup: Option<Popup>,
     sliding: Option<Sliding>,
@@ -111,6 +124,11 @@ fn asks_for_a_password<'v>(widgets: &[Widget], view: impl Fn(&str) -> Option<&'v
     is_asked
 }
 
+fn room_below(root: &Node) -> i32 {
+    let Some(list) = lists::items(root, SCROLL).or_else(|| root.find(SCROLL)) else { return 0 };
+    list.find(ROWS).map_or(0, |rows| list.rect.h - rows.rect.h)
+}
+
 fn settle(node: &mut Node) {
     node.params |= PARENT_CONTEXT;
     if BUTTONS.contains(&&*node.kind) {
@@ -138,6 +156,7 @@ impl Board {
             fields: Vec::new(),
             right_clicks: Vec::new(),
             pictures: Pictures::default(),
+            canvases: Canvases::default(),
             pages: Vec::new(),
             popup: None,
             sliding: None,
@@ -153,11 +172,17 @@ impl Board {
         }
     }
 
-    pub fn shows(&self, widgets: &[Widget]) -> bool {
-        self.widgets == widgets
+    pub fn show(&mut self, ctx: &mut Ctx, plugin: &Cover, mut widgets: Vec<Widget>) -> Layout {
+        let drawings = take_drawings(&mut widgets);
+        let layout = if self.widgets == widgets { Layout::Same } else { Layout::New };
+        if layout == Layout::New {
+            self.fill(ctx, plugin, widgets);
+        }
+        self.canvases.show(plugin, drawings, ctx.state.ui.time);
+        layout
     }
 
-    pub fn fill(&mut self, ctx: &mut Ctx, plugin: &Cover, widgets: Vec<Widget>) {
+    fn fill(&mut self, ctx: &mut Ctx, plugin: &Cover, widgets: Vec<Widget>) {
         self.widgets = widgets;
         self.pictures.clear();
         self.pictures.put(OWNER.to_owned(), Subject::Owner, true);
@@ -183,11 +208,30 @@ impl Board {
         ctx: &mut Ctx,
         plugin: &Cover,
         ground: Ground,
-        write: impl FnOnce(&mut Measures, &[Widget]) -> Vec<markup::html::Element>,
+        write: impl Fn(&mut Measures, &[Widget]) -> Vec<markup::html::Element>,
+    ) -> Option<Node> {
+        let node = self.compose_with(ctx, plugin, ground, 0, &write)?;
+        let room_below = if self.can_stretch() { room_below(&node) } else { 0 };
+        if room_below > 0 { self.compose_with(ctx, plugin, ground, room_below, &write) } else { Some(node) }
+    }
+
+    fn can_stretch(&self) -> bool {
+        let mut can_stretch = self.pages.iter().any(|(_, page)| page.shape().is_high);
+        visit(&self.widgets, &mut |widget| can_stretch |= matches!(&widget.kind, Kind::Canvas(look) if look.is_stretched));
+        can_stretch
+    }
+
+    fn compose_with(
+        &self,
+        ctx: &mut Ctx,
+        plugin: &Cover,
+        ground: Ground,
+        room_below: i32,
+        write: &impl Fn(&mut Measures, &[Widget]) -> Vec<markup::html::Element>,
     ) -> Option<Node> {
         let boot = ctx.state.boot.clone()?;
         let picture = |file: &str| plugin.images().size(file);
-        let view = |id: u32| self.pages.iter().find(|(page, _)| *page == id).map(|(_, page)| (page.node.rect.w, page.node.rect.h));
+        let view = |id: u32| self.pages.iter().find(|(page, _)| *page == id).map(|(_, page)| page.shape());
         let mut measures = Measures {
             ui: &boot.content.ui,
             text: &mut ctx.state.text,
@@ -197,6 +241,7 @@ impl Board {
             is_bare: false,
             held: self.right_clicks.iter().map(|&(held, _)| held).collect(),
             ground,
+            room_below,
         };
         let elements = write(&mut measures, &self.widgets);
         match ctx.state.views.compose(elements, &boot.content.ui, &mut ctx.state.text) {
@@ -216,6 +261,16 @@ impl Board {
         let name = plugin.name();
         let is_told = title.contains(name) || !asks_for_a_password(&self.widgets, |file| plugin.package().view(file));
         if is_told { title.to_owned() } else { format!("{name}: {title}") }
+    }
+
+    fn frame_color(&self) -> u32 {
+        let mut chosen = USUAL_FRAME;
+        visit(&self.widgets, &mut |widget| {
+            if let Kind::Frame(color) = &widget.kind {
+                chosen = color.number();
+            }
+        });
+        chosen
     }
 
     pub fn is_a_tab(&self, id: u32) -> bool {
@@ -240,7 +295,8 @@ impl Board {
 
     pub fn frame(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, size: (i32, Option<i32>)) -> Option<Node> {
         let title = &self.title(plugin, title);
-        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.window(title, size, &without_popups(widgets)))
+        let color = self.frame_color();
+        self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.window((title, color), size, &without_popups(widgets)))
     }
 
     pub fn question(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, width: i32) -> Option<Node> {
@@ -290,7 +346,9 @@ impl Board {
     fn dress(&self, root: &mut Node) {
         for (id, page) in &self.pages {
             if let Some(node) = root.find_mut(&Name::View(*id).to_string()) {
-                node.children = vec![page.node.clone()];
+                let mut inside = page.node.clone();
+                inside.resize(node.rect.w, node.rect.h);
+                node.children = vec![inside];
             }
         }
         visit(&self.widgets, &mut |widget| {
@@ -363,6 +421,36 @@ impl Board {
         let Kind::Slider { least, most, step, value, .. } = &self.find(*id)?.kind else { return None };
         let new = stepped(slider::position(track.x, track.w, *knob, x), *least, *most, *step);
         (new != *value).then_some(Outcome::Touched(Touch { id: *id, change: Change::Number(new) }))
+    }
+
+    pub fn has_canvases(&self) -> bool {
+        !self.canvases.is_empty()
+    }
+
+    pub fn follow_canvas(
+        &mut self,
+        ctx: &mut Ctx,
+        event: &Event,
+        path: Option<&[String]>,
+        rect_of: impl Fn(u32) -> Option<Rect>,
+    ) -> Option<Reply> {
+        let under = path.and_then(Name::touched).and_then(|name| match name {
+            Name::Widget(id) if self.canvases.has(id) => Some((id, rect_of(id)?)),
+            _ => None,
+        });
+        self.canvases.follow(ctx.state, event, under, rect_of)
+    }
+
+    pub fn measure_canvases(&mut self, root: &Node) {
+        self.canvases.measure(root);
+    }
+
+    pub fn turns_cursor(&mut self) -> bool {
+        self.canvases.turns_cursor()
+    }
+
+    pub fn point_at_canvases(&self, root: &mut Node) {
+        self.canvases.point(root);
     }
 
     pub fn press(&mut self, places: &dyn Places, path: &[String], x: i32) -> Option<Outcome> {
@@ -459,6 +547,9 @@ impl Board {
                         self.open_menu(ctx, places, id);
                         return None;
                     }
+                    if matches!(part.value, PartValue::Canvas(_)) {
+                        return None;
+                    }
                     return Some(Outcome::Touched(clicked(id)));
                 };
                 if !widget.is_enabled {
@@ -482,7 +573,7 @@ impl Board {
                         self.popup = Some(Popup::Palette { id, window });
                         None
                     }
-                    Kind::Text { .. } | Kind::Progress { .. } => None,
+                    Kind::Text { .. } | Kind::Progress { .. } | Kind::Canvas(_) => None,
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }
@@ -500,12 +591,13 @@ impl Board {
         found.filter(|part| part.is_enabled && part.is_shown)
     }
 
-    pub fn paint(&mut self, ctx: &mut Ctx, plugin: &Cover) -> Vec<(&str, &[Quad])> {
+    pub fn paint(&mut self, ctx: &mut Ctx, plugin: &Cover) -> Painted<'_> {
         for file in self.pages.iter().flat_map(|(_, page)| &page.images) {
             plugin.images().texture(&mut ctx.state.assets, plugin.package(), file);
         }
         self.pictures.draw(ctx.state, plugin);
-        self.pictures.bitmaps().collect()
+        self.canvases.paint(ctx.state, plugin);
+        Painted { pictures: self.pictures.bitmaps().chain(self.canvases.bitmaps()).collect(), prints: self.canvases.prints().collect() }
     }
 
     pub fn draw_popup(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
@@ -519,7 +611,12 @@ impl Board {
 
 #[cfg(test)]
 mod tests {
+    use plugin_host::{About, Package};
+    use plugins::ui::{Memory, Ui};
+
     use super::*;
+    use crate::engine::Engine;
+    use crate::host::Settings;
 
     #[test]
     fn a_field_for_a_password_is_found_wherever_it_is() {
@@ -534,6 +631,21 @@ mod tests {
         };
         assert!(asks(&[widget(Kind::Row(vec![field(true)]))]) && asks(&[view("login.html")]));
         assert!(!asks(&[field(false), view("card.html")]));
+    }
+
+    #[test]
+    fn what_is_drawn_in_a_canvas_does_not_build_the_window_again() {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
+        let plugin = Cover::new(Package::empty(About::default()), "en");
+        let drawn = |radius: u32, width: u32| {
+            Ui::draw(&mut Memory::default(), None, |ui| _ = ui.canvas(width, 100, |draw| _ = draw.circle((50, 50), radius)))
+        };
+        let mut board = Board::new();
+        assert_eq!(board.show(&mut ctx, &plugin, drawn(5, 100)), Layout::New);
+        assert!(board.has_canvases(), "it is seen from the first frame");
+        assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 100)), Layout::Same);
+        assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 120)), Layout::New);
     }
 
     #[test]

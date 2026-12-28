@@ -27,11 +27,12 @@ fn attribute<'t>(tag: &'t str, name: &str) -> Option<&'t str> {
 fn part(element: &str, kind: Option<&str>) -> &'static str {
     match (element, kind) {
         ("p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "strong" | "label", _) => "TextPart",
-        ("button" | "a" | "ui-button-thick", _) => "ButtonPart",
+        ("button" | "a" | "ui-button-thick" | "ui-container-button", _) => "ButtonPart",
         ("input", Some("checkbox" | "radio")) => "TogglePart",
         ("input", _) => "FieldPart",
         ("select", _) => "MenuPart",
         ("img", _) => "ImagePart",
+        ("canvas", _) => "CanvasPart",
         _ => "SectionPart",
     }
 }

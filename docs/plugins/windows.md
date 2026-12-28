@@ -110,6 +110,7 @@ impl Goals {
 | `ui.furni_icon("…")`, `ui.badge("…")` | by their code |
 | `ui.furni_view("…", look)` | a furni as it is in the room, turned, with a state and painted as its `FurniLook` says |
 | `ui.slot(1)` | a square for one thing, which can be clicked, dragged to another and receive what goes with the pointer: `.furni("…")`, `.color(…)`, `.furni_view("…", look)`, `.image(…)`, `.badge("…")`, `.head(&look)`, `.label("1")`, `.count(3)`, `.active(true)`. It answers `touched()` |
+| `ui.canvas(200, 100, \|draw\| …)` | a place where you draw what you want: see [A canvas](#a-canvas) |
 | `ui.popup(&mut is_open, \|ui\| …)` | a small menu that comes out of what is drawn just before it, such as a slot. It closes when the player clicks elsewhere |
 | `ui.tab_behind("…")` | a tab of `Panel::Bottom` that is behind the open one, which is a `ui.group`. It answers `clicked()` |
 | `ui.right_clicked()` | whether what is drawn just before it has just been clicked with the right button, such as a `ui.group` or a row. With a `ui.popup` after it, it is a menu |
@@ -191,6 +192,198 @@ if ui.row(|ui| {
 ```
 
 `ui.enabled(condition, |ui| …)` draws something that is grey while the condition is false.
+
+## A canvas
+
+For what the controls do not have, such as a board, a map, a chart or an editor. It has the width and the height you say, in
+pixels, and the closure draws in it from back to front. Make the window 32 pixels wider than it, or its right side is cut:
+
+```rust
+ui.canvas(200, 100, |draw| {
+    draw.rect((0, 0), (200, 100)).color(Color::WHITE);
+    draw.line((10, 90), (190, 20)).width(2).color(Color::RED);
+    draw.circle((190, 20), 5).color(Color::RED);
+    draw.text("Today", (150, 30)).bold();
+});
+```
+
+| | |
+|---|---|
+| `draw.line(from, to)` | `.width(2)` |
+| `draw.path(points)` | a line through many points, such as the one of a chart. `.curved()`, `.width(3)`, `.fill_to(130)` fills under it |
+| `draw.rect(corner, (width, height))`, `draw.circle(middle, radius)`, `draw.polygon([…])` | `.border(…)`, and `.round(6)` for the corners of a rectangle |
+| `draw.text("…", corner)` | `.size(16)`, `.bold()`, `.centred()` |
+| `draw.image(image!("tree.png"), corner)` | a picture of yours |
+| `draw.furni("…", look, middle)`, `draw.furni_icon("…", middle)`, `draw.badge("…", middle)` | by their code |
+| `draw.avatar(&look, middle)`, `draw.head(&look, middle)` | `.facing(Direction::South)` |
+
+All of them take `.color(…)` and `.opacity(50)`. Without a colour, a shape or a text is black and a picture has its own.
+
+Everything is made of whole pixels, as in the game. A path and a rectangle with round corners have soft edges, and `.smooth()`
+gives them to a line, a circle or a polygon. Something with a number and `.glide()` slides to its new place instead of jumping: the
+client moves it, and your plugin does not run for that. There is [a chart](recipes.md#a-chart) with all of it.
+
+What you give a number with `.id(…)` can be touched, and `touched()` says what the player did and with which one. Something
+`draggable` follows the pointer on its own, and your plugin only runs when it is left. This is a board with three pieces:
+
+```rust
+#[plugin]
+struct Board {
+    #[skip]
+    pieces: [Point; 3],
+}
+
+#[actions]
+impl Board {
+    /// Opens the board.
+    #[window("Board", width = 232)]
+    #[command("board")]
+    fn board(&mut self, ui: &mut Ui) {
+        let touch = ui
+            .canvas(200, 100, |draw| {
+                draw.rect((0, 0), (200, 100)).color(Color::WHITE);
+                for (number, piece) in (0..).zip(&self.pieces) {
+                    draw.circle(piece, 12).color(Color::RED).id(number).draggable();
+                }
+            })
+            .touched();
+        if let Some((number, by)) = touch.and_then(|touch| touch.dropped()) {
+            self.pieces[number as usize] = self.pieces[number as usize] + by;
+        }
+    }
+}
+```
+
+A piece that you do not draw in its new place goes back to where it was. That is how a move is refused.
+
+For the rest, `touch.gesture` says what happened and `touch.at` where. To paint, follow `touch.path`, which has the points
+since the last time. A fast pointer jumps from one to the next: when you need all those in between, such as to fill squares, use
+`touch.trail()`:
+
+```rust
+#[plugin]
+struct Painter {
+    #[skip]
+    strokes: Vec<Vec<Point>>,
+}
+
+#[actions]
+impl Painter {
+    /// Opens the paper.
+    #[window("Paper", width = 232)]
+    #[command("paper")]
+    fn paper(&mut self, ui: &mut Ui) {
+        let touch = ui
+            .canvas(200, 200, |draw| {
+                draw.rect((0, 0), (200, 200)).color(Color::WHITE);
+                for stroke in &self.strokes {
+                    for pair in stroke.windows(2) {
+                        draw.line(pair[0], pair[1]).width(2);
+                    }
+                }
+            })
+            .zoom(4)
+            .touched();
+        let Some(touch) = touch else { return };
+        match touch.gesture {
+            Gesture::Pressed => self.strokes.push(touch.path),
+            Gesture::Dragged => self.strokes.last_mut().into_iter().for_each(|stroke| stroke.extend(&touch.path)),
+            _ => {}
+        }
+    }
+}
+```
+
+| | |
+|---|---|
+| `.zoom(4)` | the player sees it up to four times larger with the wheel, and moves it with the button of the wheel. You are always told the pixels of your drawing |
+| `.movable()` | the button of the wheel moves it as far as there is something drawn, for a drawing larger than its canvas |
+| `.drag_to_move()` | the same, and also by dragging where nothing has a number |
+| `.sight(&mut self.sight)` | ties how it is seen to a `Sight`: see [Moving it from your buttons](#moving-it-from-your-buttons) |
+| `.stretch()` | it is as wide as the window lets it, and as high as what is left in one with `height` or `resizable` |
+| `.follow_pointer()` | tells also where the pointer is with no button down: `Gesture::Hovered` and `Gesture::Left` |
+| `.follow_wheel()` | tells when the wheel turns: `Gesture::Wheel(steps)` |
+
+### Moving it from your buttons
+
+A `Sight` says how large the drawing is seen, which point is in the corner and how large the canvas is. The client writes it when the
+player turns the wheel or stretches the window, and you change it from wherever you want:
+
+```rust
+#[plugin]
+struct Map {
+    #[skip]
+    sight: Sight,
+}
+
+#[actions]
+impl Map {
+    /// Opens the map.
+    #[window("Map", width = 432, height = 380, resizable = true)]
+    #[command("map")]
+    fn map(&mut self, ui: &mut Ui) {
+        ui.row(|ui| {
+            if ui.button("Closer").clicked() {
+                self.sight.zoom_to(self.sight.zoom + 1);
+            }
+            if ui.button("See it whole").clicked() {
+                self.sight.show((0, 0), (1000, 600), 4);
+            }
+            ui.text(format!("x{}", self.sight.zoom));
+        });
+        ui.canvas(400, 300, |draw| {
+            draw.rect((0, 0), (1000, 600)).color(Color::WHITE).border(Color::BLACK);
+        })
+        .zoom(4)
+        .movable()
+        .stretch()
+        .sight(&mut self.sight);
+    }
+}
+```
+
+### As the client draws it
+
+To add something to a window of the client with its same look, draw with its own pictures: `draw.client_image("…", corner)` takes the
+same names as the `src` of a view, and `.color(…)` tints them. `FloorPlan::color(height)` and `FloorPlan::color_when_taken(height)`
+are the colours of the editor of the floor, and `ui.frame(Color::of(0xFF8D00))` paints the frame of your window. For its buttons
+and its order, write a [view](assets.md#views): a `<canvas>` can go in it.
+
+### When it has many things
+
+The closure runs each time the window does, and with thousands of things that is too slow. Divide it in layers. A layer
+only runs again when its key changes, and the key is everything the layer is drawn from. Here, when a tile of a line changes,
+only that line is drawn again:
+
+```rust
+#[plugin]
+struct Heights {
+    #[skip]
+    lines: Vec<Vec<u8>>,
+}
+
+#[actions]
+impl Heights {
+    /// Opens the map of the heights.
+    #[window("Heights", width = 540)]
+    #[command("heights")]
+    fn map(&mut self, ui: &mut Ui) {
+        ui.canvas(500, 500, |draw| {
+            for (y, line) in (0..).zip(&self.lines) {
+                draw.layer(line, |draw| {
+                    for (x, height) in (0..).zip(line) {
+                        draw.rect((x * 8, y * 8), (7, 7)).color(Color::rgb(height * 8, 90, 160));
+                    }
+                });
+            }
+        });
+    }
+}
+```
+
+When the key forgets something, the test of the plugin fails and says so. In the client that layer would go on as it was.
+
+In the settings page of a plugin a canvas is only told about the left button.
 
 ## Tabs
 

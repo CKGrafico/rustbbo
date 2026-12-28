@@ -1,7 +1,7 @@
 //! What there is in a window, in the order it is read, and what is together in a row.
 
 use crate::color::Color;
-use crate::ui::{Kind, Part, PartValue, SlotLook, Widget};
+use crate::ui::{CanvasLook, Kind, Part, PartValue, Shape, SlotLook, Widget};
 
 /// What can be done with something of a window.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,6 +14,7 @@ pub enum Use {
     Pick { options: Vec<String>, chosen: Option<u32> },
     Paint { value: Color },
     Slot { look: SlotLook },
+    Canvas { look: CanvasLook },
 }
 
 impl Use {
@@ -27,6 +28,7 @@ impl Use {
             Self::Pick { .. } => "menu",
             Self::Paint { .. } => "color",
             Self::Slot { .. } => "slot",
+            Self::Canvas { .. } => "canvas",
         }
     }
 }
@@ -91,6 +93,10 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
             let label = look.number.to_string();
             return Some(Thing { label, ..thing(widget.id, widget.is_enabled, Use::Slot { look: look.clone() }) });
         }
+        Kind::Canvas(look) => {
+            let hint = widget.tip.clone();
+            return Some(Thing { hint, ..thing(widget.id, widget.is_enabled, Use::Canvas { look: look.clone() }) });
+        }
         Kind::Furni { name } | Kind::FurniView { name, .. } => (name, click()),
         Kind::Avatar { figure, .. } => (figure, click()),
         Kind::Image(image) => {
@@ -131,7 +137,8 @@ fn thing_of_part(part: &Part) -> Thing {
         PartValue::Field(value) => Use::Write { value: value.clone() },
         PartValue::IsOn(is_on) => Use::Toggle { is_on: *is_on },
         PartValue::Picked { options, chosen } => Use::Pick { options: options.clone(), chosen: *chosen },
-        PartValue::AsWritten | PartValue::Text(_) | PartValue::Image(_) => click(),
+        PartValue::Canvas(look) => Use::Canvas { look: look.clone() },
+        PartValue::AsWritten | PartValue::Text(_) | PartValue::Image(_) | PartValue::Button { .. } => click(),
     };
     Thing { label: part.name.to_string(), ..thing(part.id, part.is_enabled, does) }
 }
@@ -226,12 +233,19 @@ impl Shown {
             }
             match &widget.kind {
                 Kind::Text { text, .. } | Kind::Title(text) | Kind::Group { title: text, .. } => self.text(text, row),
+                Kind::Canvas(look) => {
+                    for figure in &look.figures() {
+                        if let Shape::Text { text, .. } = &figure.shape {
+                            self.text(text, row);
+                        }
+                    }
+                }
                 Kind::Progress { label, .. } => self.text(label, row),
                 Kind::Tabs { heads, .. } => self.tabs.push((widget.id, heads.iter().map(|head| head.title.clone()).collect())),
                 Kind::View { parts, .. } => {
                     for part in parts.iter().filter(|part| part.is_shown) {
                         self.thing(thing_of_part(part), row);
-                        if let PartValue::Text(text) = &part.value {
+                        if let PartValue::Text(text) | PartValue::Button { text: Some(text), .. } = &part.value {
                             self.text(text, row);
                         }
                     }
@@ -251,6 +265,10 @@ impl Shown {
 
     pub fn texts(&self) -> impl Iterator<Item = &str> {
         self.entries.iter().filter_map(|entry| if let What::Text(text) = &entry.what { Some(text.as_str()) } else { None })
+    }
+
+    pub fn canvases(&self) -> impl Iterator<Item = &Thing> {
+        self.things().map(|(thing, _)| thing).filter(|thing| matches!(thing.does, Use::Canvas { .. }))
     }
 
     fn things(&self) -> impl Iterator<Item = (&Thing, &Entry)> {

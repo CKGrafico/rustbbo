@@ -30,7 +30,7 @@ impl Plugins {
         let Some((name, at)) = self.manager.touched_settings(ctx, event) else { return false };
         let view = self.interface.own_settings.as_mut();
         let outcome = match *event {
-            Event::Press { x, .. } => view.and_then(|view| view.press(&name, at, x as i32)),
+            Event::Press { x, .. } => view.and_then(|view| view.press(ctx, &name, at, x as i32)),
             Event::Click { .. } => view.and_then(|view| view.click(ctx, &name, at)),
             _ => None,
         };

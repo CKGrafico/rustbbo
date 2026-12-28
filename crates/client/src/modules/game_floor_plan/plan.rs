@@ -82,9 +82,16 @@ impl FloorPlan {
         Drawing { rows, entry: self.entry, entry_dir: self.entry_dir }
     }
 
-    pub fn draw(&mut self, drawing: &Drawing) -> bool {
+    pub fn reserved_tiles(&self) -> Vec<(i32, i32)> {
+        if self.reserved.is_none() {
+            return Vec::new();
+        }
         let tiles = (0..self.height).flat_map(|y| (0..self.width).map(move |x| (x, y)));
-        let occupied: Vec<(i32, i32)> = tiles.filter(|&(x, y)| self.is_reserved(x, y)).collect();
+        tiles.filter(|&(x, y)| self.is_reserved(x, y)).collect()
+    }
+
+    pub fn draw(&mut self, drawing: &Drawing) -> bool {
+        let occupied = self.reserved_tiles();
         let drawn = (drawing.rows.iter().map(Vec::len).max().unwrap_or(0) as i32, drawing.rows.len() as i32);
         let (width, height) = occupied.iter().fold(drawn, |(width, height), &(x, y)| (width.max(x + 1), height.max(y + 1)));
         let is_no_larger = width <= self.width && height <= self.height;

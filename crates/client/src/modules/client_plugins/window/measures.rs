@@ -18,15 +18,23 @@ pub const LEAST_LABEL: i32 = 70;
 pub const MENU_WIDTH: i32 = 166;
 pub const SLIDER_WIDTH: i32 = 140 + 44 + GAP;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PageShape {
+    pub size: (i32, i32),
+    pub is_wide: bool,
+    pub is_high: bool,
+}
+
 pub struct Measures<'a> {
     pub ui: &'a UiContent,
     pub text: &'a mut TextCache,
     pub picture: &'a dyn Fn(&str) -> Option<(i32, i32)>,
-    pub view: &'a dyn Fn(u32) -> Option<(i32, i32)>,
+    pub view: &'a dyn Fn(u32) -> Option<PageShape>,
     pub is_part: bool,
     pub is_bare: bool,
     pub held: Vec<u32>,
     pub ground: Ground,
+    pub room_below: i32,
 }
 
 pub fn is_flexible(kind: &Kind) -> bool {
@@ -40,6 +48,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::FurniView { .. }
             | Kind::Badge { .. }
             | Kind::Slot(_)
+            | Kind::Canvas(_)
             | Kind::Space(_)
     )
 }
@@ -68,12 +77,13 @@ impl Measures<'_> {
             Kind::Text { text, look } => self.word_room(text, look).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
             Kind::Space(pixels) => *pixels as i32,
-            Kind::RightClick => 0,
+            Kind::RightClick | Kind::Frame(_) => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,
             Kind::FurniView { .. } => FURNI_VIEW.0,
             Kind::Slot(_) => SLOT,
+            Kind::Canvas(look) => look.width as i32,
             Kind::Column(inside) | Kind::Popup(inside) => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
             Kind::Number { label, step, .. } if label.is_empty() => LEAST_NUMBER + if *step > 0.0 { ARROWS_WIDTH } else { 0 },
             Kind::Slider { .. } => SLIDER_WIDTH + LEAST_LABEL + ROW_PADDING,

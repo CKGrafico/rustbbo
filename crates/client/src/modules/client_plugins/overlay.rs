@@ -64,7 +64,7 @@ fn anchored(state: &State, at: Anchor) -> Option<[f32; 2]> {
     }
 }
 
-fn line(white: TexRect, from: [f32; 2], to: [f32; 2], width: f32) -> Quad {
+pub fn line(white: TexRect, from: [f32; 2], to: [f32; 2], width: f32) -> Quad {
     let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
     let length = dx.hypot(dy).max(1.0);
     let across = [-dy / length * width, dx / length * width];

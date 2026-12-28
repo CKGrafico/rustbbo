@@ -43,7 +43,7 @@ pub use self::fields::draw_edited_line;
 use self::fields::read_words;
 pub(crate) use self::lines::{GUTTER, style, wrap_lines};
 pub use self::lines::{autosize, css_style, fitting_width, text_height, text_width, text_within, widest_line};
-pub use self::painter::{WindowPainter, fade};
+pub use self::painter::{WindowPainter, fade, settled};
 
 fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, spec: &TextSpec) {
     let runs = ui::paint::html_runs(html);

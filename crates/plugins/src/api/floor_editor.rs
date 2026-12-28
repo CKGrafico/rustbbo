@@ -1,9 +1,22 @@
 use serde::{Deserialize, Serialize};
 
+use crate::color::Color;
 use crate::objects::Tile;
 use crate::room::Direction;
 
 const LONGEST_SIDE: usize = 64;
+
+const HEIGHTS: usize = 30;
+const FREE: [u32; HEIGHTS] = [
+    0x00_66FF, 0x00_91FF, 0x00_BDFF, 0x00_E8FF, 0x00_FFEB, 0x00_FFBF, 0x00_FF94, 0x00_FF69, 0x00_FF3D, 0x00_FF12, 0x1A_FF00, 0x45_FF00,
+    0x70_FF00, 0x9C_FF00, 0xC7_FF00, 0xF2_FF00, 0xFF_E000, 0xFF_B500, 0xFF_8A00, 0xFF_5E00, 0xFF_3300, 0xFF_0800, 0xFF_0024, 0xFF_004F,
+    0xFF_007A, 0xFF_00A6, 0xFF_00D1, 0xFF_00FC, 0xD6_00FF, 0xAB_00FF,
+];
+const TAKEN: [u32; HEIGHTS] = [
+    0x44_5F88, 0x44_6B88, 0x44_7688, 0x44_8288, 0x44_8882, 0x44_8877, 0x44_886B, 0x44_8860, 0x44_8854, 0x44_8849, 0x4B_8844, 0x57_8844,
+    0x62_8844, 0x6D_8844, 0x79_8844, 0x84_8844, 0x88_8044, 0x88_7444, 0x88_6944, 0x88_5D44, 0x88_5244, 0x88_4644, 0x88_444E, 0x88_4459,
+    0x88_4465, 0x88_4470, 0x88_447C, 0x88_4487, 0x7D_4488, 0x71_4488,
+];
 
 /// The floor that is being drawn in the editor of the floor. Nothing of it is in the room until the player saves it.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -19,6 +32,16 @@ pub struct FloorPlan {
 impl FloorPlan {
     /// The highest a tile can be.
     pub const HIGHEST: u8 = 32;
+
+    /// The colour the editor of the client gives to a tile of this height.
+    pub fn color(height: u8) -> Color {
+        Color::of(FREE[usize::from(height).min(HEIGHTS - 1)])
+    }
+
+    /// The colour the editor of the client gives to a tile of this height when it has furni on it.
+    pub fn color_when_taken(height: u8) -> Color {
+        Color::of(TAKEN[usize::from(height).min(HEIGHTS - 1)])
+    }
 
     /// How many tiles it measures from left to right.
     pub fn width(&self) -> i32 {
@@ -71,6 +94,10 @@ pub trait FloorEditorHost {
     /// Changes what is drawn in the editor. The player still has to save it. The tiles with furni stay as they are, and a plan that
     /// is larger than the hotel accepts is left out.
     fn set_plan(&mut self, plan: &FloorPlan);
+
+    /// The tiles that have furni on them, which nobody can change in the editor: `set_plan` leaves them as they are. It is empty
+    /// when the editor is closed, and until the hotel says which ones they are.
+    fn taken(&mut self) -> Vec<Tile>;
 }
 
 #[cfg(test)]

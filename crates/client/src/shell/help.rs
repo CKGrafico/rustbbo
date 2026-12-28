@@ -23,4 +23,4 @@ To take a picture without opening a window:
   --after <seconds>        take the picture so long after the last thing that is done
   --stop-at-trouble        fail when a plugin breaks or something it is asked for does not exist
   --say <text>  --type <text>  --key <key>  --walk <x>,<y>  --open <icon>  --link <link>  --select unit:<number>
-  --click <x>,<y>  --double-click, --right-click, --press, --move, --release, --hover";
+  --click <x>,<y>  --double-click, --right-click, --wheel, --press, --move, --release, --hover";

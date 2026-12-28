@@ -19,6 +19,7 @@ pub struct Draft {
     pub drawing: Drawing,
     pub origin: Origin,
     pub turn: u64,
+    pub taken: Vec<(i32, i32)>,
 }
 
 #[derive(Debug, Default)]
@@ -45,11 +46,13 @@ impl Publisher {
         self.seen = seen;
         let origin = self.origin.take().unwrap_or(Origin::Player);
         let drawing = plan.drawing();
-        if draft.as_ref().is_some_and(|known| known.drawing == drawing) {
+        let taken = plan.reserved_tiles();
+        if let Some(known) = draft.as_mut().filter(|known| known.drawing == drawing) {
+            known.taken = taken;
             return;
         }
         self.turn += 1;
-        *draft = Some(Draft { drawing, origin, turn: self.turn });
+        *draft = Some(Draft { drawing, origin, turn: self.turn, taken });
     }
 }
 
@@ -71,6 +74,10 @@ mod tests {
         assert_eq!(plan.set_height_at(1, 1, 4), Ok(true));
         publisher.publish(&plan, &mut draft);
         assert_eq!(told(&draft), Some((Origin::Player, 2)));
+        plan.occupied(&[(2, 1)]);
+        publisher.publish(&plan, &mut draft);
+        assert_eq!(told(&draft), Some((Origin::Player, 2)), "nothing is drawn");
+        assert_eq!(draft.as_ref().map(|draft| draft.taken.as_slice()), Some([(2, 1)].as_slice()));
         plan.set_entry_dir(3);
         publisher.comes_from(Origin::Plugin);
         publisher.publish(&plan, &mut draft);

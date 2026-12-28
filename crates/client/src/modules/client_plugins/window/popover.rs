@@ -128,7 +128,7 @@ pub fn right_clicks(widgets: &[Widget]) -> Vec<(u32, u32)> {
 }
 
 fn takes_a_place(widget: &Widget) -> bool {
-    !matches!(widget.kind, Kind::Popup(_) | Kind::RightClick)
+    !matches!(widget.kind, Kind::Popup(_) | Kind::RightClick | Kind::Frame(_))
 }
 
 fn drop_popups(widgets: &mut Vec<Widget>) {
@@ -180,8 +180,8 @@ impl Popover {
         (window.accepts(&ctx.state.ui, x, y) && !window.is_disabled_at(x, y)).then(|| window.hit(x, y)).flatten()
     }
 
-    pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame, pictures: &[(&str, &[Quad])]) {
-        self.frame.draw(ctx, frame, pictures);
+    pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame, pictures: &[(&str, &[Quad])], prints: &[(&str, u64)]) {
+        self.frame.draw_printed(ctx, frame, pictures, prints);
     }
 }
 

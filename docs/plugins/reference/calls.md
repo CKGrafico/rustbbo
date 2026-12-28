@@ -615,3 +615,4 @@ The editor of the floor of the room. `Page::FloorEditor` opens it.
 |---|---|---|
 | `FloorEditor.plan() -> Option<FloorPlan>` | What is drawn in the editor now, or nothing when it is closed. |  |
 | `FloorEditor.set_plan(plan: &FloorPlan)` | Changes what is drawn in the editor. The player still has to save it. The tiles with furni stay as they are, and a plan that is larger than the hotel accepts is left out. |  |
+| `FloorEditor.taken() -> Vec<Tile>` | The tiles that have furni on them, which nobody can change in the editor: `set_plan` leaves them as they are. It is empty when the editor is closed, and until the hotel says which ones they are. |  |

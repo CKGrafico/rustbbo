@@ -170,8 +170,14 @@ impl<P: Program> Client<P> {
     }
 
     #[track_caller]
-    pub(super) fn change_floor(&mut self, plan: FloorPlan, why: FloorChange) {
-        self.world().floor_plan = Some(plan.clone());
+    pub(super) fn change_floor(&mut self, mut plan: FloorPlan, why: FloorChange) {
+        {
+            let mut world = self.world();
+            if let Some(before) = &world.floor_plan {
+                world.taken_floor().into_iter().for_each(|tile| plan.set_height(tile, before.height(tile)));
+            }
+            world.floor_plan = Some(plan.clone());
+        }
         self.happens(FloorPlanChange { plan, why });
     }
 

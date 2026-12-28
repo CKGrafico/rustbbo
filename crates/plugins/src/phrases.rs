@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value};
 
 use crate::overlay::{Drawing, Mark};
-use crate::ui::{Kind, PartValue, Widget};
+use crate::ui::{Figure, Kind, PartValue, Shape, Widget};
 
 /// What stands for whatever changes in a text.
 pub const HOLE: &str = "{}";
@@ -189,7 +189,7 @@ impl Phrases {
                 Kind::View { parts, .. } => {
                     for part in parts {
                         match &mut part.value {
-                            PartValue::Text(text) => self.change(text),
+                            PartValue::Text(text) | PartValue::Button { text: Some(text), .. } => self.change(text),
                             PartValue::Picked { options, .. } => options.iter_mut().for_each(|option| *option = self.say_choice(option)),
                             _ => {}
                         }
@@ -199,6 +199,15 @@ impl Phrases {
             }
             if let Some(inside) = widget.kind.inside_mut() {
                 self.translate(inside);
+            }
+        }
+    }
+
+    /// Translates what is written in a canvas.
+    pub fn translate_figures(&self, figures: &mut [Figure]) {
+        for figure in figures {
+            if let Shape::Text { text, .. } = &mut figure.shape {
+                self.change(text);
             }
         }
     }

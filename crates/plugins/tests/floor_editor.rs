@@ -91,3 +91,39 @@ fn a_window_has_a_size_only_while_it_is_open() {
     client.command("larger");
     assert!(client.open(Undo::MEASURES).shows("Width: 1200"));
 }
+
+#[plugin]
+struct Leveller;
+
+#[actions]
+impl Leveller {
+    #[command("raise")]
+    fn raise(&mut self) {
+        let Some(mut plan) = FloorEditor.plan() else { return };
+        let tiles: Vec<Tile> = plan.tiles().collect();
+        tiles.into_iter().for_each(|tile| plan.set_height(tile, 5));
+        FloorEditor.set_plan(&plan);
+    }
+
+    #[panel(Page::FloorEditor, "Taken")]
+    fn taken(&mut self, ui: &mut Ui) {
+        ui.text(format!("{:?}", FloorEditor.taken()));
+    }
+
+    #[panel(Page::FloorEditor, "Heights")]
+    fn heights(&mut self, ui: &mut Ui) {
+        let height = |tile: Tile| FloorEditor.plan().and_then(|plan| plan.height(tile));
+        let taken = FloorEditor.taken().first().copied().and_then(height);
+        ui.text(format!("taken {taken:?}, free {:?}", height((0, 0).into())));
+    }
+}
+
+#[test]
+fn the_tiles_with_furni_are_known_and_stay_as_they_are() {
+    let mut client = Client::with(Leveller);
+    let tile = client.room_has("throne").tile.expect("it is on the floor");
+    client.open_page(Page::FloorEditor);
+    assert!(client.open(Leveller::TAKEN).shows(&format!("{:?}", [tile])));
+    client.command("raise");
+    assert!(client.open(Leveller::HEIGHTS).shows("taken Some(0), free Some(5)"));
+}

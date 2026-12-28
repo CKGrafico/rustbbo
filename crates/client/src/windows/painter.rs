@@ -33,6 +33,7 @@ pub struct WindowPainter<'a> {
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
     pub bitmaps: &'a [(&'a str, &'a [Quad])],
+    prints: &'a [(&'a str, u64)],
     filters: &'a [Filter],
     pub content: &'a [Quad],
     holes: crate::windows::placeholders::Holes,
@@ -71,17 +72,22 @@ fn area(r: Rect) -> Clip {
     Clip::Rect { x: r.x as f32, y: r.y as f32, w: r.w as f32, h: r.h as f32 }
 }
 
-fn settled(q: &Quad) -> bool {
+pub fn settled(q: &Quad) -> bool {
     q.filter.is_none() && q.tex.page != text::PENDING_PAGE && q.tex.page != crate::engine::compose::PENDING_PAGE
 }
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0 }
+        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0 }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
         self.bitmaps = bitmaps;
+        self
+    }
+
+    pub fn with_prints(mut self, prints: &'a [(&'a str, u64)]) -> Self {
+        self.prints = prints;
         self
     }
 
@@ -202,6 +208,10 @@ impl<'a> WindowPainter<'a> {
         print.content.hash(&mut h);
         for (name, quads) in self.bitmaps {
             (name, quads.len()).hash(&mut h);
+            if let Some((_, print)) = self.prints.iter().find(|(printed, _)| printed == name) {
+                print.hash(&mut h);
+                continue;
+            }
             for q in *quads {
                 q.fingerprint(&mut h);
             }

@@ -7,9 +7,12 @@ use avatar::figure::parse_figure;
 use plugins::color::Color;
 use plugins::ui::{Direction, Kind, SlotLook, SlotPicture, Widget};
 use proto::messages::StuffValues;
-use render::{Clip, Quad};
+use render::{Clip, Quad, TexRect};
 
 use super::names::Name;
+use super::page::STRANGE;
+use crate::content::UiContent;
+use crate::engine::assets::AssetStore;
 use crate::host::State;
 use crate::imaging::badge_display::badge_url;
 use crate::imaging::furni_image::{FurniImages, FurniLook, IconLook, Posed, Side};
@@ -39,6 +42,17 @@ pub enum Subject<'t> {
     Badge(Cow<'t, str>),
     Centred(Cow<'t, str>),
     SmallHead(Cow<'t, str>),
+    Client(Cow<'t, str>),
+}
+
+fn client_image(ui: &UiContent, assets: &mut AssetStore, name: &str) -> Option<TexRect> {
+    let sprite = ui.sprite(name);
+    let sheet = sprite.map_or(name, |sprite| &*sprite.sheet);
+    let image = assets.image(sheet, || ui.url(sheet))?;
+    match sprite.map(|sprite| sprite.area) {
+        Some(area) => image.sub(area.x as u16, area.y as u16, area.w as u16, area.h as u16),
+        None => Some(image),
+    }
 }
 
 fn painted(color: Color) -> StuffValues {
@@ -136,6 +150,8 @@ impl Painter {
                 let portrait = Portrait { scale: Scale::Small, dir: Direction::East as u8, head_only: true };
                 faces.cropped(&mut self.composer, &parse_figure(figure), portrait, [half, half], out);
             }
+            Subject::Client(name) if name.contains(STRANGE) => {}
+            Subject::Client(name) => out.extend(client_image(&boot.content.ui, &mut state.assets, name).map(|image| Quad::sprite(image, 0.0, 0.0, false))),
             Subject::Badge(code) if !self.may_get(code) => {}
             Subject::Badge(code) => {
                 let ui = &boot.content.ui;

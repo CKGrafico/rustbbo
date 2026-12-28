@@ -135,6 +135,9 @@ impl Board {
     }
 
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Touch> {
+        if let Some(news) = self.canvases.news(ctx.state) {
+            return Some(news);
+        }
         if self.finished.is_some() {
             return self.finished.take();
         }

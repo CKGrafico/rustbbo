@@ -239,7 +239,7 @@ impl Plugins {
             }
             AdditionUse::TabTurned => self.turn_tab(ctx),
             AdditionUse::Pressed { name, at, x } => {
-                let outcome = self.interface.tab.as_mut().and_then(|tab| tab.press(name, *at, *x));
+                let outcome = self.interface.tab.as_mut().and_then(|tab| tab.press(ctx, name, *at, *x));
                 if let Some(outcome) = outcome {
                     self.react(ctx, View::Inside(Seat::SettingsTab), outcome);
                 }

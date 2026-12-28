@@ -2,7 +2,8 @@
 
 use std::borrow::Cow;
 
-use super::{Change, Choice, Image, Kind, Part, PartValue, Ui};
+use super::canvas::Shelf;
+use super::{Canvas, CanvasLook, Change, Choice, Image, Kind, Part, PartValue, Sketch, Ui};
 
 /// A view of the plugin written in HTML. Written by `#[view("panel.html")]`.
 pub trait ViewFile: Sized {
@@ -19,12 +20,14 @@ pub trait ViewFile: Sized {
 #[doc(hidden)]
 pub struct Parts<'p> {
     next: &'p mut dyn FnMut() -> (u32, Option<Change>),
+    shelf: Shelf,
 }
 
 #[derive(Debug)]
 struct Element {
     part: Part,
     change: Option<Change>,
+    shelf: Shelf,
 }
 
 impl Element {
@@ -44,7 +47,7 @@ macro_rules! parts {
             pub fn next(parts: &mut Parts, name: &'static str) -> Self {
                 let (id, change) = (parts.next)();
                 let part = Part { id, name: Cow::Borrowed(name), is_shown: true, is_enabled: true, value: PartValue::AsWritten };
-                Self(Element { part, change })
+                Self(Element { part, change, shelf: parts.shelf.clone() })
             }
 
             #[doc(hidden)]
@@ -83,6 +86,8 @@ parts! {
     MenuPart,
     /// A picture of the view.
     ImagePart,
+    /// A canvas of the view.
+    CanvasPart,
     /// A part of the view with other elements inside.
     SectionPart
 }
@@ -95,9 +100,35 @@ impl TextPart {
 }
 
 impl ButtonPart {
+    fn change(&mut self, change: impl FnOnce(&mut Option<String>, &mut bool)) {
+        let value = &mut self.0.part.value;
+        if !matches!(value, PartValue::Button { .. }) {
+            *value = PartValue::Button { text: None, is_active: false };
+        }
+        if let PartValue::Button { text, is_active } = value {
+            change(text, is_active);
+        }
+    }
+
     /// Writes something else in it.
     pub fn text(&mut self, text: impl ToString) {
-        self.0.part.value = PartValue::Text(text.to_string());
+        self.change(|written, _| *written = Some(text.to_string()));
+    }
+
+    /// Shows it pressed while the condition is true, for the tool that is in use.
+    pub fn active(&mut self, condition: bool) {
+        self.change(|_, is_active| *is_active = condition);
+    }
+}
+
+impl CanvasPart {
+    /// Draws in it what you want, as `ui.canvas` does. Its size is the one its CSS gives it, and `sight` says it.
+    pub fn draw(&mut self, draw: impl FnOnce(&mut Sketch)) -> Canvas<'_> {
+        let Element { part, change, shelf } = &mut self.0;
+        let layers = Sketch::draw(part.id, shelf, draw);
+        part.value = PartValue::Canvas(CanvasLook { layers, ..CanvasLook::default() });
+        let PartValue::Canvas(look) = &mut part.value else { unreachable!("it has just been put there") };
+        Canvas::new(look, None, change.take())
     }
 }
 
@@ -139,6 +170,20 @@ impl MenuPart {
         self.0.part.value = PartValue::Picked { options: T::OPTIONS.iter().map(|option| option.label().into_owned()).collect(), chosen };
         picked.is_some()
     }
+
+    /// Ties it to one of some texts that are only known while it runs. It says whether the user has just picked another one.
+    pub fn pick_text(&mut self, value: &mut String, options: &[String]) -> bool {
+        let picked = match self.0.change.take() {
+            Some(Change::Picked(index)) => options.get(index as usize),
+            _ => None,
+        };
+        if let Some(picked) = picked {
+            value.clone_from(picked);
+        }
+        let chosen = options.iter().position(|option| option == value).map(|index| index as u32);
+        self.0.part.value = PartValue::Picked { options: options.to_vec(), chosen };
+        picked.is_some()
+    }
 }
 
 impl ImagePart {
@@ -153,7 +198,8 @@ impl Ui<'_> {
     pub fn view<V: ViewFile, R>(&mut self, fill: impl FnOnce(&mut V) -> R) -> R {
         let id = self.scope.next();
         let (parts, result) = self.scoped(id, |ui| {
-            let mut view = V::build(&mut Parts { next: &mut || ui.touched() });
+            let shelf = ui.memory.canvases.clone();
+            let mut view = V::build(&mut Parts { next: &mut || ui.touched(), shelf });
             let result = fill(&mut view);
             (view.finish(), result)
         });

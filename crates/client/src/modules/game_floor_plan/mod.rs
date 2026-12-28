@@ -1,4 +1,4 @@
-mod colors;
+pub(crate) mod colors;
 pub mod draft;
 mod draw;
 mod heightmap;

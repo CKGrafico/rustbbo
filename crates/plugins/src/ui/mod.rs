@@ -1,6 +1,7 @@
 //! The interface of a plugin. A view is a method that draws it from top to bottom, and runs again when something changes.
 
 mod arrange;
+mod canvas;
 mod choice;
 mod controls;
 mod named;
@@ -15,6 +16,13 @@ use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::rc::Rc;
 
+use self::canvas::Shelf;
+#[doc(hidden)]
+pub use self::canvas::Layer;
+pub use self::canvas::{Canvas, CanvasLook, CanvasTouch, Drawn, Figure, Gesture, Point, Shape, Sight, Sketch};
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
+#[doc(hidden)]
+pub use self::canvas::{Grip, figure_at};
 pub use self::choice::Choice;
 #[doc(hidden)]
 pub use self::choice::words;
@@ -24,7 +32,7 @@ pub use self::response::{Response, Tab, about};
 pub use self::slot::{Slot, SlotTouch};
 #[doc(hidden)]
 pub use self::view::Parts;
-pub use self::view::{ButtonPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
+pub use self::view::{ButtonPart, CanvasPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
 pub use self::widget::{Change, Image, Kind, Part, PartValue, SlotLook, SlotPicture, TabHead, TextLook, Touch, Widget, number_text};
 pub use crate::room::Direction;
 
@@ -35,6 +43,7 @@ const SCOPED: u32 = 1 << 31;
 #[derive(Debug, Default)]
 pub struct Memory {
     tabs: BTreeMap<u32, u32>,
+    canvases: Shelf,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -77,6 +86,7 @@ pub struct Ui<'a> {
 impl<'a> Ui<'a> {
     #[doc(hidden)]
     pub fn draw(memory: &'a mut Memory, touch: Option<Touch>, view: impl FnOnce(&mut Self)) -> Vec<Widget> {
+        memory.canvases.next();
         let mut ui = Self { widgets: Vec::new(), scope: Scopes::default(), is_enabled: true, touch, memory, wanted: None };
         view(&mut ui);
         ui.widgets
@@ -98,6 +108,13 @@ impl<'a> Ui<'a> {
         let at = self.widgets.len();
         self.widgets.push(Widget { is_enabled: self.is_enabled, ..Widget::new(id, Kind::Slot(look)) });
         Slot::new(&mut self.widgets[at], change)
+    }
+
+    fn put_canvas(&mut self, id: u32, look: CanvasLook, change: Option<Change>) -> Canvas<'_> {
+        let at = self.widgets.len();
+        self.widgets.push(Widget { is_enabled: self.is_enabled, ..Widget::new(id, Kind::Canvas(look)) });
+        let Widget { tip, kind: Kind::Canvas(look), .. } = &mut self.widgets[at] else { unreachable!("it has just been put there") };
+        Canvas::new(look, Some(tip), change)
     }
 
     fn inside(&mut self, view: impl FnOnce(&mut Self)) -> Vec<Widget> {

@@ -60,7 +60,7 @@ pub use serde;
 pub const API: u32 = 1;
 
 /// Grows when the API gains something and what was built before goes on working. `tests/format.rs` says when.
-pub const ADDITIONS: u32 = 9;
+pub const ADDITIONS: u32 = 10;
 
 /// The section of the program that says for which version it was built, before anything of it runs.
 #[doc(hidden)]
@@ -93,7 +93,7 @@ pub mod prelude {
     pub use crate::room::*;
     pub use crate::rooms::*;
     pub use crate::settings::Settings;
-    pub use crate::ui::{Choice, Image, SlotTouch, Ui};
+    pub use crate::ui::{CanvasTouch, Choice, Gesture, Image, Point, Sight, Sketch, SlotTouch, Ui};
     pub use crate::windows::{Page, ScreenPart};
     pub use crate::{Choice, actions, events, image, log, part, plugin, saved, view};
     #[doc(hidden)]

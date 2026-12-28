@@ -9,6 +9,7 @@ use plugins::events::{Event, Packed};
 use plugins::message::{Input, Output};
 use plugins::packets::{Incoming, Outgoing};
 use plugins::permission::Permission;
+use plugins::ui::Figure;
 use plugins::wire::Shapes;
 use plugins::{ADDITIONS, API};
 use serde::de::DeserializeOwned;
@@ -54,6 +55,7 @@ fn format_now() -> Vec<String> {
     let asked = Format::of(Way::Asked, |format| {
         format.shape::<Call>("call");
         format.shape::<Output<Packed>>("answer");
+        format.shape::<Vec<Figure>>("canvas");
     });
     let told = Format::of(Way::Told, |format| {
         format.shape::<Input<Packed>>("message");
@@ -88,7 +90,7 @@ fn read(text: &str) -> Option<Published> {
 }
 
 fn reaches_who_asked(line: &str) -> bool {
-    ["Told EventKind[", "Told PacketName[", "Told Change[5] Slot"].iter().any(|start| line.starts_with(start))
+    ["Told EventKind[", "Told PacketName[", "Told Change[5] Slot", "Told Change[6] Canvas", "Told Change[7] Seen"].iter().any(|start| line.starts_with(start))
 }
 
 fn is_addition(line: &str, before: &BTreeSet<String>) -> bool {

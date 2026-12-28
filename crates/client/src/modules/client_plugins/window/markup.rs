@@ -5,7 +5,7 @@ use plugins::ui::{Kind, TextLook, Widget};
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
 use super::letters::{Ground, darken};
-use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, SLIDER_WIDTH, is_flexible};
+use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, is_flexible};
 use super::names::Name;
 use super::pictures::{FURNI_VIEW, ICON, avatar_size};
 use super::shares::{Asked, columns as columns_of, shares};
@@ -17,8 +17,10 @@ use super::tabs::Tabs;
 use crate::widgets::slider;
 
 pub const FRAME: &str = "plugin_window";
+pub const USUAL_FRAME: u32 = 0x41_8D_B0;
 pub const BODY: &str = "plugin_body";
-const SCROLL: &str = "plugin_scroll";
+pub const SCROLL: &str = "plugin_scroll";
+pub const ROWS: &str = "plugin_rows";
 pub const OWNER: &str = "plugin_owner";
 
 const SWITCH_WIDTH: i32 = 38;
@@ -244,7 +246,7 @@ impl Measures<'_> {
     }
 
     pub fn list(&mut self, name: String, (width, height): (i32, i32), inside: Vec<Element>) -> Element {
-        let rows = element("div", "stack").with("style", format!("width: {}px; flex-shrink: 0", width - LIST_BAR));
+        let rows = element("div", "stack").with("id", ROWS).with("style", format!("width: {}px; flex-shrink: 0", width - LIST_BAR));
         let list = element("ui-scrollable-itemlist-vertical", "skin-100").with("id", name);
         sized(list, (width, height.max(LEAST_LIST))).holding([rows.holding(inside)])
     }
@@ -260,6 +262,17 @@ impl Measures<'_> {
         }
         let line = element("div", "").with("style", format!("width: {width}px; padding: 0px 0px 0px {before}px"));
         line.holding([region])
+    }
+
+    fn take_room_below(&mut self) -> i32 {
+        std::mem::take(&mut self.room_below)
+    }
+
+    fn canvas(&self, id: u32, size: (i32, i32), width: i32) -> Element {
+        let picture = sized(named(element("canvas", ""), Name::Picture(id)), size).with("params", "");
+        sized(named(element("ui-region", ""), Name::Widget(id)), (size.0.min(width), size.1))
+            .with("interactive_cursor_disabled", "true")
+            .holding([picture])
     }
 
     fn whole(&mut self, widget: &Widget, width: i32) -> Element {
@@ -324,6 +337,11 @@ impl Measures<'_> {
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
             Kind::FurniView { .. } => self.picture(widget, FURNI_VIEW, width),
             Kind::Slot(look) => self.slot(id, look),
+            Kind::Canvas(look) => {
+                let size = (look.width as i32, look.height as i32);
+                let size = if look.is_stretched { (width, size.1 + self.take_room_below()) } else { size };
+                self.canvas(id, size, width)
+            }
             Kind::Furni { .. } | Kind::Badge { .. } => self.picture(widget, (ICON, ICON), width),
             Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => self.whole(widget, width),
             Kind::Row(inside) | Kind::Column(inside) => self.held(inside, &widget.kind, width),
@@ -337,14 +355,18 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
-            Kind::RightClick => element("div", ""),
+            Kind::RightClick | Kind::Frame(_) => element("div", ""),
             Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
                 let mut lines = self.strip(id, heads, *chosen, width);
                 lines.extend(self.all(body, width));
                 element("div", "stack").holding(lines)
             }
-            Kind::View { .. } => sized(named(element("div", ""), Name::View(id)), (self.view)(id).unwrap_or_default()),
+            Kind::View { .. } => {
+                let PageShape { size, is_wide, is_high } = (self.view)(id).unwrap_or_default();
+                let below = if is_high { self.take_room_below() } else { 0 };
+                sized(named(element("div", ""), Name::View(id)), (if is_wide { width } else { size.0 }, size.1 + below))
+            }
         };
         if !widget.tip.is_empty() {
             drawn = drawn.with("title", widget.tip.as_str());
@@ -398,16 +420,16 @@ impl Measures<'_> {
         vec![section.with("theme", "classic").with("params", ""), style(STYLE)]
     }
 
-    pub fn window(&mut self, title: &str, size: (i32, Option<i32>), widgets: &[Widget]) -> Vec<Element> {
+    pub fn window(&mut self, (title, color): (&str, u32), size: (i32, Option<i32>), widgets: &[Widget]) -> Vec<Element> {
         let owner = element("canvas", "owner").with("id", OWNER).with("params", "");
-        self.framed(title, size, widgets, vec![element("ui-border", "plate skin-15"), owner])
+        self.framed((title, color), size, widgets, vec![element("ui-border", "plate skin-15"), owner])
     }
 
     pub fn question(&mut self, title: &str, width: i32, widgets: &[Widget]) -> Vec<Element> {
-        self.framed(title, (width, None), widgets, Vec::new())
+        self.framed((title, USUAL_FRAME), (width, None), widgets, Vec::new())
     }
 
-    fn framed(&mut self, title: &str, (width, height): (i32, Option<i32>), widgets: &[Widget], mark: Vec<Element>) -> Vec<Element> {
+    fn framed(&mut self, (title, color): (&str, u32), (width, height): (i32, Option<i32>), widgets: &[Widget], mark: Vec<Element>) -> Vec<Element> {
         let frame = element("ui-window", "skin-3").with("id", FRAME).with("theme", "classic").with("title", title).with("draggable", "");
         let room = width - FRAME_PADDING;
         let inside = match (widgets, height) {
@@ -422,7 +444,7 @@ impl Measures<'_> {
         };
         let frame = frame.holding([element("main", "room").with("id", BODY).holding(inside)].into_iter().chain(mark));
         let mut own = String::from(STYLE);
-        let _ = write!(own, "#{FRAME} {{ width: {width}px; --color: #418db0ff; }}");
+        let _ = write!(own, "#{FRAME} {{ width: {width}px; --color: #{color:06x}ff; }}");
         vec![frame, style(&own)]
     }
 }

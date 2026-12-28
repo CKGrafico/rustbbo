@@ -4,9 +4,12 @@ use markup::html::{Content, Element};
 use plugins::phrases::Phrases;
 use plugins::ui::{Part, PartValue};
 use ui::layout::Node;
+use ui::param::{H_CENTER, H_STRETCH, V_CENTER, V_STRETCH};
 use ui::skin::{Rect, State as Look};
+use ui::window::KEEP_STATE;
 
 use super::elements::style;
+use super::measures::PageShape;
 use super::names::Name;
 use crate::host::State;
 use crate::modules::client_plugins::cover::Cover;
@@ -20,11 +23,19 @@ const LARGEST_SIDE: i32 = 4_096;
 const LONGEST: usize = 128 << 10;
 const DEEPEST: usize = 40;
 const IMAGE: &str = "own-image-";
-const STRANGE: [char; 3] = [':', '/', '$'];
+const TOUCHED: &str = "input_event_processor use_parent_graphic_context";
+pub const STRANGE: [char; 3] = [':', '/', '$'];
 
 pub struct Page {
     pub node: Node,
     pub images: Vec<String>,
+}
+
+impl Page {
+    pub fn shape(&self) -> PageShape {
+        let follows = |stretch: u32, center: u32| self.node.params & center == stretch;
+        PageShape { size: (self.node.rect.w, self.node.rect.h), is_wide: follows(H_STRETCH, H_CENTER), is_high: follows(V_STRETCH, V_CENTER) }
+    }
 }
 
 #[derive(Debug)]
@@ -52,7 +63,14 @@ fn rename(element: &mut Element, parts: &[Part]) {
         }
         element.attrs.push(("written".into(), written.into()));
     }
-    if let Some(Part { value: PartValue::Text(text), .. }) = part {
+    if &*element.tag == "canvas" && part.is_some() {
+        let own = element.attr("params").unwrap_or_default();
+        let params = format!("{own} {TOUCHED}");
+        element.attrs.retain(|(name, _)| &**name != "params");
+        element.attrs.push(("params".into(), params.into()));
+        element.attrs.push(("interactive_cursor_disabled".into(), "true".into()));
+    }
+    if let Some(Part { value: PartValue::Text(text) | PartValue::Button { text: Some(text), .. }, .. }) = part {
         element.children = vec![Content::Text(text.clone())];
     }
     for child in &mut element.children {
@@ -152,6 +170,10 @@ fn fill(root: &mut Node, part: &Part, images: &Images) {
     let Some(node) = root.find_mut(&Name::Widget(part.id).to_string()) else { return };
     match &part.value {
         PartValue::IsOn(true) => node.state = Look::Selected,
+        PartValue::Button { is_active: true, .. } => {
+            node.state = Look::Pressed;
+            node.tags.push(KEEP_STATE.into());
+        }
         PartValue::Picked { options, chosen } => {
             ui::dropmenu::populate(node, options.clone());
             if let Some(chosen) = chosen {
@@ -238,6 +260,16 @@ mod tests {
         assert_eq!(ids, [("name".to_owned(), "widget-7".to_owned()), ("word".to_owned(), "field-8".to_owned())]);
         assert_eq!(roots[0].elements().next().map(Element::text).as_deref(), Some("Pip"));
         assert_eq!(styles("#name, #names { }", &parts, &ids), "#widget-7, #names { }");
+    }
+
+    #[test]
+    fn a_canvas_of_a_view_can_be_touched_and_keeps_what_its_author_wrote() {
+        let value = PartValue::Canvas(plugins::ui::CanvasLook::default());
+        let part = Part { id: 3, name: "map".into(), is_shown: true, is_enabled: true, value };
+        let mut roots = markup::html::parse("<div><canvas id=\"map\" params=\"own\"/><canvas id=\"other\"/></div>").expect("a view");
+        rename(&mut roots[0], &[part]);
+        let params: Vec<_> = roots[0].elements().map(|canvas| canvas.attr("params").map(str::to_owned)).collect();
+        assert_eq!(params, [Some(format!("own {TOUCHED}")), None]);
     }
 
     #[test]

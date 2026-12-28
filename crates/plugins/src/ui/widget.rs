@@ -5,6 +5,7 @@ use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::Direction;
+use super::canvas::{CanvasLook, CanvasTouch, Sight};
 use super::slot::SlotTouch;
 use crate::color::Color;
 use crate::room::FurniLook;
@@ -180,6 +181,9 @@ pub enum Kind {
     Popup(#[serde(deserialize_with = "shallow")] Vec<Widget>),
     /// It has no picture: a right click on what is drawn before it touches this.
     RightClick,
+    Canvas(CanvasLook),
+    /// It has no picture: the colour of the frame of the window.
+    Frame(Color),
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -269,6 +273,11 @@ pub enum PartValue {
         chosen: Option<u32>,
     },
     Image(Image),
+    Button {
+        text: Option<String>,
+        is_active: bool,
+    },
+    Canvas(CanvasLook),
 }
 
 /// What the user did with a widget.
@@ -287,6 +296,10 @@ pub enum Change {
     Color(Color),
     /// Only for a slot.
     Slot(SlotTouch),
+    /// Only for a canvas.
+    Canvas(CanvasTouch),
+    /// Only for a canvas that says how it is seen.
+    Seen(Sight),
 }
 
 #[cfg(test)]

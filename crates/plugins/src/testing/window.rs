@@ -6,7 +6,41 @@ use crate::actions::Argument;
 use crate::color::Color;
 use crate::program::Program;
 use crate::belongings::Carried;
-use crate::ui::{Change, SlotLook, SlotTouch, Touch, number_text};
+use crate::room::Held;
+use crate::ui::{CanvasLook, CanvasTouch, Change, Figure, Gesture, Grip, Point, Shape, Sight, SlotLook, SlotTouch, Touch, figure_at, number_text};
+
+const SLACK: i32 = 3;
+const PICTURE: (i32, i32) = (32, 32);
+const ICON: (i32, i32) = (40, 40);
+const FURNI: (i32, i32) = (130, 110);
+const AVATAR: (i32, i32) = (64, 110);
+const HEAD: (i32, i32) = (54, 62);
+
+fn size_of(shape: &Shape) -> (i32, i32) {
+    match shape {
+        Shape::Text { text, size, .. } => ((text.chars().count() as u32 * size / 2) as i32, *size as i32),
+        Shape::Image(_) => PICTURE,
+        Shape::Furni(..) => FURNI,
+        Shape::Avatar { is_head, .. } => if *is_head { HEAD } else { AVATAR },
+        _ => ICON,
+    }
+}
+
+fn middle_of(figure: &Figure) -> Point {
+    let half = |(width, height): (i32, i32)| Point { x: width / 2, y: height / 2 };
+    match &figure.shape {
+        Shape::Path { points, .. } => figure.at + points.get(points.len() / 2).copied().unwrap_or_default(),
+        Shape::Rect { width, height, .. } => figure.at + half((*width as i32, *height as i32)),
+        Shape::Line { to, .. } => Point { x: i32::midpoint(figure.at.x, to.x), y: i32::midpoint(figure.at.y, to.y) },
+        Shape::Polygon(corners) => {
+            let count = corners.len().max(1) as i32;
+            let sum = corners.iter().fold(Point::default(), |sum, corner| sum + *corner);
+            figure.at + Point { x: sum.x / count, y: sum.y / count }
+        }
+        shape @ (Shape::Image(_) | Shape::Text { is_centred: false, .. }) => figure.at + half(size_of(shape)),
+        _ => figure.at,
+    }
+}
 
 /// A window of the plugin that is open. Its things are named by what the user reads beside them, a field without a label by its
 /// placeholder, a row that is clicked whole by its first text, and those of a view written in HTML by their `id`. When there are
@@ -16,11 +50,13 @@ pub struct Window<'c, P: Program> {
     action: usize,
     /// What is read in the row it only looks at.
     rows: Vec<String>,
+    /// Which canvas is used, or nothing when there is only one.
+    canvas: Option<String>,
 }
 
 impl<'c, P: Program> Window<'c, P> {
     pub(super) fn new(client: &'c mut Client<P>, action: usize) -> Self {
-        Self { client, action, rows: Vec::new() }
+        Self { client, action, rows: Vec::new(), canvas: None }
     }
 
     fn given(&self) -> Argument {
@@ -50,7 +86,7 @@ impl<'c, P: Program> Window<'c, P> {
     #[track_caller]
     pub fn row(&mut self, text: &str) -> Window<'_, P> {
         let rows = self.rows.iter().cloned().chain([text.to_owned()]).collect();
-        let mut row = Window { client: &mut *self.client, action: self.action, rows };
+        let mut row = Window { client: &mut *self.client, action: self.action, rows, canvas: self.canvas.clone() };
         if row.look().is_empty() {
             panic!("there is no row with \"{text}\". {}", row.whole_story());
         }
@@ -160,6 +196,132 @@ impl<'c, P: Program> Window<'c, P> {
         self.touch_slot(number, Change::Slot(SlotTouch::PulledOut))
     }
 
+    #[track_caller]
+    fn find_canvas(&mut self) -> Thing {
+        let wanted = self.canvas.clone();
+        let shown = self.look();
+        let is_wanted = |thing: &Thing| wanted.as_ref().is_none_or(|name| [&thing.label, &thing.hint].contains(&name));
+        let mut found = shown.canvases().filter(|thing| is_wanted(thing));
+        match (found.next(), found.next()) {
+            (Some(canvas), None) => canvas.clone(),
+            (Some(_), Some(_)) => panic!("there are several canvases: say which one with `.on_canvas(\"its id in the view, or its tip\")`"),
+            (None, _) => panic!("there is no such canvas. {}", shown.story()),
+        }
+    }
+
+    #[track_caller]
+    fn usable_canvas(&mut self) -> (u32, CanvasLook) {
+        let thing = self.find_canvas();
+        assert!(thing.is_enabled, "the canvas is grey now: it cannot be used");
+        let Use::Canvas { look } = thing.does else { return (thing.id, CanvasLook::default()) };
+        (thing.id, look)
+    }
+
+    /// Only this canvas, when there are several: by its `id` in a view written in HTML, or by its tip.
+    pub fn on_canvas(&mut self, name: &str) -> Window<'_, P> {
+        Window { client: &mut *self.client, action: self.action, rows: self.rows.clone(), canvas: Some(name.to_owned()) }
+    }
+
+    /// How a canvas that has `sight` is seen now, and how large it is: what the client tells the plugin when the window opens, when
+    /// the wheel turns or when it is moved.
+    #[track_caller]
+    pub fn see_canvas(&mut self, sight: Sight) -> &mut Self {
+        let (id, look) = self.usable_canvas();
+        assert!(look.sight.is_some(), "the canvas does not say how it is seen: add `.sight(&mut self.sight)` to it");
+        self.touch(id, Change::Seen(sight));
+        self
+    }
+
+    #[track_caller]
+    fn middle(&mut self, number: u32) -> Point {
+        let figures = self.usable_canvas().1.figures();
+        let Some(figure) = figures.iter().rev().find(|figure| figure.id == Some(number)) else {
+            panic!("nothing in the canvas has the number {number}: give it one with `.id({number})`");
+        };
+        middle_of(figure)
+    }
+
+    #[track_caller]
+    fn pass(&mut self, gesture: Gesture, at: Point) -> &mut Self {
+        let (id, look) = self.usable_canvas();
+        let over = figure_at(look.figures().iter(), at, None, size_of);
+        self.touch(id, Change::Canvas(CanvasTouch::passing(gesture, at, over, Held::default())));
+        self
+    }
+
+    /// Presses the button in the first point of a canvas, goes through the others and lets it go in the last one. The points are the
+    /// ones of the drawing, and a picture is taken as one of 32 by 32.
+    #[track_caller]
+    pub fn drag_canvas<Q: Into<Point>>(&mut self, path: impl IntoIterator<Item = Q>) -> &mut Self {
+        let mut path = path.into_iter().map(Into::into);
+        let first = path.next().expect("a movement begins in a point");
+        let (id, look) = self.usable_canvas();
+        let figures = look.figures();
+        let number = figure_at(figures.iter(), first, None, size_of);
+        let is_draggable = figures.iter().any(|figure| figure.id == number && figure.is_draggable);
+        let mut grip = Grip::new(first, number, is_draggable);
+        self.touch(id, Change::Canvas(grip.pressed(Held::default())));
+        let mut over = number;
+        for point in path {
+            grip.go(point, SLACK);
+            over = figure_at(self.usable_canvas().1.figures().iter(), point, grip.held(), size_of);
+            if let Some(news) = grip.news(over, Held::default()) {
+                self.touch(id, Change::Canvas(news));
+            }
+        }
+        self.touch(id, Change::Canvas(grip.released(over, Held::default())));
+        self
+    }
+
+    /// Clicks a point of a canvas.
+    #[track_caller]
+    pub fn click_canvas(&mut self, at: impl Into<Point>) -> &mut Self {
+        self.drag_canvas([at.into()])
+    }
+
+    /// Clicks something of a canvas, by its number.
+    #[track_caller]
+    pub fn click_figure(&mut self, number: u32) -> &mut Self {
+        let middle = self.middle(number);
+        self.click_canvas(middle)
+    }
+
+    /// Drags something of a canvas to a point, by its number.
+    #[track_caller]
+    pub fn drag_figure(&mut self, number: u32, to: impl Into<Point>) -> &mut Self {
+        let middle = self.middle(number);
+        self.drag_canvas([middle, to.into()])
+    }
+
+    /// Clicks a point of a canvas with the right button.
+    #[track_caller]
+    pub fn right_click_canvas(&mut self, at: impl Into<Point>) -> &mut Self {
+        self.pass(Gesture::RightClicked, at.into())
+    }
+
+    /// Puts the pointer in a point of a canvas that has `follow_pointer`.
+    #[track_caller]
+    pub fn hover_canvas(&mut self, at: impl Into<Point>) -> &mut Self {
+        assert!(self.usable_canvas().1.follows_pointer, "the canvas is not told where the pointer is: add `.follow_pointer()` to it");
+        self.pass(Gesture::Hovered, at.into())
+    }
+
+    /// Turns the wheel over a point of a canvas that has `follow_wheel`, up when it is more than 0.
+    #[track_caller]
+    pub fn turn_wheel(&mut self, at: impl Into<Point>, steps: i32) -> &mut Self {
+        assert!(self.usable_canvas().1.follows_wheel, "the canvas is not told about the wheel: add `.follow_wheel()` to it");
+        self.pass(Gesture::Wheel(steps), at.into())
+    }
+
+    /// What is drawn in a canvas, from what is behind to what is in front.
+    #[track_caller]
+    pub fn canvas(&mut self) -> Vec<Figure> {
+        match self.find_canvas().does {
+            Use::Canvas { look } => look.figures(),
+            _ => Vec::new(),
+        }
+    }
+
     /// What a slot shows, by its number.
     #[track_caller]
     pub fn slot(&mut self, number: u32) -> SlotLook {
@@ -247,7 +409,7 @@ impl<'c, P: Program> Window<'c, P> {
     pub fn value(&mut self, label: &str) -> String {
         let valued = |does: &Use| !matches!(does, Use::Click { .. });
         match self.find("thing with a value", label, valued).does {
-            Use::Click { .. } => String::new(),
+            Use::Click { .. } | Use::Canvas { .. } => String::new(),
             Use::Toggle { is_on } => if is_on { "on" } else { "off" }.to_owned(),
             Use::Write { value } => value,
             Use::Slide { value, .. } => value.to_string(),

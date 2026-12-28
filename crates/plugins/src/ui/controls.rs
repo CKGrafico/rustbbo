@@ -1,6 +1,6 @@
 use std::ops::RangeInclusive;
 
-use super::{Change, Choice, Direction, Image, Kind, Named, Number, Response, Slot, SlotLook, TextLook, Ui, about};
+use super::{Canvas, CanvasLook, Change, Choice, Direction, Image, Kind, Named, Number, Response, Sketch, Slot, SlotLook, TextLook, Ui, about};
 use crate::color::Color;
 use crate::objects::Look;
 use crate::room::FurniLook;
@@ -26,6 +26,12 @@ impl Ui<'_> {
     pub fn separator(&mut self) {
         let id = self.scope.next();
         self.put::<()>(id, Kind::Separator, false);
+    }
+
+    /// Paints the frame of this window with a colour, instead of the one of the client: `ui.frame(Color::of(0xFF8D00))`.
+    pub fn frame(&mut self, color: Color) {
+        let id = self.scope.next();
+        self.put::<()>(id, Kind::Frame(color), false);
     }
 
     /// An empty space of so many pixels.
@@ -181,6 +187,15 @@ impl Ui<'_> {
     pub fn slot(&mut self, number: u32) -> Slot<'_> {
         let (id, change) = self.touched();
         self.put_slot(id, SlotLook { number, ..SlotLook::default() }, change)
+    }
+
+    /// A place of this width and height, in pixels, where you draw what you want and are told what the player does in it: a board,
+    /// a map, a chart, an editor. `if let Some(touch) = ui.canvas(200, 100, |draw| { draw.circle((50, 50), 20).id(1); }).touched()
+    /// { … }`.
+    pub fn canvas(&mut self, width: u32, height: u32, draw: impl FnOnce(&mut Sketch)) -> Canvas<'_> {
+        let (id, change) = self.touched();
+        let layers = Sketch::draw(id, &self.memory.canvases, draw);
+        self.put_canvas(id, CanvasLook { width, height, layers, ..CanvasLook::default() }, change)
     }
 
     /// The icon of a furni by its name in the furni list, which can be clicked.

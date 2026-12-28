@@ -1,4 +1,5 @@
 mod board;
+mod canvas;
 mod elements;
 mod embedded;
 mod folding;
@@ -26,9 +27,10 @@ use plugins::windows::Page;
 use ui::skin::Rect;
 use ui::window::{Context, Window, WindowId};
 
-use self::board::Board;
+use self::board::{Board, Layout, Painted};
 pub use self::board::Outcome;
 pub use self::embedded::Embedded;
+use self::canvas::Reply;
 use self::folding::Folding;
 use self::names::Name;
 use self::popover::{Anchor, Bar, Popover};
@@ -180,8 +182,9 @@ impl PluginWindow {
             size = (at.w.max(LEAST.0), at.h.max(LEAST.1));
         }
         let mut window = Self::blank(ctx, plugin, action, Shape { title, size, is_resizable });
-        window.board.fill(ctx, plugin, widgets);
+        window.board.show(ctx, plugin, widgets);
         let root = window.compose(ctx, plugin)?;
+        window.board.measure_canvases(&root);
         let panel = Panel::of(ctx, Window::new(root));
         window.frame = match at {
             Some(at) => panel.at((at.x, at.y)),
@@ -203,8 +206,9 @@ impl PluginWindow {
     ) -> Option<Self> {
         let shape = Shape { title, size: (CARD_WIDTH, 0), is_resizable: false };
         let mut card = Self { given, home: Some(home), is_hidden: true, ..Self::blank(ctx, plugin, action, shape) };
-        card.board.fill(ctx, plugin, widgets);
+        card.board.show(ctx, plugin, widgets);
         let root = card.compose(ctx, plugin)?;
+        card.board.measure_canvases(&root);
         card.frame = Panel::of(ctx, Window::new(root).in_context(Context::Widgets)).anchored();
         card.unfolded = card.size().0;
         card.leave_the_corner_empty();
@@ -377,8 +381,7 @@ impl PluginWindow {
     }
 
     pub fn show(&mut self, ctx: &mut Ctx, plugin: &Cover, widgets: Vec<Widget>) {
-        if !self.board.shows(&widgets) {
-            self.board.fill(ctx, plugin, widgets);
+        if self.board.show(ctx, plugin, widgets) == Layout::New {
             self.rebuild(ctx, plugin);
         }
         self.board.agree(ctx);
@@ -389,6 +392,7 @@ impl PluginWindow {
         let Some(mut root) = self.compose(ctx, plugin) else { return };
         let mut old = std::mem::take(&mut self.frame.window.root).into_node();
         Board::keep_scroll(&mut old, &mut root, &self.board);
+        self.board.measure_canvases(&root);
         self.frame.window.replace_root(root);
         self.frame.window.set_scalable(self.is_resizable);
         self.frame.resettle();
@@ -433,6 +437,29 @@ impl PluginWindow {
         let anchor = self.anchor().filter(|_| !self.strip.is_folded);
         let before = self.popover.take();
         self.popover = anchor.and_then(|anchor| Popover::of(ctx, plugin, &self.board, anchor, before));
+        if let Some(popover) = &self.popover {
+            self.board.measure_canvases(&popover.frame.window.root);
+        }
+    }
+
+    fn follow_canvas(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Step> {
+        if !self.board.has_canvases() || self.board.has_popup() {
+            return None;
+        }
+        let at = match *event {
+            Event::Press { x, y } | Event::MiddlePress { x, y } | Event::Hover { x, y } | Event::RightClick { x, y } | Event::Wheel { x, y, .. } => {
+                Some((x as i32, y as i32))
+            }
+            _ => None,
+        };
+        let hanging = self.popover.as_ref().map(|popover| &popover.frame.window);
+        let path = at.and_then(|(x, y)| self.popover.as_ref().and_then(|popover| popover.path_at(ctx, (x, y))).or_else(|| self.path_at(ctx, x, y)));
+        let rect_of = |id: u32| {
+            let name = Name::Widget(id).to_string();
+            hanging.and_then(|window| window.rect_of(&name)).or_else(|| self.frame.window.rect_of(&name))
+        };
+        let reply = self.board.follow_canvas(ctx, event, path.as_deref(), rect_of)?;
+        Some(if let Reply::Told(touch) = reply { Step::Did(Outcome::Touched(touch)) } else { Step::Nothing })
     }
 
     fn follow_popover(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Step> {
@@ -516,7 +543,7 @@ impl PluginWindow {
 
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {
         let had_popup = self.board.has_popup() && matches!(event, Event::Click { .. } | Event::Wheel { .. });
-        if let Some(step) = self.follow_popover(ctx, event) {
+        if let Some(step) = self.follow_canvas(ctx, event).or_else(|| self.follow_popover(ctx, event)) {
             return step;
         }
         if let Some(outcome) = self.follow_slots(ctx, event) {
@@ -570,6 +597,7 @@ impl PluginWindow {
         }
         let anchor = self.anchor();
         let turns_field = self.board.turns_field(ctx);
+        let turns_cursor = self.board.turns_cursor();
         let roots = [Some(&mut self.frame), self.popover.as_mut().map(|popover| &mut popover.frame)];
         for root in roots.into_iter().flatten().filter_map(|frame| frame.window.root.find_mut(markup::FRAME)) {
             if turns_field {
@@ -577,12 +605,15 @@ impl PluginWindow {
             }
             self.board.paint_slots(root);
             self.board.paint_quiet_fields(ctx, root);
+            if turns_cursor {
+                self.board.point_at_canvases(root);
+            }
         }
-        let pictures = self.board.paint(ctx, plugin);
-        self.frame.draw(ctx, frame, &pictures);
+        let Painted { pictures, prints } = self.board.paint(ctx, plugin);
+        self.frame.draw_printed(ctx, frame, &pictures, &prints);
         if let Some((popover, anchor)) = self.popover.as_mut().zip(anchor) {
             popover.follow(anchor, screen, ctx.time());
-            popover.draw(ctx, frame, &pictures);
+            popover.draw(ctx, frame, &pictures, &prints);
         }
         self.draw_above(ctx, frame);
         self.board.draw_popup(ctx, frame);

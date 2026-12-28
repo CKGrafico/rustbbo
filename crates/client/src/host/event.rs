@@ -22,6 +22,8 @@ pub enum Event {
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
     RightClick { x: f32, y: f32 },
+    MiddlePress { x: f32, y: f32 },
+    MiddleRelease,
     DoubleClick { x: f32, y: f32 },
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
@@ -177,6 +179,8 @@ impl Event {
             Self::Press { .. }
                 | Self::Click { .. }
                 | Self::RightClick { .. }
+                | Self::MiddlePress { .. }
+                | Self::MiddleRelease
                 | Self::DoubleClick { .. }
                 | Self::Release { .. }
                 | Self::Hover { .. }

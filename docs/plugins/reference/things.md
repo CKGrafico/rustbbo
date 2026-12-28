@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -201,6 +201,28 @@ A day, without its time. The one that comes before is less than the one that com
 | `month: u8` | From 1 to 12. |
 | `day: u8` | From 1 to 31. |
 
+## Drawn
+
+Something that has just been drawn in a canvas: how it looks and which one it is.
+
+| Method | What it does |
+|---|---|
+| `color(color: Color) -> Self` | With this colour. A picture is seen as through a glass of it. |
+| `border(color: Color) -> Self` | With a line of this colour around it, for a rectangle, a circle or a polygon. |
+| `opacity(percent: u8) -> Self` | How much it covers what is behind, from 0 to 100. |
+| `width(pixels: u32) -> Self` | So many pixels thick, for a line. |
+| `curved() -> Self` | Goes through the points of a path as a curve. When they go to the right it is never higher nor lower than they are, so a chart says nothing that is not true. |
+| `fill_to(y: i32) -> Self` | Fills what is between a path that goes to the right and this height, with its colour, which fades away towards there. |
+| `round(pixels: u32) -> Self` | With its corners round, so many pixels, for a rectangle. |
+| `smooth() -> Self` | With soft edges, for a line, a circle or a polygon. Without it they are made of whole pixels, as everything in the game. |
+| `glide() -> Self` | When it changes place it goes there little by little, moved by the client, instead of jumping. It needs a number, which says that it is the same one as before. |
+| `size(pixels: u32) -> Self` | With letters of this size, for a text. They are of 12 when nothing is said. |
+| `bold() -> Self` | In bold, for a text. |
+| `centred() -> Self` | With its middle in the point, and not its corner, for a text. |
+| `facing(to: Direction) -> Self` | Where an avatar looks. |
+| `id(number: u32) -> Self` | Gives it a number, to know that it is this one that is touched. Several with the same number are one thing. |
+| `draggable() -> Self` | Lets the player drag it, with everything that has its number. The client moves it while it is dragged, and `touch.dropped()` says where it was left: it goes back if the plugin does not draw it there. |
+
 ## Effect
 
 An effect of an avatar.
@@ -218,6 +240,22 @@ An effect of an avatar.
 | `Effect::all() -> Vec<Self>` | Every one that has a name in this hotel. |  |
 | `wear()` | Puts it on, when it is one of yours. `Me.use_effect(None)` takes it off. To see one you do not have, use `Things::Me.pretend_effect(&effect)`. | [look](permissions.md#look) |
 
+## Figure
+
+One thing of a canvas: what it is, where it is and how it looks.
+
+| Field | What it is |
+|---|---|
+| `at: Point` | Where it is. |
+| `shape: Shape` | What it is. |
+| `color: Option<Color>` | Its colour, when it was said. |
+| `border: Option<Color>` | The colour of the line around it. |
+| `opacity: u8` | How much it covers what is behind, from 0 to 100. |
+| `id: Option<u32>` | Its number, to know that it is this one that is touched. |
+| `is_draggable: bool` | Whether the player can drag it. |
+| `is_smooth: bool` | Whether its edges are soft. |
+| `glides: bool` | Whether it goes little by little to its place when that changes. |
+
 ## FloorPlan
 
 The floor that is being drawn in the editor of the floor. Nothing of it is in the room until the player saves it.
@@ -234,6 +272,8 @@ The floor that is being drawn in the editor of the floor. Nothing of it is in th
 
 | Method | What it does |
 |---|---|
+| `FloorPlan::color(height: u8) -> Color` | The colour the editor of the client gives to a tile of this height. |
+| `FloorPlan::color_when_taken(height: u8) -> Color` | The colour the editor of the client gives to a tile of this height when it has furni on it. |
 | `width() -> i32` | How many tiles it measures from left to right. |
 | `length() -> i32` | How many tiles it measures from back to front. |
 | `height(tile: impl Into<Tile>) -> Option<u8>` | The height of a tile, or nothing where there is no floor. |
@@ -870,6 +910,15 @@ The photo a furni of the wall shows.
 | `text: String` | What was written under it. |
 | `address: Option<String>` | The address of the picture: `Web.open(…)` shows it in the browser. |
 
+## Point
+
+A place in a drawing of `ui.canvas`, in pixels from its corner above on the left. `(40, 25)` is one too.
+
+| Field | What it is |
+|---|---|
+| `x: i32` | It grows to the right. |
+| `y: i32` | It grows down. |
+
 ## Price
 
 An amount of one currency.
@@ -878,6 +927,8 @@ An amount of one currency.
 |---|---|
 | `amount: i32` | How much. |
 | `currency: Currency` | Of which currency. |
+
+## Print
 
 ## Quest
 
@@ -982,6 +1033,25 @@ Something you sell in the marketplace.
 | `state: SaleState` | What has happened to it. |
 | `time_left: Duration` | The time it will be there. |
 
+## Shape
+
+What one thing of a canvas is.
+
+| One of | What it is |
+|---|---|
+| `Line{ to: Point, width: u32 }` | A line to another point. |
+| `Path{ points: Vec<Point>, width: u32, is_curved: bool, fills_to: Option<i32> }` | A line that goes through several points, counted from its own. |
+| `Rect{ width: u32, height: u32, round: u32 }` | A rectangle. |
+| `Circle{ radius: u32 }` | A circle around its point. |
+| `Polygon(Vec<Point>)` | A shape with these corners, counted from its point. |
+| `Text{ text: String, size: u32, is_bold: bool, is_centred: bool }` | A text. |
+| `Image(Image)` | A picture of the plugin. |
+| `FurniIcon(String)` | The icon of a furni, by its name in the furni list. |
+| `Furni(String, FurniLook)` | A furni as it is in the room, by its name in the furni list. |
+| `Avatar{ figure: String, facing: Direction, is_head: bool }` | An avatar or its head. |
+| `Badge(String)` | A badge, by its code. |
+| `ClientImage(String)` | A picture of the client, by its name. |
+
 ## ShopPage
 
 A page of the shop.
@@ -1006,6 +1076,43 @@ The group an avatar shows.
 |---|---|
 | `id: i32` | The number of the group. |
 | `name: String` | Its name. |
+
+## Sight
+
+How a canvas is seen: what `canvas.sight(…)` ties to a field. Change it to move the drawing or to see it larger, such as from a button of yours.
+
+| Field | What it is |
+|---|---|
+| `zoom: u32` | How many times larger it is seen. |
+| `corner: Point` | The point of the drawing that is in the corner above on the left. |
+| `width: u32` | How wide the canvas is in the window, in pixels. The client says it, and nothing changes when you do. |
+| `height: u32` | How high the canvas is in the window, in pixels. |
+
+| Method | What it does |
+|---|---|
+| `zoom_to(zoom: u32)` | Sees it so many times larger, with the same thing in the middle. |
+| `show(corner: impl Into<Point>, (width, height): (u32, u32), most_zoom: u32)` | Puts a part of the drawing in the middle, by its corner, its width and its height, as large as it fits up to so many times. |
+
+## Sketch
+
+Where the closure of `ui.canvas` draws. What is drawn later goes over what was before.
+
+| Method | What it does |
+|---|---|
+| `layer(key: impl Hash, view: impl FnOnce(&mut Self))` | Draws a part that only runs again when its key changes, for a drawing with many things. The key is all that the part depends on: `draw.layer(&self.heights, \|draw\| …)`. With one for each line of a map, only the lines that change cost anything. |
+| `line(from: impl Into<Point>, to: impl Into<Point>) -> Drawn` | A line from one point to another: `draw.line((0, 0), (40, 25)).color(Color::RED).width(2)`. |
+| `path(points: impl IntoIterator<Item = P>) -> Drawn` | A line that goes through these points, up to 1000, with soft edges and round corners, such as the one of a chart: `draw.path(points).curved().fill_to(200)`. |
+| `rect(corner: impl Into<Point>, (width, height): (u32, u32)) -> Drawn` | A rectangle, by its corner above on the left, its width and its height. |
+| `circle(middle: impl Into<Point>, radius: u32) -> Drawn` | A circle, by its middle. |
+| `polygon(corners: impl IntoIterator<Item = P>) -> Drawn` | A shape with these corners, up to 64: `draw.polygon([(0, 8), (16, 0), (32, 8), (16, 16)])` is a tile. |
+| `text(text: impl ToString, corner: impl Into<Point>) -> Drawn` | A text, by its corner above on the left. |
+| `image(image: Image, corner: impl Into<Point>) -> Drawn` | A picture of the plugin, by its corner above on the left: `draw.image(image!("tree.png"), (40, 25))`. |
+| `client_image(name: impl ToString, corner: impl Into<Point>) -> Drawn` | A picture of the client, by its corner above on the left, to draw something as the client does. Its name is the one it has as the `src` of a view: `draw.client_image("floor_editor_tile_base_png", (40, 25))`. |
+| `furni_icon(name: impl ToString, middle: impl Into<Point>) -> Drawn` | The icon of a furni by its name in the furni list, with its middle there. |
+| `furni(name: impl ToString, look: FurniLook, middle: impl Into<Point>) -> Drawn` | A furni by its name in the furni list, as it is in the room, with its middle there. |
+| `avatar(look: &Look, middle: impl Into<Point>) -> Drawn` | An avatar with this look, with its middle there. |
+| `head(look: &Look, middle: impl Into<Point>) -> Drawn` | The head of an avatar with this look, with its middle there. |
+| `badge(code: impl ToString, middle: impl Into<Point>) -> Drawn` | A badge by its code, with its middle there. |
 
 ## Slot
 

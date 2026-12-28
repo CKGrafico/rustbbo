@@ -20,3 +20,15 @@ pub const LONGEST_MOTTO: usize = 38;
 pub const REDRAW: Duration = Duration::from_millis(250);
 /// The letters of the longest address a plugin can ask for.
 pub const LONGEST_ADDRESS: usize = 2_000;
+/// The pixels of the longest side of a canvas.
+pub const LONGEST_CANVAS: u32 = 2_000;
+/// How many things a view can draw in its canvases, all of them together.
+pub const MOST_FIGURES: usize = 10_000;
+/// The corners of a polygon.
+pub const MOST_CORNERS: usize = 64;
+/// The points of a path.
+pub const MOST_POINTS: usize = 1_000;
+/// How many times larger a canvas can be seen.
+pub const MOST_ZOOM: u32 = 16;
+/// The points of a movement that are told at once.
+pub const LONGEST_PATH: usize = 256;

@@ -1,3 +1,4 @@
+use plugins::limits::LONGEST_CANVAS;
 use plugins::ui::{Kind, PartValue, SlotPicture, Widget};
 
 const MOST_WIDGETS: usize = 1_500;
@@ -80,6 +81,7 @@ impl Room {
             Kind::Avatar { figure, .. } => self.text(figure),
             Kind::Furni { name } | Kind::FurniView { name, .. } => self.text(name),
             Kind::Badge { code } => self.text(code),
+            Kind::Canvas(look) => (look.width, look.height) = (look.width.clamp(1, LONGEST_CANVAS), look.height.clamp(1, LONGEST_CANVAS)),
             Kind::Slot(look) => {
                 self.text(&mut look.label);
                 if let Some(SlotPicture::Furni(text) | SlotPicture::Badge(text) | SlotPicture::Head(text) | SlotPicture::FurniView(text, _)) = &mut look.picture {
@@ -95,11 +97,12 @@ impl Room {
                     match &mut part.value {
                         PartValue::Text(text) | PartValue::Field(text) => self.text(text),
                         PartValue::Picked { options, .. } => self.options(options),
-                        PartValue::AsWritten | PartValue::IsOn(_) | PartValue::Image(_) => {}
+                        PartValue::Button { text, .. } => text.iter_mut().for_each(|text| self.text(text)),
+                        PartValue::AsWritten | PartValue::IsOn(_) | PartValue::Image(_) | PartValue::Canvas(_) => {}
                     }
                 }
             }
-            Kind::Separator | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
+            Kind::Separator | Kind::Frame(_) | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
         }
     }
 }

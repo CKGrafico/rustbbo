@@ -260,6 +260,10 @@ impl Panel {
     }
 
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame, slots: &[(&str, &[Quad])]) {
+        self.draw_printed(ctx, frame, slots, &[]);
+    }
+
+    pub fn draw_printed(&mut self, ctx: &mut Ctx, frame: &mut Frame, slots: &[(&str, &[Quad])], prints: &[(&str, u64)]) {
         self.settle(ctx.state);
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };
@@ -267,6 +271,7 @@ impl Panel {
         let bitmaps: Vec<(&str, &[Quad])> = self.labels.bitmaps().chain(slots.iter().copied()).collect();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&bitmaps)
+            .with_prints(prints)
             .window(&mut self.window, &mut state.ui);
         if std::mem::take(&mut self.raise) {
             state.ui.activate(self.window.id());

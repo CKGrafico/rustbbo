@@ -148,15 +148,21 @@ What each field can do depends on its element:
 | Element | |
 |---|---|
 | `p`, `span`, `label`, `h1`… | `.text("…")` |
-| `button`, `a` | `.clicked()`, `.text("…")` |
+| `button`, `a`, `ui-container-button` | `.clicked()`, `.text("…")`, `.active(condition)` to show it pressed |
 | `input` | `.input(&mut String)` |
 | `input type="checkbox"` | `.toggle(&mut bool)` |
-| `select` | `.choice(&mut value)`, for an enum |
+| `select` | `.choice(&mut value)`, for an enum, or `.pick_text(&mut text, &options)` |
 | `img` | `.image(image!("icon.png"))` |
+| `canvas` | `.draw(\|draw\| …)`, as [`ui.canvas`](windows.md#a-canvas). Its CSS gives it its size |
 | any other, such as `div` | |
 
 All of them have `.show(condition)`, `.enable(condition)` and `.clicked()`.
 
 It is a part of HTML, not all of it. Every element is closed (`<img/>`), sizes are whole pixels, and things are arranged
-with flexbox, the part of CSS that puts things in rows and columns. A picture is one of `images/`, by its name. The `id`s have to be good names for a field. The
+with flexbox, the part of CSS that puts things in rows and columns. A picture is one of `images/`, by its name, or one of the
+client by the name it has there, such as `floor_plan_editor_add_tile`. The `id`s have to be good names for a field. The
 [guide of the views of the client](../views.md) lists every element and property.
+
+In a window that the player can stretch, the view follows it when its first element has
+`params="relative_horizontal_scale_strech relative_vertical_scale_strech"`. What has the same inside grows with it, and what has
+`relative_horizontal_scale_move` keeps its distance to the right side. It works for what is placed with `position: absolute`.

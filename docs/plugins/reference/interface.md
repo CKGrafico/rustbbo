@@ -27,6 +27,7 @@ Where a view draws.
 | `text(text: impl ToString) -> Response` | A paragraph. |
 | `title(text: impl ToString)` | The title of a section. |
 | `separator()` | A line between two sections. |
+| `frame(color: Color)` | Paints the frame of this window with a colour, instead of the one of the client: `ui.frame(Color::of(0xFF8D00))`. |
 | `space(pixels: u32)` | An empty space of so many pixels. |
 | `button(label: impl ToString) -> Response` | A button: `if ui.button("Reset").clicked() { … }`. |
 | `link(label: impl ToString) -> Response` | A text that can be clicked. |
@@ -43,6 +44,7 @@ Where a view draws.
 | `image(image: Image) -> Response` | A picture of the plugin, which can be clicked: `ui.image(image!("icon.png"))`. |
 | `avatar(look: &Look) -> Response` | An avatar with this look, which can be clicked: `ui.avatar(&user.look)`. |
 | `slot(number: u32) -> Slot` | A square for one thing, such as those of a quick bar or of a bag: a furni, a badge, somebody or a picture of yours. The player clicks it with any button, leaves on it what goes with the pointer, or drags it to another. The number says which one it is: `if let Some(touch) = ui.slot(1).furni("throne").count(3).touched() { … }`. |
+| `canvas(width: u32, height: u32, draw: impl FnOnce(&mut Sketch)) -> Canvas` | A place of this width and height, in pixels, where you draw what you want and are told what the player does in it: a board, a map, a chart, an editor. `if let Some(touch) = ui.canvas(200, 100, \|draw\| { draw.circle((50, 50), 20).id(1); }).touched() { … }`. |
 | `furni_icon(name: impl ToString) -> Response` | The icon of a furni by its name in the furni list, which can be clicked. |
 | `furni_view(name: impl ToString, look: FurniLook) -> Response` | A furni by its name in the furni list, as it is in the room: `ui.furni_view("throne", FurniLook::default())`. |
 | `badge(code: impl ToString) -> Response` | A badge by its code, which can be clicked. |
@@ -138,6 +140,7 @@ A button or a link of the view.
 | `enable(condition: bool)` | Lets the user touch it only while the condition is true. |
 | `clicked() -> bool` | The user has just clicked it. |
 | `text(text: impl ToString)` | Writes something else in it. |
+| `active(condition: bool)` | Shows it pressed while the condition is true, for the tool that is in use. |
 
 ## FieldPart
 
@@ -171,6 +174,7 @@ A drop-down menu of the view.
 | `enable(condition: bool)` | Lets the user touch it only while the condition is true. |
 | `clicked() -> bool` | The user has just clicked it. |
 | `choice(value: &mut T) -> bool` | Ties it to an enum. It says whether the user has just picked another value. |
+| `pick_text(value: &mut String, options: &[String]) -> bool` | Ties it to one of some texts that are only known while it runs. It says whether the user has just picked another one. |
 
 ## ImagePart
 

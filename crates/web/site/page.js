@@ -10,6 +10,9 @@ canvas.addEventListener("keydown", (event) => {
     if (!belongsToBrowser(event)) event.preventDefault();
 });
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+canvas.addEventListener("mousedown", (event) => {
+    if (event.button === 1) event.preventDefault();
+});
 canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
 canvas.addEventListener("pointerdown", () => canvas.focus());
 

@@ -111,6 +111,16 @@ A window of the plugin that is open. Its things are named by what the user reads
 | `drop_on_slot(number: u32, what: Carried) -> &mut Self` | Leaves something on a slot, as if it went with the pointer. |
 | `move_slot(from: u32, to: u32) -> &mut Self` | Drags a slot to another one, by their numbers. |
 | `pull_slot(number: u32) -> &mut Self` | Drags a slot out of the view, by its number. |
+| `on_canvas(name: &str) -> Window` | Only this canvas, when there are several: by its `id` in a view written in HTML, or by its tip. |
+| `see_canvas(sight: Sight) -> &mut Self` | How a canvas that has `sight` is seen now, and how large it is: what the client tells the plugin when the window opens, when the wheel turns or when it is moved. |
+| `drag_canvas(path: impl IntoIterator<Item = Q>) -> &mut Self` | Presses the button in the first point of a canvas, goes through the others and lets it go in the last one. The points are the ones of the drawing, and a picture is taken as one of 32 by 32. |
+| `click_canvas(at: impl Into<Point>) -> &mut Self` | Clicks a point of a canvas. |
+| `click_figure(number: u32) -> &mut Self` | Clicks something of a canvas, by its number. |
+| `drag_figure(number: u32, to: impl Into<Point>) -> &mut Self` | Drags something of a canvas to a point, by its number. |
+| `right_click_canvas(at: impl Into<Point>) -> &mut Self` | Clicks a point of a canvas with the right button. |
+| `hover_canvas(at: impl Into<Point>) -> &mut Self` | Puts the pointer in a point of a canvas that has `follow_pointer`. |
+| `turn_wheel(at: impl Into<Point>, steps: i32) -> &mut Self` | Turns the wheel over a point of a canvas that has `follow_wheel`, up when it is more than 0. |
+| `canvas() -> Vec<Figure>` | What is drawn in a canvas, from what is behind to what is in front. |
 | `slot(number: u32) -> SlotLook` | What a slot shows, by its number. |
 | `slide(label: &str, to: impl Into<f64>) -> &mut Self` | Moves a slider to a number. |
 | `number(label: &str, to: impl Into<f64>) -> &mut Self` | Writes a number in its field, and leaves it. One without a name is called by its tip. |

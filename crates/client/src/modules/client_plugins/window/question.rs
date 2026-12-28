@@ -61,7 +61,7 @@ impl Asker {
             panel: Panel::of(ctx, Window::new(ui::layout::Node::default())),
         };
         let widgets = asker.widgets(ctx);
-        asker.board.fill(ctx, plugin, widgets);
+        asker.board.show(ctx, plugin, widgets);
         let root = asker.board.question(ctx, plugin, title, WIDTH)?;
         asker.panel = Panel::of(ctx, Window::new(root)).centred();
         asker.board.focus(ctx, FIELD);
@@ -139,7 +139,7 @@ impl Asker {
             is_outdated = true;
             self.written = text;
             let widgets = self.widgets(ctx);
-            self.board.fill(ctx, plugin, widgets);
+            self.board.show(ctx, plugin, widgets);
         }
         if is_outdated && let Some(root) = self.panel.window.root.find_mut(markup::FRAME) {
             self.board.write_fields(ctx, root);

@@ -23,7 +23,9 @@ Many ask the player for some [permission](limits.md#permissions): `cargo plugin 
   [know what a furni costs](#know-what-a-furni-costs) · [read a page of the web](#read-a-page-of-the-web) ·
   [speak the language of the player](#speak-the-language-of-the-player) ·
   [undo in the editor of the floor](#undo-in-the-editor-of-the-floor) ·
-  [a bar with slots](#a-bar-with-slots)
+  [draw the floor in a window of yours](#draw-the-floor-in-a-window-of-yours) ·
+  [a window like the one of the client](#a-window-like-the-one-of-the-client) ·
+  [a bar with slots](#a-bar-with-slots) · [a chart](#a-chart)
 
 ## Stay still
 
@@ -1197,6 +1199,167 @@ fn a_stroke_is_taken_back() {
 }
 ```
 
+## Draw the floor in a window of yours
+
+It shows the plan of the editor from above, and raises the tiles where you drag. `FloorEditor.taken` says which ones have furni:
+they are grey, because the editor does not let anybody change them.
+
+```rust
+const SIDE: i32 = 8;
+
+#[plugin]
+struct FromAbove {
+    #[skip]
+    is_raised: Vec<Tile>,
+}
+
+#[actions]
+impl FromAbove {
+    /// Opens the plan of the floor seen from above.
+    #[window("The floor from above", width = 544)]
+    #[command("above")]
+    fn window(&mut self, ui: &mut Ui) {
+        let Some(mut plan) = FloorEditor.plan() else {
+            if ui.button("Open the editor of the floor").clicked() {
+                Page::FloorEditor.open();
+            }
+            return;
+        };
+        let taken = FloorEditor.taken();
+        let touch = ui
+            .canvas(512, 512, |draw| {
+                for (y, row) in (0..).zip(&plan.rows) {
+                    let taken: Vec<i32> = taken.iter().filter(|tile| tile.y == y).map(|tile| tile.x).collect();
+                    draw.layer((row, &taken), |draw| {
+                        for (x, height) in (0..).zip(row) {
+                            let Some(height) = height else { continue };
+                            let color = if taken.contains(&x) { Color::GREY } else { Color::rgb(60 + height * 6, 130, 200) };
+                            draw.rect((x * SIDE, y * SIDE), (7, 7)).color(color);
+                        }
+                    });
+                }
+            })
+            .touched();
+        let Some(touch) = touch else { return };
+        if touch.gesture == Gesture::Pressed {
+            self.is_raised.clear();
+        }
+        for point in touch.trail() {
+            let tile = Tile { x: point.x.div_euclid(SIDE), y: point.y.div_euclid(SIDE) };
+            if let Some(height) = plan.height(tile).filter(|_| !self.is_raised.contains(&tile)) {
+                self.is_raised.push(tile);
+                plan.set_height(tile, height + 1);
+            }
+        }
+        FloorEditor.set_plan(&plan);
+    }
+}
+```
+
+## A window like the one of the client
+
+The same plan, with the buttons, the tiles, the colours and the frame of the editor of the client, and a zoom of its own. It grows
+with its window:
+
+```html views/plan.html
+<div class="plan" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+  <ui-container-button id="raise" class="skin-3 tool"><img src="floor_plan_editor_raise_tile" class="skin-3 icon"/></ui-container-button>
+  <ui-container-button id="lower" class="skin-3 tool"><img src="floor_plan_editor_sink_tile" class="skin-3 icon"/></ui-container-button>
+  <button id="closer" class="skin-3 button-shiny-regular">+</button>
+  <button id="farther" class="skin-3 button-shiny-regular">-</button>
+  <canvas id="floor" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+</div>
+
+<style>
+.plan { position: relative; width: 460px; height: 320px; }
+.tool { position: absolute; top: 0px; width: 51px; height: 42px; }
+.icon { position: absolute; left: 5px; top: 1px; width: 40px; height: 40px; }
+#raise { left: 0px; }
+#lower { left: 55px; }
+#closer { position: absolute; left: 0px; top: 48px; width: 51px; height: 26px; }
+#farther { position: absolute; left: 55px; top: 48px; width: 51px; height: 26px; }
+#floor { position: absolute; left: 116px; top: 0px; width: 344px; height: 320px; }
+</style>
+```
+
+```rust
+#[view("plan.html")]
+struct Plan;
+
+#[plugin]
+struct Heights {
+    #[skip]
+    is_lowering: bool,
+    #[skip]
+    sight: Sight,
+}
+
+fn place(x: i32, y: i32) -> Point {
+    Point { x: (x - y) * 8 + 164, y: (x + y) * 4 }
+}
+
+#[actions]
+impl Heights {
+    /// Opens the plan with a zoom.
+    #[window("Heights", width = 506, height = 380, resizable = true)]
+    #[command("heights")]
+    fn window(&mut self, ui: &mut Ui) {
+        ui.frame(Color::of(0xFF8D00));
+        let mut plan = FloorEditor.plan().unwrap_or_default();
+        let taken = FloorEditor.taken();
+        ui.view(|view: &mut Plan| {
+            if view.raise.clicked() || view.lower.clicked() {
+                self.is_lowering = view.lower.clicked();
+            }
+            view.raise.active(!self.is_lowering);
+            view.lower.active(self.is_lowering);
+            if view.closer.clicked() {
+                self.sight.zoom_to(self.sight.zoom + 1);
+            }
+            if view.farther.clicked() {
+                self.sight.zoom_to(self.sight.zoom - 1);
+            }
+            let touch = view
+                .floor
+                .draw(|draw| {
+                    for tile in plan.tiles() {
+                        let height = plan.height(tile).unwrap_or(0);
+                        let is_taken = taken.contains(&tile);
+                        let color = if is_taken { FloorPlan::color_when_taken(height) } else { FloorPlan::color(height) };
+                        draw.client_image("floor_editor_tile_base_png", place(tile.x, tile.y)).color(color);
+                    }
+                })
+                .zoom(4)
+                .movable()
+                .sight(&mut self.sight)
+                .touched();
+            let Some(touch) = touch.filter(|touch| touch.gesture == Gesture::Clicked) else { return };
+            let (across, down) = (touch.at.x - 172, touch.at.y);
+            let tile = Tile { x: (down * 2 + across).div_euclid(16), y: (down * 2 - across).div_euclid(16) };
+            if let Some(height) = plan.height(tile) {
+                plan.set_height(tile, if self.is_lowering { height.saturating_sub(1) } else { height + 1 });
+                FloorEditor.set_plan(&plan);
+            }
+        });
+    }
+}
+
+#[test]
+fn a_tile_is_raised_and_lowered_and_the_zoom_moves() {
+    use plugins::testing::Client;
+
+    let mut client = Client::with(Heights::default());
+    client.open_page(Page::FloorEditor);
+    let middle = (172 + (2 - 1) * 8, (2 + 1) * 4 + 4);
+    client.open(Heights::WINDOW).on_canvas("floor").click_canvas(middle).click_canvas(middle);
+    client.open(Heights::WINDOW).click("lower").on_canvas("floor").click_canvas(middle);
+    client.draw_floor(|plan| assert_eq!(plan.height((2, 1)), Some(1)));
+    let seen = Sight { width: 344, height: 320, ..Sight::default() };
+    client.open(Heights::WINDOW).see_canvas(seen).click("closer");
+    assert_eq!((client.plugin().sight.zoom, client.plugin().sight.corner), (2, (86, 80).into()));
+}
+```
+
 ## A bar with slots
 
 `Panel::Bottom` is a strip over the chat box, without a title, that the player can move, fold and turn. The slots receive what the
@@ -1225,5 +1388,78 @@ impl Favourites {
             }
         }
     }
+}
+```
+
+## A chart
+
+It draws how many people there have been in the room in the last hour. The curve goes through every count, the marker slides to the
+minute under the pointer, and what does not change is in a [layer](windows.md#when-it-has-many-things):
+
+```rust
+const MOST: usize = 60;
+const BOTTOM: i32 = 130;
+const ORANGE: Color = Color::of(0xE8871E);
+const DARK: Color = Color::of(0x17303C);
+
+#[plugin]
+struct Visits {
+    #[skip]
+    counts: Vec<i32>,
+    #[skip]
+    shown: Option<usize>,
+}
+
+impl Visits {
+    fn place(&self, minute: usize) -> Point {
+        let most = self.counts.iter().copied().max().unwrap_or(0).max(1);
+        Point { x: 10 + minute as i32 * 5, y: BOTTOM - self.counts[minute] * 90 / most }
+    }
+}
+
+#[actions]
+impl Visits {
+    #[every(Duration::from_secs(60))]
+    fn count(&mut self) {
+        if self.counts.len() == MOST {
+            self.counts.remove(0);
+        }
+        self.counts.push(Users.all().len() as i32);
+    }
+
+    /// Opens the chart of the visits.
+    #[window("Visits", width = 348)]
+    #[command("visits")]
+    fn chart(&mut self, ui: &mut Ui) {
+        let touch = ui
+            .canvas(316, 140, |draw| {
+                draw.layer(&self.counts, |draw| {
+                    draw.rect((0, 0), (316, 140)).color(Color::WHITE).round(6);
+                    let points = (0..self.counts.len()).map(|minute| self.place(minute));
+                    draw.path(points).curved().width(3).color(ORANGE).fill_to(BOTTOM);
+                });
+                let Some(minute) = self.shown.filter(|minute| *minute < self.counts.len()) else { return };
+                let at = self.place(minute);
+                draw.circle(at, 6).color(Color::WHITE).smooth().id(1).glide();
+                draw.circle(at, 4).color(ORANGE).smooth().id(1).glide();
+                let left = (at.x - 40).clamp(4, 232);
+                draw.rect((left, 6), (80, 22)).color(DARK).round(6).id(2).glide();
+                let count = format!("{} people", self.counts[minute]);
+                draw.text(count, (left + 40, 17)).centred().bold().color(Color::WHITE).id(2).glide();
+            })
+            .follow_pointer()
+            .touched();
+        if let Some(touch) = touch {
+            self.shown = (touch.gesture != Gesture::Left).then(|| ((touch.at.x - 8) / 5).max(0) as usize);
+        }
+    }
+}
+
+#[test]
+fn the_minute_under_the_pointer_says_its_count() {
+    use plugins::testing::Client;
+
+    let mut client = Client::with(Visits { counts: vec![1, 4, 2], ..Visits::default() });
+    assert!(client.open(Visits::CHART).hover_canvas((15, 60)).shows("4 people"));
 }
 ```

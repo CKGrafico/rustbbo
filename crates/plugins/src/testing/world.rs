@@ -242,6 +242,14 @@ impl World {
         self.users.iter().find(|user| is_called(&user.name, name))
     }
 
+    /// The tiles with furni, while the editor of the floor is open.
+    pub fn taken_floor(&self) -> Vec<Tile> {
+        if self.floor_plan.is_none() {
+            return Vec::new();
+        }
+        self.room_furni.iter().filter_map(|furni| furni.tile).collect()
+    }
+
     /// The floor of the room as its editor draws it.
     pub fn floor_of_the_room(&self) -> FloorPlan {
         let row = vec![Some(0); self.room.width.max(0) as usize];
@@ -376,6 +384,7 @@ impl World {
             Call::Clock(ClockCall::Seconds {}) => wire::encode(&((calendar::START + self.now).as_secs() as i64)),
             Call::Clock(ClockCall::OpenFor {}) => wire::encode(&self.now),
             Call::FloorEditor(FloorEditorCall::Plan {}) => wire::encode(&self.floor_plan),
+            Call::FloorEditor(FloorEditorCall::Taken {}) => wire::encode(&self.taken_floor()),
             Call::Friends(FriendsCall::All {}) => wire::encode(&self.friends),
             Call::Friends(FriendsCall::Online {}) => {
                 wire::encode(&self.friends.iter().filter(|friend| friend.is_online).collect::<Vec<_>>())

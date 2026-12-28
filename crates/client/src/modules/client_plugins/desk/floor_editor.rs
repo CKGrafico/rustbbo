@@ -42,11 +42,27 @@ impl FloorEditorHost for Desk<'_, '_> {
             self.ctx.emit(Event::DrawFloor(Box::new(drawing_of(plan))));
         }
     }
+
+    fn taken(&mut self) -> Vec<Tile> {
+        let draft = self.ctx.state.floor_draft.as_ref();
+        draft.map(|draft| draft.taken.iter().map(|&tile| tile.into()).collect()).unwrap_or_default()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::game_floor_plan::colors::{HeightColors, LEVELS};
+
+    #[test]
+    fn the_colours_of_the_heights_are_those_of_the_editor() {
+        let colors = HeightColors::default();
+        for height in 0..LEVELS as u8 + 3 {
+            let of = |is_taken| colors.tile_tint(height.into(), is_taken);
+            let told = [FloorPlan::color(height), FloorPlan::color_when_taken(height)].map(plugins::color::Color::number);
+            assert_eq!(told, [of(false), of(true)], "{height}");
+        }
+    }
 
     #[test]
     fn a_plan_is_the_same_after_going_to_the_plugin_and_back() {
