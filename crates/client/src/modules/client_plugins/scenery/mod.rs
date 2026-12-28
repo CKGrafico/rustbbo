@@ -360,6 +360,34 @@ mod tests {
         assert_eq!(decor.paints.last().map(|layer| layer.costume.paint), Some(Paint::new().hide().tint(Color::RED)));
     }
 
+    #[test]
+    fn saying_the_same_of_several_things_again_changes_nothing() {
+        let mut decor = Decor::default();
+        let groups = [Things::Users, Things::One(3), Things::Furni];
+        let point = |decor: &mut Decor| groups.iter().for_each(|things| decor.cursor(things, Cursor::Arrow));
+        decor.show_name(&Things::Users, NameTag::Hover, false);
+        point(&mut decor);
+        let before = decor.clone();
+        point(&mut decor);
+        assert_eq!(decor, before);
+    }
+
+    #[test]
+    fn what_is_said_again_wins_over_what_was_said_after_it() {
+        let mut decor = Decor::default();
+        decor.cursor(&Things::Users, Cursor::Arrow);
+        decor.cursor(&Things::One(3), Cursor::Hand);
+        decor.cursor(&Things::Users, Cursor::Arrow);
+        assert_eq!(worn(&[&decor]).and_then(|costume| costume.cursor), Some(Cursor::Arrow));
+
+        let mut bare = Decor::default();
+        bare.paint(&Things::Users, Paint::new().hide());
+        bare.clean(&Things::One(3));
+        assert_eq!(seen(&[&bare]), None);
+        bare.paint(&Things::Users, Paint::new().hide());
+        assert_eq!(seen(&[&bare]), Some(Paint::new().hide()));
+    }
+
     fn seen(decors: &[&Decor]) -> Option<Paint> {
         worn(decors).map(|costume| costume.paint)
     }

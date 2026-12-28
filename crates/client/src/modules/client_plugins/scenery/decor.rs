@@ -43,6 +43,10 @@ impl Costume {
         }
     }
 
+    fn agrees_with(self, other: Self) -> bool {
+        self.over(other) == other.over(self)
+    }
+
     pub fn over(self, last: Self) -> Self {
         Self {
             paint: self.paint.over(last.paint),
@@ -114,9 +118,20 @@ impl Decor {
         if words_of(things) > LONGEST_WORDS {
             return;
         }
-        let before = self.paints.iter().find(|layer| layer.things == *things);
-        let (under, is_bare) = before.map_or((Costume::default(), false), |layer| (layer.costume, layer.is_bare));
+        let before = self.paints.iter().position(|layer| layer.things == *things);
+        if before.is_some_and(|at| self.is_worn_already(at, costume)) {
+            return;
+        }
+        let (under, is_bare) = before.map_or((Costume::default(), false), |at| (self.paints[at].costume, self.paints[at].is_bare));
         self.cover(Layer { things: things.clone(), costume: under.over(costume), is_bare });
+    }
+
+    fn is_worn_already(&self, at: usize, costume: Costume) -> bool {
+        let Layer { costume: worn, is_bare, .. } = self.paints[at];
+        let later = &self.paints[at + 1..];
+        let says_nothing_new = worn.over(costume) == worn;
+        let is_moved_in_vain = || !is_bare && later.iter().all(|layer| !layer.is_bare && layer.costume.agrees_with(worn));
+        says_nothing_new && (later.is_empty() || is_moved_in_vain())
     }
 
     fn cover(&mut self, layer: Layer) {
