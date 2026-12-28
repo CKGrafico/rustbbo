@@ -104,7 +104,6 @@ fn bitmap_slot(node: &mut Node) {
 
 pub struct EditorView {
     pub window: Window,
-    pub drag: Option<(i32, i32)>,
     pub lift: Option<LiftDrag>,
     h_scroll: [i32; 2],
 }
@@ -129,7 +128,7 @@ impl EditorView {
         }
         window.arrange();
         window.center(screen);
-        Self { window, drag: None, lift: None, h_scroll: [0; 2] }
+        Self { window, lift: None, h_scroll: [0; 2] }
     }
 
     pub fn set_mode(&mut self, mode: DrawMode) {

@@ -9,19 +9,18 @@ const CARET: &str = "caret";
 
 pub struct Dialog {
     pub window: Window,
-    grab: Option<(i32, i32)>,
     placed: bool,
 }
 
 impl Dialog {
     pub fn new(window: Window) -> Self {
-        Self { window, grab: None, placed: false }
+        Self { window, placed: false }
     }
 
     pub fn at(mut window: Window, origin: (i32, i32), frame: &mut Frame) -> Self {
         window.origin = origin;
         frame.activate(window.id());
-        Self { window, grab: None, placed: true }
+        Self { window, placed: true }
     }
 
     pub fn place(&mut self, ctx: &mut Ctx) {
@@ -32,39 +31,10 @@ impl Dialog {
         }
     }
 
-    pub fn press(&mut self, ui: &Frame, x: i32, y: i32) -> bool {
-        let inside = self.window.accepts(ui, x, y);
-        if inside && self.window.drag_handle(x, y) {
-            self.grab = Some((x - self.window.origin.0, y - self.window.origin.1));
-        }
-        inside
-    }
-
-    pub fn release(&mut self) {
-        self.grab = None;
-    }
-
-    pub fn hover(&mut self, x: i32, y: i32) -> bool {
-        let moved = self.grab.map(|(dx, dy)| (x - dx, y - dy)).filter(|&to| to != self.window.origin);
-        if let Some(to) = moved {
-            self.window.origin = to;
-        }
-        self.window.hover(x, y, false);
-        moved.is_some()
-    }
-
     pub fn handle(&mut self, ui: &Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Press { x, y } => {
-                self.press(ui, x as i32, y as i32);
-                None
-            }
-            Event::Release { .. } => {
-                self.release();
-                None
-            }
             Event::Hover { x, y } => {
-                self.hover(x as i32, y as i32);
+                self.window.hover(x as i32, y as i32, false);
                 None
             }
             Event::Click { x, y } => super::panel::clicked(&self.window, ui, x as i32, y as i32),
@@ -140,18 +110,6 @@ mod tests {
     use ui::skin::Rect;
 
     use super::*;
-
-    #[test]
-    fn a_grabbed_dialog_follows_the_pointer_until_it_is_released() {
-        let mut dialog = Dialog::new(Window::new(Node::default()));
-        dialog.grab = Some((4, 6));
-        assert!(dialog.hover(14, 26));
-        assert_eq!(dialog.window.origin, (10, 20));
-        assert!(!dialog.hover(14, 26));
-        dialog.release();
-        assert!(!dialog.hover(90, 90));
-        assert_eq!(dialog.window.origin, (10, 20));
-    }
 
     #[test]
     fn the_frame_shrinks_around_its_visible_content() {

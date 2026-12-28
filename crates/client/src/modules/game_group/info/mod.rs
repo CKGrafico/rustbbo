@@ -287,18 +287,6 @@ impl Module<Client> for Groups {
                     w.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
                 }
             }
-            &Event::Press { x, y } => {
-                self.profile.press(x as i32, y as i32);
-                self.members.press(x as i32, y as i32);
-                self.club.press(x as i32, y as i32);
-                self.details.press(x as i32, y as i32);
-            }
-            Event::Release { .. } => {
-                self.profile.release();
-                self.members.drag = None;
-                self.club.drag = None;
-                self.details.drag = None;
-            }
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 self.profile.hover(ctx, x, y);

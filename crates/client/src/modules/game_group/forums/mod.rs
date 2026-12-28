@@ -24,7 +24,7 @@ use self::settings::SettingsWindow;
 use self::texts::Texts;
 use self::window::ForumWindow;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ForumData, ForumListCode, ForumMessageUpdate, ForumThreadUpdate, ForumThreads, ForumsList, ThreadMessages};
 use proto::wire::Reader;
@@ -46,7 +46,6 @@ pub struct Forums {
     view: Option<ForumWindow>,
     compose: Option<Compose>,
     settings: Option<SettingsWindow>,
-    drags: [Drag; 3],
     seen: Vec<&'static str>,
 }
 
@@ -125,9 +124,7 @@ impl Module<Client> for Forums {
                     self.follow(ctx, link);
                 }
             }
-            &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             &Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
-            Event::Release { .. } => self.drags.iter_mut().for_each(Drag::release),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Wheel { steps, x, y } => {
                 for window in self.windows_mut().into_iter().flatten() {

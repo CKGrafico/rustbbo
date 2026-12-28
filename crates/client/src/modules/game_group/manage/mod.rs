@@ -239,9 +239,6 @@ impl GroupManage {
             popup.window.hover(x, y, false);
         }
         let Some(window) = self.manage.window.as_mut().filter(|w| w.visible) else { return };
-        if let Some((dx, dy)) = self.manage.drag {
-            window.origin = (x - dx, y - dy);
-        }
         window.hover(x, y, false);
         if self.manage.editor.selecting
             && let Some(item) = window.hit(x, y).as_deref().and_then(input::hovered_part)
@@ -252,13 +249,6 @@ impl GroupManage {
         }
     }
 
-    fn press(&mut self, x: i32, y: i32) {
-        self.created.press(x, y);
-        self.club.press(x, y);
-        if let Some(w) = self.manage.window.as_ref().filter(|w| w.visible && w.drag_handle(x, y)) {
-            self.manage.drag = Some((x - w.origin.0, y - w.origin.1));
-        }
-    }
 }
 
 fn dialog_click(dialog: &mut Dialog, ctx: &Ctx, at: (i32, i32), confirm: &[&str], close: &[&str]) -> Option<Option<DialogClick>> {
@@ -311,12 +301,6 @@ impl Module<Client> for GroupManage {
         match event {
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            &Event::Press { x, y } => self.press(x as i32, y as i32),
-            Event::Release { .. } => {
-                self.manage.drag = None;
-                self.created.release();
-                self.club.release();
-            }
             &Event::Wheel { steps, x, y } => {
                 if let Some(w) = self.manage.window.as_mut().filter(|w| w.visible) {
                     w.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);

@@ -296,11 +296,6 @@ impl WiredMenu {
     }
 
     pub(super) fn secondary_press(&mut self, ctx: &mut Ctx, win: Win, x: i32, y: i32) {
-        if let Some(w) = self.window(win)
-            && w.drag_handle(x, y)
-        {
-            self.drag = Some((win, x - w.origin.0, y - w.origin.1));
-        }
         if let Some(h) = self.holder.as_ref().filter(|_| win == Win::Holder) {
             self.reading.press(NAME, &h.window, (x, y), &mut ctx.state.focus);
         }

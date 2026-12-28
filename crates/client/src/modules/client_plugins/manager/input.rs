@@ -144,11 +144,7 @@ impl Manager {
         }
         let view = self.view.as_mut()?;
         match *event {
-            Event::Press { x, y } => {
-                self.drag.press(&view.window, &ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Hover { x, y } => self.drag.hover(&mut view.window, x as i32, y as i32),
-            Event::Release { .. } => self.drag.release(),
+            Event::Hover { x, y } => view.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => {
                 self.categories = None;
                 if view.window.accepts(&ctx.state.ui, x as i32, y as i32) {

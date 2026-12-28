@@ -29,7 +29,7 @@ use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::windows::WindowPainter;
 use crate::windows::reading::Reading;
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 
 pub const NAME: &str = "game_moderation_issues";
 const EVIDENCE_VIEW: &str = "evidence_frame";
@@ -48,7 +48,6 @@ pub struct Issues {
     book: IssueBook,
     browser: Option<Browser>,
     browsing: bool,
-    drag: Drag,
     handlers: Shelf<Handler>,
     menu: Menu,
     reading: Reading,
@@ -339,11 +338,7 @@ impl Issues {
         let Some(browser) = self.browser.as_mut().filter(|_| self.browsing) else { return };
         let window = &mut browser.window;
         match *event {
-            Event::Press { x, y } => {
-                self.drag.press(window, &ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Hover { x, y } => self.drag.hover(window, x as i32, y as i32),
-            Event::Release { .. } => self.drag.release(),
+            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } if window.accepts(&ctx.state.ui, x as i32, y as i32) => {
                 panel::wheel(window, steps, x as i32, y as i32);
             }

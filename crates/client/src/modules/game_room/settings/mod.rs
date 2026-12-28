@@ -55,7 +55,6 @@ pub struct RoomSettings {
     confirm: Option<Confirm>,
     popup: Option<DropPopup>,
     focused: Option<Focused>,
-    drag: Option<(ui::window::WindowId, i32, i32)>,
     typed: Option<(Focused, String)>,
     thumbnails: bool,
     raid_protection: bool,
@@ -241,8 +240,6 @@ impl Module<Client> for RoomSettings {
                 self.nav.leave();
                 self.on_room_change();
             }
-            Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            Event::Release { .. } => self.drag = None,
             Event::Hover { x, y } => self.hover(x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Wheel { steps, x, y } => {

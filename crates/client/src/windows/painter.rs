@@ -115,8 +115,8 @@ impl<'a> WindowPainter<'a> {
         }
         window.added_height = if window.visible && is_framed(&window.root) { frame.guests.make(window.id()) } else { 0 };
         let floor = if window.added_height > 0 { frame.guests.floor } else { 0 };
-        window.keep_inside((frame.desktop.0, frame.desktop.1 - floor));
         window.pointer(frame);
+        window.keep_inside((frame.desktop.0, frame.desktop.1 - floor));
         if window.visible {
             let start = self.out.quads.len();
             self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();

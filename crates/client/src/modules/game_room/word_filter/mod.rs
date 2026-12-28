@@ -127,7 +127,6 @@ impl RoomWordFilter {
         ctx.state.focus.take_if(|focus| focus.owner == NAME);
         if let Some(panel) = self.panel.as_mut() {
             panel.dialog.window.visible = false;
-            panel.dialog.release();
         }
     }
 

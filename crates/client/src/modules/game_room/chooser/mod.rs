@@ -162,7 +162,6 @@ impl Module<Client> for RoomChooser {
                     choose(ctx, target);
                 }
             }
-            Event::Release { .. } => self.panels.iter_mut().for_each(|panel| panel.dialog.release()),
             Event::Hover { x, y } => {
                 let ui = &ctx.state.ui;
                 let hovered = self.panels.iter_mut().fold(None, |found, panel| panel.hover(ui, x as i32, y as i32).or(found));

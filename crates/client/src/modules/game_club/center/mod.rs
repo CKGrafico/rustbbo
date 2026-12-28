@@ -117,10 +117,6 @@ impl ClubCenter {
             }
             self.bubble = None;
             self.swallow_click = true;
-            return;
-        }
-        if let Some(view) = self.view.as_mut() {
-            view.dialog.press(&ctx.state.ui, x, y);
         }
     }
 
@@ -185,16 +181,12 @@ impl Module<Client> for ClubCenter {
             Event::ClientLink(ref link) if opens_center(link) => self.show(ctx),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Release { .. } => {
-                if let Some(view) = self.view.as_mut() {
-                    view.dialog.release();
-                }
-            }
             Event::Hover { x, y } => {
-                if let Some(view) = self.view.as_mut()
-                    && view.dialog.hover(x as i32, y as i32)
-                {
-                    self.bubble = None;
+                if let Some(view) = self.view.as_mut() {
+                    view.dialog.window.hover(x as i32, y as i32, false);
+                    if view.dialog.window.is_moving() {
+                        self.bubble = None;
+                    }
                 }
                 if let Some(bubble) = self.bubble.as_mut() {
                     bubble.hover(x as i32, y as i32);

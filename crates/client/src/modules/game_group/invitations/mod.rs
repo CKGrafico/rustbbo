@@ -383,21 +383,6 @@ impl Module<Client> for Invitations {
             Event::ClientLink(link) if link == INVITES_LINK => self.browser.open(ctx, browser::Entry::Invitations, &self.inbox),
             Event::Confirmed(ConfirmAction::RejectGroupInvitations) => self.reject_all(ctx),
             Event::Dismissed(ConfirmAction::RejectGroupInvitations) => self.confirming = false,
-            &Event::Press { x, y } => {
-                let ui = &ctx.state.ui;
-                let popup = self.popup.as_mut().map(|popup| &mut popup.dialog);
-                let settings = self.settings.as_mut().map(|settings| &mut settings.dialog);
-                let overview = self.browser.window_mut().map(|window| &mut window.dialog);
-                for dialog in popup.into_iter().chain(settings).chain(overview) {
-                    dialog.press(ui, x as i32, y as i32);
-                }
-            }
-            Event::Release { .. } => {
-                let popup = self.popup.as_mut().map(|popup| &mut popup.dialog);
-                let settings = self.settings.as_mut().map(|settings| &mut settings.dialog);
-                let overview = self.browser.window_mut().map(|window| &mut window.dialog);
-                popup.into_iter().chain(settings).chain(overview).for_each(|dialog| dialog.release());
-            }
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(popup) = self.popup.as_mut() {

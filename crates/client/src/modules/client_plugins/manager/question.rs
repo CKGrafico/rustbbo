@@ -14,7 +14,7 @@ use super::summary::Summary;
 use crate::content::localization::Params;
 use crate::host::{Ctx, Event};
 use crate::windows::lists;
-use crate::windows::panel::{self, Drag, clicked, has, is_close};
+use crate::windows::panel::{self, clicked, has, is_close};
 
 const VIEW: &str = "plugin_question";
 const BODY: &str = "plugin_asks";
@@ -197,7 +197,6 @@ fn seat(window: &mut Window, body: Node, desktop: (i32, i32)) {
 pub struct Question {
     pub asked: Asked,
     pub window: Window,
-    pub drag: Drag,
 }
 
 impl Question {
@@ -218,18 +217,14 @@ impl Question {
         seat(&mut window, body.inspect_err(|e| log::error!("what a plugin asks for: {e}")).ok()?, state.screen.size());
         window.center(state.screen.size());
         state.ui.activate(window.id());
-        Some(Self { asked, window, drag: Drag::default() })
+        Some(Self { asked, window })
     }
 }
 
 impl Question {
     pub fn event(&mut self, ctx: &Ctx, event: &Event) -> Option<Answer> {
         match *event {
-            Event::Press { x, y } => {
-                self.drag.press(&self.window, &ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Hover { x, y } => self.drag.hover(&mut self.window, x as i32, y as i32),
-            Event::Release { .. } => self.drag.release(),
+            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } if self.window.accepts(&ctx.state.ui, x as i32, y as i32) => {
                 panel::wheel(&mut self.window, steps, x as i32, y as i32);
             }

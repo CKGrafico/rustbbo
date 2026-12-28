@@ -5,7 +5,7 @@ use crate::host::{Ctx, Event, Frame, State};
 use crate::modules::game_achievements::view::badge_image;
 use crate::widgets::composite;
 use crate::widgets::countdown::{self, Timer};
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 use crate::windows::{WindowPainter, autosize};
 
 const BADGE: &str = "achievement_badge";
@@ -18,7 +18,6 @@ pub enum Tone {
 
 pub struct Sheet {
     pub window: Window,
-    drag: Drag,
     countdown: Option<(&'static str, Timer)>,
     unsettled: bool,
     uncentred: bool,
@@ -29,7 +28,7 @@ impl Sheet {
         let mut root = state.instantiate(view)?;
         let boot = state.boot.as_ref()?;
         composite::build(&mut root, &boot.content.ui, &|text: &str| localize(text, |key| boot.gamedata.texts.get(key)));
-        Some(Self { window: Window::new(root), drag: Drag::default(), countdown: None, unsettled: true, uncentred: true })
+        Some(Self { window: Window::new(root), countdown: None, unsettled: true, uncentred: true })
     }
 
     pub fn centre(&mut self) {
@@ -61,11 +60,7 @@ impl Sheet {
             return None;
         }
         match *event {
-            Event::Press { x, y } => {
-                self.drag.press(&self.window, desktop, x as i32, y as i32);
-            }
-            Event::Release { .. } => self.drag.release(),
-            Event::Hover { x, y } => self.drag.hover(&mut self.window, x as i32, y as i32),
+            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => return panel::clicked(&self.window, desktop, x as i32, y as i32),
             _ => {}
         }

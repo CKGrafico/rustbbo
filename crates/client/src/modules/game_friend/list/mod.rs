@@ -57,7 +57,6 @@ pub struct FriendList {
     window: Option<Window>,
     origin: Option<(i32, i32)>,
     dirty: bool,
-    drag: Option<(i32, i32)>,
     dialogs: Vec<Dialog>,
     faces: Vec<Face>,
     face_quads: AHashMap<String, Vec<Quad>>,
@@ -179,13 +178,7 @@ impl Module<Client> for FriendList {
             Event::Click { x, y } => self.click(ctx, *x as i32, *y as i32),
             Event::RightClick { x, y } => self.right_click(ctx, *x as i32, *y as i32),
             Event::DoubleClick { x, y } => self.double_click(ctx, *x as i32, *y as i32),
-            Event::Press { x, y } => self.press(ctx, *x as i32, *y as i32),
-            Event::Release { .. } => {
-                self.drag = None;
-                for d in &mut self.dialogs {
-                    d.drag = None;
-                }
-            }
+            Event::Press { x, y } => self.press(*x as i32, *y as i32),
             Event::Hover { x, y } => self.hover(ctx, *x as i32, *y as i32),
             Event::Wheel { steps, x, y } => self.wheel(*x as i32, *y as i32, *steps),
             Event::Submit { focus } if focus.owner == NAME => {

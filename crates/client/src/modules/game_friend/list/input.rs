@@ -54,36 +54,16 @@ impl FriendList {
         }
     }
 
-    pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(chooser) = &self.chooser {
-            if chooser.window.contains(x, y) {
-                return;
-            }
-            self.chooser = None;
-        }
-        if let Some(dialog) = self.dialogs.iter_mut().rev().find(|d| d.window.contains(x, y)) {
-            if dialog.window.drag_handle(x, y) {
-                dialog.drag = Some((x - dialog.window.origin.0, y - dialog.window.origin.1));
-            }
-            return;
-        }
-        let Some(window) = self.window.as_ref().filter(|_| self.visible) else { return };
-        if window.accepts(&ctx.state.ui, x, y) && window.drag_handle(x, y) {
-            self.drag = Some((x - window.origin.0, y - window.origin.1));
-        }
+    pub(super) fn press(&mut self, x: i32, y: i32) {
+        self.chooser.take_if(|chooser| !chooser.window.contains(x, y));
     }
 
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         for dialog in &mut self.dialogs {
-            if let Some((dx, dy)) = dialog.drag {
-                dialog.window.origin = (x - dx, y - dy);
-            }
             dialog.window.hover(x, y, false);
         }
         let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
-        if let Some((dx, dy)) = self.drag {
-            window.origin = (x - dx, y - dy);
-            self.origin = Some(window.origin);
+        if window.is_moving() {
             self.chooser = None;
         }
         window.hover(x, y, false);

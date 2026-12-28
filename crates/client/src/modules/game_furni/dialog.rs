@@ -6,12 +6,11 @@ pub use crate::windows::dialog::fit_to_content;
 
 pub struct Dialog {
     pub window: Window,
-    grab: Option<(i32, i32)>,
 }
 
 impl Dialog {
     pub fn new(window: Window) -> Self {
-        Self { window, grab: None }
+        Self { window }
     }
 
     pub fn open(mut window: Window, state: &mut State) -> Self {
@@ -46,23 +45,8 @@ impl Dialog {
 
     pub fn clicked(&mut self, frame: &Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if self.window.accepts(frame, x, y) && self.window.drag_handle(x, y) {
-                    self.grab = Some((x - self.window.origin.0, y - self.window.origin.1));
-                }
-                None
-            }
-            Event::Release { .. } => {
-                self.grab = None;
-                None
-            }
             Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some((dx, dy)) = self.grab {
-                    self.window.origin = (x - dx, y - dy);
-                }
-                self.window.hover(x, y, false);
+                self.window.hover(x as i32, y as i32, false);
                 None
             }
             Event::Click { x, y } => {

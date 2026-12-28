@@ -73,16 +73,8 @@ impl Prompt {
         Self { question, dialog: Dialog::new(window) }
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        self.dialog.press(&ctx.state.ui, x, y);
-    }
-
-    pub fn release(&mut self) {
-        self.dialog.release();
-    }
-
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.dialog.hover(x, y);
+        self.dialog.window.hover(x, y, false);
     }
 
     pub fn click(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Answer> {

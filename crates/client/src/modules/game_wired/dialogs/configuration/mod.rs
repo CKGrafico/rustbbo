@@ -157,7 +157,6 @@ pub struct Configuration {
     ui: Option<Ui>,
     position: Option<(i32, i32)>,
     focused: Option<ControlId>,
-    drag: Option<(i32, i32)>,
     dirty: bool,
 }
 
@@ -234,7 +233,6 @@ impl Configuration {
             self.position = Some(w.origin);
         }
         self.focused = None;
-        self.drag = None;
         if ctx.state.focus.as_ref().is_some_and(|f| f.owner == super::NAME) {
             ctx.state.focus = None;
         }
@@ -358,24 +356,15 @@ impl Configuration {
             return false;
         }
         let path = window.hit(x, y).unwrap_or_default();
-        let drag = window.drag_handle(x, y).then(|| (x - window.origin.0, y - window.origin.1));
         if !path.iter().any(|p| p == dialog_editor::INLINE_FIELD) {
             self.finish_inline(ctx, true);
         }
-        self.drag = drag;
         true
-    }
-
-    pub fn release(&mut self) {
-        self.drag = None;
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(ui) = self.ui.as_mut() else { return };
         let Some(window) = ui.window.as_mut() else { return };
-        if let Some((dx, dy)) = self.drag {
-            window.origin = (x - dx, y - dy);
-        }
         window.hover(x, y, false);
         if let Editor::Dialog(e) = &mut ui.editor {
             let path = window.hit(x, y).unwrap_or_default();

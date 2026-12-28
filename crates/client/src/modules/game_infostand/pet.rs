@@ -127,14 +127,6 @@ impl PetStand {
         self.training.set_commands(ctx, commands);
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) -> bool {
-        self.training.press(ctx, x, y)
-    }
-
-    pub fn release(&mut self) {
-        self.training.release();
-    }
-
     pub fn training_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         self.training.click(ctx, x, y)
     }

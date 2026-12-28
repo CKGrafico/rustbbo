@@ -386,9 +386,6 @@ impl Module<Client> for RoomTools {
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(share) = self.share.as_mut() {
-                    if let Some((dx, dy)) = share.drag {
-                        share.window.origin = (x - dx, y - dy);
-                    }
                     share.window.hover(x, y, false);
                 }
                 if let Some(list) = self.list.as_mut() {
@@ -401,17 +398,6 @@ impl Module<Client> for RoomTools {
                 if let Some(window) = self.window.as_mut() {
                     let (hx, hy) = if reachable { (x, y) } else { (i32::MIN, i32::MIN) };
                     window.hover(hx, hy, false);
-                }
-            }
-            Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(share) = self.share.as_mut().filter(|s| s.window.drag_handle(x, y)) {
-                    share.drag = Some((x - share.window.origin.0, y - share.window.origin.1));
-                }
-            }
-            Event::Release { .. } => {
-                if let Some(share) = self.share.as_mut() {
-                    share.drag = None;
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),

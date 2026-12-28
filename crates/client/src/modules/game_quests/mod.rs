@@ -32,7 +32,7 @@ use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, ProgressionItem, ToolbarIcon};
 use crate::session::notification::HelpRequest;
 use crate::session::welcome::{Anchor, Side, WelcomePrompt};
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 use crate::windows::{self, WindowPainter};
 
 const HOTEL_VIEW: &str = "hotel_view";
@@ -68,7 +68,6 @@ pub struct Quests {
     tracker_count: u32,
     in_room: bool,
     first: FirstCampaign,
-    drags: [Drag; 3],
     twinkles: Vec<Quad>,
 }
 
@@ -198,24 +197,10 @@ impl Quests {
         ctx.emit(Event::OpenCatalogPage(q.catalog_page_name.clone()));
     }
 
-    fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let frame = &ctx.state.ui;
-        let windows = [self.completed.window.as_ref(), self.details.window.as_ref(), self.list.window.as_ref()];
-        for (drag, window) in self.drags.iter_mut().zip(windows) {
-            if let Some(w) = window
-                && drag.press(w, frame, x, y)
-            {
-                return;
-            }
-        }
-    }
-
     fn hover(&mut self, x: i32, y: i32) {
         let windows = [self.completed.window.as_mut(), self.details.window.as_mut(), self.list.window.as_mut()];
-        for (drag, window) in self.drags.iter().zip(windows) {
-            if let Some(w) = window.filter(|w| w.visible) {
-                drag.hover(w, x, y);
-            }
+        for window in windows.into_iter().flatten().filter(|w| w.visible) {
+            window.hover(x, y, false);
         }
         for (_, t) in &mut self.trackers {
             if let Some(w) = t.window.as_mut().filter(|w| w.visible) {
@@ -442,13 +427,7 @@ impl Module<Client> for Quests {
             Event::RoomEntered { .. } => self.on_room_enter(ctx),
             Event::LanguageChanged => self.reword(ctx),
             Event::RoomLeft => self.on_room_exit(),
-            Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            Event::Release { .. } => {
-                for d in &mut self.drags {
-                    d.release();
-                }
-            }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Wheel { steps, x, y } => {
                 if let Some(w) = self.list.window.as_mut().filter(|w| w.visible) {

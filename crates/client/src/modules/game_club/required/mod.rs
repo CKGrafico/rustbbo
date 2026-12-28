@@ -90,12 +90,8 @@ impl Module<Client> for ClubRequired {
         let Some((dialog, _)) = self.view.as_mut() else { return };
         match *event {
             Event::RoomLeft | Event::RoomSessionStarted { .. } => self.view = None,
-            Event::Press { x, y } => {
-                dialog.press(&ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Release { .. } => dialog.release(),
             Event::Hover { x, y } => {
-                dialog.hover(x as i32, y as i32);
+                dialog.window.hover(x as i32, y as i32, false);
             }
             Event::Click { x, y } => {
                 if let Some(path) = dialog.clicked(&ctx.state.ui, x as i32, y as i32) {

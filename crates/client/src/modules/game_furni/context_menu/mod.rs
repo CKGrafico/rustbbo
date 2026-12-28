@@ -216,7 +216,7 @@ impl FurniContextMenu {
             Texts { title: &title, product: &data.name },
             screen,
         );
-        self.dialog = Some(ClothingDialog { window, furni_id: id, furni_class: data.classname.to_string(), figure, drag: None });
+        self.dialog = Some(ClothingDialog { window, furni_id: id, furni_class: data.classname.to_string(), figure });
     }
 
     fn select(&mut self, target: i32) {
@@ -414,23 +414,9 @@ impl Module<Client> for FurniContextMenu {
             Event::FurniWidget { widget: FurniWidget::MysteryBox, .. } => self.menu = None,
             Event::ClothingFurniUsed { furni_id } => self.open_dialog(ctx, furni_id),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(d) = self.dialog.as_mut().filter(|d| d.window.drag_handle(x, y)) {
-                    d.drag = Some((x - d.window.origin.0, y - d.window.origin.1));
-                }
-            }
-            Event::Release { .. } => {
-                if let Some(d) = self.dialog.as_mut() {
-                    d.drag = None;
-                }
-            }
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(d) = self.dialog.as_mut() {
-                    if let Some((dx, dy)) = d.drag {
-                        d.window.origin = (x - dx, y - dy);
-                    }
                     d.window.hover(x, y, false);
                 }
                 if let Some(wired) = self.wired.as_mut() {

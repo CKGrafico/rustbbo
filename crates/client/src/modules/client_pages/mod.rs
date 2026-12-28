@@ -98,19 +98,11 @@ impl Pages {
 
     fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let Some(view) = self.view.as_mut().filter(|v| v.window.accepts(&ctx.state.ui, x, y)) else { return };
-        if view.press(x, y) {
-            return;
-        }
-        if view.window.drag_handle(x, y) {
-            view.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-        }
+        view.press(x, y);
     }
 
     fn hover(&mut self, x: i32, y: i32) {
         let Some(view) = self.visible() else { return };
-        if let Some((dx, dy)) = view.drag {
-            view.window.origin = (x - dx, y - dy);
-        }
         view.drag_lift(y);
         view.window.hover(x, y, false);
     }

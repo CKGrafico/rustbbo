@@ -178,12 +178,7 @@ impl Catalog {
         if self.gift.as_ref().is_some_and(|g| g.window.accepts(&ctx.state.ui, x, y)) {
             return;
         }
-        if let Some(c) = self.confirmation.as_ref()
-            && c.window.accepts(&ctx.state.ui, x, y)
-        {
-            if c.window.drag_handle(x, y) {
-                self.drag = None;
-            }
+        if self.confirmation.as_ref().is_some_and(|c| c.window.accepts(&ctx.state.ui, x, y)) {
             return;
         }
         if self.club.press(ctx, x, y) || self.market.press(ctx, x, y) {
@@ -191,10 +186,6 @@ impl Catalog {
         }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
         if !view.window.accepts(&ctx.state.ui, x, y) {
-            return;
-        }
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
             return;
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
@@ -350,9 +341,6 @@ impl Catalog {
         self.hover_guild_popup(x, y);
         self.hover_breed_popup(x, y);
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-        if let Some((dx, dy)) = self.drag {
-            view.window.origin = (x - dx, y - dy);
-        }
         view.window.hover(x, y, false);
         let row = view.window.accepts(&ctx.state.ui, x, y).then(|| view.window.hit(x, y)).flatten().and_then(|p| match classify(&p) {
             Some(Click::Row(i)) => Some(i),

@@ -50,13 +50,8 @@ impl FriendList {
             scroll: self.scroll,
         };
         let Built { root, faces, complete } = view::build(&ui.friend_list, input, &mut measure);
-        let mut window = match self.window.take() {
-            Some(mut window) => {
-                window.replace_root(root);
-                window
-            }
-            None => Window::new(root),
-        };
+        self.origin = self.window.as_ref().map(|window| window.origin).or(self.origin);
+        let mut window = Window::rebuilt(self.window.take(), root);
         if complete && !self.prepared {
             self.prepared = true;
             self.tabs.resize((DEFAULT_WINDOW_WIDTH - window.root.rect.w, DEFAULT_WINDOW_HEIGHT - window.root.rect.h));
@@ -65,7 +60,6 @@ impl FriendList {
         }
         window.set_scalable(self.tabs.selected().is_some());
         window.origin = self.origin.unwrap_or((DEFAULT_LOCATION.0 - window.root.rect.x, DEFAULT_LOCATION.1 - window.root.rect.y));
-        self.origin = Some(window.origin);
         crate::windows::autosize(&mut window, ui, &mut state.text);
         if let Some(row) = self.hovered_row.as_deref() {
             view::hover_eye(&mut window.root, row, true);

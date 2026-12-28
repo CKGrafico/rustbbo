@@ -221,16 +221,12 @@ impl Module<Client> for WiredContracts {
                 if let Some(element) = self.element.as_mut().filter(|e| e.window.visible()) {
                     element.press(ctx, x, y);
                 }
-                if let Some(contract) = self.shown() {
-                    contract.window.press(ctx, x, y);
-                }
             }
             &Event::DoubleClick { x, y } => {
                 if let Some(element) = self.element.as_mut().filter(|e| e.window.visible()) {
                     element.double_click(ctx, x as i32, y as i32);
                 }
             }
-            Event::Release { .. } => self.forms().for_each(FormWindow::release),
             &Event::Hover { x, y } => self.forms().for_each(|form| form.hover(x as i32, y as i32)),
             &Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);

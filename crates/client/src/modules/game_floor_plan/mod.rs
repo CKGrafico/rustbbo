@@ -174,7 +174,6 @@ impl FloorPlanEditor {
         view.window.visible = visible;
         if !visible {
             self.popup = None;
-            view.drag = None;
             view.lift = None;
             return;
         }

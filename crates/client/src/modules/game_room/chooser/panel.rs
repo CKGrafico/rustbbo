@@ -201,7 +201,7 @@ impl Panel {
         if self.popup.as_ref().is_some_and(|popup| popup.window.contains(x, y)) {
             return None;
         }
-        if !self.dialog.press(ui, x, y) {
+        if !self.dialog.window.accepts(ui, x, y) {
             self.table.click_away();
             return None;
         }
@@ -219,7 +219,7 @@ impl Panel {
                 return None;
             }
         }
-        self.dialog.hover(x, y);
+        self.dialog.window.hover(x, y, false);
         let path = self.dialog.clicked(ui, x, y)?;
         self.table.row_at(&path).and_then(|row| self.table.rows().get(row)).map(|entry| entry.target)
     }

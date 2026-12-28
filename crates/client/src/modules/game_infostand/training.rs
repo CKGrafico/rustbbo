@@ -48,7 +48,6 @@ pub struct Training {
     figure: String,
     commands: AHashMap<i32, PetCommands>,
     reenable_at: Option<f64>,
-    drag: Option<(i32, i32)>,
     images: PetImages,
     image: Vec<Quad>,
     image_size: Option<(i32, i32)>,
@@ -99,7 +98,6 @@ impl Training {
 
     pub fn close(&mut self) {
         self.window = None;
-        self.drag = None;
     }
 
     pub fn show_for_pet(&mut self, ctx: &mut Ctx, pet: ForPet) {
@@ -171,23 +169,8 @@ impl Training {
         }
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) -> bool {
-        let Some(w) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)) else { return false };
-        if w.drag_handle(x, y) {
-            self.drag = Some((x - w.origin.0, y - w.origin.1));
-        }
-        true
-    }
-
-    pub fn release(&mut self) {
-        self.drag = None;
-    }
-
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(w) = self.window.as_mut().filter(|w| w.visible) else { return };
-        if let Some((dx, dy)) = self.drag {
-            w.origin = (x - dx, y - dy);
-        }
         w.hover(x, y, false);
     }
 

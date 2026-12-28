@@ -63,7 +63,6 @@ impl RoomPassword {
     fn enter(&mut self, ctx: &mut Ctx) {
         let (Some(dialog), Some(room)) = (self.dialog.as_mut(), self.room.as_ref()) else { return };
         dialog.window.visible = false;
-        dialog.release();
         ctx.state.focus.take_if(|focus| focus.owner == NAME);
         super::open_locked_room(ctx, room.id, &self.typed);
     }

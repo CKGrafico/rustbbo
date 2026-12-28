@@ -11,7 +11,7 @@ use self::row::clicked_claim;
 use self::tasks::{Tasks, Updated};
 use self::window::{Membership, TasksWindow};
 use super::CLUB_PAGE;
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 use crate::host::{Boot, Client, Ctx, Event, Frame};
 use crate::imaging::product_icon::Catalogue;
 use crate::session::activity_points::flag;
@@ -29,7 +29,6 @@ const MILLISECONDS: f64 = 1000.0;
 pub struct DailyTasks {
     tasks: Tasks,
     view: Option<TasksWindow>,
-    drags: [Drag; 2],
     requested_at: f64,
 }
 
@@ -116,19 +115,10 @@ impl DailyTasks {
         }
     }
 
-    fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let Some(view) = self.view.as_ref() else { return };
-        for (drag, window) in self.drags.iter_mut().zip(view.windows()) {
-            if drag.press(window, &ctx.state.ui, x, y) {
-                return;
-            }
-        }
-    }
-
     fn hover(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut() else { return };
-        for (drag, window) in self.drags.iter().zip(view.windows_mut()) {
-            drag.hover(window, x, y);
+        for window in view.windows_mut() {
+            window.hover(x, y, false);
         }
     }
 
@@ -171,9 +161,7 @@ impl Module<Client> for DailyTasks {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ClientLink(link) if link.split('/').take(2).eq(LINK.split('/')) => self.show(ctx),
-            &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            Event::Release { .. } => self.drags.iter_mut().for_each(Drag::release),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Wheel { steps, x, y } => self.wheel(steps, x as i32, y as i32),
             _ => {}

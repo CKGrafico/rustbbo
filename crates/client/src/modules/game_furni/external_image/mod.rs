@@ -37,7 +37,6 @@ pub struct WallPhotos {
     view: Option<PhotoWindow>,
     image: Option<Fetcher<Rgba>>,
     extra: Option<ExtraDataRequest>,
-    drag: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for WallPhotos {
@@ -234,21 +233,12 @@ impl Module<Client> for WallPhotos {
             }),
             Event::RoomEntered { .. } | Event::RoomLeft => self.close(ctx),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                let grabbed = self.view.as_ref().filter(|v| v.window.accepts(&ctx.state.ui, x, y) && v.window.drag_handle(x, y));
-                self.drag = grabbed.map(|v| (x - v.window.origin.0, y - v.window.origin.1));
-            }
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(view) = self.view.as_mut() {
-                    if let Some((dx, dy)) = self.drag {
-                        view.window.origin = (x - dx, y - dy);
-                    }
                     view.window.hover(x, y, false);
                 }
             }
-            Event::Release { .. } => self.drag = None,
             _ => {}
         }
     }

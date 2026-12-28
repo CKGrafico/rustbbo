@@ -403,11 +403,8 @@ impl Module<Client> for WiredLink {
             Event::Submit { focus } if focus.is(NAME, RENAME) => self.rename(ctx),
             &Event::Press { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                if let Some(prompt) = self.prompt.as_mut() {
-                    prompt.press(ctx, x, y);
-                }
                 each_pane!(self, pane => {
-                    if pane.dialog.press(&ctx.state.ui, x, y) {
+                    if pane.dialog.window.accepts(&ctx.state.ui, x, y) {
                         let path = pane.dialog.window.hit(x, y).unwrap_or_default();
                         pane.table.press_or_away(&path);
                     } else {
@@ -415,18 +412,12 @@ impl Module<Client> for WiredLink {
                     }
                 });
             }
-            Event::Release { .. } => {
-                if let Some(prompt) = self.prompt.as_mut() {
-                    prompt.release();
-                }
-                each_pane!(self, pane => pane.dialog.release());
-            }
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(prompt) = self.prompt.as_mut() {
                     prompt.hover(x, y);
                 }
-                each_pane!(self, pane => pane.dialog.hover(x, y));
+                each_pane!(self, pane => pane.dialog.window.hover(x, y, false));
             }
             &Event::Wheel { steps, x, y } => {
                 let (x, y) = (x as i32, y as i32);

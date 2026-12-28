@@ -70,7 +70,6 @@ pub struct Navigator {
     last: Option<(String, String)>,
     typed: String,
     results: Option<SearchResults>,
-    drag: Option<(i32, i32)>,
     filter_popup: Option<Window>,
     room_popup: Option<RoomInfoPopup>,
     saved: Vec<SavedSearch>,
@@ -78,7 +77,6 @@ pub struct Navigator {
     create: Option<CreateRoomView>,
     create_visible: bool,
     create_popup: Option<DropPopup>,
-    create_drag: Option<(i32, i32)>,
     create_typing: Option<&'static str>,
     room_thumbnails: bool,
     prefs: WindowPrefs,
@@ -453,21 +451,9 @@ impl Module<Client> for Navigator {
                     self.click(ctx, x as i32, y as i32);
                 }
             }
-            Event::Release { .. } => {
-                self.drag = None;
-                self.create_drag = None;
-            }
-            &Event::Press { x, y } => {
-                if !self.press_create(ctx, x as i32, y as i32) {
-                    self.press(x as i32, y as i32);
-                }
-            }
             &Event::Hover { x, y } => {
                 self.hover_create(x as i32, y as i32);
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-                if let Some((dx, dy)) = self.drag {
-                    view.window.origin = (x as i32 - dx, y as i32 - dy);
-                }
                 view.window.hover(x as i32, y as i32, false);
                 let path = view.window.hit(x as i32, y as i32);
                 view.hover_quick_links(path.as_deref());

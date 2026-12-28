@@ -93,7 +93,6 @@ pub struct CraftingView {
     pub window: Window,
     template: Node,
     screen: (i32, i32),
-    grab: Option<(i32, i32)>,
 }
 
 fn items_mut(window: &mut Window, grid: Grid) -> Option<&mut Node> {
@@ -129,7 +128,7 @@ impl CraftingView {
         let mut window = modal::window(state.instantiate(VIEW)?);
         let template = items_mut(&mut window, Grid::Recipes).and_then(|items| items.children.pop()).unwrap_or_default();
         window.caption(TITLE, "");
-        let mut view = Self { window, template, screen: (0, 0), grab: None };
+        let mut view = Self { window, template, screen: (0, 0) };
         view.settle(state);
         state.ui.activate(view.window.id());
         Some(view)
@@ -214,22 +213,12 @@ impl CraftingView {
         if !self.window.accepts(frame, x, y) || self.window.is_disabled_at(x, y) {
             return None;
         }
-        if self.window.drag_handle(x, y) {
-            self.grab = modal::dialog(&self.window).map(|dialog| (x - dialog.rect.x, y - dialog.rect.y));
-        }
         classify(&self.window.hit(x, y)?)
     }
 
     pub fn follow(&mut self, frame: &Frame, event: &Event) {
         match *event {
-            Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let (Some((dx, dy)), Some(dialog)) = (self.grab, modal::dialog_mut(&mut self.window)) {
-                    (dialog.rect.x, dialog.rect.y) = (x - dx, y - dy);
-                }
-                self.window.hover(x, y, false);
-            }
-            Event::Release { .. } => self.grab = None,
+            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } if self.window.accepts(frame, x as i32, y as i32) => {
                 self.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
             }

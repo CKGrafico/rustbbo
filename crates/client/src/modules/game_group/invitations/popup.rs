@@ -84,7 +84,6 @@ impl InvitationPopup {
     pub fn hide(&mut self) {
         self.menu = None;
         self.dialog.window.visible = false;
-        self.dialog.release();
     }
 
     pub fn show_error(&mut self, code: i32, texts: &Variables) {
@@ -123,7 +122,7 @@ impl InvitationPopup {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.dialog.hover(x, y);
+        self.dialog.window.hover(x, y, false);
         if let Some(menu) = self.menu.as_mut() {
             menu.window.hover(x, y, false);
         }

@@ -99,7 +99,6 @@ pub struct Inventory {
     icons_settled: Option<(Print, Settled)>,
     photo_text: Option<(i32, String)>,
     preview: StillImage,
-    drag: Option<(i32, i32)>,
     pressed: Option<usize>,
     mover: Vec<Quad>,
     popup: Option<(Menu, Window)>,

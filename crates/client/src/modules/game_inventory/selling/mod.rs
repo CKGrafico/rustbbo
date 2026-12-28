@@ -456,6 +456,9 @@ impl Inventory {
     pub(super) fn selling_hover(&mut self, x: i32, y: i32) {
         if let Some(d) = self.selling.dialog.as_mut() {
             d.window.hover(x, y, false);
+            if d.window.is_moving() {
+                self.selling.popup = None;
+            }
         }
         if let Some(w) = self.selling.tokens.as_mut() {
             w.hover(x, y, false);

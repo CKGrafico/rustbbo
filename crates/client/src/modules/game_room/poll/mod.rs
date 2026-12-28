@@ -145,15 +145,9 @@ impl Module<Client> for Polls {
         }
         match *event {
             Event::RoomLeft | Event::RoomSessionStarted { .. } => self.clear(ctx),
-            Event::Press { x, y } => {
-                for dialog in self.sessions.iter_mut().flat_map(Session::dialogs) {
-                    dialog.press(&ctx.state.ui, x as i32, y as i32);
-                }
-            }
-            Event::Release { .. } => self.sessions.iter_mut().flat_map(Session::dialogs).for_each(Dialog::release),
             Event::Hover { x, y } => {
                 for dialog in self.sessions.iter_mut().flat_map(Session::dialogs) {
-                    dialog.hover(x as i32, y as i32);
+                    dialog.window.hover(x as i32, y as i32, false);
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),

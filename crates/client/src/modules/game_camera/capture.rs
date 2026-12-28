@@ -64,7 +64,6 @@ impl Camera {
     pub(super) fn hide(&mut self, ctx: &mut Ctx) {
         self.hide_finder();
         self.close_lab(ctx);
-        self.drag = None;
     }
 
     pub(super) fn toggle(&mut self, ctx: &mut Ctx, origin: CameraOrigin) {

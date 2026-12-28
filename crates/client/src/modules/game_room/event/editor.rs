@@ -67,7 +67,6 @@ impl EventEditor {
         self.focused = None;
         ctx.state.focus.take_if(|focus| focus.owner == OWNER);
         self.dialog.window.visible = false;
-        self.dialog.release();
     }
 
     fn clear_errors(&mut self) {

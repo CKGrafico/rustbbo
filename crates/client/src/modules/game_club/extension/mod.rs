@@ -78,10 +78,6 @@ impl Module<Client> for Extension {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(view) = self.view.as_mut() else { return };
         match *event {
-            Event::Press { x, y } => {
-                view.dialog.press(&ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Release { .. } => view.dialog.release(),
             Event::Hover { x, y } => view.hover(x as i32, y as i32),
             Event::Click { x, y } => match view.dialog.clicked(&ctx.state.ui, x as i32, y as i32).as_deref().and_then(classify) {
                 Some(Click::Buy) => self.buy(ctx),

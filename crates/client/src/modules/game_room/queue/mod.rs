@@ -7,7 +7,7 @@ use ui::window::Window;
 
 use crate::content::localization::Params;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::panel::{Drag, clicked, has, is_close};
+use crate::windows::panel::{clicked, has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
 const VIEW: &str = "room_queue";
@@ -45,7 +45,6 @@ pub struct RoomQueues {
     session: Option<i32>,
     window: Option<Window>,
     target: Option<QueueTarget>,
-    drag: Drag,
 }
 
 impl ModuleDef<Client> for RoomQueues {
@@ -77,7 +76,6 @@ impl RoomQueues {
 
     fn close(&mut self) {
         self.window = None;
-        self.drag.release();
     }
 }
 
@@ -111,15 +109,9 @@ impl Module<Client> for RoomQueues {
                 self.session = None;
                 self.close();
             }
-            Event::Release { .. } => self.drag.release(),
-            Event::Press { x, y } => {
-                if let Some(window) = self.window.as_ref() {
-                    self.drag.press(window, &ctx.state.ui, x as i32, y as i32);
-                }
-            }
             Event::Hover { x, y } => {
                 if let Some(window) = self.window.as_mut() {
-                    self.drag.hover(window, x as i32, y as i32);
+                    window.hover(x as i32, y as i32, false);
                 }
             }
             Event::Click { x, y } => {

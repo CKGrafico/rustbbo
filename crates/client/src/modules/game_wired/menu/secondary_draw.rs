@@ -9,12 +9,6 @@ use super::{Env, WiredMenu};
 
 impl WiredMenu {
     pub(super) fn secondary_hover(&mut self, x: i32, y: i32) {
-        if let Some((win, dx, dy)) = self.drag
-            && win != Win::Main
-            && let Some(w) = self.window_mut(win)
-        {
-            w.origin = (x - dx, y - dy);
-        }
         for win in [Win::Logs, Win::Owners, Win::Holder, Win::Transactions, Win::TransactionDetails] {
             if let Some(w) = self.window_mut(win) {
                 w.hover(x, y, false);

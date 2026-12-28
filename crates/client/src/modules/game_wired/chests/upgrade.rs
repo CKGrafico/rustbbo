@@ -46,7 +46,6 @@ pub struct UpgradeWindow {
     purpose: Purpose,
     amount: i32,
     popup: Option<DropPopup>,
-    drag: Option<(i32, i32)>,
     images: FurniImages,
     image: Vec<Quad>,
     activate: bool,
@@ -69,7 +68,6 @@ impl UpgradeWindow {
             purpose,
             amount: 1,
             popup: None,
-            drag: None,
             images: FurniImages::default(),
             image: Vec::new(),
             activate: true,
@@ -136,19 +134,7 @@ impl UpgradeWindow {
         }
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let w = &self.window;
-        self.drag = (w.accepts(&ctx.state.ui, x, y) && w.drag_handle(x, y)).then(|| (x - w.origin.0, y - w.origin.1));
-    }
-
-    pub fn release(&mut self) {
-        self.drag = None;
-    }
-
     pub fn hover(&mut self, x: i32, y: i32) {
-        if let Some((dx, dy)) = self.drag {
-            self.window.origin = (x - dx, y - dy);
-        }
         self.window.hover(x, y, false);
         if let Some(popup) = self.popup.as_mut() {
             popup.window.hover(x, y, false);

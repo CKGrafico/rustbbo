@@ -180,13 +180,6 @@ impl Navigator {
         }
     }
 
-    pub(super) fn press(&mut self, x: i32, y: i32) {
-        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-        }
-    }
-
     pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if self.pick_filter(x, y) {
             return;

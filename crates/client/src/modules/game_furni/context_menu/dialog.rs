@@ -17,7 +17,6 @@ pub struct ClothingDialog {
     pub furni_id: i32,
     pub furni_class: String,
     pub figure: String,
-    pub drag: Option<(i32, i32)>,
 }
 
 pub struct Texts<'a> {

@@ -126,8 +126,7 @@ impl Camera {
         let path = self.window(part).and_then(|w| w.hit(x, y)).unwrap_or_default();
         match part {
             Part::Dialog => self.click_dialog(ctx, &path, (x, y)),
-            Part::Lab if self.drag.is_none_or(|(dragged, ..)| dragged != Part::Lab) => self.click_lab(ctx, &path),
-            Part::Lab => {}
+            Part::Lab => self.click_lab(ctx, &path),
             Part::Finder => self.click_finder(ctx, &path),
         }
     }
@@ -147,16 +146,9 @@ impl Camera {
         {
             finder.hover(x, y, true);
         }
-        let origin = self.window(part).filter(|w| w.drag_handle(x, y)).map(|w| w.origin);
-        self.drag = origin.map(|origin| (part, x - origin.0, y - origin.1));
     }
 
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        if let Some((part, dx, dy)) = self.drag
-            && let Some(window) = self.window_mut(part)
-        {
-            window.origin = (x - dx, y - dy);
-        }
         if let Some(lab) = self.lab.as_mut().filter(|l| l.window.visible) {
             lab.drag(x);
             lab.window.hover(x, y, false);
@@ -170,7 +162,6 @@ impl Camera {
     }
 
     pub(super) fn release(&mut self, ctx: &mut Ctx) {
-        self.drag = None;
         let now_ms = ctx.time() * 1000.0;
         if let (Some(lab), Some(boot)) = (self.lab.as_mut(), ctx.state.boot.clone()) {
             lab.release(&self.images, &boot.content.ui, &mut env(ctx.state, now_ms));

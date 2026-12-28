@@ -50,10 +50,7 @@ impl FloorPlanEditor {
 
     pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let frame = &ctx.state.ui;
-        if let Some(dialog) = self.import.as_mut().filter(|d| d.window.accepts(frame, x, y)) {
-            if dialog.window.drag_handle(x, y) {
-                dialog.drag = Some((x - dialog.window.origin.0, y - dialog.window.origin.1));
-            }
+        if self.import.as_ref().is_some_and(|d| d.window.accepts(frame, x, y)) {
             return;
         }
         let shift = ctx.state.modifiers.shift;
@@ -66,25 +63,18 @@ impl FloorPlanEditor {
             Some(MOUSE_CAPTURER) => self.pointer(ctx, Pointer::Down { shift }, x, y),
             Some(COLORMAP) => self.colormap_down = true,
             Some(WALL_SLIDER) => self.wall_slider_down = view.wall_controls_enabled(),
-            _ if view.window.drag_handle(x, y) => view.drag = Some((x - view.window.origin.0, y - view.window.origin.1)),
             _ => {}
         }
     }
 
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(dialog) = self.import.as_mut() {
-            if let Some((dx, dy)) = dialog.drag {
-                dialog.window.origin = (x - dx, y - dy);
-            }
             dialog.window.hover(x, y, false);
         }
         if let Some(popup) = self.popup.as_mut() {
             popup.window.hover(x, y, false);
         }
         let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
-        if let Some((dx, dy)) = view.drag {
-            view.window.origin = (x - dx, y - dy);
-        }
         view.drag_lift(x);
         view.window.hover(x, y, false);
         if !(self.heightmap.is_drawing() || self.colormap_down || self.wall_slider_down) || !view.window.accepts(&ctx.state.ui, x, y) {
@@ -100,13 +90,9 @@ impl FloorPlanEditor {
     }
 
     pub(super) fn release(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(dialog) = self.import.as_mut() {
-            dialog.drag = None;
-        }
         self.colormap_down = false;
         self.wall_slider_down = false;
         let Some(view) = self.view.as_mut() else { return };
-        view.drag = None;
         view.lift = None;
         let capturer = view.window.visible && view.targets(MOUSE_CAPTURER, x, y);
         if self.heightmap.is_drawing() || capturer {

@@ -33,7 +33,6 @@ struct Face {
 pub struct BadgeLeaderboard {
     view: Option<View>,
     placed: bool,
-    drag: Option<(i32, i32)>,
     kind: Kind,
     rarity: i32,
     page: i32,
@@ -153,7 +152,6 @@ impl BadgeLeaderboard {
 
     fn hide(&mut self) {
         self.menu = None;
-        self.drag = None;
         if let Some(view) = self.view.as_mut() {
             view.window.visible = false;
         }
@@ -247,19 +245,9 @@ impl Module<Client> for BadgeLeaderboard {
                 }
             }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(w) = self.view.as_ref().map(|v| &v.window).filter(|w| w.visible && w.drag_handle(x, y)) {
-                    self.drag = Some((x - w.origin.0, y - w.origin.1));
-                }
-            }
-            Event::Release { .. } => self.drag = None,
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(w) = self.view.as_mut().map(|v| &mut v.window).filter(|w| w.visible) {
-                    if let Some((dx, dy)) = self.drag {
-                        w.origin = (x - dx, y - dy);
-                    }
                     w.hover(x, y, false);
                 }
                 if let Some(menu) = self.menu.as_mut() {

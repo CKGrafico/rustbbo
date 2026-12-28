@@ -180,7 +180,7 @@ impl Wired {
         }
     }
 
-    pub(super) fn move_popups(&mut self, ctx: &Ctx, surface: super::Surface, by: (i32, i32)) {
+    pub(super) fn move_popups(&mut self, surface: super::Surface, by: (i32, i32)) {
         let Some(window) = self.surface(surface) else { return };
         let holds = |name: String| window.rect_of(&name).is_some();
         let list =
@@ -192,8 +192,10 @@ impl Wired {
                 (search.anchor.x, search.anchor.y) = (search.anchor.x + by.0, search.anchor.y + by.1);
             }
         }
-        if let Some(id) = tree {
-            self.rebuild_hierarchy(ctx, id);
+        if let Some((_, window)) = self.hierarchy_popup.as_mut().filter(|(id, _)| tree == Some(*id)) {
+            for part in &mut window.root.children {
+                (part.rect.x, part.rect.y) = (part.rect.x + by.0, part.rect.y + by.1);
+            }
         }
     }
 }

@@ -111,24 +111,10 @@ impl Forums {
         }
     }
 
-    pub(super) fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let mut drags = std::mem::take(&mut self.drags);
-        for (drag, window) in drags.iter_mut().zip(self.windows()) {
-            if window.is_some_and(|window| drag.press(window, &ctx.state.ui, x, y)) {
-                break;
-            }
-        }
-        self.drags = drags;
-    }
-
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let drags = std::mem::take(&mut self.drags);
-        for (drag, window) in drags.iter().zip(self.windows_mut()) {
-            if let Some(window) = window {
-                drag.hover(window, x, y);
-            }
+        for window in self.windows_mut().into_iter().flatten() {
+            window.hover(x, y, false);
         }
-        self.drags = drags;
         let seen = self.settings.as_ref().and_then(|settings| settings::hovered(&settings.window.hit(x, y)?));
         if let Some(name) = seen.filter(|name| !self.seen.contains(name)) {
             self.seen.push(name);

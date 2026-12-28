@@ -130,12 +130,7 @@ impl FurniLabelWidget {
     }
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(settings) = self.settings.as_mut()
-            && settings.window.accepts(&ctx.state.ui, x, y)
-        {
-            if settings.window.drag_handle(x, y) {
-                settings.drag = Some((x - settings.window.origin.0, y - settings.window.origin.1));
-            }
+        if self.settings.as_ref().is_some_and(|settings| settings.window.accepts(&ctx.state.ui, x, y)) {
             return;
         }
         let target = self.views.iter().find(|(_, v)| v.interactive() && v.input_hit(x, y)).map(|(&id, _)| id);
@@ -195,11 +190,6 @@ impl Module<Client> for FurniLabelWidget {
             Event::Click { x, y } => {
                 self.click_settings(ctx, x as i32, y as i32);
             }
-            Event::Release { .. } => {
-                if let Some(s) = self.settings.as_mut() {
-                    s.drag = None;
-                }
-            }
             Event::RoomEntered { .. } | Event::RoomLeft => {
                 self.settings = None;
                 self.stop_editing(ctx);
@@ -218,9 +208,6 @@ impl Module<Client> for FurniLabelWidget {
             Event::Hover { x, y } => {
                 if let Some(s) = self.settings.as_mut() {
                     let (px, py) = (x as i32, y as i32);
-                    if let Some((dx, dy)) = s.drag {
-                        s.window.origin = (px - dx, py - dy);
-                    }
                     s.window.hover(px, py, false);
                     if let Some(p) = s.popup.as_mut() {
                         p.window.hover(px, py, false);

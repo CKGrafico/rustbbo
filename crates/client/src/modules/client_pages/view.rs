@@ -35,7 +35,6 @@ pub struct PageView {
     scroll: TextScroll,
     bar_wheel: BarWheel,
     lift_grab: Option<i32>,
-    pub drag: Option<(i32, i32)>,
     text: DrawList,
 }
 
@@ -54,7 +53,6 @@ impl PageView {
             scroll: TextScroll::default(),
             bar_wheel: BarWheel::default(),
             lift_grab: None,
-            drag: None,
             text: DrawList::default(),
         }
     }
@@ -141,12 +139,12 @@ impl PageView {
         Some((bar.x - node.rect.x, bar.y - node.rect.y))
     }
 
-    pub fn press(&mut self, x: i32, y: i32) -> bool {
-        let (Some(origin), Some(bar)) = (self.scrollbar_origin(), self.window.root.find(SCROLLER)) else { return false };
+    pub fn press(&mut self, x: i32, y: i32) {
+        let (Some(origin), Some(bar)) = (self.scrollbar_origin(), self.window.root.find(SCROLLER)) else { return };
         if bar.state == ui::skin::State::Disabled {
-            return false;
+            return;
         }
-        let Some(part) = scrollbar::part(bar, origin, (x, y)) else { return false };
+        let Some(part) = scrollbar::part(bar, origin, (x, y)) else { return };
         let (max, max_lines, before) = (self.max_scroll(), self.max_lines(), self.scroll.fraction);
         let visible = self.content().map_or(0.0, |(r, _)| r.h as f64);
         match part {
@@ -163,7 +161,6 @@ impl PageView {
             Part::Lift { grab } => self.lift_grab = Some(grab),
         }
         self.bar_wheel.follow(self.scroll.fraction - before);
-        true
     }
 
     pub fn drag_lift(&mut self, y: i32) {
@@ -185,7 +182,6 @@ impl PageView {
 
     pub fn release(&mut self) {
         self.lift_grab = None;
-        self.drag = None;
     }
 
     pub fn wheel(&mut self, x: i32, y: i32, delta: f64, now_ms: f64) {

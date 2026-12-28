@@ -79,7 +79,6 @@ pub struct Manager {
     problem: Option<(String, Problem)>,
     icons: Icons,
     written: Content,
-    drag: panel::Drag,
     is_outdated: bool,
     drawn: f64,
 }

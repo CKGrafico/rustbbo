@@ -196,7 +196,6 @@ impl ElementWindow {
     }
 
     pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        self.window.press(ctx, x, y);
         let path = self.window.window().filter(|w| w.accepts(&ctx.state.ui, x, y)).and_then(|w| w.hit(x, y)).unwrap_or_default();
         let enabled = self.window.form.enabled_controls().contains(&self.slot);
         let Some(table) = self.table.as_mut().filter(|_| enabled) else { return };

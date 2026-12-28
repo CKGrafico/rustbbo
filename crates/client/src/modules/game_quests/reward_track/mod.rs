@@ -24,7 +24,7 @@ use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame};
 use crate::imaging::product_icon::Catalogue;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::session::pending::TrackRewards;
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 
 const LINK: &str = "reward_track";
 const OPEN: &str = "open";
@@ -48,7 +48,6 @@ pub struct RewardTrackModule {
     views: Vec<TrackWindow>,
     active: Option<String>,
     confirmation: Option<Confirmation>,
-    drags: [Drag; 2],
 }
 
 impl ModuleDef<Client> for RewardTrackModule {
@@ -278,22 +277,12 @@ impl RewardTrackModule {
         }
     }
 
-    fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let confirmation = self.confirmation.as_ref().map(|confirmation| &confirmation.window);
-        let track = self.views.iter().map(|view| &view.window).find(|window| window.visible);
-        for (drag, window) in self.drags.iter_mut().zip([confirmation, track]) {
-            if window.is_some_and(|window| drag.press(window, &ctx.state.ui, x, y)) {
-                return;
-            }
-        }
-    }
-
     fn hover(&mut self, x: i32, y: i32) {
         if let Some(confirmation) = self.confirmation.as_mut() {
-            self.drags[0].hover(&mut confirmation.window, x, y);
+            confirmation.window.hover(x, y, false);
         }
         if let Some(view) = self.views.iter_mut().find(|view| view.window.visible) {
-            self.drags[1].hover(&mut view.window, x, y);
+            view.window.hover(x, y, false);
             view.hover(x, y);
         }
     }
@@ -330,9 +319,7 @@ impl Module<Client> for RewardTrackModule {
                     self.open(ctx, track);
                 }
             }
-            &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
-            Event::Release { .. } => self.drags.iter_mut().for_each(Drag::release),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Wheel { steps, x, y } => {
                 if let Some(view) = self.shown_mut() {

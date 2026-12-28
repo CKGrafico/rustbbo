@@ -55,7 +55,6 @@ pub struct HubView {
     seen: Option<(Revisions, u32)>,
     open: bool,
     placed: bool,
-    drag: Option<(i32, i32)>,
     slots: Vec<(String, Vec<Quad>)>,
     group_base: (i32, i32),
 }
@@ -96,7 +95,6 @@ impl HubView {
             seen: None,
             open: false,
             placed: false,
-            drag: None,
             slots: Vec::new(),
             group_base,
         }
@@ -159,9 +157,6 @@ impl HubView {
         }
         if !self.window.accepts(ui, x, y) {
             return None;
-        }
-        if self.window.drag_handle(x, y) {
-            self.drag = Some((x - self.window.origin.0, y - self.window.origin.1));
         }
         let click = self.window.hit(x, y).and_then(|p| classify(&p))?;
         self.click(click, now)
@@ -228,9 +223,6 @@ impl HubView {
         if !self.open {
             return;
         }
-        if let Some((dx, dy)) = self.drag {
-            self.window.origin = (x - dx, y - dy);
-        }
         self.window.hover(x, y, false);
         let hovered = if self.window.contains(x, y) { self.window.hit(x, y).and_then(|p| hover_of(&p)) } else { None };
         if hovered != self.hovered {
@@ -240,7 +232,6 @@ impl HubView {
     }
 
     pub fn release(&mut self) {
-        self.drag = None;
     }
 
     pub fn wheel(&mut self, x: i32, y: i32, steps: i32) {

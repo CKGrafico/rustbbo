@@ -39,7 +39,6 @@ pub struct Messenger {
     input: String,
     focused: bool,
     dirty: bool,
-    drag: Option<(i32, i32)>,
     images: Images,
     picker: MessengerPicker,
     following_to_group_room: bool,
@@ -444,19 +443,13 @@ impl Module<Client> for Messenger {
                 if self.picker.contains(x, y) {
                     return;
                 }
-                let Some(view) = self.view.as_ref().filter(|v| v.window.visible && v.window.accepts(&ctx.state.ui, x, y)) else { return };
-                self.picker.raise();
-                if view.window.drag_handle(x, y) {
-                    self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+                if self.view.as_ref().is_some_and(|v| v.window.visible && v.window.accepts(&ctx.state.ui, x, y)) {
+                    self.picker.raise();
                 }
             }
-            Event::Release { .. } => self.drag = None,
             Event::Hover { x, y } => {
                 self.picker.hover(*x as i32, *y as i32);
                 let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
-                if let Some((dx, dy)) = self.drag {
-                    view.window.origin = (*x as i32 - dx, *y as i32 - dy);
-                }
                 view.window.hover(*x as i32, *y as i32, false);
             }
             Event::Wheel { steps, x, y } => self.wheel(ctx, *x as i32, *y as i32, *steps),

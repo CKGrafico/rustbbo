@@ -101,7 +101,6 @@ pub struct Wired {
     dirty: bool,
     saved_position: Option<(i32, i32)>,
     focused: Option<ControlId>,
-    drag: Option<(Surface, (i32, i32))>,
     detached: Vec<Option<Window>>,
     placements: Vec<Option<Placement>>,
     knob: Option<ControlId>,
@@ -344,7 +343,6 @@ impl Module<Client> for Wired {
             }
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Release { .. } => {
-                self.drag = None;
                 self.knob = None;
                 self.release_floor();
                 self.keep_searching(ctx);

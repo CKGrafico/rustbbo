@@ -44,7 +44,6 @@ pub struct Desk {
     images: Images,
     owned_sets: Vec<i32>,
     sources: Vec<(String, Source, Size)>,
-    drag: Option<(i32, i32)>,
     placed: bool,
     purpose: Purpose,
 }
@@ -271,7 +270,6 @@ impl Desk {
         }
         if !editor.open {
             view.window.visible = false;
-            self.drag = None;
         }
     }
 
@@ -279,9 +277,6 @@ impl Desk {
         let (Some(view), Some(editor)) = (self.view.as_mut(), self.editor.as_ref()) else { return };
         if !editor.open {
             return;
-        }
-        if let Some((dx, dy)) = self.drag {
-            view.window.origin = (x - dx, y - dy);
         }
         view.window.hover(x, y, false);
         let path = view.window.hit(x, y);
@@ -408,14 +403,6 @@ impl Desk {
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Press { x, y } => {
-                let (Some(view), Some(editor)) = (self.view.as_ref(), self.editor.as_ref()) else { return };
-                let (x, y) = (x as i32, y as i32);
-                if editor.open && view.window.accepts(&ctx.state.ui, x, y) && view.window.drag_handle(x, y) {
-                    self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-                }
-            }
-            Event::Release { .. } => self.drag = None,
             Event::Hover { x, y } => self.hover(x as i32, y as i32),
             Event::Wheel { steps, x, y } => {
                 if let (Some(view), Some(editor)) = (self.view.as_mut(), self.editor.as_ref())

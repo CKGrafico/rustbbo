@@ -24,7 +24,6 @@ pub fn classify(path: &[String]) -> Option<ImportClick> {
 
 pub struct ImportExportDialog {
     pub window: Window,
-    pub drag: Option<(i32, i32)>,
     pub text: String,
     pub raise: bool,
     caret: bool,
@@ -36,7 +35,7 @@ impl ImportExportDialog {
         window.visible = false;
         window.arrange();
         window.center(screen);
-        Self { window, drag: None, text: String::new(), raise: false, caret: false }
+        Self { window, text: String::new(), raise: false, caret: false }
     }
 
     pub fn set_text(&mut self, text: String) {

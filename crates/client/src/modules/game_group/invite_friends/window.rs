@@ -133,7 +133,6 @@ impl InviteWindow {
 
     pub fn hide(&mut self) {
         self.dialog.window.visible = false;
-        self.dialog.release();
     }
 
     pub fn search(&self) -> &str {

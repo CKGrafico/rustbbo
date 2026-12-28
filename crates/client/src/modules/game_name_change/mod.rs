@@ -126,15 +126,7 @@ impl Module<Client> for NameChange {
                     self.welcome.click(ctx, x, y);
                 }
             }
-            &Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                self.paid.press(ctx, x, y);
-                self.welcome.press(ctx, x, y);
-            }
-            Event::Release { .. } => {
-                self.paid.drag = None;
-                self.welcome.drag = None;
-            }
+            &Event::Press { x, y } => self.paid.press(x as i32, y as i32),
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 self.paid.hover(x, y);

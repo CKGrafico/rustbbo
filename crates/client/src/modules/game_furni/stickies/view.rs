@@ -31,7 +31,6 @@ pub struct StickieWindow {
     pub window: Window,
     pub note: Note,
     pub field: String,
-    pub drag: Option<(i32, i32)>,
 }
 
 pub fn beside(pointer: (i32, i32), size: (i32, i32), screen: (i32, i32)) -> (i32, i32) {
@@ -53,7 +52,7 @@ impl StickieWindow {
         }
         window.origin = beside(pointer, (window.root.rect.w, window.root.rect.h), screen);
         let field = note.text.clone();
-        let mut view = Self { window, note, field, drag: None };
+        let mut view = Self { window, note, field };
         view.show(ui);
         view
     }

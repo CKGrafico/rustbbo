@@ -64,7 +64,6 @@ impl Navigator {
     pub(super) fn close_create(&mut self) {
         self.create_visible = false;
         self.create_popup = None;
-        self.create_drag = None;
     }
 
     pub(super) fn click_create(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
@@ -129,22 +128,8 @@ impl Navigator {
         }
     }
 
-    pub(super) fn press_create(&mut self, ctx: &Ctx, x: i32, y: i32) -> bool {
-        let Some(view) = self.create.as_ref().filter(|_| self.create_visible) else { return false };
-        if !view.window.accepts(&ctx.state.ui, x, y) {
-            return false;
-        }
-        if view.window.drag_handle(x, y) {
-            self.create_drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-        }
-        true
-    }
-
     pub(super) fn hover_create(&mut self, x: i32, y: i32) {
         let Some(view) = self.create.as_mut().filter(|_| self.create_visible) else { return };
-        if let Some((dx, dy)) = self.create_drag {
-            view.window.origin = (x - dx, y - dy);
-        }
         view.window.hover(x, y, false);
         if let Some(popup) = self.create_popup.as_mut() {
             popup.window.hover(x, y, false);

@@ -98,7 +98,6 @@ pub struct Welcome {
     input: String,
     pub placed: bool,
     pub activate: bool,
-    pub drag: Option<(i32, i32)>,
 }
 
 fn named(mut node: Node, name: &str) -> Node {
@@ -176,7 +175,6 @@ impl Welcome {
         self.pending = None;
         self.waiting = false;
         self.input.clear();
-        self.drag = None;
         if ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, FIELD)) {
             ctx.state.focus = None;
         }
@@ -356,17 +354,8 @@ impl Welcome {
         true
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        if let Some(w) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y) && w.drag_handle(x, y)) {
-            self.drag = Some((x - w.origin.0, y - w.origin.1));
-        }
-    }
-
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(window) = self.window.as_mut() else { return };
-        if let Some((dx, dy)) = self.drag {
-            window.origin = (x - dx, y - dy);
-        }
         window.hover(x, y, false);
         let over = window.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix(SUGGESTION_PREFIX)?.parse::<usize>().ok()));
         if let Some(list) = window.node_mut(SUGGESTIONS) {

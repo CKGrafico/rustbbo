@@ -97,7 +97,6 @@ pub struct WiredDialogs {
     requests: i32,
     warning: Option<SafetyWarning>,
     reminder: Reminder,
-    drag: Option<(i32, (i32, i32))>,
     room: Room,
     configuration: Configuration,
 }
@@ -203,7 +202,6 @@ impl WiredDialogs {
         if self.warning.take_if(|w| w.kind == WarningKind::Reminder).is_some() {
             self.reminder.pause(now);
         }
-        self.drag = None;
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
@@ -306,12 +304,8 @@ impl WiredDialogs {
             Some(KeyboardClick::Key(code)) => k.press(code, false, now),
             _ => None,
         };
-        let drag = k.window.drag_handle(x, y).then(|| (x - k.window.origin.0, y - k.window.origin.1));
         k.chat = Chat::Left;
         ctx.state.focus = Some(Focus::keys(NAME, KEYBOARD_FOCUS));
-        if let Some(offset) = drag {
-            self.drag = Some((furni, offset));
-        }
         if let Some(input) = pressed {
             self.input(ctx, furni, &input, "");
         }
@@ -423,19 +417,8 @@ impl Module<Client> for WiredDialogs {
                     return;
                 }
                 self.cutscenes().for_each(Cutscene::press);
-                let dialog = self.order.iter().rev().copied().find(|f| {
-                    self.views.get(f).is_some_and(|e| matches!(e.view, View::Dialog(_)) && e.window().visible && e.window().accepts(&ctx.state.ui, px, py))
-                });
-                if let Some(furni) = dialog
-                    && let Some(e) = self.views.get(&furni)
-                    && e.window().drag_handle(px, py)
-                {
-                    self.drag = Some((furni, (px - e.window().origin.0, py - e.window().origin.1)));
-                }
             }
             Event::Release { .. } => {
-                self.drag = None;
-                self.configuration.release();
                 self.cutscenes().for_each(Cutscene::release);
                 if let Some((_, k)) = self.keyboard() {
                     k.release_mouse();
@@ -445,11 +428,6 @@ impl Module<Client> for WiredDialogs {
             Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
                 self.configuration.hover(px, py);
-                if let Some((furni, (dx, dy))) = self.drag
-                    && let Some(e) = self.views.get_mut(&furni)
-                {
-                    e.window_mut().origin = (px - dx, py - dy);
-                }
                 for e in self.views.values_mut().filter(|e| e.window().visible) {
                     match &mut e.view {
                         View::Cutscene(c) => c.hover(px, py),

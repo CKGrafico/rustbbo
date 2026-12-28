@@ -61,7 +61,6 @@ impl View {
 pub struct WiredRewards {
     store: Store,
     views: Vec<View>,
-    drag: Option<(i32, (i32, i32))>,
 }
 
 impl ModuleDef<Client> for WiredRewards {
@@ -153,27 +152,13 @@ impl Module<Client> for WiredRewards {
             }
             Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.views.clear();
-                self.drag = None;
             }
             &Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
-                if let Some((id, (dx, dy))) = self.drag
-                    && let Some(view) = self.views.iter_mut().find(|v| v.id == id)
-                {
-                    view.window.origin = (px - dx, py - dy);
-                }
                 for view in &mut self.views {
                     view.window.hover(px, py, false);
                 }
             }
-            &Event::Press { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                let ui = &ctx.state.ui;
-                if let Some(view) = self.views.iter().rev().find(|v| v.window.accepts(ui, px, py) && v.window.drag_handle(px, py)) {
-                    self.drag = Some((view.id, (px - view.window.origin.0, py - view.window.origin.1)));
-                }
-            }
-            Event::Release { .. } => self.drag = None,
             &Event::Click { x, y } => {
                 let (px, py) = (x as i32, y as i32);
                 let ui = &ctx.state.ui;

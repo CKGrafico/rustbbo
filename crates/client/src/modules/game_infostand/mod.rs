@@ -129,10 +129,6 @@ impl Module<Client> for Infostand {
                 self.pet.hover(x as i32, y as i32);
             }
             &Event::Click { x, y } if self.pet.training_click(ctx, x as i32, y as i32) => {}
-            &Event::Press { x, y } => {
-                self.pet.press(ctx, x as i32, y as i32);
-            }
-            Event::Release { .. } => self.pet.release(),
             &Event::Pet(PetRequest::Renamed { pet_id }) => self.pet.renamed(ctx, pet_id),
             &Event::PetTraining { open } => self.pet.training(ctx, open),
             &Event::Click { x, y } if self.user.is_open() => self.user.click(ctx, x as i32, y as i32),

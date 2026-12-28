@@ -14,10 +14,6 @@ impl Inventory {
         if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-            return;
-        }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Select(i)) => {
                 self.select_group(i);

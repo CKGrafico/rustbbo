@@ -43,7 +43,6 @@ pub struct Chests {
     settings: Option<ChestSettings>,
     notifications: Option<ChestNotifications>,
     upgrade: Option<UpgradeWindow>,
-    drag: Option<(i32, i32)>,
     focused: Option<&'static str>,
     dirty: bool,
 }
@@ -139,7 +138,6 @@ impl Chests {
         }
         self.active = 0;
         self.viewing = None;
-        self.drag = None;
         self.focused = None;
         if ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
             ctx.state.focus = None;
@@ -485,26 +483,9 @@ impl Module<Client> for Chests {
             }
             &Event::Press { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                for form in self.forms() {
-                    form.press(ctx, x, y);
-                }
-                if let Some(upgrade) = self.upgrade.as_mut() {
-                    upgrade.press(ctx, x, y);
-                }
                 let Some(view) = self.view.as_mut().filter(|_| self.viewing.is_some()) else { return };
                 if !view.bubble.contains(x, y) {
                     view.hide_bubble();
-                }
-                let w = &view.window;
-                self.drag = (w.accepts(&ctx.state.ui, x, y) && w.drag_handle(x, y)).then(|| (x - w.origin.0, y - w.origin.1));
-            }
-            Event::Release { .. } => {
-                self.drag = None;
-                for form in self.forms() {
-                    form.release();
-                }
-                if let Some(upgrade) = self.upgrade.as_mut() {
-                    upgrade.release();
                 }
             }
             &Event::Hover { x, y } => {
@@ -516,9 +497,6 @@ impl Module<Client> for Chests {
                     upgrade.hover(x, y);
                 }
                 let Some(view) = self.view.as_mut().filter(|_| self.viewing.is_some()) else { return };
-                if let Some((dx, dy)) = self.drag {
-                    view.window.origin = (x - dx, y - dy);
-                }
                 view.hover(x, y);
             }
             &Event::Wheel { steps, x, y } => {

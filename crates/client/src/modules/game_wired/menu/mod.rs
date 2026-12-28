@@ -69,7 +69,6 @@ pub struct WiredMenu {
     menu: Option<(secondary::Win, crate::windows::dropdown::DropPopup)>,
     field: Option<secondary::Field>,
     editing: Option<secondary::Win>,
-    drag: Option<(secondary::Win, i32, i32)>,
     bubbles: bubbles::Bubbles,
 }
 
@@ -92,7 +91,6 @@ impl Default for WiredMenu {
             menu: None,
             field: None,
             editing: None,
-            drag: None,
             bubbles: bubbles::Bubbles::default(),
         }
     }
@@ -346,12 +344,6 @@ impl Module<Client> for WiredMenu {
                         }
                     }
                     Some(win) => self.secondary_press(ctx, win, x, y),
-                }
-            }
-            Event::Release { .. } => {
-                self.drag = None;
-                if let Some(view) = self.view.as_mut() {
-                    view.release();
                 }
             }
             Event::Hover { x, y } => {

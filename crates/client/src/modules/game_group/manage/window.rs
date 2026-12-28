@@ -37,7 +37,6 @@ pub struct Manage {
     pub built: u32,
     pub dirty: bool,
     pub placed: bool,
-    pub drag: Option<(i32, i32)>,
     pub active: bool,
     pub vip: bool,
 }
@@ -61,7 +60,6 @@ impl Default for Manage {
             built: 0,
             dirty: false,
             placed: false,
-            drag: None,
             active: false,
             vip: false,
         }
@@ -111,7 +109,6 @@ impl Manage {
             w.visible = false;
         }
         self.popup = None;
-        self.drag = None;
         self.active = false;
         if ctx.state.focus.as_ref().is_some_and(|f| f.owner == super::NAME) {
             ctx.state.focus = None;

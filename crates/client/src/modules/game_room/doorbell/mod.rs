@@ -52,7 +52,6 @@ impl Ringing {
 pub struct RoomDoorbell {
     ringing: Ringing,
     window: Option<Window>,
-    drag: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for RoomDoorbell {
@@ -164,16 +163,6 @@ impl Module<Client> for RoomDoorbell {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Press { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                if let Some(w) = self.window.as_ref()
-                    && w.accepts(&ctx.state.ui, px, py)
-                    && w.drag_handle(px, py)
-                {
-                    self.drag = Some((px - w.origin.0, py - w.origin.1));
-                }
-            }
-            Event::Release { .. } => self.drag = None,
             Event::Wheel { steps, x, y } => {
                 if let Some(window) = self.window.as_mut().filter(|w| w.accepts(&ctx.state.ui, x as i32, y as i32)) {
                     panel::wheel(window, steps, x as i32, y as i32);
@@ -182,9 +171,6 @@ impl Module<Client> for RoomDoorbell {
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
                     let (px, py) = (x as i32, y as i32);
-                    if let Some((dx, dy)) = self.drag {
-                        w.origin = (px - dx, py - dy);
-                    }
                     w.hover(px, py, false);
                 }
             }

@@ -34,7 +34,6 @@ pub struct Achievements {
     view: Option<AchievementsView>,
     score: Option<i32>,
     dirty: bool,
-    drag: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for Achievements {
@@ -91,18 +90,8 @@ impl Achievements {
         self.apply(ctx, outcome);
     }
 
-    fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let Some(view) = self.view.as_ref().filter(|_| self.model.visible) else { return };
-        if view.window.accepts(&ctx.state.ui, x, y) && view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-        }
-    }
-
     fn hover(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut().filter(|_| self.model.visible) else { return };
-        if let Some((dx, dy)) = self.drag {
-            view.window.origin = (x - dx, y - dy);
-        }
         view.window.hover(x, y, false);
         let index = view.window.hit(x, y).and_then(|p| hovered_category(&p));
         view.hover(index);
@@ -152,8 +141,6 @@ impl Module<Client> for Achievements {
             Event::Progression(ProgressionItem::Achievements) => self.show(ctx, None),
             Event::RoomLeft => self.model.close(),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            Event::Release { .. } => self.drag = None,
             &Event::Hover { x, y } => self.hover(x as i32, y as i32),
             &Event::Wheel { steps, x, y } => {
                 if let Some(view) = self.view.as_mut().filter(|_| self.model.visible) {

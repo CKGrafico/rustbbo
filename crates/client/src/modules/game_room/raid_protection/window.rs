@@ -115,7 +115,6 @@ impl SettingsWindow {
     pub fn hide(&mut self) {
         self.menu = None;
         self.dialog.window.visible = false;
-        self.dialog.release();
     }
 
     pub fn shows(&self, room_id: i32) -> bool {
@@ -160,7 +159,7 @@ impl SettingsWindow {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.dialog.hover(x, y);
+        self.dialog.window.hover(x, y, false);
         if let Some(menu) = self.menu.as_mut() {
             menu.window.hover(x, y, false);
         }

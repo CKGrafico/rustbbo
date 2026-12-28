@@ -29,7 +29,6 @@ enum Stage {
 struct ThumbnailCamera {
     window: Window,
     stage: Stage,
-    drag: Option<(i32, i32)>,
 }
 
 #[derive(Default)]
@@ -63,7 +62,7 @@ impl RoomThumbnailCamera {
         let mut window = Window::new(boot.content.ui.camera.thumbnail.root.clone());
         window.arrange();
         window.center(ctx.state.screen.size());
-        self.camera = Some(ThumbnailCamera { window, stage: Stage::Aiming, drag: None });
+        self.camera = Some(ThumbnailCamera { window, stage: Stage::Aiming });
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -132,27 +131,10 @@ impl Module<Client> for RoomThumbnailCamera {
             Event::ClientLink(ref link) if link.split('/').take(2).eq(LINK.split('/')) => self.open(ctx),
             Event::RoomEntered { .. } | Event::RoomLeft => self.camera = None,
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(camera) = self.camera.as_mut()
-                    && camera.window.accepts(&ctx.state.ui, x, y)
-                    && camera.window.drag_handle(x, y)
-                {
-                    camera.drag = Some((x - camera.window.origin.0, y - camera.window.origin.1));
-                }
-            }
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(camera) = self.camera.as_mut() {
-                    if let Some((dx, dy)) = camera.drag {
-                        camera.window.origin = (x - dx, y - dy);
-                    }
                     camera.window.hover(x, y, false);
-                }
-            }
-            Event::Release { .. } => {
-                if let Some(camera) = self.camera.as_mut() {
-                    camera.drag = None;
                 }
             }
             _ => {}

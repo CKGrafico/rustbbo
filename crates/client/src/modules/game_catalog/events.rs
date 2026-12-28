@@ -95,13 +95,11 @@ impl Catalog {
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => {
-                self.club.release();
-                self.drag = None;
                 self.grabbed = None;
             }
             Event::Hover { x, y } => {
                 self.hover(ctx, x as i32, y as i32);
-                if self.other_visible() && self.drag.is_none() && self.grabbed.is_none() {
+                if self.other_visible() && self.grabbed.is_none() {
                     let other = self.other();
                     self.in_mode(ctx, other, |c, ctx| c.hover(ctx, x as i32, y as i32));
                 }

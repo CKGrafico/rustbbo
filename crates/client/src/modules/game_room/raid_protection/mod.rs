@@ -239,10 +239,6 @@ impl Module<Client> for RaidProtection {
         }
         let Some(window) = self.window.as_mut().filter(|window| window.dialog.window.visible) else { return };
         match *event {
-            Event::Press { x, y } => {
-                window.dialog.press(&ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Release { .. } => window.dialog.release(),
             Event::Hover { x, y } => window.hover(x as i32, y as i32),
             Event::Click { x, y } => match window.click(ctx, x as i32, y as i32) {
                 Some(Click::Save) => self.save(ctx),

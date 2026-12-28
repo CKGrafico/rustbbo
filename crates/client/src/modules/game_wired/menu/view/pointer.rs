@@ -24,10 +24,7 @@ impl View {
     }
 
     pub fn press(&mut self, env: &mut Env, x: i32, y: i32) {
-        if let Some(info) = self.error_info.as_ref().filter(|w| w.accepts(&env.ctx.state.ui, x, y)) {
-            if info.drag_handle(x, y) {
-                self.drag = Some((true, x - info.origin.0, y - info.origin.1));
-            }
+        if self.error_info.as_ref().is_some_and(|w| w.accepts(&env.ctx.state.ui, x, y)) {
             return;
         }
         if !self.window.accepts(&env.ctx.state.ui, x, y) {
@@ -35,9 +32,6 @@ impl View {
                 self.table_away(id);
             }
             return;
-        }
-        if self.window.drag_handle(x, y) {
-            self.drag = Some((false, x - self.window.origin.0, y - self.window.origin.1));
         }
         let path = self.window.hit(x, y).unwrap_or_default();
         let tab = self.active;
@@ -62,20 +56,7 @@ impl View {
         }
     }
 
-    pub fn release(&mut self) {
-        self.drag = None;
-    }
-
     pub fn hover(&mut self, x: i32, y: i32) {
-        match self.drag {
-            Some((true, dx, dy)) => {
-                if let Some(w) = self.error_info.as_mut() {
-                    w.origin = (x - dx, y - dy);
-                }
-            }
-            Some((false, dx, dy)) => self.window.origin = (x - dx, y - dy),
-            None => {}
-        }
         self.window.hover(x, y, false);
         if let Some(w) = self.error_info.as_mut() {
             w.hover(x, y, false);

@@ -27,7 +27,6 @@ pub struct FormWindow {
     window: Option<Window>,
     menu: Option<(ControlId, Window)>,
     focused: Option<ControlId>,
-    drag: Option<(i32, i32)>,
     visible: bool,
     dirty: bool,
     activate: bool,
@@ -52,7 +51,6 @@ impl FormWindow {
             window: None,
             menu: None,
             focused: None,
-            drag: None,
             visible: false,
             dirty: true,
             activate: false,
@@ -84,7 +82,6 @@ impl FormWindow {
     pub fn hide(&mut self, ctx: &mut Ctx) {
         self.visible = false;
         self.menu = None;
-        self.drag = None;
         self.blur(ctx);
     }
 
@@ -138,25 +135,11 @@ impl FormWindow {
         }
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        self.drag = self
-            .shown()
-            .filter(|w| w.accepts(&ctx.state.ui, x, y) && w.drag_handle(x, y))
-            .map(|w| (x - w.origin.0, y - w.origin.1));
-    }
-
-    pub fn release(&mut self) {
-        self.drag = None;
-    }
-
     pub fn hover(&mut self, x: i32, y: i32) {
         if let Some((_, menu)) = self.menu.as_mut() {
             menu.hover(x, y, false);
         }
         let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
-        if let Some((dx, dy)) = self.drag {
-            window.origin = (x - dx, y - dy);
-        }
         window.hover(x, y, false);
         let over = match window.hit(x, y).and_then(|p| Hit::from_path(&p)) {
             Some(Hit::Rule(id, part)) => Some((id, part)),
@@ -272,12 +255,11 @@ impl FormWindow {
             .with_value_icons(&ui.wired_value_icons.root);
         let mut layouter = Layouter::new(style, &mut env, &self.form, self.focused);
         let title = layouter.localize(&self.title);
-        let mut window = Window::new(layouter.titled(&title, &self.form.blocks, self.width, self.scroll));
-        match self.window.as_ref() {
-            Some(old) => {
-                window.origin = old.origin;
-                set_scroll_offset(&mut window, scroll_offset(old));
-            }
+        let root = layouter.titled(&title, &self.form.blocks, self.width, self.scroll);
+        let scrolled = self.window.as_ref().map(scroll_offset);
+        let mut window = Window::rebuilt(self.window.take(), root);
+        match scrolled {
+            Some(scrolled) => set_scroll_offset(&mut window, scrolled),
             None => {
                 window.center(state.screen.size());
                 match self.start {

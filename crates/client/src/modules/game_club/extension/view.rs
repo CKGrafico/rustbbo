@@ -142,7 +142,7 @@ impl ExtensionView {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.dialog.hover(x, y);
+        self.dialog.window.hover(x, y, false);
         let over = self.dialog.window.rect_of(LATER_REGION).is_some_and(|r| r.contains(x, y));
         if let Some(link) = self.dialog.window.node_mut(LATER_LINK) {
             color(link, if over { LINK_HOVER_COLOR } else { LINK_COLOR });

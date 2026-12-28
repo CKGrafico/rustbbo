@@ -34,7 +34,6 @@ impl Inventory {
                 self.click(ctx, x as i32, y as i32);
             }
             Event::Release { .. } => {
-                self.drag = None;
                 self.pressed = None;
                 self.pets.pressed = None;
                 self.bots.pressed = None;
@@ -59,8 +58,7 @@ impl Inventory {
                     popup.hover(x as i32, y as i32, false);
                 }
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-                if let Some((dx, dy)) = self.drag {
-                    view.window.origin = (x as i32 - dx, y as i32 - dy);
+                if view.window.is_moving() {
                     self.popup = None;
                 }
                 view.window.hover(x as i32, y as i32, false);

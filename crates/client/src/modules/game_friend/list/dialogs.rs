@@ -16,7 +16,6 @@ pub struct Dialog {
     pub kind: DialogKind,
     pub window: Window,
     pub placed: bool,
-    pub drag: Option<(i32, i32)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,13 +47,13 @@ pub fn remove_info(names: &str, text: impl Fn(&str) -> String) -> String {
 }
 
 pub fn remove(window: Window, ids: Vec<i32>) -> Dialog {
-    Dialog { kind: DialogKind::Remove { ids }, window, placed: false, drag: None }
+    Dialog { kind: DialogKind::Remove { ids }, window, placed: false }
 }
 
 pub fn invite(layouts: &FriendListLayouts, ids: Vec<i32>, text: impl Fn(&str) -> String) -> Dialog {
     let mut window = frame(&layouts.invite_confirm.root);
     window.caption("invite_summary", text("friendlist.invite.summary").fill_param("count", &ids.len().to_string()));
-    Dialog { kind: DialogKind::Invite { ids, message: String::new() }, window, placed: false, drag: None }
+    Dialog { kind: DialogKind::Invite { ids, message: String::new() }, window, placed: false }
 }
 
 impl Dialog {

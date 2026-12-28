@@ -9,7 +9,7 @@ use super::shelf::Shelf;
 use super::shop::{Problem, Shop, packed_picture};
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::host::{Ctx, Event, State};
-use crate::windows::panel::{Drag, clicked, is_close};
+use crate::windows::panel::{clicked, is_close};
 
 const VIEW: &str = "plugin_picture";
 const WHOLE: &str = "whole";
@@ -84,7 +84,6 @@ pub struct Gallery {
 
 struct Viewer {
     window: Window,
-    drag: Drag,
     asset: String,
     arriving: Option<Arriving>,
 }
@@ -191,11 +190,10 @@ impl Gallery {
 
     pub fn takes(&mut self, ctx: &mut Ctx, event: &Event) -> bool {
         let Some(viewer) = &mut self.viewer else { return false };
-        let (window, drag) = (&mut viewer.window, &mut viewer.drag);
+        let window = &mut viewer.window;
         match *event {
-            Event::Press { x, y } => return drag.press(window, &ctx.state.ui, x as i32, y as i32),
-            Event::Hover { x, y } => drag.hover(window, x as i32, y as i32),
-            Event::Release { .. } => drag.release(),
+            Event::Press { x, y } => return window.accepts(&ctx.state.ui, x as i32, y as i32),
+            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => {
                 let Some(path) = clicked(window, &ctx.state.ui, x as i32, y as i32) else { return false };
                 if is_close(&path) {
@@ -223,7 +221,7 @@ impl Viewer {
         window.arrange();
         window.center(desktop);
         state.ui.activate(window.id());
-        Some(Self { window, drag: Drag::default(), asset, arriving: Some(picture.get(shop, times)) })
+        Some(Self { window, asset, arriving: Some(picture.get(shop, times)) })
     }
 
     fn follow(&mut self, assets: &mut AssetStore) -> bool {

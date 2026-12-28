@@ -59,7 +59,6 @@ pub enum Click {
 
 pub struct AreaHideWindow {
     pub window: Window,
-    pub drag: Option<(i32, i32)>,
     pub furni_id: i32,
     pub data: AreaHideData,
     pub selecting: bool,
@@ -78,7 +77,6 @@ impl AreaHideWindow {
         window.center(screen);
         Self {
             window,
-            drag: None,
             furni_id,
             data,
             selecting: false,

@@ -112,7 +112,6 @@ impl EditorWindow {
     }
 
     pub fn hide(&mut self) {
-        self.dialog.release();
         self.dialog.window.visible = false;
     }
 

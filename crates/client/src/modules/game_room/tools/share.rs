@@ -45,7 +45,6 @@ pub fn thumbnail_url(variables: &Variables, room: &EnteredRoom) -> String {
 
 pub struct ShareWindow {
     pub window: Window,
-    pub drag: Option<(i32, i32)>,
 }
 
 impl ShareWindow {
@@ -59,7 +58,7 @@ impl ShareWindow {
         }
         window.arrange();
         window.center(screen);
-        Self { window, drag: None }
+        Self { window }
     }
 }
 

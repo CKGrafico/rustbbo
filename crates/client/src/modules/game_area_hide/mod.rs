@@ -128,25 +128,9 @@ impl Module<Client> for AreaHide {
             Event::Click { x, y } => {
                 self.click(ctx, x as i32, y as i32);
             }
-            Event::Press { x, y } => {
-                if let Some(v) = self.view.as_mut()
-                    && v.window.accepts(&ctx.state.ui, x as i32, y as i32)
-                    && v.window.drag_handle(x as i32, y as i32)
-                {
-                    v.drag = Some((x as i32 - v.window.origin.0, y as i32 - v.window.origin.1));
-                }
-            }
-            Event::Release { .. } => {
-                if let Some(v) = self.view.as_mut() {
-                    v.drag = None;
-                }
-            }
             Event::Hover { x, y } => {
                 if let Some(v) = self.view.as_mut() {
                     let (px, py) = (x as i32, y as i32);
-                    if let Some((dx, dy)) = v.drag {
-                        v.window.origin = (px - dx, py - dy);
-                    }
                     v.window.hover(px, py, false);
                 }
             }

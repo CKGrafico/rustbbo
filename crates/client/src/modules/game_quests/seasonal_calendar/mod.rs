@@ -18,7 +18,7 @@ use self::promo::BUY;
 use super::locale::Locale;
 use super::{CALENDAR_ENABLED, QuestsEvent};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 
 const DATE_CHECK_SECONDS: f64 = 300.0;
 const MSECS: f64 = 1000.0;
@@ -50,7 +50,6 @@ fn today() -> i8 {
 #[derive(Default)]
 pub struct SeasonalCalendar {
     calendar: Option<Calendar>,
-    drag: Drag,
     date: Option<DateCheck>,
     greeted: bool,
     opening: bool,
@@ -153,7 +152,7 @@ impl SeasonalCalendar {
 
     fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let Some(calendar) = self.calendar.as_mut().filter(|calendar| calendar.window.visible) else { return };
-        if self.drag.press(&calendar.window, &ctx.state.ui, x, y)
+        if calendar.window.accepts(&ctx.state.ui, x, y)
             && let Some(path) = calendar.window.hit(x, y)
         {
             calendar.press(&path);
@@ -162,7 +161,7 @@ impl SeasonalCalendar {
 
     fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let Some(calendar) = self.calendar.as_mut().filter(|calendar| calendar.window.visible) else { return };
-        self.drag.hover(&mut calendar.window, x, y);
+        calendar.window.hover(x, y, false);
         let path = calendar.window.accepts(&ctx.state.ui, x, y).then(|| calendar.window.hit(x, y)).flatten().unwrap_or_default();
         calendar.hover(&path);
     }
@@ -183,7 +182,6 @@ impl Module<Client> for SeasonalCalendar {
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => {
-                self.drag.release();
                 if let Some(calendar) = self.shown() {
                     calendar.release();
                 }

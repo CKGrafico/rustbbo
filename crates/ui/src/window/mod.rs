@@ -11,9 +11,11 @@ use crate::text::TextStyles;
 use crate::tooltip::Hint;
 use crate::wording::Wording;
 use lift::{Hit, LiftDrag};
+use moving::Moving;
 use scale::ScaleDrag;
 
 mod lift;
+mod moving;
 mod press;
 mod routes;
 mod scale;
@@ -181,6 +183,8 @@ pub struct Window {
     id: WindowId,
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
+    moving: Option<Moving>,
+    moved: (i32, i32),
     resized: (i32, i32),
     is_scrolled: bool,
     pressed: Option<(Vec<usize>, State)>,
@@ -223,12 +227,24 @@ impl Window {
             id: WindowId::next(),
             lift: None,
             scale: None,
+            moving: None,
+            moved: (0, 0),
             resized: (0, 0),
             is_scrolled: false,
             pressed: None,
             scratch: Vec::new(),
             settled: None,
             worded: None,
+        }
+    }
+
+    pub fn rebuilt(old: Option<Self>, root: Node) -> Self {
+        match old {
+            Some(mut window) => {
+                window.replace_root(root);
+                window
+            }
+            None => Self::new(root),
         }
     }
 
@@ -253,6 +269,7 @@ impl Window {
     pub fn replace_root(&mut self, root: Node) {
         self.root = Tree::new(root);
         self.lift = None;
+        self.moving = self.moving.take().filter(Moving::is_of_the_window);
         self.pressed = None;
     }
 
@@ -380,16 +397,6 @@ impl Window {
         scrolled
     }
 
-    pub fn drag_handle(&self, x: i32, y: i32) -> bool {
-        if !self.visible || !self.reached(x, y) {
-            return false;
-        }
-        let Some(drag) = target::under(&self.root, self.origin, self.within((x, y))).and_then(|t| target::drag_target(&self.root, &t)) else {
-            return false;
-        };
-        !scrollbar::is_lift(scrollbar::at_path(&self.root, &drag))
-    }
-
     pub fn arrange(&mut self) {
         arrange::bind_scrollbars(&mut self.root);
         arrange::arrange(&mut self.root);
@@ -404,8 +411,13 @@ impl Window {
         if !self.visible {
             self.lift = None;
             self.scale = None;
+            self.moving = None;
             self.pressed = None;
             return;
+        }
+        if let Some(moving) = self.moving.take().filter(|_| frame.down) {
+            self.follow(&moving, frame.mouse);
+            self.moving = Some(moving);
         }
         let mouse = self.within(frame.mouse);
         if self.scale.is_some() {
@@ -425,11 +437,13 @@ impl Window {
         if let Some((x, y)) = frame.pressed
             && frame.receives(self.id, x, y)
         {
-            let (x, y) = self.within((x, y));
+            let pressed = (x, y);
+            let (x, y) = self.within(pressed);
             let target = target::under(&self.root, self.origin, (x, y));
             if let Some(t) = &target {
                 frame.activate_pressed(self.id);
                 self.scale = ScaleDrag::begin(&self.root, t, (x, y));
+                self.moving = self.begin_move(t, pressed);
                 if let Some(element) = press::rect_at(&self.root, self.origin, t) {
                     frame.hold(self.id, self.enlarged(element));
                 }
@@ -493,8 +507,9 @@ impl Window {
         let x = b.x.min(desktop.0 - b.w).max(0);
         let y = b.y.min(desktop.1 - b.h).max(0);
         if (x, y) != (b.x, b.y) {
-            self.root.rect.x += x - b.x;
-            self.root.rect.y += y - b.y;
+            let by = (x - b.x, y - b.y);
+            self.origin = (self.origin.0 + by.0, self.origin.1 + by.1);
+            self.moved = (self.moved.0 + by.0, self.moved.1 + by.1);
         }
     }
 

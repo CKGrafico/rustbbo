@@ -2,7 +2,7 @@ use ui::layout::TOOL_TIP_CAPTION;
 use ui::window::{Frame, Window};
 
 use crate::scene::unit_rect::UnitRect;
-use crate::windows::panel::{Drag, clicked, has};
+use crate::windows::panel::{clicked, has};
 
 const TEXT: &str = "text";
 const PROFILE: &str = "profile_region";
@@ -46,7 +46,6 @@ pub struct Card {
     pub request_id: i32,
     pub user_id: i32,
     pub window: Window,
-    drag: Drag,
     placed: bool,
     hovered: bool,
     pressed: bool,
@@ -60,7 +59,7 @@ impl Card {
             profile.vars.insert(TIP_DELAY.into(), TIP_DELAY_MS.into());
         }
         window.visible = false;
-        Self { request_id, user_id, window, drag: Drag::default(), placed: false, hovered: false, pressed: false }
+        Self { request_id, user_id, window, placed: false, hovered: false, pressed: false }
     }
 
     pub fn is_held(&self) -> bool {
@@ -72,16 +71,15 @@ impl Card {
     }
 
     pub fn press(&mut self, ui: &Frame, x: i32, y: i32) {
-        self.pressed = self.drag.press(&self.window, ui, x, y);
+        self.pressed = self.window.accepts(ui, x, y);
     }
 
     pub fn release(&mut self) {
         self.pressed = false;
-        self.drag.release();
     }
 
     pub fn hover(&mut self, ui: &Frame, x: i32, y: i32) {
-        self.drag.hover(&mut self.window, x, y);
+        self.window.hover(x, y, false);
         self.hovered = self.window.accepts(ui, x, y);
         let path = if self.hovered { self.window.hit(x, y).unwrap_or_default() } else { Vec::new() };
         if let Some(text) = self.window.node_mut(TEXT) {

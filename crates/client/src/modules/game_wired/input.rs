@@ -199,21 +199,10 @@ impl Wired {
             && self.enabled(id)
         {
             self.press_floor(ctx, id, x, y);
-            return;
-        }
-        if window.drag_handle(x, y) {
-            self.drag = Some((surface, (x - window.origin.0, y - window.origin.1)));
         }
     }
 
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        if let Some((surface, (dx, dy))) = self.drag
-            && let Some(window) = self.surface_mut(surface)
-        {
-            let from = window.origin;
-            window.origin = (x - dx, y - dy);
-            self.move_popups(ctx, surface, (x - dx - from.0, y - dy - from.1));
-        }
         if let Some(id) = self.knob {
             self.drag_knob(id, x);
         }

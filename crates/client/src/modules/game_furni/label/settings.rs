@@ -30,7 +30,6 @@ pub enum Click {
 pub struct LabelSettings {
     pub window: Window,
     pub popup: Option<DropPopup>,
-    pub drag: Option<(i32, i32)>,
     furni_id: i32,
     always_open: bool,
 }
@@ -73,7 +72,7 @@ impl LabelSettings {
         dropdown::populate(&mut window, VISIBILITY_MENU, visibility, selection);
         window.arrange();
         window.center(screen);
-        let mut settings = Self { window, popup: None, drag: None, furni_id, always_open: data.always_open };
+        let mut settings = Self { window, popup: None, furni_id, always_open: data.always_open };
         settings.update_color_preview();
         settings.update_always_open_availability();
         settings

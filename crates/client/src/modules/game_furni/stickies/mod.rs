@@ -173,26 +173,9 @@ impl Module<Client> for Stickies {
                     f.insert("\r");
                 }
             }
-            &Event::Press { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                for view in [self.spam_wall.as_mut(), self.furni.as_mut()].into_iter().flatten() {
-                    if view.window.accepts(&ctx.state.ui, px, py) && view.window.drag_handle(px, py) {
-                        view.drag = Some((px - view.window.origin.0, py - view.window.origin.1));
-                        break;
-                    }
-                }
-            }
-            Event::Release { .. } => {
-                for view in [self.spam_wall.as_mut(), self.furni.as_mut()].into_iter().flatten() {
-                    view.drag = None;
-                }
-            }
             &Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
                 for view in [self.spam_wall.as_mut(), self.furni.as_mut()].into_iter().flatten() {
-                    if let Some((dx, dy)) = view.drag {
-                        view.window.origin = (px - dx, py - dy);
-                    }
                     view.window.hover(px, py, false);
                 }
             }

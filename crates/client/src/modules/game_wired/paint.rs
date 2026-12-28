@@ -8,7 +8,7 @@ use super::form::{self, Control, ControlId};
 use super::hit::Hit;
 use super::layout::{self, Layouter};
 use super::style::WiredStyle;
-use super::surfaces::{Placement, scroll_offset, set_scroll_offset};
+use super::surfaces::{Placement, Surface, scroll_offset, set_scroll_offset};
 use super::{Wired, fx_preview, glow};
 use crate::host::{Ctx, Frame};
 use crate::imaging::portrait::Faces;
@@ -62,7 +62,7 @@ impl Wired {
                 (None, None) => ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2),
             };
             let scrolled = self.window.as_ref().map_or(0, scroll_offset);
-            let mut window = Window::new(root);
+            let mut window = Window::rebuilt(self.window.take(), root);
             window.origin = origin;
             if scrolled > 0 {
                 set_scroll_offset(&mut window, scrolled);
@@ -82,7 +82,7 @@ impl Wired {
                 let centre = Placement { origin: ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2), scroll: 0 };
                 let placement =
                     self.detached[i].as_ref().map(Placement::of).or(self.placements[i].filter(|_| !d.recentered)).unwrap_or(centre);
-                let mut window = Window::new(root);
+                let mut window = Window::rebuilt(self.detached[i].take(), root);
                 window.origin = placement.origin;
                 if placement.scroll > 0 {
                     set_scroll_offset(&mut window, placement.scroll);
@@ -143,12 +143,16 @@ impl Wired {
         }
         let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).chain(floor_bitmap.named()).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
-        let detached = self.detached.iter_mut().flatten();
-        for window in [self.window.as_mut()].into_iter().flatten().chain(detached).chain(
-            [self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window), self.hierarchy_popup.as_mut().map(|(_, w)| w)]
-                .into_iter()
-                .flatten(),
-        ) {
+        for surface in std::iter::once(Surface::Main).chain((0..self.detached.len()).map(Surface::Detached)) {
+            let Some(window) = self.surface_mut(surface) else { continue };
+            painter.window(window, &mut state.ui);
+            if let Some(by) = window.take_move() {
+                self.move_popups(surface, by);
+            }
+        }
+        let popups =
+            [self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window), self.hierarchy_popup.as_mut().map(|(_, w)| w)];
+        for window in popups.into_iter().flatten() {
             painter.window(window, &mut state.ui);
         }
         let pointed = self.window.as_ref().filter(|window| state.ui.topmost(window.id(), state.ui.mouse.0, state.ui.mouse.1));

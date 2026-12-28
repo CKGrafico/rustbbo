@@ -100,7 +100,6 @@ impl Seen {
 pub struct Settings {
     view: Option<SettingsWindow>,
     popup: Option<DropPopup>,
-    drag: panel::Drag,
     sliding: Option<Slider>,
     account: Account,
     devices: Vec<String>,
@@ -321,8 +320,6 @@ impl Settings {
         if let Some(Click::Slider(slider)) = pressed {
             self.sliding = Some(slider);
             self.slide(ctx, x, Stage::Moving);
-        } else {
-            self.drag.press(&view.window, &ctx.state.ui, x, y);
         }
     }
 
@@ -332,7 +329,7 @@ impl Settings {
             popup.window.hover(x, y, false);
         }
         if let Some(view) = self.view.as_mut() {
-            self.drag.hover(&mut view.window, x, y);
+            view.window.hover(x, y, false);
         }
     }
 
@@ -464,7 +461,6 @@ impl Module<Client> for Settings {
             &Event::Release { x, .. } => {
                 self.slide(ctx, x as i32, Stage::Settled);
                 self.sliding = None;
-                self.drag.release();
             }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Wheel { steps, x, y } => {

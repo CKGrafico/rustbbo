@@ -54,7 +54,6 @@ pub struct Camera {
     lab: Option<PhotoLab>,
     dialog: Option<PurchaseDialog>,
     rendered: Canvas,
-    drag: Option<(Part, i32, i32)>,
 }
 
 impl Default for Camera {
@@ -71,7 +70,6 @@ impl Default for Camera {
             lab: None,
             dialog: None,
             rendered: Canvas::new("rendered"),
-            drag: None,
         }
     }
 }

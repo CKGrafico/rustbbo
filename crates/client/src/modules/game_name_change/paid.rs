@@ -41,7 +41,6 @@ pub struct Paid {
     pending_release: Option<i32>,
     pub placed: bool,
     pub activate: bool,
-    pub drag: Option<(i32, i32)>,
 }
 
 fn own_name(ctx: &Ctx) -> String {
@@ -201,7 +200,6 @@ impl Paid {
     pub fn close(&mut self, ctx: &mut Ctx) {
         self.showing_reservations = false;
         self.view = None;
-        self.drag = None;
         self.input.clear();
         if ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, NAME_FIELD)) {
             ctx.state.focus = None;
@@ -462,25 +460,18 @@ impl Paid {
         true
     }
 
-    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
+    pub fn press(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut() else { return };
         let on_link = view.window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "name_rules"));
         if view.tip.visible && !on_link && !view.tip.contains(x, y) {
             view.tip.visible = false;
         }
-        if view.window.visible && view.window.accepts(&ctx.state.ui, x, y) && view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-        }
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut() else { return };
-        if let Some((dx, dy)) = self.drag {
-            let origin = (x - dx, y - dy);
-            if origin != view.window.origin {
-                view.window.origin = origin;
-                view.tip.visible = false;
-            }
+        if view.window.is_moving() {
+            view.tip.visible = false;
         }
         view.window.hover(x, y, false);
         view.tip.hover(x, y, false);

@@ -33,7 +33,6 @@ struct Shown {
 #[derive(Default)]
 pub struct UpdateWindows {
     shown: Option<Shown>,
-    drag: panel::Drag,
 }
 
 impl ModuleDef<Client> for UpdateWindows {
@@ -94,7 +93,6 @@ impl UpdateWindows {
             return;
         }
         let prompt = prompt.cloned();
-        self.drag.release();
         self.shown = prompt.and_then(|prompt| open(state, prompt));
         if let Some(shown) = self.shown.as_ref().filter(|shown| shown.place == Place::Middle) {
             state.ui.activate(shown.window.id());
@@ -121,17 +119,11 @@ impl Module<Client> for UpdateWindows {
                 let next = state.updates.request(request, &mut state.options.updates);
                 go_on(state, next);
             }
-            Event::Press { x, y } => {
-                if let Some(shown) = &self.shown {
-                    self.drag.press(&shown.window, &state.ui, x as i32, y as i32);
-                }
-            }
             Event::Hover { x, y } => {
                 if let Some(shown) = &mut self.shown {
-                    self.drag.hover(&mut shown.window, x as i32, y as i32);
+                    shown.window.hover(x as i32, y as i32, false);
                 }
             }
-            Event::Release { .. } => self.drag.release(),
             Event::Wheel { steps, x, y } => {
                 if let Some(shown) = &mut self.shown {
                     panel::wheel(&mut shown.window, steps, x as i32, y as i32);

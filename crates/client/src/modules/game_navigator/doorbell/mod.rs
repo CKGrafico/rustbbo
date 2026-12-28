@@ -69,7 +69,6 @@ impl Visitor {
 pub struct Doorbell {
     visitor: Option<Visitor>,
     alert: Option<Window>,
-    drag: Option<(bool, i32, i32)>,
 }
 
 impl ModuleDef<Client> for Doorbell {
@@ -194,24 +193,9 @@ impl Module<Client> for Doorbell {
             Event::NavigatorAlert { title, text } => self.show_alert(ctx, title, text),
             Event::RoomEntered { .. } => self.alert = None,
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Press { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                let ui = &ctx.state.ui;
-                let hit = self.windows().find(|(_, w)| w.visible && w.accepts(ui, px, py) && w.drag_handle(px, py)).map(|(alert, w)| (alert, w.origin));
-                if let Some((alert, origin)) = hit {
-                    self.drag = Some((alert, px - origin.0, py - origin.1));
-                }
-            }
-            Event::Release { .. } => self.drag = None,
             &Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
-                let drag = self.drag;
-                for (alert, w) in self.windows() {
-                    if let Some((which, dx, dy)) = drag
-                        && which == alert
-                    {
-                        w.origin = (px - dx, py - dy);
-                    }
+                for (_, w) in self.windows() {
                     w.hover(px, py, false);
                 }
             }

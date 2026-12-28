@@ -124,21 +124,7 @@ impl RoomSettings {
         }
     }
 
-    pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let frame = &ctx.state.ui;
-        let windows =
-            [self.confirm.as_ref().map(|c| &c.window), self.editor.as_ref().map(|e| &e.form.window), self.info.as_ref().map(|i| &i.window)];
-        if let Some(window) = windows.into_iter().flatten().find(|w| w.accepts(frame, x, y) && w.drag_handle(x, y)) {
-            self.drag = Some((window.id(), x - window.origin.0, y - window.origin.1));
-        }
-    }
-
     pub(super) fn hover(&mut self, x: i32, y: i32) {
-        if let Some((id, dx, dy)) = self.drag {
-            for window in self.windows_mut().filter(|w| w.id() == id) {
-                window.origin = (x - dx, y - dy);
-            }
-        }
         for window in self.windows_mut() {
             window.hover(x, y, false);
         }

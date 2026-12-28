@@ -186,12 +186,19 @@ fn the_scrollbar_lift_takes_the_press_instead_of_the_window_drag() {
         </children></frame></window></layout>"#;
     let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
     w.origin = (10, 10);
-    assert!(w.drag_handle(60, 15));
-    assert!(!w.drag_handle(195, 40));
-    assert!(!w.drag_handle(60, 60));
-    let mut frame = Frame::default();
-    frame.press(60, 60);
-    w.pointer(&mut frame);
+    let press = |w: &mut Window, (x, y): (i32, i32)| {
+        let mut frame = Frame::default();
+        frame.press(x, y);
+        w.pointer(&mut frame);
+        frame
+    };
+    let is_dragged = |at: (i32, i32)| {
+        let mut pressed = w.clone();
+        press(&mut pressed, at);
+        pressed.is_moving()
+    };
+    assert_eq!([(60, 15), (195, 40), (60, 60)].map(is_dragged), [true, false, false]);
+    let mut frame = press(&mut w, (60, 60));
     w.claim(&mut frame, 0..0);
     frame.end();
     assert!(w.accepts(&frame, 60, 60));
@@ -350,18 +357,18 @@ fn draggable_windows_stay_inside_the_desktop() {
     };
     let mut w = window(950, -20, crate::param::DRAG_TARGET);
     w.keep_inside((1000, 600));
-    assert_eq!((w.root.rect.x, w.root.rect.y), (900, 0));
+    assert_eq!((w.bounds().x, w.bounds().y), (900, 0));
     w.keep_inside((0, 0));
-    assert_eq!((w.root.rect.x, w.root.rect.y), (900, 0));
+    assert_eq!((w.bounds().x, w.bounds().y), (900, 0));
     w.keep_inside((80, 40));
-    assert_eq!((w.root.rect.x, w.root.rect.y), (0, 0));
+    assert_eq!((w.bounds().x, w.bounds().y), (0, 0));
     let mut hud = window(950, -1, 0);
     hud.keep_inside((1000, 600));
-    assert_eq!((hud.root.rect.x, hud.root.rect.y), (950, -1));
+    assert_eq!((hud.bounds().x, hud.bounds().y), (950, -1));
     let mut anchored = window(1100, 0, crate::param::DRAG_TARGET);
     anchored.anchored = true;
     anchored.keep_inside((1000, 600));
-    assert_eq!(anchored.root.rect.x, 1100);
+    assert_eq!(anchored.bounds().x, 1100);
 }
 
 #[test]

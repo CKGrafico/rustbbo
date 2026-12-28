@@ -161,7 +161,6 @@ impl OverviewWindow {
 
     pub fn hide(&mut self) {
         self.dialog.window.visible = false;
-        self.dialog.release();
     }
 
     pub fn show_section(&mut self, section: GroupSection, texts: &Variables) {
@@ -210,7 +209,7 @@ impl OverviewWindow {
     }
 
     pub fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        self.dialog.hover(x, y);
+        self.dialog.window.hover(x, y, false);
         let path = self.dialog.clicked(&ctx.state.ui, x, y).unwrap_or_default();
         let hovered = section_at(&path).map(Hovered::Section).or_else(|| named(&path, CREATE).then_some(Hovered::Create));
         if hovered == self.hovered {

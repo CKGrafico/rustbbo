@@ -51,7 +51,6 @@ pub struct Panel {
     pub window: Window,
     pub labels: HtmlLabels,
     layer: Layer,
-    grab: Option<(i32, i32)>,
     placement: Placement,
     fitted: (i32, i32),
     unsettled: bool,
@@ -87,7 +86,6 @@ impl Panel {
             window,
             labels: HtmlLabels::default(),
             layer: Layer::Window,
-            grab: None,
             placement: Placement::Settled,
             fitted: (0, 0),
             unsettled: true,
@@ -205,20 +203,7 @@ impl Panel {
 
     pub fn clicked(&mut self, ui: &ui::window::Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if self.layer == Layer::Window && self.window.accepts(ui, x, y) && self.window.drag_handle(x, y) {
-                    self.grab = Some((x - self.window.origin.0, y - self.window.origin.1));
-                }
-            }
-            Event::Release { .. } => self.grab = None,
-            Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some((dx, dy)) = self.grab {
-                    self.window.origin = (x - dx, y - dy);
-                }
-                self.window.hover(x, y, false);
-            }
+            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => {
                 if self.window.accepts(ui, x as i32, y as i32) {
                     wheel(&mut self.window, steps, x as i32, y as i32);

@@ -117,7 +117,6 @@ pub struct Catalog {
     direction: i32,
     rotatable: Option<bool>,
     product_image: StillImage,
-    drag: Option<(i32, i32)>,
     dirty: bool,
     requested_page: Option<Requested>,
     asked_purchase: Option<i32>,

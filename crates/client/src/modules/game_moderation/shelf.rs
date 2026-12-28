@@ -6,7 +6,7 @@ use super::event::{Anchor, Side};
 use super::look::Look;
 use crate::host::{Ctx, Event, Frame};
 use crate::windows::WindowPainter;
-use crate::windows::panel::{self, Drag};
+use crate::windows::panel;
 
 const GAP: i32 = 5;
 
@@ -29,7 +29,6 @@ pub struct Click {
 
 struct Shelved<T> {
     tool: T,
-    drag: Drag,
 }
 
 pub struct Shelf<T> {
@@ -80,7 +79,7 @@ impl<T: Tool> Shelf<T> {
     }
 
     pub fn put(&mut self, tool: T) {
-        self.open.push(Shelved { tool, drag: Drag::default() });
+        self.open.push(Shelved { tool });
     }
 
     pub fn show(&mut self, mut tool: T, anchor: Option<Anchor>, desktop: (i32, i32)) {
@@ -112,16 +111,11 @@ impl<T: Tool> Shelf<T> {
 
     pub fn handle(&mut self, desktop: &Desktop, event: &Event) -> Option<Click> {
         match *event {
-            Event::Press { x, y } => {
-                let pressed = |shelved: &mut Shelved<T>| shelved.drag.press(shelved.tool.window(), desktop, x as i32, y as i32);
-                self.open.iter_mut().any(pressed);
-            }
             Event::Hover { x, y } => {
-                for shelved in &mut self.open {
-                    shelved.drag.hover(shelved.tool.window_mut(), x as i32, y as i32);
+                for tool in self.iter_mut() {
+                    tool.window_mut().hover(x as i32, y as i32, false);
                 }
             }
-            Event::Release { .. } => self.open.iter_mut().for_each(|shelved| shelved.drag.release()),
             Event::Wheel { steps, x, y } => {
                 for tool in self.iter_mut().filter(|tool| tool.window().accepts(desktop, x as i32, y as i32)) {
                     panel::wheel(tool.window_mut(), steps, x as i32, y as i32);

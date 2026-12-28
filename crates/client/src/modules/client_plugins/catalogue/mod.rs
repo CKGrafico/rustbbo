@@ -28,7 +28,6 @@ pub struct Catalogue {
     search: String,
     furni: Vec<Item>,
     found: Vec<Found>,
-    drag: panel::Drag,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,11 +171,7 @@ impl Module<Client> for Catalogue {
         }
         let Some(view) = &mut self.view else { return };
         match *event {
-            Event::Press { x, y } => {
-                self.drag.press(&view.window, &ctx.state.ui, x as i32, y as i32);
-            }
-            Event::Hover { x, y } => self.drag.hover(&mut view.window, x as i32, y as i32),
-            Event::Release { .. } => self.drag.release(),
+            Event::Hover { x, y } => view.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => {
                 if view.window.accepts(&ctx.state.ui, x as i32, y as i32) {
                     panel::wheel(&mut view.window, steps, x as i32, y as i32);

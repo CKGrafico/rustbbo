@@ -29,7 +29,6 @@ pub struct Earnings {
     view: Option<EarningsView>,
     placed: bool,
     activate: bool,
-    drag: Option<(i32, i32)>,
     status_seen: bool,
     indicator: bool,
 }
@@ -77,7 +76,6 @@ impl Earnings {
 
     fn close(&mut self) {
         self.view = None;
-        self.drag = None;
     }
 
     fn on_status(&mut self, ctx: &mut Ctx, status: IncomeRewardStatus) {
@@ -162,19 +160,9 @@ impl Module<Client> for Earnings {
             Event::ClientLink(link) if opens_vault(link) => self.show(ctx),
             Event::Confirmed(ConfirmAction::ClaimIncomeReward(category)) => self.perform_claim(ctx, *category),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Press { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(w) = self.view.as_ref().map(|v| &v.window).filter(|w| w.drag_handle(x, y)) {
-                    self.drag = Some((x - w.origin.0, y - w.origin.1));
-                }
-            }
-            Event::Release { .. } => self.drag = None,
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(w) = self.view.as_mut().map(|v| &mut v.window) {
-                    if let Some((dx, dy)) = self.drag {
-                        w.origin = (x - dx, y - dy);
-                    }
                     w.hover(x, y, false);
                 }
             }

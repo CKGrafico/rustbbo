@@ -179,16 +179,12 @@ impl ClubPages {
     }
 
     pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) -> bool {
-        self.dialogs().any(|d| d.press(&ctx.state.ui, x, y))
-    }
-
-    pub fn release(&mut self) {
-        self.dialogs().for_each(Dialog::release);
+        self.dialogs().any(|d| d.window.accepts(&ctx.state.ui, x, y))
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
         for dialog in self.dialogs() {
-            dialog.hover(x, y);
+            dialog.window.hover(x, y, false);
         }
     }
 
