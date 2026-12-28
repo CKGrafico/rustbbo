@@ -114,6 +114,9 @@ jobs:
         env:
           OUTPUT: RELEASE_NOTES.md
 
+      - name: Add the notes in other languages
+        run: bash .github/translated-notes.sh "$TAG" RELEASE_NOTES.md
+
       - name: Full changelog
         uses: orhun/git-cliff-action@v4
         with:

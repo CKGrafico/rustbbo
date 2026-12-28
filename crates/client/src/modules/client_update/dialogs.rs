@@ -114,7 +114,7 @@ impl Writer<'_> {
         let yes = if release.archive.is_ok() { texts.download } else { texts.web_page };
         let buttons = [("no", texts.not_now), ("other", texts.skip), ("yes", yes)];
         let mut dialog = self.dialog(DETAILS, self.named(texts.details, release.version), detail, &buttons);
-        let notes = if release.notes.is_empty() { texts.no_notes.into() } else { release.notes.clone() };
+        let notes = Some(release.notes_in(texts.language)).filter(|notes| !notes.is_empty()).unwrap_or_else(|| texts.no_notes.into());
         let versions = self.named(texts.available_detail, release.version);
         dialog.captions.extend([("versions", versions), ("notes_title", texts.notes.into()), ("notes", notes)]);
         dialog

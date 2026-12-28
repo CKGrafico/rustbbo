@@ -5,6 +5,7 @@ use super::source;
 use crate::releases;
 
 const LONGEST_NOTES: usize = 6000;
+const SECTION: &str = "## ";
 const HASH: &str = "sha256:";
 const HASH_DIGITS: usize = 64;
 
@@ -26,6 +27,27 @@ pub struct Release {
     pub version: Version,
     pub notes: String,
     pub archive: Result<Archive, Obstacle>,
+}
+
+impl Release {
+    pub fn notes_in(&self, language: &str) -> String {
+        plain(section(&self.notes, language))
+    }
+}
+
+fn section<'n>(notes: &'n str, language: &str) -> &'n str {
+    let mut at = 0;
+    let headings = notes.split_inclusive('\n').filter_map(|line| {
+        let start = at;
+        at += line.len();
+        line.strip_prefix(SECTION).map(|title| (start, at, title.trim()))
+    });
+    let headings: Vec<_> = headings.collect();
+    let end_of = |index: usize| headings.get(index + 1).map_or(notes.len(), |(next, ..)| *next);
+    match headings.iter().position(|(.., title)| *title == language) {
+        Some(index) => &notes[headings[index].1..end_of(index)],
+        None => &notes[..end_of(0)],
+    }
 }
 
 #[derive(Deserialize)]
@@ -90,7 +112,7 @@ pub fn parse(listing: &[u8], key: &str) -> Option<Release> {
     let version: Version = listing.tag_name.strip_prefix('v')?.parse().ok()?;
     (!listing.draft && !listing.prerelease).then(|| Release {
         version,
-        notes: plain(listing.body.as_deref().unwrap_or_default()),
+        notes: listing.body.unwrap_or_default(),
         archive: archive(version, &listing.assets, key),
     })
 }
@@ -119,7 +141,7 @@ mod tests {
     fn a_signed_release_can_be_installed() {
         let digest = format!("sha256:{}", "Ab".repeat(32));
         let release = parse(&listing("v9.8.7", &assets(&digest)), KEY).expect("a release");
-        assert_eq!((release.version, release.notes.as_str()), (Version::new(9, 8, 7), "v9.8.7\n\n- room: Add one thing"));
+        assert_eq!((release.version, release.notes_in("Español").as_str()), (Version::new(9, 8, 7), "v9.8.7\n\n- room: Add one thing"));
         assert_eq!(release.archive.map(|archive| (archive.size, archive.sha256)), Ok((120, "ab".repeat(32))));
     }
 
@@ -150,6 +172,16 @@ mod tests {
         assert_eq!(newer_than(release.clone(), Version::new(9, 8, 7)), None);
         assert_eq!(newer_than(release.clone(), Version::new(9, 10, 0)), None);
         assert!(newer_than(release, Version::new(9, 8, 6)).is_some());
+    }
+
+    #[test]
+    fn the_notes_are_read_in_the_language_of_the_player_when_they_are_in_it() {
+        let notes = "## v9.8.7\r\n\r\n### Fixes\r\n- One\r\n\r\n## Español\r\n\r\n### Arreglos\r\n- Uno\r\n\r\n## Deutsch\r\n- Eins\r\n";
+        let release = Release { version: Version::new(9, 8, 7), notes: notes.into(), archive: Err(Obstacle::NoPackage) };
+        let read = ["Español", "Deutsch", "Suomi", "English"].map(|language| release.notes_in(language));
+        assert_eq!(read, ["Arreglos\n- Uno", "- Eins", "v9.8.7\n\nFixes\n- One", "v9.8.7\n\nFixes\n- One"]);
+        let bare = Release { notes: "- One".into(), ..release };
+        assert_eq!(bare.notes_in("Español"), "- One");
     }
 
     #[test]

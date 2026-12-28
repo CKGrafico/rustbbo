@@ -1,6 +1,7 @@
 use super::Texts;
 
 pub const TEXTS: Texts = Texts {
+    language: "Türkçe",
     title: "Güncellemeler",
     available: "%new% sürümü hazır",
     available_detail: "Sende %current% sürümü var.",

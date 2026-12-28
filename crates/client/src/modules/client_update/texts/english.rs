@@ -1,6 +1,7 @@
 use super::Texts;
 
 pub const TEXTS: Texts = Texts {
+    language: "English",
     title: "Updates",
     available: "Version %new% is available",
     available_detail: "You have version %current%.",

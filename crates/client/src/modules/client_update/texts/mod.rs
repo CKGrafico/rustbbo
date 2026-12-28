@@ -12,6 +12,7 @@ use crate::modules::game_chat::translate::engine::Language;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Texts {
+    pub language: &'static str,
     pub title: &'static str,
     pub available: &'static str,
     pub available_detail: &'static str,
