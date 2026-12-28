@@ -1,10 +1,14 @@
 use ui::layout::Node;
 use ui::window::Window;
 
-use super::incoming::Popup;
+use super::incoming::{LinkTarget, Popup};
 use crate::content::help::NotificationLayouts;
 
 const MESSAGE_PADDING: i32 = 20;
+const ILLUSTRATION: &str = "illustration";
+const ACTION: &str = "action";
+const LINK: &str = "link";
+const CRITICAL_COLOR: u32 = 0xC42F3D;
 const CLOSE_BUTTONS: [&str; 2] = ["close", "header_button_close"];
 
 pub fn closes(path: &[String]) -> bool {
@@ -47,9 +51,18 @@ impl Motd {
     }
 }
 
+fn row_of_picture(node: &mut Node) -> Option<&mut Node> {
+    if node.children.iter().any(|child| &*child.name == ILLUSTRATION) {
+        return Some(node);
+    }
+    node.children.iter_mut().find_map(row_of_picture)
+}
+
 pub struct PopupDialog {
     pub window: Window,
     pub placed: bool,
+    pub picture: Option<String>,
+    link: Option<LinkTarget>,
 }
 
 impl PopupDialog {
@@ -59,11 +72,38 @@ impl PopupDialog {
         if let Some(n) = root.find_mut("message") {
             n.caption = popup.message.clone();
         }
-        if let Some(n) = root.find_mut("illustration") {
+        if popup.is_critical {
+            root.color = Some(CRITICAL_COLOR);
+        }
+        if let Some(link) = &popup.link {
+            let shown = match link.target {
+                LinkTarget::Client(_) => ACTION,
+                LinkTarget::Web(_) => LINK,
+            };
+            if let Some(n) = root.find_mut(shown) {
+                n.visible = true;
+                n.set_caption(&link.caption);
+            }
+        }
+        if let Some(n) = root.find_mut(ILLUSTRATION) {
             n.vars.insert("asset_uri".into(), popup.image.clone().into());
         }
         let mut window = crate::windows::modal::window(root);
         window.arrange();
-        Self { window, placed: false }
+        Self { window, placed: false, picture: Some(popup.image.clone()), link: popup.link.as_ref().map(|link| link.target.clone()) }
+    }
+
+    pub fn followed(&self, path: &[String]) -> Option<&LinkTarget> {
+        self.link.as_ref().filter(|_| path.iter().any(|name| name == ACTION || name == LINK))
+    }
+
+    pub fn show_picture(&mut self, (width, height): (i32, i32)) {
+        self.picture = None;
+        let Some(row) = row_of_picture(&mut self.window.root) else { return };
+        row.height_limits.0 = height;
+        if let Some(picture) = row.find_mut(ILLUSTRATION) {
+            (picture.rect.w, picture.rect.h) = (width, height);
+        }
+        self.window.arrange();
     }
 }

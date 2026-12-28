@@ -4,7 +4,8 @@ use crate::scrollbar::{self, Range};
 use crate::skin::State;
 
 const ITEMLIST: &str = "_ITEMLIST";
-const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", "itemlist_horizontal"];
+const HORIZONTAL_LIST: &str = "itemlist_horizontal";
+const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", HORIZONTAL_LIST];
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const SCALE_TO_FIT_ITEMS: &str = "scale_to_fit_items";
 const ITEMGRID: &str = "_ITEMGRID";
@@ -72,11 +73,12 @@ pub(crate) fn recenter(node: &mut Node, index: usize, before: (i32, i32)) {
 }
 
 pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
-    if ITEM_LISTS.contains(&&*node.kind) {
+    let is_list = ITEM_LISTS.contains(&&*node.kind);
+    if is_list && !(&*node.kind == HORIZONTAL_LIST && node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN) {
         return;
     }
     let child = &node.children[index];
-    let dw = if child.params & REFLECT_H != 0 { child.rect.w - before.0 } else { 0 };
+    let dw = if child.params & REFLECT_H != 0 && !is_list { child.rect.w - before.0 } else { 0 };
     let dh = if child.params & REFLECT_V != 0 && child.visible { child.rect.h - before.1 } else { 0 };
     if dw == 0 && dh == 0 {
         return;
@@ -158,15 +160,18 @@ pub(crate) fn arrange(node: &mut Node) {
                 }
             }
         }
-        "itemlist_horizontal" | "tab_selector" => {
+        HORIZONTAL_LIST | "tab_selector" => {
             let mut x = 0;
             for c in node.children.iter_mut().filter(|c| c.visible) {
                 c.rect.x = x;
                 x += c.rect.w + spacing;
             }
             let keeps_width = node.background && node.var(RESIZE_ON_ITEM_UPDATE) != Some("true");
-            if &*node.kind == "itemlist_horizontal" && !keeps_width {
-                node.rect.w = within((x - spacing).max(0), node.width_limits);
+            if &*node.kind == HORIZONTAL_LIST {
+                node.rect.h = within(node.rect.h, node.height_limits);
+                if !keeps_width {
+                    node.rect.w = within((x - spacing).max(0), node.width_limits);
+                }
             }
             if fits_its_items(node) {
                 node.rect.h = within(node.rect.h.max(furthest(node, |child| child.rect.y + child.rect.h)), node.height_limits);

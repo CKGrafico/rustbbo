@@ -319,6 +319,28 @@ fn wrapped_text_grows_the_parents_it_reflects_into() {
 }
 
 #[test]
+fn a_row_that_follows_its_items_grows_with_the_text_and_never_under_its_picture() {
+    let xml = r#"<layout><window><container x="0" y="0" width="200" height="60" params="0" style="0" name="frame"><children>
+        <itemlist_horizontal x="0" y="30" width="180" height="20" params="12730384" style="0" name="row"><children>
+          <region x="0" y="0" width="1" height="1" params="16" style="0" name="picture"/>
+          <itemlist x="1" y="0" width="179" height="20" params="8536080" style="0" name="column"><children>
+            <text x="0" y="0" width="179" height="12" params="16" style="0" name="message" caption="long text"><variables>
+              <var key="auto_size" value="left"/><var key="word_wrap" value="true"/></variables></text>
+          </children></itemlist></children></itemlist_horizontal>
+      </children></container></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (179, 90));
+    let text = w.root.find_mut("message").unwrap().rect.h;
+    assert_eq!((w.root.find_mut("row").unwrap().rect.h, w.root.rect.h), (text, 40 + text));
+    let picture = w.root.find_mut("picture").unwrap();
+    (picture.rect.w, picture.rect.h) = (61, text + 25);
+    w.root.find_mut("row").unwrap().height_limits.0 = text + 25;
+    w.arrange();
+    assert_eq!((w.root.find_mut("column").unwrap().rect.x, w.root.rect.w, w.root.rect.h), (61, 260, 65 + text));
+}
+
+#[test]
 fn draggable_windows_stay_inside_the_desktop() {
     let window = |x: i32, y: i32, params: u32| {
         let xml = format!(

@@ -172,7 +172,7 @@ fn dialogs_follow_their_display_setting() {
     let popup = handle("NotificationDialog", |w| {
         w.str("demo.popup").int(1).str("message").str("a\\rb");
     });
-    assert!(matches!(&popup[0], Outcome::Popup(p) if p.message == "a\nb"));
+    assert!(matches!(&popup[0], Outcome::Popup(p) if p.message == "a\nb" && p.link.is_none()));
     let cfh = handle("NotificationDialog", |w| {
         w.str("cfh.created").int(2).str("message").str("thanks").str("linkUrl").str("/help");
     });
@@ -187,4 +187,23 @@ fn what_the_hotel_leaves_to_the_client_in_a_dialog_is_said_in_its_language() {
         w.str("demo.plan").int(1).str("errors").str("(%%%general%%%): %%%no_tile%%%");
     });
     assert!(matches!(&popup[0], Outcome::Popup(p) if p.title == "Not valid" && p.message == "(General): The door has no tile"), "{popup:?}");
+}
+
+#[test]
+fn a_dialog_offers_to_go_where_the_hotel_says() {
+    let popup = |url: &str, title: Option<&str>| {
+        let out = handle("NotificationDialog", |w| {
+            w.str("demo.popup").int(1 + title.iter().len() as i32).str("linkUrl").str(url);
+            if let Some(title) = title {
+                w.str("linkTitle").str(title);
+            }
+        });
+        match out.into_iter().next() {
+            Some(Outcome::Popup(popup)) => popup.link.map(|link| (link.caption, link.target)),
+            other => panic!("not a popup: {other:?}"),
+        }
+    };
+    assert_eq!(popup("event:catalog/warehouse", Some("Renew")), Some(("Renew".into(), LinkTarget::Client("catalog/warehouse".into()))));
+    assert_eq!(popup("/help", None), Some(("/help".into(), LinkTarget::Web("/help".into()))));
+    assert_eq!(popup("", Some("Nowhere")), None);
 }

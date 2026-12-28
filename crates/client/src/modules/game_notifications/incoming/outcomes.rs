@@ -1,6 +1,8 @@
 use crate::host::{Alert, AlertKind, AlertLink, FRANK, Notice};
 use crate::session::notification::Notification;
 
+pub(super) const EVENT_PREFIX: &str = "event:";
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
     Notify(Notification),
@@ -15,6 +17,29 @@ pub struct Popup {
     pub title: String,
     pub message: String,
     pub image: String,
+    pub link: Option<PopupLink>,
+    pub is_critical: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PopupLink {
+    pub caption: String,
+    pub target: LinkTarget,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinkTarget {
+    Client(String),
+    Web(String),
+}
+
+impl LinkTarget {
+    pub(super) fn of(url: &str) -> Self {
+        match url.strip_prefix(EVENT_PREFIX) {
+            Some(link) => Self::Client(link.to_string()),
+            None => Self::Web(url.to_string()),
+        }
+    }
 }
 
 pub(super) fn returns(text: &str) -> String {

@@ -24,10 +24,11 @@ use self::bubble::{BUTTON, Bubble, TEXT_TAG, Toggle, icon_slot, static_icon};
 use self::config::Config;
 use self::face_icon::FaceImage;
 use self::dialogs::{Motd, PopupDialog, closes};
-use self::incoming::{Incoming, Outcome, PACKETS, ROOM_ENTRY};
+use self::incoming::{Incoming, LinkTarget, Outcome, PACKETS, ROOM_ENTRY};
 use self::pet_icon::PetIcon;
 use self::stack::{Desktop, Stack};
 use crate::content::UiContent;
+use crate::engine::browser;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::pet_image::PetImages;
@@ -207,9 +208,19 @@ impl Notifications {
         if let Some(popup) = self.popups.last()
             && popup.window.accepts(&ctx.state.ui, x, y)
         {
-            if popup.window.hit(x, y).is_some_and(|p| closes(&p)) {
-                self.popups.pop();
+            let path = popup.window.hit(x, y).unwrap_or_default();
+            match popup.followed(&path) {
+                Some(LinkTarget::Client(link)) => ctx.emit(link_event(link).unwrap_or_else(|| Event::ClientLink(link.clone()))),
+                Some(LinkTarget::Web(url)) => {
+                    if let Some(boot) = ctx.state.boot.as_ref() {
+                        browser::open_link(&boot.gamedata.variables, url);
+                    }
+                    return;
+                }
+                None if closes(&path) => {}
+                None => return,
             }
+            self.popups.pop();
             return;
         }
         if let Some(motd) = self.motd.as_ref().filter(|m| m.window.accepts(&ctx.state.ui, x, y)) {
@@ -363,6 +374,11 @@ impl Module<Client> for Notifications {
                 windows::autosize(&mut popup.window, ui, &mut state.text);
                 crate::windows::modal::fit(&mut popup.window, screen);
                 popup.placed = true;
+            }
+            let picture = popup.picture.as_deref().and_then(|image| state.assets.image(image, || ui.url(image)));
+            if let Some(picture) = picture {
+                popup.show_picture((i32::from(picture.w), i32::from(picture.h)));
+                crate::windows::modal::fit(&mut popup.window, screen);
             }
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut popup.window, &mut state.ui);
         }

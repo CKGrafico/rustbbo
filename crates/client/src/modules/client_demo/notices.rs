@@ -3,6 +3,7 @@ use proto::wire::Reader;
 
 use super::room::Sink;
 
+const NOTICE_COMMAND: &str = ":notice ";
 const ALMA_INDEX: i32 = 2;
 const CLOSE_RESOLVED: i32 = 3;
 const TICKET_SENT: i32 = 0;
@@ -60,6 +61,11 @@ pub fn call_for_help_from_im(out: &mut impl Sink, r: &mut Reader) -> Result<(), 
 }
 
 pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
+    if let Some(kind) = text.trim().strip_prefix(NOTICE_COMMAND) {
+        let dialog = NotificationDialog { kind: kind.into(), parameters: Vec::new() };
+        out.send("NotificationDialog", |w| dialog.write(w))?;
+        return Ok(true);
+    }
     match text.trim() {
         ":cfh" => {
             out.send("CallForHelpReply", |w| {

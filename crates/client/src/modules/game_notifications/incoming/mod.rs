@@ -6,7 +6,7 @@ mod tests;
 
 use assets::gamedata::Gamedata;
 use errors::{bot_error, pet_error};
-use outcomes::{alert, from_frank, link, padded, returns, simple};
+use outcomes::{EVENT_PREFIX, PopupLink, alert, from_frank, link, padded, returns, simple};
 use proto::messages::{
     Badge, BanInfo, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, PetLevelNotification, PetReceived,
     ProductClaimResult, RespectNotification, RoomMessagesPosted, TreasureHuntProgress, TreasureHuntRefusal, TreasureHuntWinner,
@@ -19,7 +19,7 @@ use crate::host::{ConfirmAction, Notice};
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::badges::badge_name;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
-pub use outcomes::{Outcome, Popup};
+pub use outcomes::{LinkTarget, Outcome, Popup};
 
 pub const PACKETS: [&str; 34] = [
     "MOTDNotification",
@@ -68,7 +68,7 @@ const ROOM_MESSAGES_ICON: &str = "if_icon_temp_png";
 const BUBBLE: &str = "BUBBLE";
 const NO_EXPIRY: i32 = -1;
 const EXPIRY_DATE: &str = "{expiryDate}";
-const EVENT_PREFIX: &str = "event:";
+const CRITICAL: &str = "critical";
 const IMAGE_LIBRARY: &str = "${image.library.url}";
 
 pub struct Incoming<'a> {
@@ -306,7 +306,12 @@ impl Incoming<'_> {
         if display != Some(BUBBLE) {
             let title = self.part(dialog, &params, "title", true).unwrap_or_default();
             let message = returns(&self.part(dialog, &params, "message", true).unwrap_or_default());
-            return Outcome::Popup(Popup { title, message, image });
+            let link = self.part(dialog, &params, "linkUrl", false).filter(|url| !url.is_empty()).map(|url| PopupLink {
+                caption: self.part(dialog, &params, "linkTitle", false).filter(|title| !title.is_empty()).unwrap_or_else(|| url.clone()),
+                target: LinkTarget::of(&url),
+            });
+            let is_critical = params.iter().any(|(key, style)| key == "alertStyle" && style == CRITICAL);
+            return Outcome::Popup(Popup { title, message, image, link, is_critical });
         }
         let message = self.part(dialog, &params, "message", true).unwrap_or_default();
         let link = self.part(dialog, &params, "linkUrl", false);
