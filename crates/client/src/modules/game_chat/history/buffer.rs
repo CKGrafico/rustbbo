@@ -1,5 +1,7 @@
 use std::collections::VecDeque;
 
+use proto::messages::ChatLook;
+
 use crate::modules::game_chat::bubble::{ChatKind, Likeness};
 use crate::windows::words::{Author, ReadText};
 
@@ -17,6 +19,7 @@ pub struct ChatLine {
     pub text: String,
     pub style: i32,
     pub kind: ChatKind,
+    pub look: ChatLook,
     pub font_scale: f64,
     pub ignore: Option<i32>,
     pub author: Author,

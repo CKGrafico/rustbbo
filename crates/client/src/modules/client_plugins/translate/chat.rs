@@ -49,7 +49,7 @@ pub fn speaker_of(state: &State, body: &[u8]) -> Option<(Speaker, String)> {
 }
 
 pub fn read_line(state: &State, voice: Voice, body: &[u8]) -> Option<Line> {
-    let chat = Chat::parse(&mut Reader::new(body)).ok()?;
+    let chat = Chat::parse_line(&mut Reader::new(body)).ok()?;
     let info = state.units.get(chat.index).map(|unit| &unit.info);
     Some(Line::new(
         user_of(state, chat.index),
@@ -70,7 +70,7 @@ pub fn write_line(body: &[u8], before: &Line, after: &Line) -> Option<Vec<u8>> {
         return None;
     }
     let mut r = Reader::new(body);
-    let chat = Chat::parse(&mut r).ok()?;
+    let chat = Chat::parse_line(&mut r).ok()?;
     let style = if before.bubble == after.bubble { chat.style } else { style(after.bubble) };
     let rest = r.rest();
     Some(body_of(|w| {

@@ -5,10 +5,10 @@ use assets::gamedata::Gamedata;
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use avatar::kind;
-use proto::messages::BubbleWidth;
+use proto::messages::{BubbleWidth, ChatLook};
 use render::{Blend, Clip, DrawList, Quad, TexRect};
 
-use crate::chat::markup;
+use crate::chat::{markup, visibility};
 
 pub use self::likeness::{Likeness, Portrayed};
 use self::markup::{Look, Markup, Piece};
@@ -28,6 +28,9 @@ const TEXT_GUTTER: f32 = 2.0;
 const TEXT_CLIP_EXTRA: f32 = 5.0;
 const COLUMN_GAP: f64 = 8.0;
 pub const MAX_HEIGHT: f32 = 108.0;
+const INDICATOR: &str = "speech_visibility_indicator";
+const INDICATOR_SHINE: &str = "speech_visibility_indicator_shine";
+const INDICATOR_OUT: (i32, i32) = (3, 2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ChatKind {
@@ -54,6 +57,14 @@ fn italic(face: FontFace) -> FontFace {
 
 fn js_round(v: f32) -> f32 {
     (v + 0.5).floor()
+}
+
+fn indicator_color(look: ChatLook) -> Option<u32> {
+    look.visibility.and_then(visibility::color)
+}
+
+pub fn overhang(look: ChatLook) -> (i32, i32) {
+    if indicator_color(look).is_some() { INDICATOR_OUT } else { (0, 0) }
 }
 
 pub fn font_scale(mode: i32) -> f64 {
@@ -108,7 +119,7 @@ pub struct Bubble<'a> {
     pub text_color: Option<u32>,
     pub user_x: f32,
     pub kind: ChatKind,
-    pub hide_name: bool,
+    pub look: ChatLook,
 }
 
 pub struct BubblePainter<'a> {
@@ -265,6 +276,7 @@ pub struct Layout {
     color: u32,
     text_clip: Option<f32>,
     text_width: f32,
+    visibility: Option<u32>,
     pub width: f32,
     pub height: f32,
     pub bounds: [f32; 4],
@@ -335,7 +347,7 @@ impl BubblePainter<'_> {
         let plain = Style { alpha, ..Style::new(face, scaled_size(skin.font_size, self.font_scale), text_color).with_antialias(BUBBLE_ANTIALIAS) };
         let bold = Style { face: face.bold(), ..plain };
         let body = if shout { bold } else { plain };
-        let label = if skin.anonymous || bubble.hide_name { String::new() } else { format!("{}: ", bubble.name) };
+        let label = if skin.anonymous || bubble.look.hides_name { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold, underline: false, start: None };
         let inner = max_width - (ml + mr) as f32;
         let notification = self.skins.is_notification(bubble.style);
@@ -373,7 +385,10 @@ impl BubblePainter<'_> {
             let (ex, ey) = (ex as f32, ey as f32);
             bounds = [bounds[0].min(ex), bounds[1].min(ey), bounds[2].max(ex + tex.w as f32), bounds[3].max(ey + tex.h as f32)];
         }
-        Some(Layout { assets, skin, notification, lines, line_h, color, text_clip, text_width, width, height, bounds })
+        let (out_x, out_y) = overhang(bubble.look);
+        bounds = [bounds[0].min(-out_x as f32), bounds[1].min(-out_y as f32), bounds[2], bounds[3]];
+        let visibility = indicator_color(bubble.look);
+        Some(Layout { assets, skin, notification, lines, line_h, color, text_clip, text_width, visibility, width, height, bounds })
     }
 
     fn pieces(&self, bubble: &Bubble, text_color: u32) -> Vec<Piece> {
@@ -484,7 +499,17 @@ impl BubblePainter<'_> {
                 q.clip = clip;
             }
         }
+        if let Some(color) = layout.visibility {
+            self.indicator(color, x, y);
+        }
         Painted { height, extent, rect: [x, y, width, height], selectable: !skin.anonymous }
+    }
+
+    fn indicator(&mut self, color: u32, x: f32, y: f32) {
+        let (Some(drop), Some(shine)) = (self.image(INDICATOR), self.image(INDICATOR_SHINE)) else { return };
+        let (x, y) = (x - INDICATOR_OUT.0 as f32, y - INDICATOR_OUT.1 as f32);
+        self.out.push(Quad::sprite(drop, x, y, false).tint(color, u8::MAX));
+        self.out.push(Quad::sprite(shine, x, y, false).blend(Blend::Add));
     }
 
     fn face(&mut self, composer: &mut Composer, figure: &[FigureEntry], bubble_height: i32) -> Option<TexRect> {
@@ -501,6 +526,12 @@ mod tests {
     fn every_width_setting_leaves_the_bubble_margin() {
         let widths = [BubbleWidth::Normal, BubbleWidth::Thin, BubbleWidth::Wide].map(max_width);
         assert_eq!(widths, [335.0, 225.0, 1985.0]);
+    }
+
+    #[test]
+    fn only_a_known_colour_brings_the_indicator_out_of_the_bubble() {
+        let out = |visibility| overhang(ChatLook { visibility, ..ChatLook::default() });
+        assert_eq!([None, Some(0), Some(8), Some(9), Some(-1)].map(out), [(0, 0), (3, 2), (3, 2), (0, 0), (0, 0)]);
     }
 
     #[test]

@@ -56,14 +56,14 @@ fn text(state: &State, key: &str) -> String {
 fn respect(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let n = RespectNotification::parse(r).ok()?;
     let unit = state.units.map.values().find(|u| u.info.kind == UnitKind::User && u.info.web_id == n.user_id)?;
-    Some(ChatMessage { index: unit.info.index, text: fill(&text(state, RESPECT_KEY), &unit.info.name), gesture: 0, style: GENERIC_STYLE })
+    Some(ChatMessage { index: unit.info.index, text: fill(&text(state, RESPECT_KEY), &unit.info.name), style: GENERIC_STYLE, ..ChatMessage::default() })
 }
 
 fn mute_remaining(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let n = RemainingMutePeriod::parse(r).ok()?;
     let me = state.me.as_ref()?.id;
     let unit = state.units.map.values().find(|u| u.info.kind == UnitKind::User && u.info.web_id == me)?;
-    Some(ChatMessage { index: unit.info.index, text: mute_time(&text(state, MUTE_KEY), n.seconds_remaining), gesture: 0, style: GENERIC_STYLE })
+    Some(ChatMessage { index: unit.info.index, text: mute_time(&text(state, MUTE_KEY), n.seconds_remaining), style: GENERIC_STYLE, ..ChatMessage::default() })
 }
 
 fn find(state: &State, kind: UnitKind, id: i32) -> Option<&RoomUnit> {
@@ -74,7 +74,7 @@ fn pet_respected(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let n = PetRespectNotification::parse(r).ok()?;
     let pet = find(state, UnitKind::Pet, n.pet_id)?;
     let key = if n.is_treat() { PET_TREAT_KEY } else { PET_RESPECT_KEY };
-    Some(ChatMessage { index: pet.index, text: text(state, key).fill_param("petname", &pet.name), gesture: 0, style: GENERIC_STYLE })
+    Some(ChatMessage { index: pet.index, text: text(state, key).fill_param("petname", &pet.name), style: GENERIC_STYLE, ..ChatMessage::default() })
 }
 
 fn supplement_key(kind: SupplementKind) -> &'static str {
@@ -90,7 +90,7 @@ fn pet_supplemented(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let pet = find(state, UnitKind::Pet, n.pet_id)?;
     let user = find(state, UnitKind::User, n.user_id).map_or("", |user| &user.name);
     let text = text(state, supplement_key(n.kind)).fill_param("petName", &pet.name).fill_param("userName", user);
-    Some(ChatMessage { index: pet.index, text, gesture: 0, style: GENERIC_STYLE })
+    Some(ChatMessage { index: pet.index, text, style: GENERIC_STYLE, ..ChatMessage::default() })
 }
 
 fn hand_item_received(state: &State, r: &mut Reader) -> Option<ChatMessage> {
@@ -99,13 +99,13 @@ fn hand_item_received(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let key = format!("handitem{}", n.item);
     let item = Some(text(state, &key)).filter(|name| !name.is_empty()).unwrap_or(key);
     let text = text(state, HAND_ITEM_KEY).fill_param("username", &giver.name).fill_param("handitem", &item);
-    Some(ChatMessage { index: giver.index, text, gesture: 0, style: GENERIC_STYLE })
+    Some(ChatMessage { index: giver.index, text, style: GENERIC_STYLE, ..ChatMessage::default() })
 }
 
 fn special(r: &mut Reader) -> Option<ChatMessage> {
     let n = SpecialSystemChat::parse(r).ok()?;
     let text = if n.kind == SIX_SEVEN { SIX_SEVEN_TEXT } else { "" };
-    Some(ChatMessage { index: n.user_index, text: text.into(), gesture: 0, style: GENERIC_STYLE })
+    Some(ChatMessage { index: n.user_index, text: text.into(), style: GENERIC_STYLE, ..ChatMessage::default() })
 }
 
 fn fill(template: &str, name: &str) -> String {

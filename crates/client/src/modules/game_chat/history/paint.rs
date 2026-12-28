@@ -11,7 +11,7 @@ use super::tray::TIMESTAMP_FIXED_WIDTH;
 use crate::content::{AvatarContent, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Likeness, Painted, max_width};
+use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Likeness, Painted, max_width, overhang};
 use crate::scene::painter::nine_slice;
 use crate::windows::words::{Reader, Said, Surface};
 use ui::window::WindowId;
@@ -58,7 +58,7 @@ fn bubble_of(line: &ChatLine, x: f32) -> Bubble<'_> {
         text_color: line.text_color,
         user_x: x,
         kind: line.kind,
-        hide_name: false,
+        look: line.look,
     }
 }
 
@@ -93,8 +93,14 @@ impl HistoryPainter<'_> {
 
     fn bubble(&mut self, out: &mut DrawList, line: &ChatLine, (x, y): (f32, f32), reader: Option<Reader>) -> Painted {
         let (mut painter, composer) = self.painter(out, line);
+        let (out_x, out_y) = overhang(line.look);
+        let x = x + out_x as f32;
         let anchor = Anchor::Left { x, max_width: max_width(BubbleWidth::Normal) };
-        painter.paint_anchored(bubble_of(line, x), anchor, y, composer, reader)
+        painter.paint_anchored(bubble_of(line, x), anchor, y + out_y as f32, composer, reader)
+    }
+
+    fn overlap_top(&self, line: &ChatLine) -> i32 {
+        self.skins.style(line.style).1.overlap[1] + overhang(line.look).1
     }
 
     pub fn measure(&mut self, buffer: &mut HistoryBuffer, scratch: &mut DrawList) {
@@ -104,8 +110,9 @@ impl HistoryPainter<'_> {
                     let painted = self.bubble(scratch, line, (0.0, 0.0), None);
                     scratch.clear();
                     let extent = painted.extent.round() as i32;
-                    let width = TIMESTAMP_FIXED_WIDTH + painted.rect[2].round() as i32;
-                    (extent > 0).then(|| EntrySize { height: extent, overlap_y: self.skins.style(line.style).1.overlap[1], width })
+                    let (out_x, out_y) = overhang(line.look);
+                    let width = TIMESTAMP_FIXED_WIDTH + painted.rect[2].round() as i32 + out_x;
+                    (extent > 0).then(|| EntrySize { height: extent + out_y, overlap_y: self.overlap_top(line), width })
                 }
                 EntryKind::RoomChange { .. } => {
                     let line = self.text.line_height(ROOM_NAME).round() as i32;
@@ -136,7 +143,7 @@ impl HistoryPainter<'_> {
         let x = LEFT_MARGIN;
         match &entry.kind {
             EntryKind::Chat(line) => {
-                let overlap_top = self.skins.style(line.style).1.overlap[1];
+                let overlap_top = self.overlap_top(line);
                 let stamp_y = ENTRY_TOP_PADDING.max(ENTRY_TOP_PADDING + overlap_top);
                 self.label(out, TIMESTAMP, x, y + stamp_y, &entry.stamp);
                 let surface = Surface::Window(window);

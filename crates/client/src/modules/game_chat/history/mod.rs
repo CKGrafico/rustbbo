@@ -7,7 +7,7 @@ use crate::content::localization::Params;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
+use proto::messages::{Chat as ChatMessage, ChatLook, IgnoreUser, UnitKind, parse_guest_room_result};
 
 use crate::modules::game_chat::Cleared;
 use crate::modules::game_chat::bubble::{ChatKind, Likeness};
@@ -152,6 +152,7 @@ impl ChatHistory {
             text: message.text,
             style: message.style,
             kind,
+            look: message.look,
             font_scale: ctx.state.chat_scale(),
             ignore,
             author,
@@ -174,6 +175,7 @@ impl ChatHistory {
             text: chat.message.clone(),
             style: arena_style(chat),
             kind: ChatKind::Speak,
+            look: ChatLook::default(),
             font_scale: ctx.state.chat_scale(),
             ignore: None,
             author: Author { name: chat.name.clone(), ..Author::default() },

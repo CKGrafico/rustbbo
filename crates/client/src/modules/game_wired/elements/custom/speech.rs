@@ -1,15 +1,10 @@
 use super::super::super::form::{Block, Control, ControlId, Form, Ink, Text, keyed, section};
 use super::super::super::palette::Palette;
 use super::{Def, Logic, p, usage_info};
+use crate::chat::visibility::{COLORS, color};
 
-const COLORS: [u32; 9] = [6600182, 6737322, 15975495, 11771355, 15699855, 15966817, 14518460, 5229523, 15067631];
-
-fn color_of(id: i32) -> u32 {
-    usize::try_from(id).ok().and_then(|i| COLORS.get(i)).copied().unwrap_or(COLORS[0])
-}
-
-fn id_of(color: u32) -> i32 {
-    COLORS.iter().position(|c| *c == color).map_or(-1, |i| i as i32)
+fn id_of(chosen: u32) -> i32 {
+    COLORS.iter().position(|c| *c == chosen).map_or(-1, |i| i as i32)
 }
 
 pub fn warning(form: &mut Form, key: &str) -> (ControlId, Block) {
@@ -39,7 +34,7 @@ impl Logic for SetSpeechVisibility {
     fn edit_start(&mut self, def: &Def, form: &mut Form) {
         form.set_visible(self.warning, def.def.context.speech_visibility != Some(true));
         if let Some(palette) = form.palette_mut(self.colors) {
-            palette.set_color(color_of(def.int(0)));
+            palette.set_color(color(def.int(0)).unwrap_or(COLORS[0]));
         }
     }
 

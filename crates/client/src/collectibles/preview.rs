@@ -1,6 +1,6 @@
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
-use proto::messages::{CollectibleItem, PetFigure};
+use proto::messages::{ChatLook, CollectibleItem, PetFigure};
 use render::{Clip, DrawList, Quad};
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
@@ -303,7 +303,7 @@ impl ProductPreview {
                 if painter.images(*style) == Images::Loading {
                     return;
                 }
-                let bubble = Bubble { name, text: "", style: *style, figure: None, color: None, text_color: None, user_x: 0.0, kind: ChatKind::Speak, hide_name: false };
+                let bubble = Bubble { name, text: "", style: *style, figure: None, color: None, text_color: None, user_x: 0.0, kind: ChatKind::Speak, look: ChatLook::default() };
                 let Some(layout) = painter.layout(&bubble, max_width, None) else { return };
                 painter.draw(&layout, 0.0, 0.0, 0, (None, &mut self.composer), None);
                 let (width, height) = (layout.bounds[2], layout.bounds[3]);

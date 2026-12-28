@@ -1,6 +1,6 @@
 use avatar::figure::parse_figure;
 use glam::DVec3;
-use proto::messages::Chat as ChatMessage;
+use proto::messages::{Chat as ChatMessage, ChatLook};
 
 use super::bubble;
 use super::commands::{self, Command};
@@ -26,6 +26,7 @@ pub(super) struct Incoming {
     pub(super) deadline: Option<f64>,
     pub(super) speaker: Option<Speaker>,
     pub(super) dress: LineDress,
+    pub(super) look: ChatLook,
     pub(super) author: Option<i32>,
     pub(super) is_mine: bool,
 }
@@ -94,6 +95,7 @@ impl Chat {
                 player: Some(Player { offset_x: f64::from(chat.offset_x), color: chat.color }),
             }),
             dress: LineDress::default(),
+            look: ChatLook::default(),
             author: None,
             is_mine: false,
         });
@@ -131,7 +133,8 @@ impl Chat {
         self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
         self.last_chat_ms = now;
         let unit = ctx.state.units.get(m.index);
-        let (location, speaker) = (unit.map(|u| u.motion.position()), unit.map(Speaker::of));
+        let place = m.place.map(|(x, y)| DVec3::new(x.into(), y.into(), 0.0));
+        let (location, speaker) = (place.or_else(|| unit.map(|u| u.motion.position())), unit.map(Speaker::of));
         let echo = (origin != Origin::Client && own_unit(ctx.state) == Some(m.index))
             .then(|| self.sent.iter().find(|(sent, _)| *sent == m.text))
             .flatten();
@@ -165,6 +168,7 @@ impl Chat {
             deadline,
             speaker,
             dress: ctx.state.chat_dress.line,
+            look: m.look,
             author: ctx.state.units.get(m.index).and_then(Unit::user_id),
             is_mine: own_unit(ctx.state) == Some(m.index),
         });

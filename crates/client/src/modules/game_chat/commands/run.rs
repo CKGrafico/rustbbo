@@ -138,7 +138,7 @@ fn restore(ctx: &mut Ctx, restore: Restore) {
 fn ping(ctx: &mut Ctx) {
     let Some(index) = crate::modules::game_chat::own_unit(ctx.state) else { return };
     let text = ctx.state.net.latency_ms.map_or_else(|| "Ping: measuring...".to_owned(), |ms| format!("Ping: {ms} ms"));
-    ctx.emit(Event::LocalChat(Chat { index, text, gesture: 0, style: GENERIC_STYLE }));
+    ctx.emit(Event::LocalChat(Chat { index, text, style: GENERIC_STYLE, ..Chat::default() }));
 }
 
 pub fn run(ctx: &mut Ctx, command: Command) {

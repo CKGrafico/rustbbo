@@ -1,5 +1,5 @@
 use avatar::compose::Composer;
-use proto::messages::BubbleWidth;
+use proto::messages::{BubbleWidth, ChatLook};
 use render::{DrawList, Quad};
 
 use super::super::Wired;
@@ -30,7 +30,7 @@ impl Preview {
             text_color: None,
             user_x: 0.0,
             kind: self.kind,
-            hide_name: self.name.is_none(),
+            look: ChatLook { hides_name: self.name.is_none(), ..ChatLook::default() },
         }
     }
 

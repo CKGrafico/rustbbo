@@ -1,6 +1,7 @@
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use glam::DVec3;
+use proto::messages::ChatLook;
 use render::{Clip, DrawList, Quad};
 use room::motion::MovingObject;
 
@@ -109,7 +110,7 @@ impl Portrait {
             text_color: None,
             user_x: 0.0,
             kind: ChatKind::Speak,
-            hide_name: false,
+            look: ChatLook::default(),
         };
         let Some(layout) = painter.layout(&bubble, width as f32, None) else { return Balloon::Missing };
         painter.draw(&layout, 0.0, 0.0, layout.bounds[2] as i32 >> 1, (person, &mut self.composer), None);

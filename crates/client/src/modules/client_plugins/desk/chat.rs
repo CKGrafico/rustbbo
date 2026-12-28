@@ -33,7 +33,7 @@ impl Desk<'_, '_> {
     pub fn tell(&mut self, text: &str, bubble: Bubble) {
         let Some(index) = own_unit(self.ctx.state) else { return };
         let text = short(text, LONGEST_NOTICE);
-        self.ctx.emit(Event::LocalChat(Chat { index, text, gesture: 0, style: style(bubble) }));
+        self.ctx.emit(Event::LocalChat(Chat { index, text, style: style(bubble), ..Chat::default() }));
     }
 
     fn may_write(&self, line: &str) -> bool {

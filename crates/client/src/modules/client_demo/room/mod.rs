@@ -165,6 +165,14 @@ impl DemoRoom {
             })?;
             return Ok(Understood::Yes);
         }
+        if let Some((color, text)) = text.strip_prefix(VISIBILITY_COMMAND).and_then(|rest| rest.split_once(' '))
+            && let Ok(color) = color.parse::<i32>()
+        {
+            out.send("Chat", |w| {
+                w.int(1).str(text).int(0).int(0).int(0).int(0).int(-1).int(-1).bool(false).int(-1).int(-1).int(color);
+            })?;
+            return Ok(Understood::Yes);
+        }
         if text.trim_start().starts_with(':') {
             return Ok(Understood::No);
         }
@@ -187,6 +195,7 @@ const ALMA: &str = "alma";
 const ALMA_INDEX: i32 = 2;
 const ANSWER: &str = "hi! nice to see you";
 const BUBBLE_COMMAND: &str = ":bubble ";
+const VISIBILITY_COMMAND: &str = ":visibility ";
 const MARKUP_COMMAND: &str = ":markup";
 const NOTIFICATION_STYLE: i32 = 34;
 const MARKUP_SAMPLE: &str = "A [red][b]red token[/b][/red] is not ready yet.\rA [blue][b]blue token[/b][/blue] is waiting,\rand a [green]green one[/green] is done!";

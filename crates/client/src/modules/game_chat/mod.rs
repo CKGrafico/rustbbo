@@ -18,7 +18,7 @@ use std::collections::VecDeque;
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{Chat as ChatMessage, ChatMode, FloodControl, ScrollSpeed, UnitKind};
+use proto::messages::{Chat as ChatMessage, ChatLook, ChatMode, FloodControl, ScrollSpeed, UnitKind};
 use plugins::events::TextPlace;
 use proto::wire::Reader;
 
@@ -60,6 +60,7 @@ struct Shown {
     style: i32,
     dirty: bool,
     dress: LineDress,
+    look: ChatLook,
     layout: bubble::Layout,
     figure: Option<bubble::Likeness>,
     face: Face,
@@ -279,7 +280,8 @@ impl Module<Client> for Chat {
             font_scale,
         };
         let max_height = (bubble::MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
-        let max_width = bubble::max_width(state.preferences.chat.bubble_width);
+        let usual_width = state.preferences.chat.bubble_width;
+        let max_width = |look: ChatLook| bubble::max_width(look.width.unwrap_or(usual_width));
         let now = ctx_now;
         for slot in self.stage.slots_mut() {
             let Some(shown) = slot.payload.as_mut() else { continue };
@@ -296,7 +298,7 @@ impl Module<Client> for Chat {
                 text_color: shown.dress.text_color,
                 user_x: 0.0,
                 kind: system::chat_kind(shown.kind),
-                hide_name: false,
+                look: shown.look,
             };
             if shown.read.is_unasked(&painter.text.words) {
                 let author = Author { name: shown.name.clone(), id: shown.author, is_mine: shown.is_mine };
@@ -308,7 +310,7 @@ impl Module<Client> for Chat {
                 continue;
             }
             let system = skins.is_system(shown.style);
-            if let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) {
+            if let Some(layout) = painter.layout(&bubble, max_width(bubble.look), (!system).then_some(max_height)) {
                 let [x0, _, x1, _] = layout.bounds;
                 let (width, overlap) = ((x1 - x0) as f64, layout.overlap().map(|v| v as f64));
                 shown.layout = layout;
@@ -336,10 +338,10 @@ impl Module<Client> for Chat {
                 text_color: line.dress.text_color,
                 user_x: 0.0,
                 kind: system::chat_kind(line.kind),
-                hide_name: false,
+                look: line.look,
             };
             let system = skins.is_system(line.style);
-            let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) else { break };
+            let Some(layout) = painter.layout(&bubble, max_width(bubble.look), (!system).then_some(max_height)) else { break };
             let [x0, y0, x1, y1] = layout.bounds;
             let height = (y1 - y0) as f64;
             let ov = layout.overlap().map(|v| v as f64);
@@ -377,6 +379,7 @@ impl Module<Client> for Chat {
                 style: line.style,
                 dirty: false,
                 dress: line.dress,
+                look: line.look,
                 layout,
                 figure,
                 face,

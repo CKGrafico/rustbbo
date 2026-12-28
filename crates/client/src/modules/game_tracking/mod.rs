@@ -4,7 +4,7 @@ mod performance;
 
 use framework::{Manifest, Module, ModuleDef};
 use platform::clock::Instant;
-use proto::messages::{LagWarningReport, parse_chat_tracking};
+use proto::messages::{Chat, LagWarningReport};
 use proto::wire::Reader;
 
 use self::lag::LagWarnings;
@@ -83,7 +83,7 @@ impl Module<Client> for Tracking {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         if name == "Chat" {
             let now_ms = ctx.time() * 1000.0;
-            let echo = parse_chat_tracking(r).ok().and_then(|tracking| ctx.state.sent_lines.received(tracking, now_ms));
+            let echo = Chat::parse(r).ok().and_then(|chat| ctx.state.sent_lines.received(chat.tracking, now_ms));
             if echo == Some(Echo::Late) {
                 self.lag.warn();
             }
