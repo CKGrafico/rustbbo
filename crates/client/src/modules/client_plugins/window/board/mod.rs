@@ -184,6 +184,16 @@ impl Board {
         layout
     }
 
+    pub fn fades_on(&self) -> Vec<u32> {
+        let mut values = Vec::new();
+        visit(&self.widgets, &mut |widget| {
+            if let Kind::Fade(value) = widget.kind {
+                values.push(value);
+            }
+        });
+        values
+    }
+
     fn fill(&mut self, ctx: &mut Ctx, plugin: &Cover, widgets: Vec<Widget>) {
         self.widgets = widgets;
         self.pictures.clear();

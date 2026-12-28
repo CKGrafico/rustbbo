@@ -95,6 +95,7 @@ impl Goals {
 |---|---|
 | `ui.text("…")` | a paragraph. `.bold()`, `.small()`, `.centred()`, `.color(…)` |
 | `ui.title("…")`, `ui.separator()`, `ui.space(8)` | to separate things |
+| `ui.fade_on_change(&self.page)` | when the value changes, the window passes from how it was to how it is now with a short fade |
 | `ui.button("…")`, `ui.link("…")` | `.clicked()`. A button can ask first with `.confirm("…")` |
 | `ui.toggle("…", &mut bool)` | a switch |
 | `ui.input("…", &mut String)` | a field. `.placeholder("…")`, `.longest(20)`, `.lines(3)`, `.password()` |

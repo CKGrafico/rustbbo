@@ -1,4 +1,5 @@
 use crate::arrange::{self, viewport, within};
+pub use self::crossfade::Crossfade;
 pub use crate::desktop::{Context, Frame, Look, Pointer, Roll, WindowId};
 use crate::expand::{BUTTON_TEXT, HELP_BUTTON, HELP_PAGE, TEXT_GUTTER};
 use crate::layout::Node;
@@ -16,6 +17,7 @@ use lift::{Hit, LiftDrag};
 use moving::Moving;
 use scale::ScaleDrag;
 
+mod crossfade;
 mod hit;
 mod hover;
 mod lift;
@@ -129,6 +131,7 @@ pub struct Window {
     pub added_height: i32,
     pub empty_corner: Option<Rect>,
     pub magnified: i32,
+    pub look: Crossfade,
     id: WindowId,
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
@@ -175,6 +178,7 @@ impl Window {
             added_height: 0,
             empty_corner: None,
             magnified: 1,
+            look: Crossfade::default(),
             id: WindowId::next(),
             lift: None,
             scale: None,
@@ -189,6 +193,10 @@ impl Window {
             settled: None,
             worded: None,
         }
+    }
+
+    pub fn crossfade(&mut self) {
+        self.look.ask();
     }
 
     pub fn rebuilt(old: Option<Self>, root: Node) -> Self {

@@ -187,6 +187,8 @@ pub enum Kind {
     Frame(Color),
     /// It has no picture: a key that is pressed while the pointer is over the window touches this.
     Key(Shortcut),
+    /// It has no picture: the window fades to its new look when this is not the one of the last time.
+    Fade(u32),
 }
 
 /// What a slot of `ui.slot` shows in the middle.

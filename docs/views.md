@@ -289,6 +289,8 @@ it only says what a click means, with the path of names that `Window::hit` or `w
 - `Window::is_moving` and `Window::take_move` tell a module that has something beside its window (a list, a bubble) to close
   it or to move it too.
 - `WindowPainter::dressed_when_lit` paints again what depends on the element that is lit, such as the buttons of a menu.
+- A window that takes another look at once (another style, another page) calls `window.crossfade()` before it is painted again:
+  what it showed stays over it until the new pictures are ready, and then fades.
 - A module that does something more with the wheel calls `scroll_at` itself, or `Frame::keep_the_wheel` when nothing has to
   scroll.
 

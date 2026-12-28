@@ -77,7 +77,7 @@ impl Measures<'_> {
             Kind::Text { text, look } => self.word_room(text, look).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
             Kind::Space(pixels) => *pixels as i32,
-            Kind::RightClick | Kind::Frame(_) | Kind::Key(_) => 0,
+            Kind::RightClick | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,

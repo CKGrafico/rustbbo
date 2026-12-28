@@ -36,6 +36,7 @@ pub struct WindowPainter<'a> {
     prints: &'a [(&'a str, u64)],
     filters: &'a [Filter],
     pub content: &'a [Quad],
+    waits_for_images: bool,
     holes: crate::windows::placeholders::Holes,
     placeholders: bool,
     colors: Colors,
@@ -79,7 +80,7 @@ pub fn settled(q: &Quad) -> bool {
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0, dress: None }
+        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], waits_for_images: false, holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0, dress: None }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
@@ -128,7 +129,8 @@ impl<'a> WindowPainter<'a> {
         window.keep_inside((frame.desktop.0, frame.desktop.1 - floor));
         if window.visible {
             let start = self.out.quads.len();
-            self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
+            self.hold_old_look(window);
+            self.holes.enabled = self.placeholders && !window.look.is_running() && frame.placeholder.pulse.is_some();
             frame.roll.note(window.id(), &window.root);
             let look = if is_framed(&window.root) { frame.look } else { Look::default() };
             self.colors = Colors { frame: look.color, header: frame.header };
@@ -140,6 +142,7 @@ impl<'a> WindowPainter<'a> {
                 self.out.retained.forget(Slot::Window(window.id()).id());
             }
             self.out.quads.extend_from_slice(self.content);
+            self.fade_old_look(window, now);
             self.read_texts(window);
             let bounds = window.bounds();
             scale_quads(&mut self.out.quads[start..], (bounds.x as f32, bounds.y as f32), window.magnified);
@@ -150,6 +153,42 @@ impl<'a> WindowPainter<'a> {
                 self.tool_tip(&hint, window.context, frame);
             }
         }
+    }
+
+    fn pictures_epoch(&self) -> u64 {
+        self.assets.evictions().wrapping_add(self.text.epoch())
+    }
+
+    fn hold_old_look(&mut self, window: &mut ui::window::Window) {
+        self.waits_for_images = false;
+        if !window.look.is_asked() {
+            return;
+        }
+        if self.out.retained.hold(Slot::Window(window.id()).id()) {
+            window.look.hold(self.pictures_epoch());
+        } else {
+            window.look.settle();
+        }
+    }
+
+    fn fade_old_look(&mut self, window: &mut ui::window::Window, now: f64) {
+        window.look.paint_at(window.origin);
+        if !window.look.is_running() {
+            return;
+        }
+        let now = now * 1000.0;
+        if !self.waits_for_images {
+            window.look.start(now);
+        }
+        let slot = Slot::Window(window.id()).id();
+        let Some(blend) = window.look.blend(now, self.pictures_epoch()) else { return self.out.retained.let_go(slot) };
+        let (dx, dy) = window.look.moved();
+        let (quads, retained) = (&mut self.out.quads, &mut self.out.retained);
+        quads.extend(retained.held(slot).iter().map(|quad| {
+            let mut quad = quad.translated(dx as f32, dy as f32);
+            quad.color[3] = (f64::from(quad.color[3]) * blend) as u8;
+            quad
+        }));
     }
 
     fn read_texts(&mut self, window: &ui::window::Window) {
@@ -252,6 +291,7 @@ impl<'a> WindowPainter<'a> {
             Some(root) => self.draw(&root, origin),
             None => self.draw(root, origin),
         };
+        self.waits_for_images |= !complete;
         let painted = &self.out.quads[start..];
         if complete && self.holes.is_empty() && painted.iter().all(settled) {
             self.out.retained.store(slot, key, painted);

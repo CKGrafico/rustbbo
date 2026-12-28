@@ -355,7 +355,7 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
-            Kind::RightClick | Kind::Frame(_) | Kind::Key(_) => element("div", ""),
+            Kind::RightClick | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
             Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
                 let mut lines = self.strip(id, heads, *chosen, width);

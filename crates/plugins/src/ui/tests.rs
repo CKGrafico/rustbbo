@@ -174,3 +174,11 @@ fn a_popup_closes_when_it_is_left_and_the_rest_keep_their_place() {
     let (shown, is_open, _) = draw(touch(popup.id, Change::Clicked));
     assert!(!is_open && shown.len() == 2 && shown[1].id == below.id);
 }
+
+#[test]
+fn a_fade_is_told_only_when_its_value_is_another_one() {
+    let fade = |page: &str| Ui::draw(&mut Memory::default(), None, |ui| ui.fade_on_change(page)).remove(0).kind;
+    assert!(matches!(fade("songs"), Kind::Fade(_)));
+    assert_eq!(fade("songs"), fade("songs"));
+    assert_ne!(fade("songs"), fade("friends"));
+}

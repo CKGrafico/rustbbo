@@ -102,7 +102,7 @@ impl Room {
                     }
                 }
             }
-            Kind::Separator | Kind::Frame(_) | Kind::Key(_) | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
+            Kind::Separator | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
         }
     }
 }

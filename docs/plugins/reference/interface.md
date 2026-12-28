@@ -29,6 +29,7 @@ Where a view draws.
 | `title(text: impl ToString)` | The title of a section. |
 | `separator()` | A line between two sections. |
 | `frame(color: Color)` | Paints the frame of this window with a colour, instead of the one of the client: `ui.frame(Color::of(0xFF8D00))`. |
+| `fade_on_change(value: impl Hash)` | When this value changes, the window passes from how it was to how it is now with a short fade, such as when it shows another page or takes other colours: `ui.fade_on_change(&self.page);`. |
 | `space(pixels: u32)` | An empty space of so many pixels. |
 | `button(label: impl ToString) -> Response` | A button: `if ui.button("Reset").clicked() { … }`. |
 | `link(label: impl ToString) -> Response` | A text that can be clicked. |

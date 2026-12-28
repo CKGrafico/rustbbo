@@ -1,3 +1,4 @@
+use std::hash::Hash;
 use std::ops::RangeInclusive;
 
 use super::{Canvas, CanvasLook, Change, Choice, Direction, Image, Kind, Named, Number, Response, Sketch, Slot, SlotLook, TextLook, Ui, about};
@@ -32,6 +33,13 @@ impl Ui<'_> {
     pub fn frame(&mut self, color: Color) {
         let id = self.scope.next();
         self.put::<()>(id, Kind::Frame(color), false);
+    }
+
+    /// When this value changes, the window passes from how it was to how it is now with a short fade, such as when it shows
+    /// another page or takes other colours: `ui.fade_on_change(&self.page);`.
+    pub fn fade_on_change(&mut self, value: impl Hash) {
+        let id = self.scope.next();
+        self.put::<()>(id, Kind::Fade(super::seed(value)), false);
     }
 
     /// An empty space of so many pixels.

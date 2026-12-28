@@ -383,8 +383,12 @@ impl PluginWindow {
     }
 
     pub fn show(&mut self, ctx: &mut Ctx, plugin: &Cover, widgets: Vec<Widget>) {
+        let before = self.board.fades_on();
         if self.board.show(ctx, plugin, widgets) == Layout::New {
             self.rebuild(ctx, plugin);
+        }
+        if before != self.board.fades_on() {
+            self.frame.window.crossfade();
         }
         self.board.agree(ctx);
     }

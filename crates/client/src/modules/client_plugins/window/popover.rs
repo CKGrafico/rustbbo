@@ -128,7 +128,7 @@ pub fn right_clicks(widgets: &[Widget]) -> Vec<(u32, u32)> {
 }
 
 fn takes_a_place(widget: &Widget) -> bool {
-    !matches!(widget.kind, Kind::Popup(_) | Kind::RightClick | Kind::Frame(_) | Kind::Key(_))
+    !matches!(widget.kind, Kind::Popup(_) | Kind::RightClick | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_))
 }
 
 fn drop_popups(widgets: &mut Vec<Widget>) {
