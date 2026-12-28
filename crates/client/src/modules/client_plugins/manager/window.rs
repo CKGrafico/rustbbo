@@ -180,19 +180,15 @@ impl ManagerWindow {
         }
         self.seat_settings();
         self.window.arrange();
-        let (x, y) = ctx.state.ui.mouse;
-        self.window.hover(x, y, false);
     }
 
-    pub fn show_settings(&mut self, ctx: &Ctx, body: &Node, revision: u32) {
+    pub fn show_settings(&mut self, body: &Node, revision: u32) {
         if self.settings.as_ref().is_some_and(|settings| settings.revision == revision) {
             return;
         }
         self.settings = Some(Settings { body: body.clone(), revision });
         self.seat_settings();
         self.window.arrange();
-        let (x, y) = ctx.state.ui.mouse;
-        self.window.hover(x, y, false);
     }
 
     fn seat_settings(&mut self) {

@@ -95,7 +95,8 @@ impl HelpButton {
 }
 
 impl ModuleDef<Client> for Hud {
-    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Status line and the room chat input window").autoload(20).layer(100);
+    const MANIFEST: Manifest =
+        Manifest::new(NAME).views(views::VIEWS).describe("Status line and the room chat input window").autoload(20).layer(100);
 }
 
 impl Hud {
@@ -276,9 +277,6 @@ impl Module<Client> for Hud {
                     selector.hover(x as i32, y as i32);
                 }
                 self.habbicons.hover(x as i32, y as i32);
-                if let Some(window) = self.chat_input.as_mut() {
-                    window.hover(x as i32, y as i32, false);
-                }
                 let path = self.chat_input.as_ref().filter(|w| w.contains(x as i32, y as i32)).and_then(|w| w.hit(x as i32, y as i32));
                 let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
                 let over_button = self.help.visible && on(HELP_BUTTON);
@@ -377,15 +375,13 @@ impl Module<Client> for Hud {
         window.origin.1 -= self.reminder.lift(now_ms);
         let origin = window.origin;
         self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, ui, &mut state.text);
-        let (mx, my) = state.ui.mouse;
-        state.ui.claim_rect(
-            ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP),
-            window.pointer_at(mx, my).unwrap_or_default(),
-        );
+        let area = ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP);
         let set_icon = [(habbicons::SET_ICON, self.habbicons.set_icon())];
-        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-            .with_bitmaps(&set_icon)
-            .paint_tree(&window.root, origin);
+        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&set_icon).window_in(
+            window,
+            area,
+            &mut state.ui,
+        );
         state.hud.chat_top = Some(origin.1 + INPUT_TOP);
         state.hud.chat_input = Some(window.bounds());
         state.hud.chat_reminder = window.rect_of(INPUT).filter(|_| self.reminder.is_nudging());

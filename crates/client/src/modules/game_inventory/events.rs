@@ -50,18 +50,13 @@ impl Inventory {
                 }
             }
             &Event::Hover { x, y } => {
-                self.selling_hover(x as i32, y as i32);
+                self.close_popup_of_a_moving_offer();
                 self.hover_trade_cell(ctx, x as i32, y as i32);
-                self.holiday_hover(x as i32, y as i32);
                 self.drag_out(ctx, x as i32, y as i32);
-                if let Some((_, popup)) = self.popup.as_mut() {
-                    popup.hover(x as i32, y as i32, false);
-                }
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
                 if view.window.is_moving() {
                     self.popup = None;
                 }
-                view.window.hover(x as i32, y as i32, false);
                 self.hover_room(x as i32, y as i32);
                 self.hover_page(x as i32, y as i32);
             }

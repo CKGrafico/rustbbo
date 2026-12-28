@@ -207,12 +207,8 @@ impl Wired {
             self.drag_knob(id, x);
         }
         self.drag_floor(x, y);
-        if let Some(c) = self.confirm.as_mut() {
-            c.window.hover(x, y, false);
+        if self.confirm.is_some() {
             return;
-        }
-        if let Some(menu) = self.mode_menu.as_mut() {
-            menu.window.hover(x, y, false);
         }
         self.picker_hover(ctx, x, y);
         self.hierarchy_hover(ctx, x, y);
@@ -222,12 +218,6 @@ impl Wired {
                 self.menu.hovered = hovered;
                 self.dirty = true;
             }
-        }
-        if let Some(window) = self.window.as_mut() {
-            window.hover(x, y, false);
-        }
-        for window in self.detached.iter_mut().flatten() {
-            window.hover(x, y, false);
         }
         self.hover_sources(x, y);
     }

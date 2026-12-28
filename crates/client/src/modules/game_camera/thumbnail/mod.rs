@@ -131,12 +131,6 @@ impl Module<Client> for RoomThumbnailCamera {
             Event::ClientLink(ref link) if link.split('/').take(2).eq(LINK.split('/')) => self.open(ctx),
             Event::RoomEntered { .. } | Event::RoomLeft => self.camera = None,
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(camera) = self.camera.as_mut() {
-                    camera.window.hover(x, y, false);
-                }
-            }
             _ => {}
         }
     }

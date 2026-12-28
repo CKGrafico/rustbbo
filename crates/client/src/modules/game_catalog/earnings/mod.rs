@@ -160,12 +160,6 @@ impl Module<Client> for Earnings {
             Event::ClientLink(link) if opens_vault(link) => self.show(ctx),
             Event::Confirmed(ConfirmAction::ClaimIncomeReward(category)) => self.perform_claim(ctx, *category),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(w) = self.view.as_mut().map(|v| &mut v.window) {
-                    w.hover(x, y, false);
-                }
-            }
             _ => {}
         }
     }

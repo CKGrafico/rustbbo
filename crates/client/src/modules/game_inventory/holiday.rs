@@ -121,12 +121,6 @@ impl Inventory {
         true
     }
 
-    pub(super) fn holiday_hover(&mut self, x: i32, y: i32) {
-        if let Some(open) = self.holiday.confirmation.as_mut() {
-            open.window.hover(x, y, false);
-        }
-    }
-
     pub(super) fn holiday_answered(&mut self, ctx: &mut Ctx, result: PetRequestResult) {
         let Some(at) = self.holiday.leaving.iter().position(|&id| id == result.pet_id) else { return };
         self.holiday.leaving.swap_remove(at);

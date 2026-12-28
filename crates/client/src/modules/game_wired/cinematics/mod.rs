@@ -339,11 +339,6 @@ impl Module<Client> for Cinematics {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::RoomLeft | Event::RoomEntered { .. } => self.reset(ctx.state),
-            Event::Hover { x, y } => {
-                if let Some(titles) = &mut self.titles {
-                    titles.skip.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 let skipped = self.titles.as_ref().is_some_and(|t| t.skip.accepts(&ctx.state.ui, x, y));

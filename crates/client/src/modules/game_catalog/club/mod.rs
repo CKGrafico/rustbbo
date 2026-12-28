@@ -182,12 +182,6 @@ impl ClubPages {
         self.dialogs().any(|d| d.window.accepts(&ctx.state.ui, x, y))
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        for dialog in self.dialogs() {
-            dialog.window.hover(x, y, false);
-        }
-    }
-
     pub fn click_overlay(&mut self, ctx: &mut Ctx, x: i32, y: i32, window: Option<&mut Window>) -> bool {
         if let Some(path) = self.selecting.as_ref().and_then(|s| s.dialog.clicked(&ctx.state.ui, x, y)) {
             match classify(&path) {

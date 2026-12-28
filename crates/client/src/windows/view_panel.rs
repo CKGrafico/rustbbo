@@ -203,7 +203,6 @@ impl Panel {
 
     pub fn clicked(&mut self, ui: &ui::window::Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => {
                 if self.window.accepts(ui, x as i32, y as i32) {
                     wheel(&mut self.window, steps, x as i32, y as i32);

@@ -226,13 +226,6 @@ impl PetStand {
         })
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.training.hover(x, y);
-        if let Some(w) = self.window.as_mut() {
-            w.hover(x, y, false);
-        }
-    }
-
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
         let Some(id) = self.info.as_ref().map(|i| i.pet_id) else { return };

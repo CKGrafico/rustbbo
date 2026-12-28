@@ -129,7 +129,7 @@ impl FurniContextMenu {
         }
         menu.window.arrange();
         fit(&mut menu.window, ui, &mut ctx.state.text);
-        menu::paint_states(&mut menu.window);
+        buttons::paint_states(&mut menu.window);
     }
 
     fn open_random_teleport_menu(&mut self, ctx: &mut Ctx, id: i32) {
@@ -338,6 +338,7 @@ impl FurniContextMenu {
         }
         let start = frame.overlay.quads.len();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .dressed_when_lit(buttons::paint_states)
             .window(menu.active(minimized), &mut state.ui);
         for q in &mut frame.overlay.quads[start..] {
             q.opacity *= blend;
@@ -416,19 +417,12 @@ impl Module<Client> for FurniContextMenu {
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                if let Some(d) = self.dialog.as_mut() {
-                    d.window.hover(x, y, false);
-                }
                 if let Some(wired) = self.wired.as_mut() {
                     wired.hover(&ctx.state.ui, x, y);
                 }
                 let minimized = ctx.state.menus_minimized;
                 if let Some(menu) = self.menu.as_mut() {
-                    let window = menu.active(minimized);
-                    let over = window.accepts(&ctx.state.ui, x, y);
-                    window.hover(x, y, false);
-                    menu::paint_states(window);
-                    menu.mouse_over = over;
+                    menu.mouse_over = menu.active(minimized).accepts(&ctx.state.ui, x, y);
                 }
             }
             _ => {}

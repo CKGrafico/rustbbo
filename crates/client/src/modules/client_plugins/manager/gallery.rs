@@ -193,7 +193,6 @@ impl Gallery {
         let window = &mut viewer.window;
         match *event {
             Event::Press { x, y } => return window.accepts(&ctx.state.ui, x as i32, y as i32),
-            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => {
                 let Some(path) = clicked(window, &ctx.state.ui, x as i32, y as i32) else { return false };
                 if is_close(&path) {

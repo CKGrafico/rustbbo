@@ -92,7 +92,6 @@ impl Achievements {
 
     fn hover(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut().filter(|_| self.model.visible) else { return };
-        view.window.hover(x, y, false);
         let index = view.window.hit(x, y).and_then(|p| hovered_category(&p));
         view.hover(index);
     }

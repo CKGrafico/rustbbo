@@ -151,13 +151,9 @@ impl Camera {
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         if let Some(lab) = self.lab.as_mut().filter(|l| l.window.visible) {
             lab.drag(x);
-            lab.window.hover(x, y, false);
         }
         if let Some(finder) = self.finder.as_mut().filter(|f| f.window.visible) {
             finder.hover(x, y, ctx.state.ui.down);
-        }
-        if let Some(dialog) = self.dialog.as_mut() {
-            dialog.window.hover(x, y, false);
         }
     }
 

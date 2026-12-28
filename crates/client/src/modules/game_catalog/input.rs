@@ -329,19 +329,9 @@ impl Catalog {
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         self.drag_offer_out(ctx, x, y);
         if let Some(g) = self.gift.as_mut() {
-            g.window.hover(x, y, false);
             g.hover_suggestion(x, y);
         }
-        if let Some(c) = self.confirmation.as_mut() {
-            c.window.hover(x, y, false);
-        }
-        self.market.hover(x, y);
-        self.club.hover(x, y);
-        self.room_ads.hover(x, y);
-        self.hover_guild_popup(x, y);
-        self.hover_breed_popup(x, y);
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-        view.window.hover(x, y, false);
         let row = view.window.accepts(&ctx.state.ui, x, y).then(|| view.window.hit(x, y)).flatten().and_then(|p| match classify(&p) {
             Some(Click::Row(i)) => Some(i),
             _ => None,

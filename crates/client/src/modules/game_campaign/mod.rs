@@ -118,11 +118,6 @@ impl Module<Client> for Campaigns {
         match *event {
             Event::ClientLink(ref link) if link.split('/').take(2).eq(LINK.split('/')) => self.show(ctx),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                if let Some(view) = self.view.as_mut() {
-                    view.hover(x as i32, y as i32);
-                }
-            }
             _ => {}
         }
     }

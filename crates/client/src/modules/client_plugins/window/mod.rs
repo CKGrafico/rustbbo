@@ -413,8 +413,6 @@ impl PluginWindow {
             folding.measure(strip);
             folding.shape(strip);
         }
-        let (x, y) = ctx.state.ui.mouse;
-        self.frame.window.hover(x, y, false);
         self.title_above(ctx, plugin);
         self.hang(ctx, plugin);
     }
@@ -467,7 +465,6 @@ impl PluginWindow {
         let popover = self.popover.as_mut().filter(|_| !self.board.has_popup())?;
         let left = Touch { id: popover.id, change: Change::Clicked };
         match *event {
-            Event::Hover { x, y } => popover.frame.window.hover(x as i32, y as i32, false),
             Event::Press { x, y } => match popover.path_at(ctx, (x as i32, y as i32)) {
                 Some(path) => return Some(self.board.press(&popover.frame.window, &path, x as i32).map_or(Step::Nothing, Step::Did)),
                 None if !popover.frame.window.contains(x as i32, y as i32) => self.left = Some(left),

@@ -162,10 +162,7 @@ impl Popover {
         }
         let growing = Growing::of(&root, since);
         let frame = Panel::of(ctx, Window::new(root).in_context(Context::Popups)).anchored();
-        let mut popover = Self { id, frame: frame.at(origin), size, growing };
-        let (x, y) = ctx.state.ui.mouse;
-        popover.frame.window.hover(x, y, false);
-        Some(popover)
+        Some(Self { id, frame: frame.at(origin), size, growing })
     }
 
     pub fn follow(&mut self, anchor: Anchor, screen: (i32, i32), now: f64) {

@@ -338,7 +338,6 @@ impl Issues {
         let Some(browser) = self.browser.as_mut().filter(|_| self.browsing) else { return };
         let window = &mut browser.window;
         match *event {
-            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } if window.accepts(&ctx.state.ui, x as i32, y as i32) => {
                 panel::wheel(window, steps, x as i32, y as i32);
             }

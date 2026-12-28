@@ -53,11 +53,6 @@ impl Module<Client> for HighScoreDisplay {
             Event::HighScoreDisplay { id, show: true } => self.show(ctx, id),
             Event::HighScoreDisplay { id, show: false } if self.open.as_ref().is_some_and(|o| o.id == id) => self.open = None,
             Event::RoomLeft | Event::RoomSessionStarted { .. } => self.open = None,
-            Event::Hover { x, y } => {
-                if let Some(open) = self.open.as_mut() {
-                    open.window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Wheel { steps, x, y } => {
                 if let Some(open) = self.open.as_mut().filter(|open| open.window.accepts(&ctx.state.ui, x as i32, y as i32)) {
                     panel::wheel(&mut open.window, steps, x as i32, y as i32);

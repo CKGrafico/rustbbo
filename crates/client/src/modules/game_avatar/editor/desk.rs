@@ -278,7 +278,6 @@ impl Desk {
         if !editor.open {
             return;
         }
-        view.window.hover(x, y, false);
         let path = view.window.hit(x, y);
         let sub_tabs = view.parts_tab().map(PartsTab::hover_tabs).unwrap_or_default();
         let hovered = path.as_deref().and_then(|p| {

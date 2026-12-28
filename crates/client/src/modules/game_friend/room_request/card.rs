@@ -79,7 +79,6 @@ impl Card {
     }
 
     pub fn hover(&mut self, ui: &Frame, x: i32, y: i32) {
-        self.window.hover(x, y, false);
         self.hovered = self.window.accepts(ui, x, y);
         let path = if self.hovered { self.window.hit(x, y).unwrap_or_default() } else { Vec::new() };
         if let Some(text) = self.window.node_mut(TEXT) {

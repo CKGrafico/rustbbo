@@ -453,18 +453,9 @@ impl Inventory {
         true
     }
 
-    pub(super) fn selling_hover(&mut self, x: i32, y: i32) {
-        if let Some(d) = self.selling.dialog.as_mut() {
-            d.window.hover(x, y, false);
-            if d.window.is_moving() {
-                self.selling.popup = None;
-            }
-        }
-        if let Some(w) = self.selling.tokens.as_mut() {
-            w.hover(x, y, false);
-        }
-        if let Some(p) = self.selling.popup.as_mut() {
-            p.window.hover(x, y, false);
+    pub(super) fn close_popup_of_a_moving_offer(&mut self) {
+        if self.selling.dialog.as_ref().is_some_and(|d| d.window.is_moving()) {
+            self.selling.popup = None;
         }
     }
 

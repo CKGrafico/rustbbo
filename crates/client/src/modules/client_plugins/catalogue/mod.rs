@@ -171,7 +171,6 @@ impl Module<Client> for Catalogue {
         }
         let Some(view) = &mut self.view else { return };
         match *event {
-            Event::Hover { x, y } => view.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => {
                 if view.window.accepts(&ctx.state.ui, x as i32, y as i32) {
                     panel::wheel(&mut view.window, steps, x as i32, y as i32);

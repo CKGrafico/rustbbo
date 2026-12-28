@@ -62,11 +62,6 @@ impl Module<Client> for ExitConfirm {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::ExitRequested => self.open(ctx),
-            Event::Hover { x, y } => {
-                if let Some(window) = self.window.as_mut() {
-                    window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Click { x, y } => {
                 let Some(window) = self.window.as_ref() else { return };
                 let Some(answer) = window.hit(x as i32, y as i32).and_then(|p| classify(&p)) else { return };

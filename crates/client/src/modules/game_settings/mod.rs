@@ -199,8 +199,6 @@ impl Settings {
         if self.added != Some(tab.revision) {
             self.added = Some(tab.revision);
             view.show_added(&tab.body);
-            let (x, y) = state.ui.mouse;
-            view.window.hover(x, y, false);
         }
         true
     }
@@ -323,16 +321,6 @@ impl Settings {
         }
     }
 
-    fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        self.slide(ctx, x, Stage::Moving);
-        if let Some(popup) = self.popup.as_mut() {
-            popup.window.hover(x, y, false);
-        }
-        if let Some(view) = self.view.as_mut() {
-            view.window.hover(x, y, false);
-        }
-    }
-
     fn refresh(&mut self, state: &mut State) {
         if self.refresh_added(state) {
             return;
@@ -365,8 +353,6 @@ impl Settings {
         self.seen = Some(Seen::of(state, &self.account));
         let editing_word = editing_word(state);
         view.fill(&lines, &mut Look { ui: &boot.content.ui, cache: &mut state.text, draft: &self.account.draft, editing_word });
-        let (x, y) = state.ui.mouse;
-        view.window.hover(x, y, false);
     }
 }
 
@@ -456,7 +442,7 @@ impl Module<Client> for Settings {
             }
             Event::Dismissed(ConfirmAction::UnlinkAccount) => self.account.dismiss_unlink(),
             Event::Submit { focus } if focus.is(NAME, WORD_FIELD) => self.add_word(ctx),
-            &Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
+            &Event::Hover { x, .. } => self.slide(ctx, x as i32, Stage::Moving),
             &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             &Event::Release { x, .. } => {
                 self.slide(ctx, x as i32, Stage::Settled);

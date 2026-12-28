@@ -412,13 +412,6 @@ impl Module<Client> for WiredLink {
                     }
                 });
             }
-            &Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(prompt) = self.prompt.as_mut() {
-                    prompt.hover(x, y);
-                }
-                each_pane!(self, pane => pane.dialog.window.hover(x, y, false));
-            }
             &Event::Wheel { steps, x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 each_pane!(self, pane => if pane.dialog.window.accepts(&ctx.state.ui, x, y) {

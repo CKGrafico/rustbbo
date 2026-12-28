@@ -80,10 +80,6 @@ impl Breakdown {
         Some(if named(&path, INFO_LINK) { BubblePress::LearnMore } else { BubblePress::Close })
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
-    }
-
     pub fn draw(&mut self, ui: &UiContent, state: &mut State, frame: &mut Frame) {
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut self.window, &mut state.ui);
     }

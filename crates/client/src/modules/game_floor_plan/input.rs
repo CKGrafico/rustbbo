@@ -68,15 +68,8 @@ impl FloorPlanEditor {
     }
 
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(dialog) = self.import.as_mut() {
-            dialog.window.hover(x, y, false);
-        }
-        if let Some(popup) = self.popup.as_mut() {
-            popup.window.hover(x, y, false);
-        }
         let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
         view.drag_lift(x);
-        view.window.hover(x, y, false);
         if !(self.heightmap.is_drawing() || self.colormap_down || self.wall_slider_down) || !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }

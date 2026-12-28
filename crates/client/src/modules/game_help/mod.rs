@@ -272,14 +272,6 @@ impl Module<Client> for Help {
             }
             Event::Help(HelpRequest::ReportRoom { room_id, name }) => self.report_room(ctx, *room_id, name.clone()),
             Event::RoomLeft => self.entered = None,
-            &Event::Hover { x, y } => {
-                if let Some(d) = self.dialog.as_mut() {
-                    d.window.hover(x as i32, y as i32, false);
-                }
-                if let Some(f) = self.feedback.as_mut().filter(|f| f.window.visible) {
-                    f.window.hover(x as i32, y as i32, false);
-                }
-            }
             &Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if let Some(f) = self.feedback.as_mut().filter(|f| f.window.visible && f.window.accepts(&ctx.state.ui, x, y)) {

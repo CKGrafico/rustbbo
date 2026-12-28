@@ -468,13 +468,11 @@ impl Paid {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
+    pub fn hover(&mut self) {
         let Some(view) = self.view.as_mut() else { return };
         if view.window.is_moving() {
             view.tip.visible = false;
         }
-        view.window.hover(x, y, false);
-        view.tip.hover(x, y, false);
     }
 
     pub fn wheel(&mut self, steps: i32, x: i32, y: i32) {

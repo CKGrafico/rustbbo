@@ -356,7 +356,6 @@ impl Welcome {
 
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(window) = self.window.as_mut() else { return };
-        window.hover(x, y, false);
         let over = window.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix(SUGGESTION_PREFIX)?.parse::<usize>().ok()));
         if let Some(list) = window.node_mut(SUGGESTIONS) {
             for (i, item) in list.children.iter_mut().enumerate() {

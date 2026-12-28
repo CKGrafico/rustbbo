@@ -171,12 +171,6 @@ impl Module<Client> for WordQuiz {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::RoomLeft | Event::RoomSessionStarted { .. } => *self = Self::default(),
-            Event::Hover { x, y } => {
-                let panel = self.panel.iter_mut().map(|panel| &mut panel.window);
-                for window in panel.chain(self.signs.iter_mut().map(|sign| &mut sign.window)) {
-                    window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Click { x, y } => {
                 let question = self.panel.as_ref().filter(|panel| panel.is_question());
                 let path = question.and_then(|panel| clicked(&panel.window, &ctx.state.ui, x as i32, y as i32));

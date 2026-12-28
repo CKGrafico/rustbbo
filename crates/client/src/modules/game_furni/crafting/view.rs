@@ -218,7 +218,6 @@ impl CraftingView {
 
     pub fn follow(&mut self, frame: &Frame, event: &Event) {
         match *event {
-            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } if self.window.accepts(frame, x as i32, y as i32) => {
                 self.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
             }

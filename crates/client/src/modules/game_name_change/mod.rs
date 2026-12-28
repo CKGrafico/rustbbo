@@ -128,9 +128,8 @@ impl Module<Client> for NameChange {
             }
             &Event::Press { x, y } => self.paid.press(x as i32, y as i32),
             &Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                self.paid.hover(x, y);
-                self.welcome.hover(x, y);
+                self.paid.hover();
+                self.welcome.hover(x as i32, y as i32);
             }
             &Event::Wheel { steps, x, y } => self.paid.wheel(steps, x as i32, y as i32),
             Event::Submit { focus } if focus.owner == NAME => ctx.state.focus = None,

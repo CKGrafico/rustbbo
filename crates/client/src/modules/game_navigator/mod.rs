@@ -452,14 +452,9 @@ impl Module<Client> for Navigator {
                 }
             }
             &Event::Hover { x, y } => {
-                self.hover_create(x as i32, y as i32);
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-                view.window.hover(x as i32, y as i32, false);
                 let path = view.window.hit(x as i32, y as i32);
                 view.hover_quick_links(path.as_deref());
-                if let Some(popup) = self.filter_popup.as_mut() {
-                    popup.hover(x as i32, y as i32, false);
-                }
                 self.hover_info(ctx, path.as_deref());
             }
             &Event::Wheel { steps, x, y } => {

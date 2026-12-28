@@ -169,11 +169,6 @@ impl Training {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        let Some(w) = self.window.as_mut().filter(|w| w.visible) else { return };
-        w.hover(x, y, false);
-    }
-
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(w) = self.window.as_ref().filter(|w| w.visible && w.accepts(&ctx.state.ui, x, y)) else { return false };
         let Some(path) = w.hit(x, y) else { return true };

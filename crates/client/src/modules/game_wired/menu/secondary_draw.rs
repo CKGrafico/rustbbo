@@ -4,20 +4,11 @@ use crate::host::{Ctx, Frame, State};
 use crate::windows::WindowPainter;
 
 use super::preview::{HEAD_ONLY, Subject};
-use super::secondary::Win;
 use super::{Env, WiredMenu};
 
 impl WiredMenu {
     pub(super) fn secondary_hover(&mut self, x: i32, y: i32) {
-        for win in [Win::Logs, Win::Owners, Win::Holder, Win::Transactions, Win::TransactionDetails] {
-            if let Some(w) = self.window_mut(win) {
-                w.hover(x, y, false);
-            }
-        }
         self.transaction_details.hover(x, y);
-        if let Some((_, p)) = self.menu.as_mut() {
-            p.window.hover(x, y, false);
-        }
     }
 
     pub(super) fn picker_hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -32,9 +23,6 @@ impl WiredMenu {
                 && p.hover(x, y)
             {
                 p.rebuild_popup(&texts);
-            }
-            if let Some(p) = self.picker_mut(holder).and_then(|p| p.popup.as_mut()) {
-                p.hover(x, y, false);
             }
         }
     }

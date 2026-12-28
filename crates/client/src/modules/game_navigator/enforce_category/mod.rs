@@ -122,12 +122,6 @@ impl Module<Client> for EnforceCategory {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(choice) = self.choice.as_mut() else { return };
         match *event {
-            Event::Hover { x, y } => {
-                choice.window.hover(x as i32, y as i32, false);
-                if let Some(menu) = choice.menu.as_mut() {
-                    menu.window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Click { x, y } if choice.click(ctx, x as i32, y as i32) => {
                 if let Some(update) = choice.update(self.room_id) {
                     ctx.post(&update);

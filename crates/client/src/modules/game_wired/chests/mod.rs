@@ -493,9 +493,6 @@ impl Module<Client> for Chests {
                 for form in self.forms() {
                     form.hover(x, y);
                 }
-                if let Some(upgrade) = self.upgrade.as_mut() {
-                    upgrade.hover(x, y);
-                }
                 let Some(view) = self.view.as_mut().filter(|_| self.viewing.is_some()) else { return };
                 view.hover(x, y);
             }

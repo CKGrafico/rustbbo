@@ -79,9 +79,6 @@ impl Module<Client> for Benefits {
         }
         let Some((dialog, _)) = self.view.as_mut() else { return };
         match *event {
-            Event::Hover { x, y } => {
-                dialog.window.hover(x as i32, y as i32, false);
-            }
             Event::Click { x, y } if dialog.clicked(&ctx.state.ui, x as i32, y as i32).is_some_and(|p| named(&p, CLOSE)) => {
                 self.view = None;
             }

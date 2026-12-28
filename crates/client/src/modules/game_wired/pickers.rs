@@ -191,9 +191,6 @@ impl Wired {
         if p.hover(x, y) {
             p.rebuild_popup(&texts);
         }
-        if let Some(w) = p.popup.as_mut() {
-            w.hover(x, y, false);
-        }
     }
 
     pub(super) fn searched(&mut self, ctx: &mut Ctx, text: &str) {

@@ -363,12 +363,6 @@ impl Catalog {
         true
     }
 
-    pub(in crate::modules::game_catalog) fn hover_breed_popup(&mut self, x: i32, y: i32) {
-        if let Some(popup) = self.widgets.pets.as_mut().and_then(|pets| pets.popup.as_mut()) {
-            popup.window.hover(x, y, false);
-        }
-    }
-
     pub(in crate::modules::game_catalog) fn pick_pet_colour(&mut self, ctx: &Ctx, index: usize) -> bool {
         let Some(pets) = self.widgets.pets.as_mut() else { return false };
         pets.colour = index;

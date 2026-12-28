@@ -143,11 +143,6 @@ impl Module<Client> for Alerts {
                 self.open.push(Dialog { window, placed: false, simple, modal, on_ok, link, illustration });
             }
             Event::ConfirmWithdrawn(action) => self.open.retain(|dialog| dialog.on_ok != Some(*action)),
-            Event::Hover { x, y } => {
-                if let Some(top) = self.open.last_mut() {
-                    top.window.hover(*x as i32, *y as i32, false);
-                }
-            }
             Event::Click { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
                 let Some(top) = self.open.last() else { return };

@@ -153,12 +153,6 @@ impl Module<Client> for WiredRewards {
             Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.views.clear();
             }
-            &Event::Hover { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                for view in &mut self.views {
-                    view.window.hover(px, py, false);
-                }
-            }
             &Event::Click { x, y } => {
                 let (px, py) = (x as i32, y as i32);
                 let ui = &ctx.state.ui;

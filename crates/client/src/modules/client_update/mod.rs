@@ -119,11 +119,6 @@ impl Module<Client> for UpdateWindows {
                 let next = state.updates.request(request, &mut state.options.updates);
                 go_on(state, next);
             }
-            Event::Hover { x, y } => {
-                if let Some(shown) = &mut self.shown {
-                    shown.window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Wheel { steps, x, y } => {
                 if let Some(shown) = &mut self.shown {
                     panel::wheel(&mut shown.window, steps, x as i32, y as i32);

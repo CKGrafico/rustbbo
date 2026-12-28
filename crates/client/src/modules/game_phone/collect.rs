@@ -117,7 +117,6 @@ impl Collect {
     fn popup_event(&mut self, event: &Event) -> bool {
         let Some(popup) = self.popup.as_mut() else { return false };
         match *event {
-            Event::Hover { x, y } => popup.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => panel::wheel(&mut popup.window, steps, x as i32, y as i32),
             Event::Click { x, y } => {
                 let picked = popup.picked(x as i32, y as i32);

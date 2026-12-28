@@ -17,11 +17,6 @@ impl Dialog {
         }
     }
 
-    pub(super) fn hover(&mut self, x: i32, y: i32) {
-        let Some(w) = self.window.as_mut().filter(|w| w.visible) else { return };
-        w.hover(x, y, false);
-    }
-
     pub(super) fn center(&mut self, screen: (i32, i32)) {
         if self.placed {
             return;

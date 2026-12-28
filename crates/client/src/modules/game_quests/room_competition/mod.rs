@@ -225,11 +225,6 @@ impl Module<Client> for RoomCompetition {
             Event::RoomLeft => self.close(),
             Event::RoomCompetitionAllowed => self.forgotten = false,
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                if let Some(panel) = self.shown() {
-                    panel.window.hover(x as i32, y as i32, false);
-                }
-            }
             _ => {}
         }
     }

@@ -59,14 +59,10 @@ impl FriendList {
     }
 
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        for dialog in &mut self.dialogs {
-            dialog.window.hover(x, y, false);
-        }
         let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
         if window.is_moving() {
             self.chooser = None;
         }
-        window.hover(x, y, false);
         let path = window.hit(x, y).unwrap_or_default();
         let tip = view::tooltip(&path)
             .map(|t| localize(&t, |k| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(k))))

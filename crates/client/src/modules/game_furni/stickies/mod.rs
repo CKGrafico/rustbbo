@@ -173,12 +173,6 @@ impl Module<Client> for Stickies {
                     f.insert("\r");
                 }
             }
-            &Event::Hover { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                for view in [self.spam_wall.as_mut(), self.furni.as_mut()].into_iter().flatten() {
-                    view.window.hover(px, py, false);
-                }
-            }
             Event::RoomEntered { .. } | Event::RoomLeft => {
                 self.hide(ctx, Kind::Furni, false);
                 self.hide(ctx, Kind::SpamWall, false);

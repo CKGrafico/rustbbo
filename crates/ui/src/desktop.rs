@@ -351,6 +351,10 @@ impl Frame {
         self.last.iter().rev().find(|c| c.rect.contains(x, y)).is_none_or(|c| c.window.as_ref().is_some_and(|w| w.id == id))
     }
 
+    pub fn receives_in(&self, area: Rect, x: i32, y: i32) -> bool {
+        area.contains(x, y) && self.last.iter().rev().find(|c| c.rect.contains(x, y)).is_none_or(|c| c.window.is_none() && c.rect == area)
+    }
+
     pub fn covers(&self, x: i32, y: i32) -> bool {
         self.claims.iter().any(|c| !c.is_open && c.rect.contains(x, y))
     }

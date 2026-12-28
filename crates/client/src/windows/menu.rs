@@ -43,10 +43,8 @@ impl Menu {
 
     pub fn track(&mut self, event: &Event) {
         let Some(popup) = self.popup.as_mut() else { return };
-        match *event {
-            Event::Hover { x, y } => popup.window.hover(x as i32, y as i32, false),
-            Event::Wheel { steps, x, y } => panel::wheel(&mut popup.window, steps, x as i32, y as i32),
-            _ => {}
+        if let Event::Wheel { steps, x, y } = *event {
+            panel::wheel(&mut popup.window, steps, x as i32, y as i32);
         }
     }
 

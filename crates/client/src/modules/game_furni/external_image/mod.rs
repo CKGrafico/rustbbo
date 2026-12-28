@@ -233,12 +233,6 @@ impl Module<Client> for WallPhotos {
             }),
             Event::RoomEntered { .. } | Event::RoomLeft => self.close(ctx),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(view) = self.view.as_mut() {
-                    view.window.hover(x, y, false);
-                }
-            }
             _ => {}
         }
     }

@@ -136,11 +136,7 @@ impl FormWindow {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
-        if let Some((_, menu)) = self.menu.as_mut() {
-            menu.hover(x, y, false);
-        }
         let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
-        window.hover(x, y, false);
         let over = match window.hit(x, y).and_then(|p| Hit::from_path(&p)) {
             Some(Hit::Rule(id, part)) => Some((id, part)),
             _ => None,

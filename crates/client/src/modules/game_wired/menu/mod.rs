@@ -348,9 +348,6 @@ impl Module<Client> for WiredMenu {
             }
             Event::Hover { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
-                if let Some(view) = self.view.as_mut() {
-                    view.hover(x, y);
-                }
                 self.secondary_hover(x, y);
                 self.picker_hover(ctx, x, y);
             }

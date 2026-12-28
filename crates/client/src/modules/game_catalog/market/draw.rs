@@ -63,15 +63,6 @@ impl Market {
         self.slots.iter().map(|(n, q)| (n.as_str(), q.as_slice())).chain(chart)
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        if let Some(c) = self.confirm.as_mut() {
-            c.window.hover(x, y, false);
-        }
-        if let Some(p) = self.popup.as_mut() {
-            p.window.hover(x, y, false);
-        }
-    }
-
     pub fn draw_overlays(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;

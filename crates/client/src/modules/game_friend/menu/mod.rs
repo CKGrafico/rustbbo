@@ -83,12 +83,6 @@ impl Module<Client> for FriendMenus {
             Event::Press { x, y } => {
                 self.open.take_if(|window| !window.contains(x as i32, y as i32));
             }
-            Event::Hover { x, y } => {
-                if let Some(window) = &mut self.open {
-                    window.hover(x as i32, y as i32, false);
-                    buttons::paint_items(window, BUTTONS);
-                }
-            }
             _ => {}
         }
     }
@@ -97,7 +91,9 @@ impl Module<Client> for FriendMenus {
         let Some(window) = &mut self.open else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .dressed_when_lit(|window| buttons::paint_items(window, BUTTONS))
+            .window(window, &mut state.ui);
     }
 }
 

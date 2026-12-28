@@ -3,17 +3,20 @@ pub use crate::desktop::{Context, Frame, Look, Pointer, Roll, WindowId};
 use crate::expand::{BUTTON_TEXT, HELP_BUTTON, HELP_PAGE, TEXT_GUTTER};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, PARENT_CONTEXT, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
 use crate::text::TextStyles;
 use crate::tooltip::Hint;
 use crate::wording::Wording;
+use hover::Shown;
 use lift::{Hit, LiftDrag};
 use moving::Moving;
 use scale::ScaleDrag;
 
+mod hit;
+mod hover;
 mod lift;
 mod moving;
 mod press;
@@ -27,12 +30,6 @@ pub use typing::Caret;
 
 const CLOSE_BUTTON: &str = "header_button_close";
 const CLOSE_TAG: &str = "close";
-const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
-
-fn interactive(node: &Node) -> bool {
-    INTERACTIVE.contains(&&*node.kind) || node.params & INPUT_PROCESSOR != 0
-}
-
 const BUTTONS: [&str; 6] = ["button", "button_thick", "button_group_left", "button_group_center", "button_group_right", "tooltip"];
 
 fn fit_button(node: &mut Node) {
@@ -119,55 +116,7 @@ fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32)
     false
 }
 
-fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<&'a str>) -> bool {
-    if !node.visible {
-        return false;
-    }
-    let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
-    let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
-    path.push(&node.name);
-    if inside || !node.clipping {
-        for child in node.children.iter().rev() {
-            if find(child, (r.x, r.y), point, path) {
-                return true;
-            }
-        }
-    }
-    if inside && interactive(node) {
-        return true;
-    }
-    path.pop();
-    false
-}
-
-fn found(node: &Node, origin: (i32, i32), point: (i32, i32)) -> Option<&Node> {
-    if !node.visible {
-        return None;
-    }
-    let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
-    let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
-    if inside || !node.clipping {
-        for child in node.children.iter().rev() {
-            if let Some(n) = found(child, (r.x, r.y), point) {
-                return Some(n);
-            }
-        }
-    }
-    (inside && interactive(node)).then_some(node)
-}
-
 pub const KEEP_STATE: &str = "_KEEP_STATE";
-
-fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: State) {
-    let on_path = target.is_some_and(|t| t.get(depth).is_some_and(|n| *n == *node.name));
-    if matches!(node.state, State::Disabled | State::Selected) || node.has_tag(KEEP_STATE) {
-        return;
-    }
-    node.state = if on_path && target.is_some_and(|t| t.len() == depth + 1) { state } else { State::Default };
-    for c in &mut node.children {
-        set_states(c, if on_path { target } else { None }, depth + 1, state);
-    }
-}
 
 #[derive(Debug, Clone)]
 pub struct Window {
@@ -188,6 +137,8 @@ pub struct Window {
     resized: (i32, i32),
     is_scrolled: bool,
     pressed: Option<(Vec<usize>, State)>,
+    shown: Option<Shown>,
+    relit: bool,
     scratch: Vec<usize>,
     settled: Option<(Print, u64)>,
     worded: Option<(Print, u32)>,
@@ -232,6 +183,8 @@ impl Window {
             resized: (0, 0),
             is_scrolled: false,
             pressed: None,
+            shown: None,
+            relit: false,
             scratch: Vec::new(),
             settled: None,
             worded: None,
@@ -434,6 +387,7 @@ impl Window {
                 self.lift = None;
             }
         }
+        self.track_hover(frame);
         if let Some((x, y)) = frame.pressed
             && frame.receives(self.id, x, y)
         {
@@ -584,33 +538,29 @@ impl Window {
         if !self.visible || !self.reached(x, y) {
             return None;
         }
-        let mut path = Vec::new();
-        find(&self.root, self.origin, self.within((x, y)), &mut path).then(|| path.into_iter().map(str::to_string).collect())
+        hit::under(&self.root, self.origin, self.within((x, y))).map(|path| hit::names(&self.root, &path))
+    }
+
+    fn element_at(&self, point: (i32, i32)) -> Option<&Node> {
+        hit::under(&self.root, self.origin, self.within(point)).map(|path| scrollbar::at_path(&self.root, &path))
     }
 
     pub fn is_disabled_at(&self, x: i32, y: i32) -> bool {
-        found(&self.root, self.origin, self.within((x, y))).is_some_and(|node| node.state == State::Disabled)
+        self.element_at((x, y)).is_some_and(|node| node.state == State::Disabled)
     }
 
     pub fn pointer_at(&self, x: i32, y: i32) -> Option<Pointer> {
         if !self.contains(x, y) {
             return None;
         }
-        let (x, y) = self.within((x, y));
-        let Some(hit) = found(&self.root, self.origin, (x, y)) else { return Some(Pointer::Arrow) };
+        let Some(hit) = self.element_at((x, y)) else { return Some(Pointer::Arrow) };
         Some(match &*hit.kind {
             _ if hit.state == State::Disabled || hit.var("interactive_cursor_disabled") == Some("true") => Pointer::Arrow,
             "input" if hit.var("editable") == Some("false") => Pointer::Text,
             "input" | "password" => Pointer::Write,
-            _ if target::shows_hand(hit) || self.scales_at((x, y)) => Pointer::Hand,
+            _ if target::shows_hand(hit) || self.scales_at(self.within((x, y))) => Pointer::Hand,
             _ => Pointer::Arrow,
         })
-    }
-
-    pub fn hover(&mut self, x: i32, y: i32, pressed: bool) {
-        let target = self.hit(x, y);
-        let state = if pressed { State::Pressed } else { State::Hovering };
-        set_states(&mut self.root, target.as_deref(), 0, state);
     }
 }
 

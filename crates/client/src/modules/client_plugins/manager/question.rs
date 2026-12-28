@@ -224,7 +224,6 @@ impl Question {
 impl Question {
     pub fn event(&mut self, ctx: &Ctx, event: &Event) -> Option<Answer> {
         match *event {
-            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } if self.window.accepts(&ctx.state.ui, x as i32, y as i32) => {
                 panel::wheel(&mut self.window, steps, x as i32, y as i32);
             }

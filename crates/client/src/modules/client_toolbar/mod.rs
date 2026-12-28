@@ -181,7 +181,6 @@ impl Module<Client> for Toolbar {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(bar) = self.bar.as_mut() else { return };
         match *event {
-            Event::Hover { x, y } => bar.bar.hover(x as i32, y as i32, false),
             Event::Click { x, y } => {
                 if let Some(path) = bar.bar.hit(x as i32, y as i32) {
                     self.click(ctx, &path);

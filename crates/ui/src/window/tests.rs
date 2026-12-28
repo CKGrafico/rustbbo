@@ -90,7 +90,6 @@ fn a_magnified_window_takes_the_clicks_where_it_is_seen() {
     assert_eq!(w.bounds(), Rect::new(300, 400, 200, 400));
     assert_eq!(w.rect_at(&["sit", "button"]), Some(Rect::new(300, 420, 2 * button.w, 2 * button.h)));
     assert!(path.is_some() && w.hit(320, 430) == path && w.hit(321, 431) == path);
-    w.hover(i32::MIN, i32::MIN, false);
     assert_eq!((w.hit(310, 415), w.pointer_at(320, 430), w.pointer_at(499, 799)), (None, Some(Pointer::Hand), Some(Pointer::Arrow)));
 }
 
@@ -170,9 +169,6 @@ fn stacks_visible_items_and_hits_named_buttons() {
     let path = w.hit(60, 50 + 10 + 30).unwrap();
     assert_eq!(path, vec!["root", "buttons", "wave", "button"]);
     assert!(w.hit(60, 50 + 5).is_none());
-    w.hover(60, 50 + 10 + 30, false);
-    assert_eq!(w.root.find_mut("wave").unwrap().children[0].state, State::Hovering);
-    assert_eq!(w.root.find_mut("sit").unwrap().children[0].state, State::Default);
 }
 
 #[test]
@@ -217,11 +213,9 @@ fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
         w.claim(frame, 0..0);
         frame.end();
     };
-    w.hover(5, 15, false);
     frame.press(5, 15);
     step(&mut w, &mut frame, (5, 15));
     assert_eq!(state(&w), State::Pressed);
-    w.hover(6, 15, false);
     step(&mut w, &mut frame, (6, 15));
     assert_eq!(state(&w), State::Pressed);
     frame.release();
@@ -232,7 +226,7 @@ fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
     step(&mut w, &mut frame, (5, 150));
     assert_eq!(state(&w), State::Default);
     step(&mut w, &mut frame, (5, 15));
-    assert_eq!(state(&w), State::Default);
+    assert_eq!(state(&w), State::Hovering);
 }
 
 #[test]
@@ -395,17 +389,6 @@ fn centring_places_the_bounds_in_the_middle_of_the_desktop() {
     w.center((1100, 720));
     let b = w.bounds();
     assert_eq!((b.x, b.y, b.w, b.h), (340, 160, 420, 400));
-}
-
-#[test]
-fn hover_keeps_states_the_owner_manages() {
-    let mut kept = Node { name: "kept".into(), state: State::Pressed, rect: Rect::new(0, 0, 10, 10), ..Node::default() };
-    kept.tags.push(KEEP_STATE.into());
-    let plain = Node { name: "plain".into(), state: State::Pressed, rect: Rect::new(20, 0, 10, 10), ..Node::default() };
-    let mut window = Window::new(Node { rect: Rect::new(0, 0, 40, 10), children: vec![kept, plain], ..Node::default() });
-    window.hover(35, 5, false);
-    assert_eq!(window.root.children[0].state, State::Pressed);
-    assert_eq!(window.root.children[1].state, State::Default);
 }
 
 #[test]

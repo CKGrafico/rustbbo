@@ -385,19 +385,8 @@ impl Module<Client> for RoomTools {
         match *event {
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                if let Some(share) = self.share.as_mut() {
-                    share.window.hover(x, y, false);
-                }
-                if let Some(list) = self.list.as_mut() {
-                    list.window.hover(x, y, false);
-                }
                 if let Some(info) = self.info.as_mut().filter(|info| info.window.visible) {
                     info.hover(info.window.accepts(&ctx.state.ui, x, y), x, y);
-                }
-                let reachable = self.reachable(ctx, x, y);
-                if let Some(window) = self.window.as_mut() {
-                    let (hx, hy) = if reachable { (x, y) } else { (i32::MIN, i32::MIN) };
-                    window.hover(hx, hy, false);
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
@@ -458,14 +447,13 @@ impl Module<Client> for RoomTools {
         ctx.state.hud.room_tools_right = self.right();
         let state = &mut *ctx.state;
         let background = self.background();
-        let Some(window) = self.window.as_ref() else { return };
-        if let Some(bg) = background {
-            let (mx, my) = state.ui.mouse;
-            state.ui.claim_rect(bg, window.pointer_at(mx, my).unwrap_or(ui::window::Pointer::Arrow));
-        }
+        let Some(window) = self.window.as_mut() else { return };
         let toolbar_top = window.origin.1 + window.root.rect.y;
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.paint_tree(&window.root, window.origin);
+        match background {
+            Some(area) => painter.window_in(window, area, &mut state.ui),
+            None => painter.paint_tree(&window.root, window.origin),
+        }
         state.spotlight.offer(Source::RoomTools, window);
         if let Some(info) = self.info.as_mut().filter(|info| info.window.visible) {
             painter.window(&mut info.window, &mut state.ui);

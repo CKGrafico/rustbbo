@@ -74,12 +74,7 @@ impl Bubble {
     }
 
     pub fn hover(&mut self, state: &State, x: i32, y: i32) {
-        let window = self.active(state);
-        let over = window.accepts(&state.ui, x, y);
-        window.hover(x, y, false);
-        buttons::paint_items(window, BUTTONS);
-        buttons::paint_minimize(window);
-        self.mouse_over = over;
+        self.mouse_over = self.active(state).accepts(&state.ui, x, y);
     }
 
     pub fn clicked(&mut self, state: &mut State, x: i32, y: i32) -> Option<Click> {
@@ -106,7 +101,9 @@ impl Bubble {
         }
         let Some(boot) = state.boot.as_ref() else { return Shown::Kept };
         let start = frame.overlay.quads.len();
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .dressed_when_lit(buttons::paint_states)
+            .window(window, &mut state.ui);
         for quad in &mut frame.overlay.quads[start..] {
             quad.opacity *= blend;
         }

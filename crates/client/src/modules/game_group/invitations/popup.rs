@@ -121,13 +121,6 @@ impl InvitationPopup {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.dialog.window.hover(x, y, false);
-        if let Some(menu) = self.menu.as_mut() {
-            menu.window.hover(x, y, false);
-        }
-    }
-
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> Option<Click> {
         if let Some(menu) = self.menu.take() {
             if let Some(index) = menu.picked(x, y) {

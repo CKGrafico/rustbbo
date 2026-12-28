@@ -170,7 +170,6 @@ impl ViewFinder {
     }
 
     pub fn hover(&mut self, x: i32, y: i32, pressed: bool) {
-        self.window.hover(x, y, pressed);
         let over = self.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == RELEASE));
         let asset = match (over, pressed) {
             (true, true) => "camera_camera_btn_down",

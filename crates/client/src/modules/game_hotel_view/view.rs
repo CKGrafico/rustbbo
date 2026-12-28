@@ -197,7 +197,6 @@ impl LandingView {
 
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(window) = self.window.as_mut() else { return };
-        window.hover(x, y, false);
         let path = window.hit(x, y).unwrap_or_default();
         self.widgets_mut().for_each(|widget| widget.hover(&path));
     }
@@ -242,7 +241,7 @@ impl LandingView {
         }
     }
 
-    pub fn prepare(&mut self, env: Env, screen: (i32, i32), pointer: (i32, i32)) {
+    pub fn prepare(&mut self, env: Env, screen: (i32, i32)) {
         if screen != self.screen {
             self.screen = screen;
             self.resize = true;
@@ -251,28 +250,22 @@ impl LandingView {
         let Self { config, actions, out, background, fixed, slots, separators, grid, movers, window, movers_path, dirty, resize, .. } =
             self;
         let mut kit = Kit::new(env, config, actions);
-        let mut patched = false;
         for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
             match widget.prepare(&mut kit, out) {
                 Change::None => {}
                 Change::Replaced => *dirty = true,
                 Change::Redrawn => {
-                    let swapped = !*dirty
-                        && window
+                    *dirty = *dirty
+                        || !window
                             .as_mut()
                             .zip(widget.content())
                             .is_some_and(|(window, content)| compose::patch(&mut window.root, content.node()));
-                    patched |= swapped;
-                    *dirty |= !swapped;
                 }
             }
         }
         let separators =
             separators.get_or_insert_with(|| kit.config.separators.clone().map(|t| t.map(|t| compose::separator(&mut kit, &t))));
         if !*dirty && !*resize {
-            if let Some(window) = window.as_mut().filter(|_| patched) {
-                window.hover(pointer.0, pointer.1, false);
-            }
             return;
         }
         let input = compose::grid_input(&kit, slots, separators);
@@ -280,9 +273,7 @@ impl LandingView {
         let parts = Parts { background, fixed, slots, separators, movers };
         let root = compose::compose(&kit, &parts, &placement, screen);
         *movers_path = compose::movers_path(&root);
-        let mut composed = Window::new(root).in_context(Context::Room);
-        composed.hover(pointer.0, pointer.1, false);
-        *window = Some(composed);
+        *window = Some(Window::new(root).in_context(Context::Room));
         *dirty = false;
     }
 }

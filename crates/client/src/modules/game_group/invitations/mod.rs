@@ -385,12 +385,6 @@ impl Module<Client> for Invitations {
             Event::Dismissed(ConfirmAction::RejectGroupInvitations) => self.confirming = false,
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                if let Some(popup) = self.popup.as_mut() {
-                    popup.hover(x, y);
-                }
-                if let Some(settings) = self.settings.as_mut() {
-                    settings.hover(x, y);
-                }
                 if let Some(window) = self.browser.window_mut() {
                     window.hover(ctx, x, y);
                 }

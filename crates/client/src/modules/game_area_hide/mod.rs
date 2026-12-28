@@ -128,12 +128,6 @@ impl Module<Client> for AreaHide {
             Event::Click { x, y } => {
                 self.click(ctx, x as i32, y as i32);
             }
-            Event::Hover { x, y } => {
-                if let Some(v) = self.view.as_mut() {
-                    let (px, py) = (x as i32, y as i32);
-                    v.window.hover(px, py, false);
-                }
-            }
             Event::RoomEntered { .. } | Event::RoomLeft => self.close(ctx.state),
             _ => {}
         }

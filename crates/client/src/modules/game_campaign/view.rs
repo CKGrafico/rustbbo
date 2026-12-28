@@ -299,10 +299,6 @@ impl CalendarView {
         (has(PRESENT) && self.on_present(state, day, (x, y))).then_some(Click::Day(day))
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
-    }
-
     pub fn needs_resize(&self, state: &State) -> bool {
         self.desktop != state.screen.size()
     }

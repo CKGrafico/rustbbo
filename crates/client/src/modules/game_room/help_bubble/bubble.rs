@@ -98,10 +98,6 @@ impl Bubble {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
-    }
-
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };

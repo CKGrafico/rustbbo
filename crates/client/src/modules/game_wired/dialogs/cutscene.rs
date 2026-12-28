@@ -254,7 +254,6 @@ impl Cutscene {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
         let over = self.window.hit(x, y).and_then(|path| path.into_iter().rev().find(|name| is_choice(name)));
         if over != self.over {
             self.over = over;

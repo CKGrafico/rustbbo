@@ -101,10 +101,9 @@ impl Pages {
         view.press(x, y);
     }
 
-    fn hover(&mut self, x: i32, y: i32) {
+    fn hover(&mut self, y: i32) {
         let Some(view) = self.visible() else { return };
         view.drag_lift(y);
-        view.window.hover(x, y, false);
     }
 }
 
@@ -125,7 +124,7 @@ impl Module<Client> for Pages {
             }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            &Event::Hover { x, y } => self.hover(x as i32, y as i32),
+            &Event::Hover { y, .. } => self.hover(y as i32),
             Event::Release { .. } => {
                 if let Some(view) = self.view.as_mut() {
                     view.release();

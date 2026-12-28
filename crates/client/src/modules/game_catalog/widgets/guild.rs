@@ -183,12 +183,6 @@ impl Catalog {
         true
     }
 
-    pub(in crate::modules::game_catalog) fn hover_guild_popup(&mut self, x: i32, y: i32) {
-        if let Some(popup) = self.widgets.guild.as_mut().and_then(|guild| guild.popup.as_mut()) {
-            popup.window.hover(x, y, false);
-        }
-    }
-
     pub(super) fn prepare_guild(&mut self, ctx: &mut Ctx) {
         let Some(guild) = self.widgets.guild.as_mut() else { return };
         let Some(code) = guild.badge() else { return };

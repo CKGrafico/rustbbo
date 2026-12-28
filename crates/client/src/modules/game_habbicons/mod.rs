@@ -263,9 +263,6 @@ impl Module<Client> for HabbiconsModule {
             Event::Press { x, y } => self.press(ctx, *x as i32, *y as i32),
             Event::Hover { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
-                if let Some(view) = self.purchase.as_mut() {
-                    view.window.hover(x, y, false);
-                }
                 if let Some(hub) = self.hub.as_mut() {
                     hub.hover(x, y);
                 }

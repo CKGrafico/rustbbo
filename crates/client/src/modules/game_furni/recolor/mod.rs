@@ -139,10 +139,6 @@ impl Open {
     fn pick_scope(&mut self, event: &Event) -> bool {
         let Some(popup) = self.view.popup.as_mut() else { return false };
         match *event {
-            Event::Hover { x, y } => {
-                popup.window.hover(x as i32, y as i32, false);
-                false
-            }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 let (picked, inside) = (popup.picked(x, y), popup.window.contains(x, y));

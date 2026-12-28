@@ -35,11 +35,6 @@ struct Session {
 }
 
 impl Session {
-    fn dialogs(&mut self) -> impl Iterator<Item = &mut Dialog> {
-        let offer = self.offer.iter_mut().map(|offer| &mut offer.dialog);
-        let questions = self.questions.iter_mut().flat_map(|open| std::iter::once(&mut open.dialog).chain(open.confirm.as_mut()));
-        offer.chain(questions)
-    }
 }
 
 #[derive(Default)]
@@ -145,11 +140,6 @@ impl Module<Client> for Polls {
         }
         match *event {
             Event::RoomLeft | Event::RoomSessionStarted { .. } => self.clear(ctx),
-            Event::Hover { x, y } => {
-                for dialog in self.sessions.iter_mut().flat_map(Session::dialogs) {
-                    dialog.window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Submit { ref focus } if focus.is(NAME, FIELD) => {
                 if let Some(focus) = ctx.state.focus.as_mut() {

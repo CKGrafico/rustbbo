@@ -78,7 +78,6 @@ impl EffectsWidget {
     }
 
     pub fn hover(&mut self, effects: &AvatarEffects, x: i32, y: i32) {
-        self.window.hover(x, y, false);
         let effect = |kind: i32| effects.effects().iter().find(|e| e.kind == kind);
         let over = self
             .window

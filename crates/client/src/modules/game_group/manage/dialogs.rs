@@ -37,11 +37,6 @@ impl Dialog {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        let Some(w) = self.window.as_mut().filter(|w| w.visible) else { return };
-        w.hover(x, y, false);
-    }
-
     pub fn classify(path: &[String], confirm: &[&str], close: &[&str]) -> Option<DialogClick> {
         path.iter().rev().find_map(|p| {
             if confirm.contains(&p.as_str()) {

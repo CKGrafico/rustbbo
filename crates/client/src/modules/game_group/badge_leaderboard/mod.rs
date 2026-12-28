@@ -245,15 +245,6 @@ impl Module<Client> for BadgeLeaderboard {
                 }
             }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(w) = self.view.as_mut().map(|v| &mut v.window).filter(|w| w.visible) {
-                    w.hover(x, y, false);
-                }
-                if let Some(menu) = self.menu.as_mut() {
-                    menu.hover(x, y, false);
-                }
-            }
             _ => {}
         }
     }

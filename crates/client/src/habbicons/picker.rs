@@ -186,7 +186,6 @@ impl Picker {
             }
         }
         self.hovered = tile;
-        self.window.hover(x, y, false);
     }
 
     pub fn wheel(&mut self, x: i32, y: i32, steps: i32) -> bool {

@@ -181,17 +181,7 @@ impl Module<Client> for ClubCenter {
             Event::ClientLink(ref link) if opens_center(link) => self.show(ctx),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                if let Some(view) = self.view.as_mut() {
-                    view.dialog.window.hover(x as i32, y as i32, false);
-                    if view.dialog.window.is_moving() {
-                        self.bubble = None;
-                    }
-                }
-                if let Some(bubble) = self.bubble.as_mut() {
-                    bubble.hover(x as i32, y as i32);
-                }
-            }
+            Event::Hover { .. } if self.view.as_ref().is_some_and(|view| view.dialog.window.is_moving()) => self.bubble = None,
             _ => {}
         }
     }

@@ -161,7 +161,6 @@ impl SeasonalCalendar {
 
     fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let Some(calendar) = self.calendar.as_mut().filter(|calendar| calendar.window.visible) else { return };
-        calendar.window.hover(x, y, false);
         let path = calendar.window.accepts(&ctx.state.ui, x, y).then(|| calendar.window.hit(x, y)).flatten().unwrap_or_default();
         calendar.hover(&path);
     }

@@ -223,7 +223,6 @@ impl HubView {
         if !self.open {
             return;
         }
-        self.window.hover(x, y, false);
         let hovered = if self.window.contains(x, y) { self.window.hit(x, y).and_then(|p| hover_of(&p)) } else { None };
         if hovered != self.hovered {
             self.hovered = hovered;

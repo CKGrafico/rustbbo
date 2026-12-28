@@ -380,10 +380,6 @@ impl UserStand {
     }
 
     pub fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(w) = self.window.as_mut() {
-            w.hover(x, y, false);
-            user_view::hover_name(w);
-        }
         let path = self.window.as_ref().and_then(|w| w.hit(x, y)).unwrap_or_default();
         self.cards.hover(ctx, &path, x, y);
         let target = hovered(&path).filter(|t| self.has_details(ctx, *t));
@@ -530,7 +526,9 @@ impl UserStand {
             0 => (AVATAR_SLOT, self.quads.as_slice()),
             i => (badge_glows::NODES[i - 1], glows.quads(i - 1)),
         });
-        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_bitmaps(&slots)
+            .dressed_when_lit(user_view::hover_name);
         if glows.active() {
             painter = painter.without_placeholders();
         }

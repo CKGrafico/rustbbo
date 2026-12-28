@@ -272,7 +272,6 @@ impl Module<Client> for RoomEvent {
         }
         let Some(window) = self.window.as_mut().filter(|w| w.visible && self.attached) else { return };
         match *event {
-            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => {
                 if let Some(path) = window.hit(x as i32, y as i32) {
                     self.click(ctx, &path);

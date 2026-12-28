@@ -334,9 +334,9 @@ impl Manager {
         touched(window, &path[at..])
     }
 
-    pub fn show_settings(&mut self, ctx: &Ctx, body: &Node, revision: u32) {
+    pub fn show_settings(&mut self, body: &Node, revision: u32) {
         if let Some(view) = &mut self.view {
-            view.show_settings(ctx, body, revision);
+            view.show_settings(body, revision);
         }
     }
 

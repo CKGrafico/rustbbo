@@ -134,7 +134,6 @@ impl FurniStand {
             Event::PresentOpening { furni_id } if self.target == Some(Target::Furni(furni_id)) => self.close(),
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
-                    w.hover(x as i32, y as i32, false);
                     let over = w.hit(x as i32, y as i32).is_some_and(|p| p.iter().any(|n| n == OWNER_REGION));
                     if let Some(link) = w.node_mut(OWNER_LINK) {
                         link.style = if over { OWNER_LINK_OVER } else { OWNER_LINK_OUT };

@@ -108,7 +108,6 @@ impl View {
     }
 
     fn hover(&mut self, state: &State, x: i32, y: i32) {
-        self.window.hover(x, y, false);
         if let Content::Results(view) = &mut self.content {
             let path = self.window.hit(x, y).filter(|_| self.window.accepts(&state.ui, x, y)).unwrap_or_default();
             view.rows.hover_friend(&mut self.window.root, &path);

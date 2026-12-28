@@ -109,11 +109,6 @@ impl Module<Client> for RoomQueues {
                 self.session = None;
                 self.close();
             }
-            Event::Hover { x, y } => {
-                if let Some(window) = self.window.as_mut() {
-                    window.hover(x as i32, y as i32, false);
-                }
-            }
             Event::Click { x, y } => {
                 let path = self.window.as_ref().and_then(|window| clicked(window, &ctx.state.ui, x as i32, y as i32));
                 let Some(path) = path else { return };

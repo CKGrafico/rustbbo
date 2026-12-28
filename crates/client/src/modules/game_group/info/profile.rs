@@ -403,7 +403,6 @@ impl Profile {
     }
 
     pub fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        self.dialog.hover(x, y);
         let slot = self.window().and_then(|w| w.hit(x, y)).and_then(|p| view::badge_slot(&p));
         self.hover_badge(ctx, slot);
     }

@@ -60,7 +60,6 @@ impl Sheet {
             return None;
         }
         match *event {
-            Event::Hover { x, y } => self.window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => return panel::clicked(&self.window, desktop, x as i32, y as i32),
             _ => {}
         }

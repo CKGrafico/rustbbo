@@ -113,7 +113,6 @@ impl Module<Client> for HelpBubbles {
                 *self = Self::default();
                 ctx.state.spotlight.finish();
             }
-            Event::Hover { x, y } => self.bubbles.iter_mut().for_each(|bubble| bubble.hover(x as i32, y as i32)),
             Event::Click { x, y } => {
                 let dismissed = self.bubbles.iter().position(|bubble| bubble.is_dismissed_by(&ctx.state.ui, x as i32, y as i32));
                 if let Some(at) = dismissed {

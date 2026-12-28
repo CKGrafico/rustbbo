@@ -332,11 +332,9 @@ impl Module<Client> for AvatarMenu {
                 if let Some(w) = self.wired.as_mut() {
                     w.hover(&ctx.state.ui, x as i32, y as i32);
                 }
-                let shown = if ctx.state.menus_minimized { &mut self.minimized } else { &mut self.window };
-                if let Some(w) = shown.as_mut() {
+                let shown = if ctx.state.menus_minimized { &self.minimized } else { &self.window };
+                if let Some(w) = shown {
                     self.mouse_over = w.contains(x as i32, y as i32);
-                    w.hover(x as i32, y as i32, false);
-                    view::paint_states(w);
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
@@ -391,6 +389,7 @@ impl Module<Client> for AvatarMenu {
         let icons: [(&str, &[render::Quad]); SIGN_ICONS.len()] = std::array::from_fn(|i| (SIGN_ICONS[i], self.sign_icons[i].as_slice()));
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(if signs { &icons[..] } else { &[] })
+            .dressed_when_lit(view::paint_states)
             .window(window, &mut state.ui);
     }
 }

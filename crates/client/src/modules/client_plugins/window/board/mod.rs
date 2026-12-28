@@ -486,12 +486,7 @@ impl Board {
 
     pub fn follow(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Outcome> {
         match *event {
-            Event::Hover { x, y } => {
-                if let Some(popup) = &mut self.popup {
-                    popup.window_mut().hover(x as i32, y as i32, false);
-                }
-                return self.slide(x as i32);
-            }
+            Event::Hover { x, .. } => return self.slide(x as i32),
             Event::Release { .. } => {
                 self.sliding = None;
                 self.let_go();

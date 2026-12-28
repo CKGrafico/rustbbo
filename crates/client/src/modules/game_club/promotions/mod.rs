@@ -195,7 +195,6 @@ impl Module<Client> for ClubPromotions {
             Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 let Some(window) = self.shown_window() else { return };
-                window.hover(x, y, false);
                 let over = window.rect_of(TEXT_REGION).is_some_and(|r| r.contains(x, y));
                 if let Some(text) = window.node_mut(PROMO_TEXT) {
                     text.vars.insert("text_color".into(), if over { LINK_HOVER_COLOR } else { LINK_COLOR }.into());

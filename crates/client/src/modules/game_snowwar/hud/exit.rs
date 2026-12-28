@@ -45,12 +45,6 @@ impl Exit {
         false
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        if let Some(confirmation) = self.confirmation.as_mut() {
-            confirmation.window.hover(x, y, false);
-        }
-    }
-
     pub fn draw(&mut self, state: &mut State, frame: &mut Frame) {
         self.pane.draw(state, frame, &[]);
         if let Some(confirmation) = self.confirmation.as_mut() {

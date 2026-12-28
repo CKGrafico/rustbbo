@@ -47,7 +47,7 @@ impl Plugins {
         {
             bitmaps = view.bitmaps(ctx, plugin.cover());
             if let Some((node, revision)) = view.node(ctx) {
-                self.manager.show_settings(ctx, node, revision);
+                self.manager.show_settings(node, revision);
             }
         }
         self.manager.draw(ctx, frame, &bitmaps);

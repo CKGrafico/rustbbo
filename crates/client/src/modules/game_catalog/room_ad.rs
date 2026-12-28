@@ -242,12 +242,6 @@ impl RoomAds {
         self.show_duration(ctx, window, extending);
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        if let Some(popup) = self.popup.as_mut() {
-            popup.window.hover(x, y, false);
-        }
-    }
-
     pub fn popup_mut(&mut self) -> Option<&mut Window> {
         self.popup.as_mut().map(|p| &mut p.window)
     }

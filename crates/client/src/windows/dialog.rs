@@ -33,10 +33,6 @@ impl Dialog {
 
     pub fn handle(&mut self, ui: &Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Hover { x, y } => {
-                self.window.hover(x as i32, y as i32, false);
-                None
-            }
             Event::Click { x, y } => super::panel::clicked(&self.window, ui, x as i32, y as i32),
             _ => None,
         }

@@ -278,11 +278,7 @@ impl RewardTrackModule {
     }
 
     fn hover(&mut self, x: i32, y: i32) {
-        if let Some(confirmation) = self.confirmation.as_mut() {
-            confirmation.window.hover(x, y, false);
-        }
         if let Some(view) = self.views.iter_mut().find(|view| view.window.visible) {
-            view.window.hover(x, y, false);
             view.hover(x, y);
         }
     }

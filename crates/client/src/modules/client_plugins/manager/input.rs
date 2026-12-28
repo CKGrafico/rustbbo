@@ -144,7 +144,6 @@ impl Manager {
         }
         let view = self.view.as_mut()?;
         match *event {
-            Event::Hover { x, y } => view.window.hover(x as i32, y as i32, false),
             Event::Wheel { steps, x, y } => {
                 self.categories = None;
                 if view.window.accepts(&ctx.state.ui, x as i32, y as i32) {

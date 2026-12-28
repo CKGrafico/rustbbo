@@ -9,7 +9,6 @@ const RULES: [&str; 11] = ["rule1", "rule2", "rule3", "rule4", "rule5", "rule6",
 
 impl ChestWindow {
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
         let hovered = self.window.hit(x, y).and_then(|p| classify(&p)).and_then(|c| match c {
             Click::Item(key) => Some(key),
             _ => None,

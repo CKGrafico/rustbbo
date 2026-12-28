@@ -193,12 +193,6 @@ impl Module<Client> for Doorbell {
             Event::NavigatorAlert { title, text } => self.show_alert(ctx, title, text),
             Event::RoomEntered { .. } => self.alert = None,
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            &Event::Hover { x, y } => {
-                let (px, py) = (x as i32, y as i32);
-                for (_, w) in self.windows() {
-                    w.hover(px, py, false);
-                }
-            }
             _ => {}
         }
     }

@@ -115,13 +115,6 @@ impl DailyTasks {
         }
     }
 
-    fn hover(&mut self, x: i32, y: i32) {
-        let Some(view) = self.view.as_mut() else { return };
-        for window in view.windows_mut() {
-            window.hover(x, y, false);
-        }
-    }
-
     fn wheel(&mut self, steps: i32, x: i32, y: i32) {
         let Some(view) = self.view.as_mut() else { return };
         for window in view.windows_mut() {
@@ -161,7 +154,6 @@ impl Module<Client> for DailyTasks {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ClientLink(link) if link.split('/').take(2).eq(LINK.split('/')) => self.show(ctx),
-            &Event::Hover { x, y } => self.hover(x as i32, y as i32),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Wheel { steps, x, y } => self.wheel(steps, x as i32, y as i32),
             _ => {}

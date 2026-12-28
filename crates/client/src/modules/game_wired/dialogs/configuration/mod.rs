@@ -365,7 +365,6 @@ impl Configuration {
     pub fn hover(&mut self, x: i32, y: i32) {
         let Some(ui) = self.ui.as_mut() else { return };
         let Some(window) = ui.window.as_mut() else { return };
-        window.hover(x, y, false);
         if let Editor::Dialog(e) = &mut ui.editor {
             let path = window.hit(x, y).unwrap_or_default();
             self.dirty |= e.hover(&path);

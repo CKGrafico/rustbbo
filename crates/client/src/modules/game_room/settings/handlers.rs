@@ -125,9 +125,6 @@ impl RoomSettings {
     }
 
     pub(super) fn hover(&mut self, x: i32, y: i32) {
-        for window in self.windows_mut() {
-            window.hover(x, y, false);
-        }
         let Some(editor) = self.editor.as_mut() else { return };
         let path = editor.form.window.hit(x, y).unwrap_or_default();
         for list in UserList::ALL {

@@ -40,6 +40,7 @@ pub struct WindowPainter<'a> {
     placeholders: bool,
     colors: Colors,
     added_height: i32,
+    dress: Option<fn(&mut ui::window::Window)>,
 }
 
 #[derive(Debug, Clone, Copy, Hash)]
@@ -78,7 +79,7 @@ pub fn settled(q: &Quad) -> bool {
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0 }
+        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0, dress: None }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
@@ -93,6 +94,11 @@ impl<'a> WindowPainter<'a> {
 
     pub fn with_filters(mut self, filters: &'a [Filter]) -> Self {
         self.filters = filters;
+        self
+    }
+
+    pub fn dressed_when_lit(mut self, dress: fn(&mut ui::window::Window)) -> Self {
+        self.dress = Some(dress);
         self
     }
 
@@ -116,6 +122,9 @@ impl<'a> WindowPainter<'a> {
         window.added_height = if window.visible && is_framed(&window.root) { frame.guests.make(window.id()) } else { 0 };
         let floor = if window.added_height > 0 { frame.guests.floor } else { 0 };
         window.pointer(frame);
+        if let Some(dress) = self.dress.filter(|_| window.take_relit()) {
+            dress(window);
+        }
         window.keep_inside((frame.desktop.0, frame.desktop.1 - floor));
         if window.visible {
             let start = self.out.quads.len();
@@ -189,6 +198,13 @@ impl<'a> WindowPainter<'a> {
             }
             frame.claim_window(window.id(), window.context, Rect::default(), None, start..self.out.quads.len());
         }
+    }
+
+    pub fn window_in(&mut self, window: &mut ui::window::Window, area: Rect, frame: &mut ui::window::Frame) {
+        window.light_in(area, frame);
+        let (x, y) = frame.mouse;
+        frame.claim_rect(area, window.pointer_at(x, y).unwrap_or_default());
+        self.paint_tree(&window.root, window.origin);
     }
 
     pub fn paint_tree(&mut self, root: &Tree, origin: (i32, i32)) {

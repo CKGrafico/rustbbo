@@ -56,16 +56,6 @@ impl View {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
-        if let Some(w) = self.error_info.as_mut() {
-            w.hover(x, y, false);
-        }
-        if let Some(p) = self.popup.as_mut() {
-            p.window.hover(x, y, false);
-        }
-    }
-
     pub fn wheel(&mut self, x: i32, y: i32, steps: i32) {
         if self.window.contains(x, y) && self.window.scroll_at(x, y, -steps * WHEEL_STEP) {
             self.relayout = true;

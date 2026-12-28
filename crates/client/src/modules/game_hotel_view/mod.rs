@@ -52,7 +52,6 @@ pub struct HotelView {
     active: bool,
     ready: bool,
     composer: Composer,
-    pointer: (i32, i32),
     is_outdated: bool,
     rebuilt: Option<f64>,
 }
@@ -262,7 +261,6 @@ impl Module<Client> for HotelView {
             Event::SnowWar(SnowWarEvent::ArenaLeft) if ctx.state.snow_war.is_game_starting() => {}
             Event::RoomLeft | Event::OnboardingFinished | Event::SnowWar(SnowWarEvent::ArenaLeft) => self.activate(ctx),
             Event::Hover { x, y } if self.active => {
-                self.pointer = (x as i32, y as i32);
                 if let Some(view) = self.view.as_mut() {
                     view.hover(x as i32, y as i32);
                 }
@@ -290,7 +288,7 @@ impl Module<Client> for HotelView {
             text: &mut state.text,
             now,
         };
-        view.prepare(env, state.screen.size(), self.pointer);
+        view.prepare(env, state.screen.size());
         let Some(mut window) = view.window.take() else { return };
         let slots: Vec<(&str, &[Quad])> = view.seats().filter_map(|seat| seat.bitmap()).collect();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)

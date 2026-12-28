@@ -128,14 +128,6 @@ impl Navigator {
         }
     }
 
-    pub(super) fn hover_create(&mut self, x: i32, y: i32) {
-        let Some(view) = self.create.as_mut().filter(|_| self.create_visible) else { return };
-        view.window.hover(x, y, false);
-        if let Some(popup) = self.create_popup.as_mut() {
-            popup.window.hover(x, y, false);
-        }
-    }
-
     fn track_typing(&mut self, ctx: &mut Ctx) {
         let Some(view) = self.create.as_mut() else { return };
         let focused = ctx.state.focus.as_mut().filter(|f| f.owner == NAME && (f.field == NAME_INPUT || f.field == DESC_INPUT));

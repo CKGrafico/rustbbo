@@ -282,7 +282,6 @@ impl FriendBar {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
         let hovered = self.tab_at(x, y).filter(|t| Some(*t) != self.selected);
         if hovered == self.hovered {
             return;

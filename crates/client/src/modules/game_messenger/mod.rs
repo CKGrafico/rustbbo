@@ -447,11 +447,7 @@ impl Module<Client> for Messenger {
                     self.picker.raise();
                 }
             }
-            Event::Hover { x, y } => {
-                self.picker.hover(*x as i32, *y as i32);
-                let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
-                view.window.hover(*x as i32, *y as i32, false);
-            }
+            Event::Hover { x, y } => self.picker.hover(*x as i32, *y as i32),
             Event::Wheel { steps, x, y } => self.wheel(ctx, *x as i32, *y as i32, *steps),
             Event::Cancel { focus } if focus.is(NAME, SEARCH_FIELD) => self.picker.cancel(ctx),
             Event::Submit { focus } if focus.is(NAME, INPUT_FIELD) => {

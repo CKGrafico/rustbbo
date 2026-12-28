@@ -45,10 +45,6 @@ impl Dialog {
 
     pub fn clicked(&mut self, frame: &Frame, event: &Event) -> Option<Vec<String>> {
         match *event {
-            Event::Hover { x, y } => {
-                self.window.hover(x as i32, y as i32, false);
-                None
-            }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 let reached = self.window.accepts(frame, x, y) && !self.window.is_disabled_at(x, y);

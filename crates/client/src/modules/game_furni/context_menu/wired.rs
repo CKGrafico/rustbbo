@@ -52,7 +52,6 @@ impl WiredFurniMenu {
 
     pub fn hover(&mut self, frame: &Frame, x: i32, y: i32) {
         self.mouse_over = self.menu.window.accepts(frame, x, y);
-        self.menu.window.hover(x, y, false);
         self.menu.hover(x, y);
     }
 

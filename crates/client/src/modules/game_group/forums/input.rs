@@ -112,9 +112,6 @@ impl Forums {
     }
 
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        for window in self.windows_mut().into_iter().flatten() {
-            window.hover(x, y, false);
-        }
         let seen = self.settings.as_ref().and_then(|settings| settings::hovered(&settings.window.hit(x, y)?));
         if let Some(name) = seen.filter(|name| !self.seen.contains(name)) {
             self.seen.push(name);

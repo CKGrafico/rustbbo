@@ -428,15 +428,7 @@ impl Module<Client> for WiredDialogs {
             Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
                 self.configuration.hover(px, py);
-                for e in self.views.values_mut().filter(|e| e.window().visible) {
-                    match &mut e.view {
-                        View::Cutscene(c) => c.hover(px, py),
-                        _ => e.window_mut().hover(px, py, false),
-                    }
-                }
-                if let Some(w) = self.warning.as_mut() {
-                    w.window.hover(px, py, false);
-                }
+                self.cutscenes().for_each(|cutscene| cutscene.hover(px, py));
             }
             Event::KeyDown { code } => self.key_down(ctx, code),
             Event::KeyUp { code } => self.key_up(ctx, code),

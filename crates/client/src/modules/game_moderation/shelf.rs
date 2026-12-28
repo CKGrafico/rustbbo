@@ -111,11 +111,6 @@ impl<T: Tool> Shelf<T> {
 
     pub fn handle(&mut self, desktop: &Desktop, event: &Event) -> Option<Click> {
         match *event {
-            Event::Hover { x, y } => {
-                for tool in self.iter_mut() {
-                    tool.window_mut().hover(x as i32, y as i32, false);
-                }
-            }
             Event::Wheel { steps, x, y } => {
                 for tool in self.iter_mut().filter(|tool| tool.window().accepts(desktop, x as i32, y as i32)) {
                     panel::wheel(tool.window_mut(), steps, x as i32, y as i32);

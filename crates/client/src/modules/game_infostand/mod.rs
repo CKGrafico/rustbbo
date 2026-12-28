@@ -126,7 +126,6 @@ impl Module<Client> for Infostand {
             Event::Submit { focus } if focus.owner == "game_infostand" => self.user.submit(ctx),
             &Event::Hover { x, y } => {
                 self.user.hover(ctx, x as i32, y as i32);
-                self.pet.hover(x as i32, y as i32);
             }
             &Event::Click { x, y } if self.pet.training_click(ctx, x as i32, y as i32) => {}
             &Event::Pet(PetRequest::Renamed { pet_id }) => self.pet.renamed(ctx, pet_id),

@@ -365,7 +365,6 @@ impl Module<Client> for VariableLeaderboards {
                 self.drag_to(ctx, x as i32, y as i32);
                 let mut changed = Vec::new();
                 for (id, view) in &mut self.views {
-                    view.window.hover(x as i32, y as i32, false);
                     let hovered = view.window.hit(x as i32, y as i32).and_then(|p| match view::classify(&p) {
                         Some(Action::Choice(i)) => Some(i),
                         _ => None,

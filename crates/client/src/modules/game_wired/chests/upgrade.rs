@@ -134,13 +134,6 @@ impl UpgradeWindow {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.window.hover(x, y, false);
-        if let Some(popup) = self.popup.as_mut() {
-            popup.window.hover(x, y, false);
-        }
-    }
-
     pub fn click(&mut self, ctx: &mut Ctx, boot: &Boot, x: i32, y: i32) -> (bool, Option<Bought>) {
         if let Some(popup) = self.popup.take()
             && popup.window.contains(x, y)

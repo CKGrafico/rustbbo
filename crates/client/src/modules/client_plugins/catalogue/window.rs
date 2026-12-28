@@ -148,8 +148,6 @@ impl CatalogueWindow {
                 state.assets.request_image(&image, || Some(image.clone()));
             }
             self.window.arrange();
-            let (x, y) = state.ui.mouse;
-            self.window.hover(x, y, false);
         }
     }
 }

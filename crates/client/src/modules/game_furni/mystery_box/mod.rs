@@ -200,15 +200,6 @@ impl Module<Client> for MysteryBoxes {
             }
             Event::RoomLeft => self.leave_room(ctx.state),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if let Some(dialog) = self.dialog.as_mut() {
-                    dialog.window_mut().hover(x, y, false);
-                }
-                if let Some(tracker) = self.tracker.as_mut() {
-                    tracker.window.hover(x, y, false);
-                }
-            }
             _ => {}
         }
     }

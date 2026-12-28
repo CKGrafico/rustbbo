@@ -290,21 +290,9 @@ impl Module<Client> for Groups {
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 self.profile.hover(ctx, x, y);
-                self.details.hover(x, y);
-                self.members.hover(x, y);
-                self.club.hover(x, y);
                 if let (Some(window), Some(data)) = (self.members.window.as_mut(), self.search.data.as_ref()) {
                     let path = window.hit(x, y);
                     members::hover(window, data, path.as_deref());
-                }
-                if let Some(w) = self.room.window.as_mut() {
-                    w.hover(x, y, false);
-                }
-                if let Some(menu) = self.search.menu.as_mut() {
-                    menu.hover(x, y, false);
-                }
-                for c in &mut self.confirms {
-                    c.window.hover(x, y, false);
                 }
             }
             Event::Submit { focus } if focus.is(NAME, PAGE_FIELD) => {

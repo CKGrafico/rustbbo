@@ -73,10 +73,6 @@ impl Prompt {
         Self { question, dialog: Dialog::new(window) }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
-        self.dialog.window.hover(x, y, false);
-    }
-
     pub fn click(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Answer> {
         answer(&self.dialog.clicked(&ctx.state.ui, x, y)?)
     }

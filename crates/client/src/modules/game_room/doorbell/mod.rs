@@ -168,12 +168,6 @@ impl Module<Client> for RoomDoorbell {
                     panel::wheel(window, steps, x as i32, y as i32);
                 }
             }
-            Event::Hover { x, y } => {
-                if let Some(w) = self.window.as_mut() {
-                    let (px, py) = (x as i32, y as i32);
-                    w.hover(px, py, false);
-                }
-            }
             Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.ringing = Ringing::default();
                 self.window = None;

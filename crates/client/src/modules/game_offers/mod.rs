@@ -234,11 +234,6 @@ impl Module<Client> for Offers {
         match *event {
             Event::Authenticated { .. } => ctx.send("GetNextTargetedOffer", |_| {}),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            Event::Hover { x, y } => {
-                if let Some(view) = self.view.as_mut() {
-                    view.window.hover(x as i32, y as i32, false);
-                }
-            }
             _ => {}
         }
     }

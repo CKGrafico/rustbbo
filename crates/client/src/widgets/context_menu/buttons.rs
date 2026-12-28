@@ -101,6 +101,11 @@ pub fn widen(window: &mut Window, mut text_width: impl FnMut(&Node) -> i32) {
     }
 }
 
+pub fn paint_states(window: &mut Window) {
+    paint_items(window, BUTTONS);
+    paint_minimize(window);
+}
+
 pub fn paint_minimize(window: &mut Window) {
     let Some(region) = window.node_mut(MINIMIZE) else { return };
     let over = |node: &Node| matches!(node.state, State::Hovering | State::Pressed);

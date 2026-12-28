@@ -206,13 +206,6 @@ impl Module<Client> for FurniLabelWidget {
                 }
             }
             Event::Hover { x, y } => {
-                if let Some(s) = self.settings.as_mut() {
-                    let (px, py) = (x as i32, y as i32);
-                    s.window.hover(px, py, false);
-                    if let Some(p) = s.popup.as_mut() {
-                        p.window.hover(px, py, false);
-                    }
-                }
                 let picked = match ctx.state.over_ui(x, y) {
                     true => None,
                     false => match crate::modules::game_room::picked_at(ctx.state, x, y) {

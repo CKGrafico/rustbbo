@@ -197,18 +197,6 @@ impl Quests {
         ctx.emit(Event::OpenCatalogPage(q.catalog_page_name.clone()));
     }
 
-    fn hover(&mut self, x: i32, y: i32) {
-        let windows = [self.completed.window.as_mut(), self.details.window.as_mut(), self.list.window.as_mut()];
-        for window in windows.into_iter().flatten().filter(|w| w.visible) {
-            window.hover(x, y, false);
-        }
-        for (_, t) in &mut self.trackers {
-            if let Some(w) = t.window.as_mut().filter(|w| w.visible) {
-                w.hover(x, y, false);
-            }
-        }
-    }
-
     fn remind(&mut self, ctx: &mut Ctx) {
         let is_new = ctx.state.boot.as_ref().is_some_and(|boot| ctx.state.hotel.is_new_identity(&boot.gamedata.variables));
         if is_new && self.list.take_reminder() {
@@ -427,7 +415,6 @@ impl Module<Client> for Quests {
             Event::RoomEntered { .. } => self.on_room_enter(ctx),
             Event::LanguageChanged => self.reword(ctx),
             Event::RoomLeft => self.on_room_exit(),
-            Event::Hover { x, y } => self.hover(x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Wheel { steps, x, y } => {
                 if let Some(w) = self.list.window.as_mut().filter(|w| w.visible) {

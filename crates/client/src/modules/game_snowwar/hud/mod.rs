@@ -177,7 +177,6 @@ impl Module<Client> for MatchHud {
             }
             Event::Release { .. } => ctx.state.snow_war.release_snowball_button(),
             Event::Hover { x, y } => {
-                hud.exit.hover(*x as i32, *y as i32);
                 if !hud.ammunition.is_button_at(ctx.state, *x as i32, *y as i32) {
                     ctx.state.snow_war.release_snowball_button();
                 }

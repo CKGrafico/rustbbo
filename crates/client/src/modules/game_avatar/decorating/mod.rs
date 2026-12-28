@@ -60,10 +60,7 @@ impl Module<Client> for Decorating {
         let Some(bubble) = self.bubble.as_mut() else { return };
         match *event {
             Event::Hover { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                bubble.mouse_over = bubble.window.accepts(&ctx.state.ui, x, y);
-                bubble.window.hover(x, y, false);
-                buttons::paint_items(&mut bubble.window, BUTTONS);
+                bubble.mouse_over = bubble.window.accepts(&ctx.state.ui, x as i32, y as i32);
             }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
@@ -91,6 +88,7 @@ impl Module<Client> for Decorating {
         bubble.follow(state);
         let Some(boot) = state.boot.as_ref() else { return };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .dressed_when_lit(|window| buttons::paint_items(window, BUTTONS))
             .window(&mut bubble.window, &mut state.ui);
     }
 }

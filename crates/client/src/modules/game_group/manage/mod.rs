@@ -233,13 +233,7 @@ impl GroupManage {
     }
 
     fn hover(&mut self, x: i32, y: i32) {
-        self.created.hover(x, y);
-        self.club.hover(x, y);
-        if let Some(popup) = self.manage.popup.as_mut() {
-            popup.window.hover(x, y, false);
-        }
         let Some(window) = self.manage.window.as_mut().filter(|w| w.visible) else { return };
-        window.hover(x, y, false);
         if self.manage.editor.selecting
             && let Some(item) = window.hit(x, y).as_deref().and_then(input::hovered_part)
             && self.manage.editor.grid.hovered != Some(item)

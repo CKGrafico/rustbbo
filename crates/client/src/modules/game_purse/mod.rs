@@ -233,7 +233,6 @@ impl Module<Client> for Purse {
         let Some(window) = self.window.as_mut() else { return };
         match *event {
             Event::Authenticated { .. } => ctx.send("GetCreditsInfo", |_| {}),
-            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => match window.hit(x as i32, y as i32).as_deref().and_then(classify) {
                 Some(PurseClick::Logout) => ctx.emit(Event::ExitRequested),
                 Some(PurseClick::Settings) => ctx.emit(Event::ToggleSettings),
