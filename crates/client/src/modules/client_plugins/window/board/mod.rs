@@ -3,6 +3,7 @@ mod popup;
 mod slots;
 mod spin;
 
+use plugins::color::Color;
 use plugins::keys::Shortcut;
 use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
 use render::Quad;
@@ -15,6 +16,7 @@ use self::fields::{Draft, Marked, fields};
 use self::popup::Popup;
 use self::slots::Lifted;
 use self::spin::Spin;
+use super::coat::Coat;
 use super::canvas::{Canvases, Reply, take_drawings};
 use super::letters::Ground;
 use super::markup::{BODY, OWNER, ROWS, SCROLL, USUAL_FRAME, scroll_name};
@@ -84,6 +86,7 @@ struct Sliding {
 
 pub struct Board {
     seat: Seat,
+    is_bar: bool,
     widgets: Vec<Widget>,
     fields: Vec<u32>,
     right_clicks: Vec<(u32, u32)>,
@@ -154,6 +157,7 @@ impl Board {
     pub fn new() -> Self {
         Self {
             seat: Seat::take(),
+            is_bar: false,
             widgets: Vec::new(),
             fields: Vec::new(),
             right_clicks: Vec::new(),
@@ -253,6 +257,7 @@ impl Board {
             is_bare: false,
             held: self.right_clicks.iter().map(|&(held, _)| held).collect(),
             ground,
+            coat: self.coat(),
             room_below,
         };
         let elements = write(&mut measures, &self.widgets);
@@ -275,14 +280,22 @@ impl Board {
         if is_told { title.to_owned() } else { format!("{name}: {title}") }
     }
 
-    fn frame_color(&self) -> u32 {
-        let mut chosen = USUAL_FRAME;
+    fn frame_color(&self) -> Option<Color> {
+        let mut chosen = None;
         visit(&self.widgets, &mut |widget| {
             if let Kind::Frame(color) = &widget.kind {
-                chosen = color.number();
+                chosen = Some(*color);
             }
         });
         chosen
+    }
+
+    pub fn be_a_bar(&mut self) {
+        self.is_bar = true;
+    }
+
+    fn coat(&self) -> Coat {
+        Coat::of(self.is_bar.then(|| self.frame_color()).flatten())
     }
 
     pub fn is_a_tab(&self, id: u32) -> bool {
@@ -307,7 +320,7 @@ impl Board {
 
     pub fn frame(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, size: (i32, Option<i32>)) -> Option<Node> {
         let title = &self.title(plugin, title);
-        let color = self.frame_color();
+        let color = self.frame_color().map_or(USUAL_FRAME, Color::number);
         self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.window((title, color), size, &without_popups(widgets)))
     }
 

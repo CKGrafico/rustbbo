@@ -10,7 +10,7 @@ use super::{Board, parts, visit};
 use crate::host::{Ctx, Focus};
 use crate::modules::client_plugins::NAME;
 
-const FAINT: &str = "0x8a8a8a";
+const FAINT: u8 = 0x8a;
 
 pub struct Field<'a> {
     pub id: u32,
@@ -102,7 +102,7 @@ impl Board {
             text.clone_into(&mut node.caption);
             node.set_caret(Caret::when(is_focused));
             if is_faint {
-                node.set_text_color(FAINT);
+                node.set_text_color(format!("0x{:06x}", self.coat().tone(FAINT).number()));
             }
         }
     }

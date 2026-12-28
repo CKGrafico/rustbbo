@@ -29,7 +29,8 @@ impl Ui<'_> {
         self.put::<()>(id, Kind::Separator, false);
     }
 
-    /// Paints the frame of this window with a colour, instead of the one of the client: `ui.frame(Color::of(0xFF8D00))`.
+    /// Paints the frame of this window with a colour, instead of the one of the client: `ui.frame(Color::of(0xFF8D00))`. In
+    /// `Panel::Bottom` it paints the whole bar, with its tabs, its buttons and its menus.
     pub fn frame(&mut self, color: Color) {
         let id = self.scope.next();
         self.put::<()>(id, Kind::Frame(color), false);

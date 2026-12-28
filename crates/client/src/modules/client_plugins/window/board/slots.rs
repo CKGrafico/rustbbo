@@ -10,18 +10,19 @@ use crate::host::Ctx;
 use crate::modules::client_plugins::desk::carried_by;
 
 const PULL: i32 = 4;
-const EDGE: u32 = 0xFF6B_6B6B;
+const EDGE: u8 = 0x6B;
 const ACTIVE_EDGE: u32 = 0xFF52_B6E2;
 const TARGET_EDGE: u32 = 0xFF6E_D65C;
-const GROUND: u32 = 0xFF26_2626;
+const GROUND: u8 = 0x26;
 const ACTIVE_GROUND: u32 = 0xFF20_4252;
-const HOVERED: u32 = 0xFF4A_4A4A;
-const PRESSED: u32 = 0xFF1C_1C1C;
+const HOVERED: u8 = 0x4A;
+const PRESSED: u8 = 0x1C;
 const CELL: u32 = 0xFFCA_CACA;
 const ACTIVE_CELL: u32 = 0xFFA9_DCF2;
 const TARGET_CELL: u32 = 0xFFB4_E8A6;
 const HOVERED_CELL: u32 = 0xFFE4_E4E4;
 const PRESSED_CELL: u32 = 0xFFB4_B4B4;
+const OPAQUE: u32 = 0xFF00_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lifted {
@@ -103,6 +104,8 @@ impl Board {
     }
 
     pub fn paint_slots(&self, root: &mut Node) {
+        let coat = self.coat();
+        let toned = |grey: u8| OPAQUE | coat.tone(grey).number();
         super::visit(&self.widgets, &mut |widget| {
             let Kind::Slot(look) = &widget.kind else { return };
             let Some(node) = root.find_mut(&Name::Widget(widget.id).to_string()) else { return };
@@ -119,13 +122,13 @@ impl Board {
             let edge = match () {
                 () if self.target == Some(widget.id) => TARGET_EDGE,
                 () if look.is_active => ACTIVE_EDGE,
-                () => EDGE,
+                () => toned(EDGE),
             };
             let ground = match node.state {
-                State::Hovering => HOVERED,
-                State::Pressed => PRESSED,
+                State::Hovering => toned(HOVERED),
+                State::Pressed => toned(PRESSED),
                 _ if look.is_active => ACTIVE_GROUND,
-                _ => GROUND,
+                _ => toned(GROUND),
             };
             for (part, color) in node.children.iter_mut().zip([edge, edge, ground]) {
                 part.color = Some(color);
@@ -169,6 +172,19 @@ mod tests {
         let slot = |id, number, picture| Widget::new(id, Kind::Slot(SlotLook { number, picture, ..SlotLook::default() }));
         let throne = Some(SlotPicture::Furni("throne".into()));
         Board { widgets: vec![slot(FULL, 1, throne), slot(EMPTY, 2, None)], ..Board::new() }
+    }
+
+    #[test]
+    fn only_a_bar_paints_its_slots_with_the_colour_of_its_frame() {
+        let ground = |is_bar| {
+            let mut board = Board { is_bar, ..board() };
+            board.widgets.push(Widget::new(30, Kind::Frame(plugins::color::Color::of(0x20_40_80))));
+            let slot = Node { name: Name::Widget(EMPTY).to_string().into(), children: vec![Node::default(); 3], ..Node::default() };
+            let mut root = Node { children: vec![slot], ..Node::default() };
+            board.paint_slots(&mut root);
+            root.children[0].children[2].color
+        };
+        assert_eq!((ground(false), ground(true)), (Some(0xFF26_2626), Some(0xFF14_2953)));
     }
 
     fn over(id: u32) -> Vec<String> {

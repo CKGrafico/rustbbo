@@ -1,5 +1,6 @@
 mod board;
 mod canvas;
+mod coat;
 mod elements;
 mod embedded;
 mod folding;
@@ -208,6 +209,9 @@ impl PluginWindow {
     ) -> Option<Self> {
         let shape = Shape { title, size: (CARD_WIDTH, 0), is_resizable: false };
         let mut card = Self { given, home: Some(home), is_hidden: true, ..Self::blank(ctx, plugin, action, shape) };
+        if card.home == Some(Home::Bottom) {
+            card.board.be_a_bar();
+        }
         card.board.show(ctx, plugin, widgets);
         let root = card.compose(ctx, plugin)?;
         card.board.measure_canvases(&root);

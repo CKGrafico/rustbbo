@@ -3,6 +3,7 @@ use std::borrow::Cow;
 use markup::html::Element;
 use plugins::ui::{Kind, Widget};
 
+use super::coat::Coat;
 use super::elements::{element, shape, sized, style, wide};
 use super::letters::darken;
 use super::markup::{BODY, FRAME, OWNER};
@@ -324,13 +325,13 @@ fn drawn(mark: &[&str]) -> Vec<Element> {
     lines
 }
 
-fn key_ground() -> impl Iterator<Item = Element> {
+fn key_ground(coat: Coat) -> impl Iterator<Item = Element> {
     let last = BUTTON - 1;
     let edges = [(1, 0, last - 1, 1), (1, last, last - 1, 1), (0, 1, 1, last - 1), (last, 1, 1, last - 1)];
     let fades = (2..last).map(move |top| {
-        let grey = 0x62 - (top * 0x18) / last;
+        let shade = coat.tone((0x62 - (top * 0x18) / last) as u8).number();
         let place =
-            format!("left: 1px; top: {top}px; width: {}px; height: 1px; background-color: #{grey:02x}{grey:02x}{grey:02x}ff", last - 1);
+            format!("left: 1px; top: {top}px; width: {}px; height: 1px; background-color: #{shade:06x}ff", last - 1);
         line("over").with("style", place)
     });
     let corners = [(1, 1), (last - 1, 1), (1, last - 1), (last - 1, last - 1)];
@@ -339,7 +340,7 @@ fn key_ground() -> impl Iterator<Item = Element> {
     fades.chain(edges).chain([placed("key-shine", (1, 1, last - 1, 1))]).chain(corners)
 }
 
-fn control(control: Control, tip: &str) -> Element {
+fn control(control: Control, tip: &str, coat: Coat) -> Element {
     let (name, mark): (&str, &[&str]) = match control {
         Control::Fold => (FOLD, &FOLD_MARK),
         Control::Unfold => (FOLD, &UNFOLD_MARK),
@@ -347,13 +348,13 @@ fn control(control: Control, tip: &str) -> Element {
         Control::Lay => (TURN, &LAY_MARK),
     };
     let region = element("ui-region", "dynamic-brightness-and-shadow-under").with("id", name).with("title", tip);
-    sized(region, (BUTTON, BUTTON)).holding(key_ground()).holding(drawn(mark))
+    sized(region, (BUTTON, BUTTON)).holding(key_ground(coat)).holding(drawn(mark))
 }
 
-fn controls(tips: Tips, height: i32) -> Element {
+fn controls(tips: Tips, height: i32, coat: Coat) -> Element {
     let top = (height - BUTTONS) / 2;
     let at = |top: i32, inside: Element| placed("over", (0, top, BUTTON, BUTTON)).holding([inside]);
-    let pair = [at(top, control(Control::Fold, tips.fold)), at(top + BUTTON + BUTTON_GAP, control(Control::Raise, tips.turn))];
+    let pair = [at(top, control(Control::Fold, tips.fold, coat)), at(top + BUTTON + BUTTON_GAP, control(Control::Raise, tips.turn, coat))];
     sized(line("tight"), (BUTTON, height)).holding(pair)
 }
 
@@ -461,7 +462,7 @@ impl Measures<'_> {
         let (_, shown) = parted(widgets);
         let shown: Vec<Cow<Widget>> = shown.into_iter().map(turned).collect();
         let width = shown.iter().map(|widget| self.upright_need(widget)).max().unwrap_or_default().max(SLOT);
-        let controls = [control(Control::Fold, tips.fold), control(Control::Lay, tips.turn)];
+        let controls = [control(Control::Fold, tips.fold, self.coat), control(Control::Lay, tips.turn, self.coat)];
         let cells: Vec<Element> = shown.iter().map(|widget| self.upright_cell(widget, width)).collect();
         let column = line("upright").with("style", format!("padding: {PADDING}px"));
         column.holding([level_grip(width), wide(line("paired"), width).holding(controls)]).holding(cells)
@@ -551,7 +552,7 @@ impl Measures<'_> {
     pub fn quick_bar(&mut self, widgets: &[Widget], tips: Tips) -> Vec<Element> {
         let (ears, shown) = parted(widgets);
         let height = shown.iter().map(|widget| height_of(widget)).max().unwrap_or(SLOT);
-        let mut cells = vec![grip(height), controls(tips, height)];
+        let mut cells = vec![grip(height), controls(tips, height, self.coat)];
         let (own, room) = self.cells(&shown, height);
         cells.extend(own);
         let size = (GRIP_WIDTH + GAP + BUTTON + 2 * PADDING + room, height + 2 * PADDING);
@@ -567,7 +568,7 @@ impl Measures<'_> {
     pub fn folded_bar(&mut self, title: &str) -> Vec<Element> {
         let owner = element("canvas", "badge").with("id", OWNER).with("params", "");
         let row = line("strip").with("style", format!("padding: {FOLDED_PADDING}px {PADDING}px"));
-        let row = row.holding([grip(ICON), owner, control(Control::Unfold, title)]);
+        let row = row.holding([grip(ICON), owner, control(Control::Unfold, title, self.coat)]);
         self.dressed(sized(line("tight"), FOLDED).holding([bar(FOLDED, (0, 0), row)]))
     }
 
@@ -593,7 +594,8 @@ impl Measures<'_> {
     fn dressed(&self, plate: Element) -> Vec<Element> {
         let mut root = plate.with("id", FRAME).with("theme", "classic");
         darken(&mut root);
-        vec![root, style(STYLE), style(CARD_STYLE), style(STRIP_STYLE)]
+        let styles = [STYLE, CARD_STYLE, STRIP_STYLE].map(|css| style(&self.coat.dye(css)));
+        [root].into_iter().chain(styles).collect()
     }
 }
 

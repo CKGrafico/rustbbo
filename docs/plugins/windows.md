@@ -95,6 +95,7 @@ impl Goals {
 |---|---|
 | `ui.text("…")` | a paragraph. `.bold()`, `.small()`, `.centred()`, `.color(…)` |
 | `ui.title("…")`, `ui.separator()`, `ui.space(8)` | to separate things |
+| `ui.frame(Color::BLUE)` | paints the frame of your window. In `Panel::Bottom` it paints the whole bar, with its tabs, its buttons and its menus, and what is written is dark when the colour is light |
 | `ui.fade_on_change(&self.page)` | when the value changes, the window passes from how it was to how it is now with a short fade |
 | `ui.button("…")`, `ui.link("…")` | `.clicked()`. A button can ask first with `.confirm("…")` |
 | `ui.toggle("…", &mut bool)` | a switch |

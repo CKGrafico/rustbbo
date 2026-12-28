@@ -1,5 +1,6 @@
 use plugins::ui::{Kind, TextLook, Widget};
 
+use super::coat::Coat;
 use super::letters::Ground;
 use super::markup::{PEN, QUIET_EDGES};
 use super::pictures::{FURNI_VIEW, ICON, avatar_size};
@@ -34,6 +35,7 @@ pub struct Measures<'a> {
     pub is_bare: bool,
     pub held: Vec<u32>,
     pub ground: Ground,
+    pub coat: Coat,
     pub room_below: i32,
 }
 

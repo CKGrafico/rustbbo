@@ -1373,7 +1373,7 @@ fn a_tile_is_raised_and_lowered_and_the_zoom_moves() {
 
 `Panel::Bottom` is a strip over the chat box, without a title, that the player can move, fold and turn. The slots receive what the
 player drags to them. In a window they look like those of the inventory, and `ui.grid` puts them together. This one remembers
-three furni and places them:
+three furni and places them, in a bar with its own colour:
 
 ```rust
 #[plugin]
@@ -1385,6 +1385,7 @@ struct Favourites {
 impl Favourites {
     #[panel(Panel::Bottom, "Favourites")]
     fn bar(&mut self, ui: &mut Ui) {
+        ui.frame(Color::PURPLE);
         for (number, class) in (1..).zip(&mut self.kept) {
             let slot = ui.slot(number).label(number);
             let slot = if class.is_empty() { slot } else { slot.furni(&*class).count(Inventory.count(&*class)) };
