@@ -5,7 +5,6 @@ use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD, gift, market, room_ad, w
 use crate::host::{Ctx, Event, ToolbarIcon};
 use crate::modules::game_sound::MusicEvent;
 
-
 impl Catalog {
     pub(super) fn event_received(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::Recycler(_) | Event::Release { .. } = event {

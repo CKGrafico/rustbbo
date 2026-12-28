@@ -1,7 +1,9 @@
+use ui::window::CLOSE_BUTTON;
 use super::data::Step;
 use super::editor_view::{COLOR_PREFIX, LAYER_PREFIX, PART_PREFIX, index_after};
 use super::window::{BASE_MENU, DESC_FIELD, NAME_FIELD, PRIMARY_GRID, SECONDARY_GRID};
 use super::view::{MEMBER_RIGHTS, TYPE_BUTTONS};
+use crate::windows::path::has;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -26,10 +28,6 @@ pub enum Click {
     Secondary(usize),
     Type(i32),
     Rights,
-}
-
-fn has(path: &[String], name: &str) -> bool {
-    path.iter().any(|p| p == name)
 }
 
 fn indexed(path: &[String]) -> Option<Click> {
@@ -58,7 +56,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => Click::Close,
+            CLOSE_BUTTON => Click::Close,
             "next_step_button" => Click::Next,
             "previous_step_link_region" => Click::Previous,
             "cancel_link_region" => Click::Cancel,

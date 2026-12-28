@@ -14,7 +14,8 @@ use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::imaging::image_box::extent;
 use crate::imaging::product_icon::{Catalogue, Product, ProductIcons};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "special_items_display";
 const LINK: &str = "special_items_display/";

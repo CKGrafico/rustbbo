@@ -15,7 +15,6 @@ use ui::window::{Caret, Window};
 use super::pages::PAGES;
 use crate::imaging::item_overlay::{Mark, Overlays, Shine};
 pub use category::{Category, Menu};
-pub(super) use clicks::has;
 pub use clicks::{Click, classify};
 pub use grid::{Phase, Thumb};
 

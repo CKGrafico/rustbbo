@@ -1,6 +1,6 @@
 use crate::content::localization::Params;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 pub const AVATAR_PREVIEW: &str = "avatar_preview";
 const CONTENT: &str = "_CONTENT";
@@ -52,7 +52,7 @@ pub fn window(frame: &Node, controller: &Node, texts: Texts, screen: (i32, i32))
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|p| match p.as_str() {
         "save_button" => Some(Answer::Save),
-        "header_button_close" | "cancel_text" | "ok_button" => Some(Answer::Close),
+        CLOSE_BUTTON | "cancel_text" | "ok_button" => Some(Answer::Close),
         _ => None,
     })
 }
@@ -66,7 +66,7 @@ mod tests {
         let path = |n: &str| vec!["frame".to_string(), n.to_string()];
         assert_eq!(classify(&path("save_button")), Some(Answer::Save));
         assert_eq!(classify(&path("cancel_text")), Some(Answer::Close));
-        assert_eq!(classify(&path("header_button_close")), Some(Answer::Close));
+        assert_eq!(classify(&path(CLOSE_BUTTON)), Some(Answer::Close));
         assert_eq!(classify(&path("description")), None);
     }
 

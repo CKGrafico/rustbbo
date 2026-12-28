@@ -3,7 +3,7 @@ use proto::messages::{
     BanScope, CfhSanction, DefaultSanction, ModAlert, ModBan, ModKick, ModMessage, ModMute, ModToolSanction, ModTradingLock,
     ModeratorPermissions, SanctionSubject, Sanctioned,
 };
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::actions::warn;
 use super::super::event::{Anchor, Recipient};
@@ -87,7 +87,7 @@ pub struct Actions {
 fn classify(path: &[String]) -> Option<ActionClick> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => ActionClick::Close,
+            CLOSE_BUTTON => ActionClick::Close,
             TOPICS => ActionClick::Topics,
             KINDS => ActionClick::Kinds,
             MESSAGE => ActionClick::Message,

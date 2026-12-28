@@ -1,6 +1,7 @@
 use super::place::Section;
 use crate::engine::keybinds::Shortcut;
 use crate::engine::options::Switch;
+use ui::window::CLOSE_BUTTON;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -132,8 +133,7 @@ pub enum Slider {
 }
 
 impl Slider {
-    const ALL: [Slider; 7] =
-        [Self::ImageMemory, Self::LightStrength, Self::General, Self::Interface, Self::Furni, Self::Trax, Self::Wired];
+    const ALL: [Slider; 7] = [Self::ImageMemory, Self::LightStrength, Self::General, Self::Interface, Self::Furni, Self::Trax, Self::Wired];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,13 +165,12 @@ pub enum Click {
 }
 
 pub const WORD_FIELD: &str = "word_input";
-const CLOSE: &str = "header_button_close";
 const RESET: &str = "reset";
 
 impl Click {
     pub fn name(self) -> String {
         match self {
-            Self::Close => CLOSE.into(),
+            Self::Close => CLOSE_BUTTON.into(),
             Self::Reset => RESET.into(),
             Self::WordField => WORD_FIELD.into(),
             Self::Page(page) => format!("page_{}", page as usize),
@@ -195,7 +194,7 @@ impl Click {
 
     fn named(name: &str) -> Option<Self> {
         match name {
-            CLOSE => return Some(Self::Close),
+            CLOSE_BUTTON => return Some(Self::Close),
             RESET => return Some(Self::Reset),
             WORD_FIELD => return Some(Self::WordField),
             "button_log_out" => return Some(Self::Button(Button::LogOut)),

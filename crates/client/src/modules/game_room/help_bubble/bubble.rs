@@ -7,7 +7,8 @@ use super::script::{Step, Tip};
 use crate::host::{Ctx, Frame};
 use crate::scene::painter::multiply;
 use crate::widgets::spotlight::{Lit, Source};
-use crate::windows::panel::{clicked, has};
+use crate::windows::panel::clicked;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, text_height};
 
 const VIEW: &str = "ui_help_bubble";

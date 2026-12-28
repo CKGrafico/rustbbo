@@ -1,4 +1,4 @@
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::layouts::GiftLayouts;
 use crate::modules::game_furni::picture::Picture;
@@ -24,7 +24,7 @@ pub enum Caret {
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "pick_name" => Some(Click::Pick),
-        "cancel" | "header_button_close" => Some(Click::Cancel),
+        "cancel" | CLOSE_BUTTON => Some(Click::Cancel),
         INPUT | "input_border" => Some(Click::Input),
         _ => None,
     })

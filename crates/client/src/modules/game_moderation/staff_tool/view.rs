@@ -3,9 +3,10 @@ use ui::skin::State;
 use ui::window::Window;
 
 use super::super::field::{Field, Typing};
-use super::super::look::{Look, has};
+use super::super::look::Look;
 use super::super::shelf::Tool;
 use crate::host::Ctx;
+use crate::windows::path::{has, is_close};
 
 pub const DURATION: &str = "duration_selector";
 const MAIN: &str = "main_view";
@@ -135,7 +136,7 @@ fn within_views(name: &str) -> Option<StaffClick> {
 }
 
 pub fn classify(path: &[String]) -> Option<StaffClick> {
-    if has(path, "header_button_close") {
+    if is_close(path) {
         return Some(StaffClick::Close);
     }
     if has(path, MAIN) {

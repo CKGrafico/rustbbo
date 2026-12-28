@@ -1,8 +1,8 @@
 use ui::window::WindowId;
 
 use crate::host::{Ctx, Event, Frame};
-use crate::windows::dropdown::DropPopup;
 use crate::windows::WindowPainter;
+use crate::windows::dropdown::DropPopup;
 
 #[derive(Default)]
 pub struct Menu {

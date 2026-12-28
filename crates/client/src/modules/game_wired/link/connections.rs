@@ -1,7 +1,8 @@
 use assets::gamedata::Variables;
 use proto::messages::{NO_LINK_NETWORK, WiredLinkConnection};
+use ui::window::CLOSE_BUTTON;
 
-use super::pane::{CLOSE, Pane, is_name};
+use super::pane::{Pane, is_name};
 use crate::content::UiContent;
 use crate::content::localization::fill;
 use crate::windows::table::{Align, Cell, Column, TableEvent, TableRow};
@@ -56,7 +57,7 @@ pub enum ConnectionsClick {
 fn button(path: &[String]) -> Option<ConnectionsClick> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            CLOSE => ConnectionsClick::Close,
+            CLOSE_BUTTON => ConnectionsClick::Close,
             "rename_btn" => ConnectionsClick::Rename,
             "delete_btn" | "delete_caption" => ConnectionsClick::Delete,
             _ => return None,

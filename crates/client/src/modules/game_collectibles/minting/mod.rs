@@ -14,7 +14,8 @@ use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, State};
 use crate::imaging::turning::{LOADING, LOADING_SPEED, STAR, STAR_SPEED, Turning};
 use crate::session::activity_points::SILVER;
 use crate::session::owned_furni::FurniKind;
-use crate::windows::view_panel::{friendly, has};
+use crate::windows::path::has;
+use crate::windows::view_panel::friendly;
 
 pub const CONTAINER: &str = "mintingContainer";
 pub const OFFER_MENU: &str = "stamps_purchase_dropdown";

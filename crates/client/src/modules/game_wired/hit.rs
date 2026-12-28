@@ -1,4 +1,5 @@
 use super::form::ControlId;
+use ui::window::CLOSE_BUTTON;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hit {
@@ -33,13 +34,12 @@ pub enum Hit {
 }
 
 const PREFIX: &str = "wired_";
-const CLOSE: &str = "header_button_close";
 const MENU: &str = "header_button_menu";
 
 impl Hit {
     pub fn name(self) -> String {
         match self {
-            Self::Close => CLOSE.into(),
+            Self::Close => CLOSE_BUTTON.into(),
             Self::Menu => MENU.into(),
             Self::Save => format!("{PREFIX}save"),
             Self::Cancel => format!("{PREFIX}cancel"),
@@ -72,7 +72,7 @@ impl Hit {
 
     pub fn parse(name: &str) -> Option<Self> {
         match name {
-            CLOSE => return Some(Self::Close),
+            CLOSE_BUTTON => return Some(Self::Close),
             MENU => return Some(Self::Menu),
             _ => {}
         }

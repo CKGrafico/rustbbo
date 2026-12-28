@@ -3,18 +3,18 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::ClassifiedUser;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::event::{Anchor, ModerationEvent, ToolKind};
-use super::look::{Look, caption, has, numbered, paint};
+use super::look::{Look, caption, numbered, paint};
 use super::shelf::{Shelf, Tool, instantiate};
 use super::striped::StripedRows;
 use crate::host::{Client, Ctx, Event, Frame, State};
+use crate::windows::path::has;
 
 pub const NAME: &str = "game_moderation_classification";
 const VIEW: &str = "userclassification_frame";
 const LIST: &str = "userclassification_list";
-const CLOSE: &str = "header_button_close";
 const ROW_PREFIX: &str = "classified_";
 const USER: &str = "user_name_txt";
 const VISIT: &str = "visit_room_txt";
@@ -116,7 +116,7 @@ impl Classification {
 
     fn click(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(click) = self.shelf.handle(&ctx.state.ui, event) else { return };
-        if has(&click.path, CLOSE) {
+        if has(&click.path, CLOSE_BUTTON) {
             return self.shelf.remove(click.index);
         }
         let Some(window) = self.shelf.get(click.index) else { return };

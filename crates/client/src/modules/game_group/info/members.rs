@@ -3,7 +3,7 @@ use ahash::AHashSet;
 use avatar::compose::{Portrait, Scale};
 use proto::messages::{GroupMember, GroupMembers, MemberRank, MemberSearch};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::view::{Texts, badge_widget, bitmap_slot};
 use crate::content::GroupLayouts;
@@ -46,7 +46,7 @@ fn entry_index(path: &[String]) -> Option<usize> {
 pub fn classify(path: &[String]) -> Option<Action> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => Action::Close,
+            CLOSE_BUTTON => Action::Close,
             "previous_page_button" => Action::Previous,
             "next_page_button" => Action::Next,
             "filter_members_input" => Action::Filter,

@@ -7,7 +7,8 @@ use ui::window::Window;
 
 use crate::content::localization::Params;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::panel::{clicked, has, is_close};
+use crate::windows::panel::clicked;
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
 const VIEW: &str = "room_queue";

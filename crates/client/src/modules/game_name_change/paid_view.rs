@@ -1,7 +1,7 @@
 use proto::messages::NameReservation;
 use ui::layout::Node;
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::portrait::Balloon;
 use super::requirements::{Blocking, Requirement, Requirements};
@@ -48,7 +48,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     let row = || path.iter().find_map(|p| p.strip_prefix(ROW_PREFIX).and_then(|i| i.parse().ok()));
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "close_requirements" | "header_button_close" => Click::Close,
+            "close_requirements" | CLOSE_BUTTON => Click::Close,
             "check_name" => Click::Check,
             "purchase_name" => Click::Purchase,
             "name_rules" => Click::Rules,

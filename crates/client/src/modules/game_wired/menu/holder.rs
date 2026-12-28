@@ -4,13 +4,14 @@ use proto::messages::{
 };
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::inspection::{ValueRow, ValueTexts};
 use crate::windows::table::{Align, Column, Table, TableEvent};
 use crate::modules::game_wired::variables::{self as vars, TARGET_USER};
 use crate::modules::game_wired::varpick::{PickFilter, PickerEvent, VariablePicker};
 use super::{Env, disable, set_caption, set_visible};
+use crate::windows::path::has;
 
 const ENTITY_TYPE_PET: i32 = 2;
 const ENTITY_TYPE_RENTABLE_BOT: i32 = 4;
@@ -216,7 +217,7 @@ impl HolderView {
 
     pub fn click(&mut self, env: &mut Env, path: &[String]) -> Option<HolderAction> {
         let name = path.last()?.clone();
-        let inside = path.iter().any(|p| p == BUBBLE) || name == "add_var_btn";
+        let inside = has(path, BUBBLE) || name == "add_var_btn";
         if !inside && self.window.root.find(BUBBLE).is_some_and(|b| b.visible) {
             set_visible(&mut self.window.root, BUBBLE, false);
             self.relayout = true;
@@ -225,7 +226,7 @@ impl HolderView {
             return None;
         }
         match name.as_str() {
-            "header_button_close" => self.hide(),
+            CLOSE_BUTTON => self.hide(),
             "refresh_btn" => {
                 let (kind, id) = self.data.as_ref().map(|d| (d.entity_type, d.entity_id))?;
                 env.send("WiredGetUserPermanentVariables", |w| {

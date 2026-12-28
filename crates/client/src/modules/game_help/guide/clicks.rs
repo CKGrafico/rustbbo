@@ -1,7 +1,7 @@
 use proto::messages::ReviewVote;
 
 use super::session::Stage;
-use crate::modules::game_help::panel::{has, is_close};
+use crate::windows::path::{has, is_close};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -78,6 +78,8 @@ pub fn classify(stage: Stage, path: &[String]) -> Option<Click> {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::*;
 
     #[test]
@@ -88,6 +90,6 @@ mod tests {
         assert_eq!(classify(Stage::GuideOngoing, &path("close_link")), Some(Click::Resolve));
         assert_eq!(classify(Stage::ReviewVote, &path("close_link")), Some(Click::Leave));
         assert_eq!(classify(Stage::ReviewVote, &path("vote_very_bad")), Some(Click::Vote(ReviewVote::VeryBad)));
-        assert_eq!(classify(Stage::GuideTool, &path("header_button_close")), Some(Click::Close));
+        assert_eq!(classify(Stage::GuideTool, &path(CLOSE_BUTTON)), Some(Click::Close));
     }
 }

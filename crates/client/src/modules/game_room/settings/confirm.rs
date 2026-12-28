@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfirmAction {
@@ -33,7 +33,7 @@ impl Confirm {
     pub fn click(path: &[String]) -> Option<ConfirmClick> {
         path.iter().rev().find_map(|n| match n.as_str() {
             "ok" => Some(ConfirmClick::Ok),
-            "header_button_close" => Some(ConfirmClick::Cancel),
+            CLOSE_BUTTON => Some(ConfirmClick::Cancel),
             _ => None,
         })
     }

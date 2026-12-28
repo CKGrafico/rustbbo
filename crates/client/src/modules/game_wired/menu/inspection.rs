@@ -13,6 +13,7 @@ use crate::windows::table::{Align, Cell, Column, Cut, Table, TableEvent, TableRo
 use crate::modules::game_wired::variables::{self as vars, TARGET_GLOBAL};
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 use super::{Env, disable, set_visible};
+use crate::windows::path::has;
 
 const SEARCH_ROOM: &str = "variable_values_container";
 const TABLE_ROOM: &str = "variable_values_table_container";
@@ -461,7 +462,7 @@ impl InspectionTab {
     }
 
     pub fn click_outside_bubble(&mut self, node: &mut Node, path: &[String]) {
-        let inside = path.iter().any(|p| p == "create_var_bubble") || path.last().is_some_and(|p| p == "add_var_btn");
+        let inside = has(path, "create_var_bubble") || path.last().is_some_and(|p| p == "add_var_btn");
         if !inside {
             set_visible(node, "create_var_bubble", false);
         }

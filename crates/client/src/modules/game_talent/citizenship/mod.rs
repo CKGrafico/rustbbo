@@ -3,10 +3,12 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::TALENT_CITIZENSHIP;
 use proto::wire::Reader;
+use ui::window::CLOSE_BUTTON;
 
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::talents;
-use crate::windows::view_panel::{Layer, Panel, has};
+use crate::windows::path::has;
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "citizenship_welcome";
 const ENABLED: &str = "new.user.citizenship.popup.enabled";
@@ -59,7 +61,7 @@ impl Module<Client> for CitizenshipWelcome {
         self.was_shown = true;
         self.panel = Panel::open(ctx, VIEW, Layer::Modal);
         if let Some(panel) = self.panel.as_mut() {
-            panel.show("header_button_close", false);
+            panel.show(CLOSE_BUTTON, false);
         }
     }
 

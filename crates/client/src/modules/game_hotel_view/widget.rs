@@ -3,10 +3,11 @@ use ui::layout::Node;
 
 use super::config::property;
 use super::kit::Kit;
-use super::live::{Live, Outbox, Reply, Request, named};
+use super::live::{Live, Outbox, Reply, Request};
 use super::portraits::{SOUTH_EAST, Seat, Who, body};
 use super::promos::Promo;
 use crate::imaging::likeness::Cut;
+use crate::windows::path::has;
 
 const AVATAR_IMAGE: &str = "avatar_image";
 const CONTAINER: &str = "widgetcontainer";
@@ -161,7 +162,7 @@ impl Widget {
     }
 
     pub fn click(&mut self, path: &[String], out: &mut Outbox) {
-        if let Some(content) = self.content_mut().filter(|content| named(path, &content.node().name)) {
+        if let Some(content) = self.content_mut().filter(|content| has(path, &content.node().name)) {
             content.click(path, out);
         }
     }

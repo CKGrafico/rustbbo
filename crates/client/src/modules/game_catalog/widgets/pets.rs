@@ -19,6 +19,7 @@ use crate::modules::game_catalog::view::{Cells, PriceEdge, TEASER};
 use crate::modules::game_catalog::{Catalog, NAME};
 use crate::windows::WindowPainter;
 use crate::windows::dropdown::{DropPopup, populate};
+use crate::windows::path::has;
 
 pub const NAME_FIELD: &str = "shop_pet_name";
 const CLASSIC: &str = "petsWidget";
@@ -342,7 +343,7 @@ impl Catalog {
         let (Some(pets), Some(view), Some(boot)) = (self.widgets.pets.as_mut(), self.view.as_ref(), ctx.state.boot.clone()) else {
             return false;
         };
-        let named = |name: &str| path.iter().any(|part| part == name);
+        let named = |name: &str| has(path, name);
         if named(INPUT) {
             ctx.state.focus = Some(Focus::new(NAME, NAME_FIELD, pets.name.clone()));
         } else if named(BREEDS) {

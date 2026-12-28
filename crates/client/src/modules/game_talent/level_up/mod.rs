@@ -9,7 +9,8 @@ use crate::content::localization::fill;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::talents;
 use crate::widgets::badge;
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "level_up";
 const REWARDS: &str = "reward_list";

@@ -3,7 +3,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use ui::layout::{Node, localize};
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::engine::browser;
 use crate::host::{Alert, AlertKind, AlertLink, Client, ConfirmAction, Ctx, Event, Frame, Notice};
@@ -27,7 +27,7 @@ enum Answer {
 fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|p| match p.as_str() {
         "_alert_button_ok" | "close_button" => Some(Answer::Ok),
-        "_alert_button_cancel" | "header_button_close" => Some(Answer::Cancel),
+        "_alert_button_cancel" | CLOSE_BUTTON => Some(Answer::Cancel),
         simple::LINK => Some(Answer::Link),
         _ => None,
     })
@@ -211,7 +211,7 @@ mod tests {
     fn buttons_answer_the_dialog() {
         let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["_alert_frame", "_alert_button_list", "_alert_button_ok"])), Some(Answer::Ok));
-        assert_eq!(classify(&path(&["_alert_frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["_alert_frame", CLOSE_BUTTON])), Some(Answer::Cancel));
         assert_eq!(classify(&path(&["_alert_frame"])), None);
         assert_eq!(classify(&path(&["", "list", "list_bottom", "close_button"])), Some(Answer::Ok));
         assert_eq!(classify(&path(&["", "list", "list_bottom", "link"])), Some(Answer::Link));

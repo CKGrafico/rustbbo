@@ -1,6 +1,6 @@
 use proto::messages::{PetRequestResult, SendPetToHoliday};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::Inventory;
 use crate::content::localization::Params;
@@ -67,7 +67,7 @@ fn fit_message(dialog: &mut Node) {
 fn classify(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|name| match name.as_str() {
         OK => Some(Answer::Send),
-        "cancel" | "header_button_close" => Some(Answer::Close),
+        "cancel" | CLOSE_BUTTON => Some(Answer::Close),
         _ => None,
     })
 }
@@ -173,7 +173,7 @@ mod tests {
     fn only_the_ok_button_sends_the_pet() {
         let path = |name: &str| vec!["".to_string(), "pet_holiday_confirm".to_string(), name.to_string()];
         assert_eq!(classify(&path("ok")), Some(Answer::Send));
-        assert_eq!(classify(&path("header_button_close")), Some(Answer::Close));
+        assert_eq!(classify(&path(CLOSE_BUTTON)), Some(Answer::Close));
         assert_eq!(classify(&path("message")), None);
     }
 }

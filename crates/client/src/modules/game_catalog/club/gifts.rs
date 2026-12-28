@@ -11,6 +11,7 @@ use crate::engine::assets::AssetStore;
 use crate::imaging::furni_image::thumbnail;
 use crate::modules::game_catalog::product::{furni_of, product_name};
 use crate::session::club::Subscription;
+use crate::windows::path::has;
 
 const LIST: &str = "gift_list";
 const GIFT_PREFIX: &str = "club_gift_";
@@ -57,7 +58,7 @@ fn info_text(writer: &Writer, info: &ClubGiftInfo, purse: &Subscription) -> Stri
 }
 
 pub fn gift_at(path: &[String]) -> Option<usize> {
-    path.iter().any(|p| p == "select_button").then(|| path.iter().find_map(|p| p.strip_prefix(GIFT_PREFIX)?.parse().ok())).flatten()
+    has(path, "select_button").then(|| path.iter().find_map(|p| p.strip_prefix(GIFT_PREFIX)?.parse().ok())).flatten()
 }
 
 pub fn selectable(terms: &ClubGiftTerms, available: i32) -> bool {

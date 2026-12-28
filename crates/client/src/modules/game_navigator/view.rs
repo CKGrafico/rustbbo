@@ -1,10 +1,11 @@
 use proto::messages::{ResultBlock, SearchResults};
 use ui::layout::Node;
 use ui::param::H_STRETCH;
-use ui::window::{Caret, Window};
+use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use super::results::{Rendering, ResultTemplates, is_open};
 use super::thumbnails::Tiles;
+use crate::windows::path::has;
 
 const RIGHT_PANE_EXPANDED_X: i32 = 159;
 const RIGHT_PANE_COLLAPSED_X: i32 = 7;
@@ -65,16 +66,16 @@ fn index_in(path: &[String], prefix: &str) -> Option<usize> {
 pub fn classify(path: &[String]) -> Option<Click> {
     let last = path.last()?.as_str();
     for (region, click) in [("create_room", Click::CreateRoom), ("random_room", Click::RandomRoom), ("promote_room", Click::PromoteRoom)] {
-        if path.iter().any(|p| p == region) {
+        if has(path, region) {
             return Some(click);
         }
     }
     let block = index_in(path, "block_");
-    if path.iter().any(|p| p == "category_name_region") {
+    if has(path, "category_name_region") {
         return Some(Click::Toggle(block?));
     }
     Some(match last {
-        "header_button_close" => Click::Close,
+        CLOSE_BUTTON => Click::Close,
         "go_to_room_region" => Click::Room(index_in(path, "room_")? as i32),
         "info_popup_click_region" => Click::Info(index_in(path, "room_")? as i32),
         "category_collapse" => Click::Collapse(block?),

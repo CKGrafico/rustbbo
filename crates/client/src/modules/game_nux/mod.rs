@@ -6,17 +6,18 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetNewUserGifts, NavigatorSettings, PhoneCollection, SetPhoneNumberVerificationStatus, parse_new_user_gifts};
 use proto::wire::Reader;
+use ui::window::CLOSE_BUTTON;
 
 use self::gifts::Gifts;
 use self::lobby::Lobby;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
-use crate::windows::view_panel::{Layer, Panel, has};
+use crate::windows::path::has;
+use crate::windows::view_panel::{Layer, Panel};
 
 const NAME: &str = "game_nux";
 const GIFT_OFFER: &str = "NewUserExperienceGiftOffer";
 const NAVIGATOR_SETTINGS: &str = "NavigatorSettings";
 const WELCOME_VIEW: &str = "nux_offer_old_user";
-const CLOSE: &str = "header_button_close";
 const SKIP: &str = "btnSkip";
 const VERIFY: &str = "btnGo";
 
@@ -41,7 +42,7 @@ impl NewUsers {
     fn offer_welcome_gifts(&mut self, ctx: &mut Ctx) {
         self.welcome_gifts = Panel::open(ctx, WELCOME_VIEW, Layer::Window).map(Panel::centred);
         if let Some(panel) = self.welcome_gifts.as_mut() {
-            panel.show(CLOSE, false);
+            panel.show(CLOSE_BUTTON, false);
         }
     }
 

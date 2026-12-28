@@ -7,14 +7,14 @@ use crate::engine::browser;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::activity_points::flag;
 use crate::windows::WindowPainter;
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::is_close;
 
 const ENABLED: &str = "catalog.vip.benefits.enabled";
 const CLUB_PAGE: &str = "link.format.club";
 const TEXTS: [(&str, &str); 2] = [("benefits_description", "vip.benefits.description"), ("benefits_details", "vip.benefits.details")];
 const HTML: &str = "html";
-const CLOSE: &str = "header_button_close";
 
 #[derive(Default)]
 pub struct Benefits {
@@ -79,7 +79,7 @@ impl Module<Client> for Benefits {
         }
         let Some((dialog, _)) = self.view.as_mut() else { return };
         match *event {
-            Event::Click { x, y } if dialog.clicked(&ctx.state.ui, x as i32, y as i32).is_some_and(|p| named(&p, CLOSE)) => {
+            Event::Click { x, y } if dialog.clicked(&ctx.state.ui, x as i32, y as i32).is_some_and(|p| is_close(&p)) => {
                 self.view = None;
             }
             _ => {}

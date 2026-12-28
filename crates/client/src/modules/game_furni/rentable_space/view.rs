@@ -1,6 +1,6 @@
 use assets::gamedata::Variables;
 use proto::messages::RentableSpaceStatus;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::localization::fill;
 use crate::host::State;
@@ -26,7 +26,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" | "error_button_close" => Some(Click::Close),
+        CLOSE_BUTTON | "error_button_close" => Some(Click::Close),
         RENT_BUTTON => Some(Click::Rent),
         CANCEL_BUTTON => Some(Click::Cancel),
         _ => None,

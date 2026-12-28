@@ -1,12 +1,12 @@
 use assets::gamedata::Variables;
 use ui::layout::Layout;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::name::NameState;
 use crate::content::furni_dialogs::MannequinLayouts;
 use crate::modules::game_furni::dialog::Dialog;
 use crate::modules::game_furni::slider::set_asset;
-use crate::windows::dialog::named;
+use crate::windows::path::has;
 
 const FRAME_CONTENT: &str = "_CONTENT";
 pub const PREVIEW: &str = "preview_image";
@@ -39,7 +39,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     const TARGETS: [(&str, Click); 8] = [
-        ("header_button_close", Click::Close),
+        (CLOSE_BUTTON, Click::Close),
         ("ok_button", Click::Close),
         ("save_button", Click::Save),
         ("wear_button", Click::Wear),
@@ -48,7 +48,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
         ("get_club_button", Click::GetClub),
         (NAME_FIELD, Click::Name),
     ];
-    TARGETS.into_iter().find(|(name, _)| named(path, name)).map(|(_, click)| click)
+    TARGETS.into_iter().find(|(name, _)| has(path, name)).map(|(_, click)| click)
 }
 
 #[derive(Debug, Clone, Copy)]

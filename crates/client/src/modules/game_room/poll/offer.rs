@@ -4,7 +4,8 @@ use ui::window::Window;
 use super::label;
 use crate::host::Ctx;
 use crate::windows::autosize;
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
+use crate::windows::path::{has, is_close};
 
 const VIEW: &str = "poll_offer";
 const HEADLINE: &str = "poll_offer_headline";
@@ -13,7 +14,6 @@ const SUMMARY_WRAPPER: &str = "poll_offer_summary_wrapper";
 const OK: &str = "poll_offer_button_ok";
 const LATER: &str = "poll_offer_button_later";
 const CANCEL: &str = "poll_offer_button_cancel";
-const CLOSE: &str = "header_button_close";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reply {
@@ -49,13 +49,13 @@ impl OfferDialog {
         if self.answered {
             return None;
         }
-        let reply = if named(path, OK) {
+        let reply = if has(path, OK) {
             ctx.post(&PollStart(self.poll_id));
             Reply::Started
-        } else if named(path, CANCEL) || named(path, CLOSE) {
+        } else if has(path, CANCEL) || is_close(path) {
             ctx.post(&PollReject(self.poll_id));
             Reply::Dismissed
-        } else if named(path, LATER) {
+        } else if has(path, LATER) {
             Reply::Dismissed
         } else {
             return None;

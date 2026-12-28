@@ -7,6 +7,7 @@ use ui::layout::Node;
 use crate::content::localization::fill;
 use crate::host::State;
 use crate::modules::game_help::panel::{AGO, Panel, friendly};
+use crate::windows::path::has;
 
 const OUTCOME: &str = "guide.bully.request.guide.results.outcome.";
 const DECISION: &str = "help_chat_review_decision_";
@@ -188,7 +189,7 @@ pub fn highlight_votes(panel: &mut Panel, hovered: Option<&str>, down: bool) {
 }
 
 pub fn vote_at(path: &[String]) -> Option<&'static str> {
-    VOTES.into_iter().find(|vote| path.iter().any(|name| name == vote))
+    VOTES.into_iter().find(|vote| has(path, vote))
 }
 
 #[cfg(test)]

@@ -43,10 +43,6 @@ impl Dialog {
     }
 }
 
-pub fn named(path: &[String], name: &str) -> bool {
-    path.iter().any(|p| p == name)
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Caret {
     Shown,

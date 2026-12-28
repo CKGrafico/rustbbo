@@ -128,7 +128,3 @@ pub struct Headings {
     pub caption: String,
     pub body: String,
 }
-
-pub fn named(path: &[String], name: &str) -> bool {
-    path.iter().any(|part| part == name)
-}

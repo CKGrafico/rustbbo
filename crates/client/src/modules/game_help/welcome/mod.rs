@@ -5,12 +5,13 @@ use ui::layout::Node;
 use ui::skin::Rect;
 use ui::window::Window;
 
-use super::panel::{Panel, has, template};
+use super::panel::{Panel, template};
 use super::track_event;
 use crate::engine::extensions::Extension;
 use crate::host::{Client, Ctx, Event, Frame, State, ToolbarIcon};
 use crate::session::notification::HelpRequest;
 use crate::session::welcome::{Anchor, Side, Target, WelcomePrompt};
+use crate::windows::path::has;
 use crate::windows::text_height;
 
 const VIEW: &str = "welcome_screen";

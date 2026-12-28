@@ -7,6 +7,7 @@ use crate::host::{Boot, Ctx, Event, Frame, State};
 use crate::imaging::group_badge::{self, BadgeAsset};
 use crate::modules::game_catalog::Catalog;
 use crate::windows::dropdown::DropPopup;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, droplist};
 
 const SELECTOR: &str = "guildSelectorWidget";
@@ -166,17 +167,17 @@ impl Catalog {
         let (Some(guild), Some(view), Some(boot)) = (self.widgets.guild.as_mut(), self.view.as_ref(), ctx.state.boot.clone()) else {
             return false;
         };
-        if path.iter().any(|name| name == BADGE) {
+        if has(path, BADGE) {
             if let Some(group) = guild.selected.and_then(|index| guild.groups.get(index)) {
                 ctx.post(&GetGroupDetails { group_id: group.group_id, open: true });
             }
             return true;
         }
-        if path.iter().any(|name| name == FIND_GROUPS) {
+        if has(path, FIND_GROUPS) {
             ctx.emit(Event::NavigatorSearch { code: GROUP_BASES });
             return true;
         }
-        if !path.iter().any(|name| name == MENU) {
+        if !has(path, MENU) {
             return false;
         }
         guild.open_popup(&boot, &view.window, ctx.state.ui.desktop);

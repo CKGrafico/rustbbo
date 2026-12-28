@@ -2,6 +2,7 @@ use assets::gamedata::Variables;
 use ui::window::Window;
 
 use crate::content::localization::Params;
+use crate::windows::path::has;
 
 const DAYS: &str = "quests.seasonalcalendar.rareteaser.days";
 const IMAGES: &str = "quests.seasonalcalendar.rareteaser.images";
@@ -60,7 +61,7 @@ impl Teaser {
     }
 
     pub fn page_at(&self, path: &[String]) -> Option<&str> {
-        if !path.iter().any(|name| name == REGION) {
+        if !has(path, REGION) {
             return None;
         }
         let slot: usize = path.iter().find_map(|name| name.strip_prefix(SLOT_PREFIX)?.parse().ok())?;

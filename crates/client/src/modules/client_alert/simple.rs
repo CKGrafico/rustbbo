@@ -1,11 +1,10 @@
 use ui::layout::Node;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::host::Notice;
 
 const WINDOW_MARGIN: i32 = 10;
 const CHROME: i32 = 40;
-const CLOSE: &str = "header_button_close";
 const ILLUSTRATION: &str = "illustration";
 const LIST: &str = "list";
 const LIST_TOP: &str = "list_top";
@@ -34,7 +33,7 @@ pub fn build(template: &Node, title: &str, message: String, notice: &Notice) -> 
     }
     fill(&mut root, "subtitle", Some(&notice.subtitle));
     fill(&mut root, LINK, notice.link.as_ref().map(|link| link.caption.as_str()));
-    root.take(CLOSE);
+    root.take(CLOSE_BUTTON);
     match notice.illustration {
         Some(asset) => {
             if let Some(node) = root.find_mut(ILLUSTRATION) {

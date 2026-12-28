@@ -3,7 +3,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use ui::animation::Fading;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::{PetRequest, fill, fit, set_content, titled};
 use crate::engine::pick::Target;
@@ -12,7 +12,8 @@ use crate::modules::game_furni::actions::{PLANT_SEED_LOGIC, is_owner, logic_of};
 use crate::widgets::context_menu::bubble::{Bubble, Click, Shown};
 use crate::widgets::context_menu::locate;
 use crate::windows::WindowPainter;
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
+use crate::windows::path::has;
 
 const NAME_NODE: &str = "furni_name";
 const NAME_KEY: &str = "furni.mnstr_seed.name";
@@ -21,7 +22,7 @@ const PICTURES: [&str; 2] = ["preview_image_bg", "preview_image"];
 const PICTURE_ASSET: &str = "bitmap_asset_name";
 const USE: &str = "use";
 const SAVE: &str = "save_button";
-const CLOSERS: [&str; 2] = ["header_button_close", "cancel_text"];
+const CLOSERS: [&str; 2] = [CLOSE_BUTTON, "cancel_text"];
 
 struct Seed<T> {
     furni_id: i32,
@@ -107,13 +108,13 @@ impl PlantSeeds {
     fn answer(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(open) = self.confirmation.as_mut() else { return };
         let Some(path) = open.shown.handle(&ctx.state.ui, event) else { return };
-        if named(&path, SAVE) {
+        if has(&path, SAVE) {
             let furni_id = open.furni_id;
             ctx.send("UseFurniture", |w| {
                 w.int(furni_id).int(0);
             });
             self.confirmation = None;
-        } else if CLOSERS.iter().any(|name| named(&path, name)) {
+        } else if CLOSERS.iter().any(|name| has(&path, name)) {
             self.confirmation = None;
         }
     }

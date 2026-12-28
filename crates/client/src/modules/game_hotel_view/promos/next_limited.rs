@@ -3,7 +3,8 @@ use ui::layout::Node;
 
 use crate::modules::game_hotel_view::count::Countdown;
 use crate::modules::game_hotel_view::kit::{Action, Kit, caption, colorize, show};
-use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request, named};
+use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request};
+use crate::windows::path::has;
 
 const DISABLED: &str = "next.limited.rare.countdown.widget.disabled";
 const GET: &str = "get";
@@ -103,7 +104,7 @@ impl Live for NextLimited {
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
         let Some(offer) = self.offer.as_ref().filter(|offer| offer.is_on_sale()) else { return };
-        if BUTTONS.iter().any(|button| named(path, button)) {
+        if BUTTONS.iter().any(|button| has(path, button)) {
             out.perform(Action::CatalogOffer { page_id: offer.page_id, offer_id: offer.offer_id });
         }
     }

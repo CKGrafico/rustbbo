@@ -8,6 +8,7 @@ use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::widgets::context_menu::anchor::{AVATAR_OFFSET, Anchor};
 use crate::widgets::context_menu::buttons::{self, BUTTONS};
 use crate::widgets::context_menu::locate;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize};
 
 const VIEW: &str = "own_avatar_decorating";
@@ -52,7 +53,7 @@ impl Bubble {
 }
 
 fn stops(path: &[String]) -> bool {
-    path.iter().any(|name| name == STOP)
+    has(path, STOP)
 }
 
 impl Module<Client> for Decorating {

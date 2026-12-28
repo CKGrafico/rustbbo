@@ -238,13 +238,12 @@ impl Module<Client> for RaidProtection {
             _ => {}
         }
         let Some(window) = self.window.as_mut().filter(|window| window.dialog.window.visible) else { return };
-        match *event {
-            Event::Click { x, y } => match window.click(ctx, x as i32, y as i32) {
+        if let Event::Click { x, y } = *event {
+            match window.click(ctx, x as i32, y as i32) {
                 Some(Click::Save) => self.save(ctx),
                 Some(Click::Cancel) => self.close(ctx),
                 None => {}
-            },
-            _ => {}
+            }
         }
     }
 

@@ -59,9 +59,8 @@ impl Sheet {
         if !self.window.visible {
             return None;
         }
-        match *event {
-            Event::Click { x, y } => return panel::clicked(&self.window, desktop, x as i32, y as i32),
-            _ => {}
+        if let Event::Click { x, y } = *event {
+            return panel::clicked(&self.window, desktop, x as i32, y as i32);
         }
         None
     }

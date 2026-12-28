@@ -2,6 +2,7 @@ use ui::layout::Node;
 
 use crate::modules::game_avatar::avatar_effects::Effect;
 use crate::content::layouts::EffectsLayouts;
+use crate::windows::path::has;
 
 pub const ROW_PREFIX: &str = "effect_row_";
 const DAY: i32 = 3600 * 24;
@@ -122,7 +123,7 @@ impl RowView {
     }
 
     pub fn clicked(&self, path: &[String]) -> bool {
-        self.look != Look::Inactive || path.iter().any(|p| p == "activate_effect")
+        self.look != Look::Inactive || has(path, "activate_effect")
     }
 }
 

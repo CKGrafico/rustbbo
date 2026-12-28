@@ -1,5 +1,6 @@
 use crate::host::{Ctx, Event, Frame, State};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "nux_noob_room_offer";
 const ENABLED: &str = "nux.lobbies.enabled";

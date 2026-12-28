@@ -1,7 +1,7 @@
 use assets::gamedata::Furnidata;
 use proto::messages::{GotMysteryBoxPrize, ProductKind};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::modules::game_furni::picture::Picture;
 use crate::windows::modal;
@@ -33,7 +33,7 @@ pub fn fit_image(window: &mut Window, (width, height): (i32, i32)) {
 }
 
 pub fn closes(path: &[String]) -> bool {
-    path.iter().any(|name| name == "header_button_close" || name == "close_button")
+    path.iter().any(|name| name == CLOSE_BUTTON || name == "close_button")
 }
 
 #[cfg(test)]

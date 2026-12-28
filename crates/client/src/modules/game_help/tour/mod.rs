@@ -4,10 +4,11 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::GuideTicket;
 use proto::wire::Reader;
 
-use super::panel::{Layer, Panel, has, is_close};
+use super::panel::{Layer, Panel};
 use super::track_event;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::notification::HelpRequest;
+use crate::windows::path::{has, is_close};
 
 const VIEW: &str = "welcome_tour_popup";
 const ENABLED: &str = "guide.help.new.user.tour.enabled";
@@ -117,12 +118,14 @@ impl Module<Client> for TourPopup {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::*;
 
     #[test]
     fn closing_is_not_the_same_as_refusing() {
         let path = |name: &str| vec![String::new(), name.to_owned()];
-        assert_eq!(Click::of(&path("header_button_close")).map(Click::action), Some("tour.new_user.dismiss"));
+        assert_eq!(Click::of(&path(CLOSE_BUTTON)).map(Click::action), Some("tour.new_user.dismiss"));
         assert_eq!(Click::of(&path("refuse_tour")).map(Click::action), Some("tour.new_user.cancel"));
         assert_eq!(Click::of(&path("take_tour")), Some(Click::Accept));
         assert_eq!(Click::of(&path("")), None);

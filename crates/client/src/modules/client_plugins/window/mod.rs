@@ -28,24 +28,25 @@ use plugins::windows::Page;
 use ui::skin::Rect;
 use ui::window::{Context, Window, WindowId};
 
-use self::board::{Board, Layout, Painted};
 pub use self::board::Outcome;
-pub use self::embedded::Embedded;
+use self::board::{Board, Layout, Painted};
 use self::canvas::Reply;
+pub use self::embedded::Embedded;
 use self::folding::Folding;
+pub use self::markup::FRAME;
 use self::names::Name;
+pub use self::pictures::{Painter, Subject, avatar_size};
 use self::popover::{Anchor, Bar, Popover};
+pub use self::question::{Answer, Asker, Purpose, Writes};
 use self::stretching::Stretching;
 use self::strip::Lean;
-pub use self::markup::FRAME;
-pub use self::pictures::{Painter, Subject, avatar_size};
-pub use self::question::{Answer, Asker, Purpose, Writes};
 pub use self::tidy::{shorten, tidy, touch_pictures};
 use super::cover::Cover;
 use super::running::Running;
 use crate::host::{Ctx, Event, Frame};
 use crate::windows::WindowPainter;
-use crate::windows::view_panel::{Panel, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::Panel;
 
 const SCREEN_MARGIN: i32 = 60;
 const LEAST: (i32, i32) = (180, 90);
@@ -399,7 +400,9 @@ impl PluginWindow {
         self.frame.resettle();
         self.leave_the_corner_empty();
         self.stretching = None;
-        let widths = before.zip(self.bar_width()).filter(|(before, now)| before != now && self.folding.is_none() && !self.strip.is_folded && !self.strip.is_upright);
+        let widths = before
+            .zip(self.bar_width())
+            .filter(|(before, now)| before != now && self.folding.is_none() && !self.strip.is_folded && !self.strip.is_upright);
         if let Some(widths) = widths
             && let Some(strip) = self.frame.window.root.find_mut(markup::FRAME)
         {
@@ -446,13 +449,16 @@ impl PluginWindow {
             return None;
         }
         let at = match *event {
-            Event::Press { x, y } | Event::MiddlePress { x, y } | Event::Hover { x, y } | Event::RightClick { x, y } | Event::Wheel { x, y, .. } => {
-                Some((x as i32, y as i32))
-            }
+            Event::Press { x, y }
+            | Event::MiddlePress { x, y }
+            | Event::Hover { x, y }
+            | Event::RightClick { x, y }
+            | Event::Wheel { x, y, .. } => Some((x as i32, y as i32)),
             _ => None,
         };
         let hanging = self.popover.as_ref().map(|popover| &popover.frame.window);
-        let path = at.and_then(|(x, y)| self.popover.as_ref().and_then(|popover| popover.path_at(ctx, (x, y))).or_else(|| self.path_at(ctx, x, y)));
+        let path = at
+            .and_then(|(x, y)| self.popover.as_ref().and_then(|popover| popover.path_at(ctx, (x, y))).or_else(|| self.path_at(ctx, x, y)));
         let rect_of = |id: u32| {
             let name = Name::Widget(id).to_string();
             hanging.and_then(|window| window.rect_of(&name)).or_else(|| self.frame.window.rect_of(&name))
@@ -516,7 +522,7 @@ impl PluginWindow {
             Event::Press { x, y } => {
                 let at = (x as i32, y as i32);
                 let path = self.path_at(ctx, at.0, at.1);
-                if path.as_ref().is_some_and(|path| path.iter().any(|name| name == strip::GRIP)) {
+                if path.as_ref().is_some_and(|path| has(path, strip::GRIP)) {
                     let (left, top) = self.frame.window.origin;
                     self.grab = Some((at.0 - left - self.left_of_the_bar(), at.1 - top - self.size().1));
                 }
@@ -578,11 +584,11 @@ impl PluginWindow {
         if is_close(&path) {
             return Step::Close;
         }
-        if path.iter().any(|name| name == strip::FOLD) {
+        if has(&path, strip::FOLD) {
             self.fold(ctx.time());
             return Step::Nothing;
         }
-        if path.iter().any(|name| name == strip::TURN) {
+        if has(&path, strip::TURN) {
             self.turn();
             return Step::Nothing;
         }

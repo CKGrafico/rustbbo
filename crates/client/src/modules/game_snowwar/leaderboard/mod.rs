@@ -11,7 +11,8 @@ use super::pictures::{caption, picture, set_picture, show, show_default_pictures
 use super::{Board, Environment, GameCenter, Sizes, SnowWarEvent};
 use crate::content::localization::Params;
 use crate::host::{Client, Ctx, Event, Frame, State};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "snowwar_leaderboard";
 const ROW_VIEW: &str = "snowwar_leaderboard_entry";

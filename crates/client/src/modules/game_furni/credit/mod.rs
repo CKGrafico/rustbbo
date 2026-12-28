@@ -3,7 +3,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::CreditFurniRedeem;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use self::value::CreditValue;
 use super::actions;
@@ -42,7 +42,7 @@ impl ModuleDef<Client> for CreditFurniDialog {
 
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "cancel" | "header_button_close" => Some(Click::Close),
+        "cancel" | CLOSE_BUTTON => Some(Click::Close),
         "exchange" => Some(Click::Exchange),
         "link" => Some(Click::ReadMore),
         _ => None,

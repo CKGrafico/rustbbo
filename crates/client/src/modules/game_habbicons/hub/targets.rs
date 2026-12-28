@@ -1,4 +1,5 @@
 use super::ROW_PREFIX;
+use ui::window::CLOSE_BUTTON;
 
 const TILE_PREFIX: &str = "tile_";
 const TRAY_PREFIX: &str = "tray_";
@@ -69,7 +70,7 @@ pub(super) fn classify(path: &[String]) -> Option<Click> {
     for name in path.iter().rev() {
         let name = name.as_str();
         let click = match name {
-            "header_button_close" => Some(Click::Close),
+            CLOSE_BUTTON => Some(Click::Close),
             "habbicon_popup_action_button" => Some(Click::PopupAction),
             "habbicon_popup_buy_button" => Some(Click::PopupBuy),
             "reward_action_button" => Some(Click::RewardClaim),

@@ -7,6 +7,7 @@ use super::items::{Item, Preview};
 use crate::host::State;
 use crate::windows::lazy_list::LazyList;
 use crate::windows::lists;
+use crate::windows::path::has;
 
 const VIEW: &str = "catalogue_window";
 const PARTS: &str = "catalogue_parts";
@@ -35,7 +36,7 @@ impl Click {
             return Some(Self::Group(group));
         }
         let item = number("item_")?;
-        Some(if path.iter().any(|name| name == LISTEN) { Self::Listen(item) } else { Self::Copy(item) })
+        Some(if has(path, LISTEN) { Self::Listen(item) } else { Self::Copy(item) })
     }
 }
 

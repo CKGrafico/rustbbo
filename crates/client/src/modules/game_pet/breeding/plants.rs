@@ -1,5 +1,5 @@
 use proto::messages::RoomPet;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::host::State;
 use crate::imaging::pet_image::pet_figure;
@@ -60,7 +60,7 @@ pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|name| match name.as_str() {
         "save_button" => Some(Answer::Breed),
         "accept_button" => Some(Answer::Accept),
-        "header_button_close" | "cancel_button" => Some(Answer::Cancel),
+        CLOSE_BUTTON | "cancel_button" => Some(Answer::Cancel),
         _ => None,
     })
 }
@@ -117,7 +117,7 @@ mod tests {
     #[test]
     fn closing_the_window_cancels_the_breeding() {
         let path = |name: &str| vec!["frame".to_string(), name.to_string()];
-        assert_eq!(classify(&path("header_button_close")), Some(Answer::Cancel));
+        assert_eq!(classify(&path(CLOSE_BUTTON)), Some(Answer::Cancel));
         assert_eq!(classify(&path("accept_button")), Some(Answer::Accept));
         assert_eq!(classify(&path("preview_image")), None);
     }

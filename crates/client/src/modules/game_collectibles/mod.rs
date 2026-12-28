@@ -14,9 +14,9 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    CollectionClaimResult, CollectorScore, GetCollectibleWalletAddresses, GetCollectorScore, GetNftCredits, GetSilver,
-    GetUserNftWardrobe, NftCollection, Wallet, WalletAddresses, parse_mint_succeeded, parse_mint_token_offers, parse_mintable_items, parse_nft_claim_result, parse_nft_claims,
-    parse_nft_collections, parse_nft_store_offers, parse_nft_transfer_result, parse_nft_wardrobe, parse_style_ids,
+    CollectionClaimResult, CollectorScore, GetCollectibleWalletAddresses, GetCollectorScore, GetNftCredits, GetSilver, GetUserNftWardrobe,
+    NftCollection, Wallet, WalletAddresses, parse_mint_succeeded, parse_mint_token_offers, parse_mintable_items, parse_nft_claim_result,
+    parse_nft_claims, parse_nft_collections, parse_nft_store_offers, parse_nft_transfer_result, parse_nft_wardrobe, parse_style_ids,
 };
 use proto::wire::{Reader, WireResult};
 use ui::layout::Node;
@@ -36,7 +36,8 @@ use crate::session::activity_points::{EMERALD, SILVER};
 use crate::session::unseen::UnseenCategory;
 use crate::windows::dialog::{Caret, show_input};
 use crate::windows::menu::{Choice, Menu, MenuClick};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const NAME: &str = "game_collectibles";
 const VIEW: &str = "collectible_view";
@@ -538,7 +539,9 @@ impl Module<Client> for Collectibles {
             return;
         }
         let result = match name {
-            "UserNftWardrobe" => parse_nft_wardrobe(r).map(|avatars| self.news.learn(Kind::Avatar, avatars.into_iter().map(|avatar| avatar.token_id))),
+            "UserNftWardrobe" => {
+                parse_nft_wardrobe(r).map(|avatars| self.news.learn(Kind::Avatar, avatars.into_iter().map(|avatar| avatar.token_id)))
+            }
             "UserNftChatStyles" => parse_style_ids(r).map(|styles| self.news.learn(Kind::Style, styles.iter().map(i32::to_string))),
             _ => self.hub.as_mut().map_or(Ok(()), |hub| hub.packet(ctx, &mut self.news, name, r)),
         };

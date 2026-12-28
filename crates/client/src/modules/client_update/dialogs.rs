@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use platform::update::{Record, Version};
+use ui::window::CLOSE_BUTTON;
 
 use super::machine::{Choice, Problem, Prompt};
 use super::release::{Obstacle, Release};
@@ -40,7 +41,7 @@ impl Dialog {
 
 pub fn choice(path: &[String]) -> Option<Choice> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "no" | "header_button_close" => Some(Choice::No),
+        "no" | CLOSE_BUTTON => Some(Choice::No),
         "other" => Some(Choice::Other),
         "yes" => Some(Choice::Yes),
         _ => None,
@@ -226,7 +227,7 @@ mod tests {
     #[test]
     fn closing_a_window_means_no() {
         let path = |names: &[&str]| names.iter().map(|name| name.to_string()).collect::<Vec<_>>();
-        assert_eq!(choice(&path(&["update_frame", "header_button_close"])), Some(Choice::No));
+        assert_eq!(choice(&path(&["update_frame", CLOSE_BUTTON])), Some(Choice::No));
         assert_eq!(choice(&path(&["update_frame", "footer", "no"])), Some(Choice::No));
         assert_eq!(choice(&path(&["update_frame", "footer", "other"])), Some(Choice::Other));
         assert_eq!(choice(&path(&["update_frame", "footer", "yes"])), Some(Choice::Yes));

@@ -1,14 +1,15 @@
 use proto::messages::VerifyCode;
+use ui::window::CLOSE_BUTTON;
 
 use super::field::Field;
 use crate::host::{Ctx, Event, Frame, State};
-use crate::windows::view_panel::{Layer, Panel, has};
+use crate::windows::path::has;
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "phonenumber_verify";
 const INPUT: &str = "verification_code_input";
 const MAX_CHARS: usize = 10;
 const OK: &str = "ok_button";
-const CLOSE: &str = "header_button_close";
 const RESET: &str = "did_not_receive_code_link";
 const WAIT: &str = "retry_wait_label";
 const WAIT_TEXT: &str = "phone.number.verify.wait.remaining";
@@ -35,7 +36,7 @@ impl Verify {
     pub fn open(ctx: &mut Ctx, retry_at: f64) -> Option<Self> {
         let mut panel = Panel::open(ctx, VIEW, Layer::Window)?.centred();
         let field = Field::new(&mut panel.window, INPUT, MAX_CHARS);
-        panel.show(CLOSE, false);
+        panel.show(CLOSE_BUTTON, false);
         panel.window.enable(OK, false);
         let mut verify = Self { panel, field, retry_at, shown: None, sending: false };
         verify.count(ctx.state, ctx.time());

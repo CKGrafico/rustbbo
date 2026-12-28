@@ -10,6 +10,7 @@ use crate::session::notification::HelpRequest;
 use crate::session::talents;
 use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const MINI_MAIL: &str = "minimail";
 const COLLECTIBLES: &str = "collectibles";
@@ -39,7 +40,7 @@ impl ModuleDef<Client> for MeMenu {
 
 fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {
     let path = window.hit(x, y)?;
-    ITEMS.into_iter().find(|item| path.iter().any(|p| p == item))
+    ITEMS.into_iter().find(|item| has(&path, item))
 }
 
 impl MeMenu {

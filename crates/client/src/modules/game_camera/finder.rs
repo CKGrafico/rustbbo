@@ -2,7 +2,7 @@ use render::Quad;
 use ui::animation::{DelayedFade, Fading};
 use ui::layout::Node;
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::pixels::{filled, framed};
 use super::slots::{PhotoSlots, SLOTS};
@@ -13,6 +13,7 @@ use crate::host::Frame;
 use crate::imaging::canvas::Canvas;
 use crate::scene::capture::{Finder, RoomCapture};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const ASSET_URI: &str = "asset_uri";
 const IMAGE: &str = "image";
@@ -50,7 +51,7 @@ fn slot_of(name: &str, prefix: &str) -> Option<usize> {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(Click::Close),
+        CLOSE_BUTTON => Some(Click::Close),
         "button_editor" => Some(Click::Edit),
         DELETE => Some(Click::Delete),
         RELEASE => Some(Click::Release),
@@ -170,7 +171,7 @@ impl ViewFinder {
     }
 
     pub fn hover(&mut self, x: i32, y: i32, pressed: bool) {
-        let over = self.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == RELEASE));
+        let over = self.window.hit(x, y).is_some_and(|path| has(&path, RELEASE));
         let asset = match (over, pressed) {
             (true, true) => "camera_camera_btn_down",
             (true, false) => "camera_cam_btn_hi",

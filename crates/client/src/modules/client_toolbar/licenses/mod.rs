@@ -6,9 +6,10 @@ use framework::{Manifest, Module, ModuleDef};
 
 use self::list::License;
 use crate::host::{Client, Ctx, Event, Frame, State};
-use crate::windows::dropdown::{DropPopup, populate};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
 use crate::windows::WindowPainter;
+use crate::windows::dropdown::{DropPopup, populate};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "third_party_licenses";
 const LINK: &str = "toolbar/third-party-licenses";

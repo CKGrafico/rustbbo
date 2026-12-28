@@ -9,10 +9,7 @@ use super::product_images::product_image;
 use super::search::{SEARCH_PAGE, results_page, search};
 use super::shelf::Shelf;
 use super::trophy::{COLOURS, TrophyPicker};
-use super::view::{
-    BUNDLE_SLOT, CatalogView, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, SONG_WIDGET, TEASER, TROPHY_WIDGET,
-    bundle_slot, image_field, offer_slot, text_field,
-};
+use super::view::{BUNDLE_SLOT, CatalogView, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, SONG_WIDGET, TEASER, TROPHY_WIDGET, bundle_slot, image_field, offer_slot, text_field};
 use super::{
     BUNDLE_SCROLL, Catalog, FLOOR_PATTERN, FRONT_LAYOUTS, IMAGE_LIBRARY, LANDSCAPE, PREVIEW_DIRECTION, SEARCH_HEADER, WALLPAPER, WALL_MIRRORED,
 };

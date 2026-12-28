@@ -1,5 +1,5 @@
 use proto::messages::LockSide;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::host::State;
 use crate::modules::game_furni::dialog::Dialog;
@@ -19,7 +19,7 @@ pub enum Answer {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "confirm_button" => Some(Answer::Confirm),
-        "cancel_button" | "header_button_close" => Some(Answer::Refuse),
+        "cancel_button" | CLOSE_BUTTON => Some(Answer::Refuse),
         _ => None,
     })
 }
@@ -66,7 +66,7 @@ mod tests {
         let path = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["", "top_list", "", "confirm_button"])), Some(Answer::Confirm));
         assert_eq!(classify(&path(&["", "top_list", "", "cancel_button"])), Some(Answer::Refuse));
-        assert_eq!(classify(&path(&["", "header_button_close"])), Some(Answer::Refuse));
+        assert_eq!(classify(&path(&["", CLOSE_BUTTON])), Some(Answer::Refuse));
         assert_eq!(classify(&path(&["", "top_list", "subtitle"])), None);
     }
 }

@@ -5,6 +5,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 use render::Quad;
+use ui::window::CLOSE_BUTTON;
 
 use super::category::ItemKind;
 use super::figure;
@@ -12,13 +13,11 @@ use super::{clothes, effects, model};
 use super::model::{Config, Editor, GridContent, Request, Session};
 use super::images::{GET_MORE_ICON, Images, Paint, REMOVE_ICON, Size, Source};
 use super::parts::{PartsTab, TAB_BOY, TAB_GIRL, Tab};
-use super::view::{
-    COLOR_PREFIXES, EditorView, Hovered, LOOK_BITMAP_PREFIX, LOOK_PREFIX, NFT_BITMAP_PREFIX, NFT_PREFIX, PART_BITMAP_PREFIX, PART_PREFIX,
-    PREVIEW, SLOT_IMAGE_PREFIX, SLOT_PREFIX,
-};
+use super::view::{COLOR_PREFIXES, EditorView, Hovered, LOOK_BITMAP_PREFIX, LOOK_PREFIX, NFT_BITMAP_PREFIX, NFT_PREFIX, PART_BITMAP_PREFIX, PART_PREFIX, PREVIEW, SLOT_IMAGE_PREFIX, SLOT_PREFIX};
 use super::wardrobe::{Membership, collection_name_key};
 use crate::host::{Boot, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const HOT_LOOKS: i8 = 20;
 const THUMB: Size = Size { w: 50, h: 50 };
@@ -77,10 +76,10 @@ fn index_after(name: &str, prefix: &str) -> Option<usize> {
 }
 
 fn classify(path: &[String]) -> Option<Click> {
-    let in_tabs = path.iter().any(|n| n == "mainTabs");
+    let in_tabs = has(path, "mainTabs");
     let slot = path.iter().find_map(|n| n.strip_prefix(SLOT_PREFIX).and_then(|i| i.parse::<i32>().ok()));
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(Click::Close),
+        CLOSE_BUTTON => Some(Click::Close),
         "save" => Some(Click::Save),
         "rotate_avatar" => Some(Click::Rotate),
         "wardrobe" => Some(Click::ToggleWardrobe),
@@ -490,6 +489,6 @@ mod tests {
         assert_eq!(classify(&path(&["", "slot_4", "get_button"])), Some(Click::Wear(4)));
         assert_eq!(classify(&path(&["", "slot_9", "set_button"])), Some(Click::Store(9)));
         assert_eq!(classify(&path(&["", "hotlooks", "look_2", "button"])), Some(Click::HotLook(2)));
-        assert_eq!(classify(&path(&["", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["", CLOSE_BUTTON])), Some(Click::Close));
     }
 }

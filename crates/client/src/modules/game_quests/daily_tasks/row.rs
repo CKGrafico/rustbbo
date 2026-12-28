@@ -6,6 +6,7 @@ use super::super::locale::Locale;
 use super::super::nodes::{asset, caption, color, paint, show};
 use super::super::progress::{ProgressBar, Reading};
 use crate::imaging::product_icon::{Catalogue, Product, ProductIcons};
+use crate::windows::path::has;
 
 const PREFIX: &str = "task_";
 const IMAGES: &str = "${image.library.dailytasks.url}";
@@ -79,7 +80,7 @@ impl Templates {
 }
 
 pub fn clicked_claim(path: &[String]) -> Option<i64> {
-    path.iter().any(|name| name == CLAIM).then_some(())?;
+    has(path, CLAIM).then_some(())?;
     path.iter().find_map(|name| name.strip_prefix(PREFIX)?.parse().ok())
 }
 

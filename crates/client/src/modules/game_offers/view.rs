@@ -1,7 +1,7 @@
 use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::offer::Offer;
 use crate::session::activity_points::CurrencyIcons;
@@ -183,11 +183,11 @@ impl OfferView {
             return Some(OfferClick::Maximize);
         }
         path.iter().rev().find_map(|n| match (self.kind, n.as_str()) {
-            (Kind::Dialog, "header_button_close") => Some(OfferClick::Minimize),
+            (Kind::Dialog, CLOSE_BUTTON) => Some(OfferClick::Minimize),
             (Kind::Dialog, "btn_get_credits") => Some(OfferClick::GetCredits),
             (Kind::Dialog, "btn_buy") => Some(OfferClick::Buy),
             (Kind::Dialog, QUANTITY_INPUT) => Some(OfferClick::Quantity),
-            (Kind::Confirmation, "header_button_close" | "cancel_button") => Some(OfferClick::Cancel),
+            (Kind::Confirmation, CLOSE_BUTTON | "cancel_button") => Some(OfferClick::Cancel),
             (Kind::Confirmation, "buy_button") => Some(OfferClick::Confirm),
             _ => None,
         })

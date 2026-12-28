@@ -3,6 +3,7 @@ use ui::window::Window;
 
 use crate::host::{Ctx, Focus};
 use crate::windows::dialog::{Caret, show_input};
+use crate::windows::path::has;
 
 const OWNER: &str = "game_infostand";
 
@@ -34,7 +35,7 @@ impl ObjectFields {
     }
 
     pub fn click(&self, ctx: &mut Ctx, path: &[String]) -> bool {
-        let Some(field) = self.fields.iter().find(|field| path.iter().any(|name| name == field.input)) else { return false };
+        let Some(field) = self.fields.iter().find(|field| has(path, field.input)) else { return false };
         ctx.state.focus = Some(Focus::new(OWNER, field.input, field.value.clone()));
         true
     }

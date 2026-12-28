@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::FriendListLayouts;
 use crate::content::localization::Params;
@@ -28,7 +28,7 @@ pub enum Answer {
 pub fn answer(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|p| match p.as_str() {
         "ok" => Some(Answer::Ok),
-        "cancel" | "header_button_close" => Some(Answer::Cancel),
+        "cancel" | CLOSE_BUTTON => Some(Answer::Cancel),
         "message_input" => Some(Answer::Message),
         _ => None,
     })
@@ -76,7 +76,7 @@ mod tests {
     fn dialog_buttons_answer() {
         let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(answer(&path(&["alert_ 0", "ok"])), Some(Answer::Ok));
-        assert_eq!(answer(&path(&["alert_ 0", "titlebar", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(answer(&path(&["alert_ 0", "titlebar", CLOSE_BUTTON])), Some(Answer::Cancel));
         assert_eq!(answer(&path(&["alert_ 2", "border", "message_input"])), Some(Answer::Message));
     }
 }

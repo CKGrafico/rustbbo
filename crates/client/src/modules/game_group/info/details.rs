@@ -1,7 +1,7 @@
 use plugins::events::TextPlace;
 use proto::messages::{GroupDetails, GroupType, MembershipStatus};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::view::{Texts, badge_widget};
 use crate::windows::words::{Author, letting_read};
@@ -31,7 +31,7 @@ pub enum Action {
 pub fn classify(path: &[String]) -> Option<Action> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => Action::Close,
+            CLOSE_BUTTON => Action::Close,
             "members_region" => Action::Members,
             "pending_members_region" => Action::PendingMembers,
             "group_room_link_region" => Action::BaseRoom,
@@ -146,7 +146,7 @@ mod tests {
             classify(&path(&["groups_info_window", "group_cont", "group_info", "members_region", "members_txt"])),
             Some(Action::Members)
         );
-        assert_eq!(classify(&path(&["groups_info_window", "header_button_close"])), Some(Action::Close));
+        assert_eq!(classify(&path(&["groups_info_window", CLOSE_BUTTON])), Some(Action::Close));
         assert_eq!(classify(&path(&["groups_info_window", "request_membership_button"])), Some(Action::Join));
         assert_eq!(classify(&path(&["groups_info_window", "group_cont"])), None);
     }

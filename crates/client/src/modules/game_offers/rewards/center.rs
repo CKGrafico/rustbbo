@@ -9,7 +9,8 @@ use crate::content::localization::locale_time;
 use crate::host::{Boot, Ctx, Event, Frame, State};
 use crate::imaging::furni_image::{FurniImages, item_class};
 use crate::windows::lists::items_mut;
-use crate::windows::view_panel::{Layer, Panel, is_close};
+use crate::windows::path::is_close;
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "offer_center";
 const LIST: &str = "reward_list";

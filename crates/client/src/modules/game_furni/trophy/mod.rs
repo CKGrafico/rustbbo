@@ -18,8 +18,8 @@ use crate::engine::browser;
 use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, Notice, State};
 use crate::session::badges::UNCOMMON_ENABLED;
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::{has, is_close};
 
 const NAME: &str = "game_furni_trophy";
 const TITLE: &str = "widget.furni.trophy.title";
@@ -135,9 +135,9 @@ impl Trophies {
 
 fn clicked(open: &mut Option<Open>, state: &State, event: &Event) {
     let Some(path) = open.as_mut().and_then(|open| open.dialog.clicked(&state.ui, event)) else { return };
-    if named(&path, "close") || named(&path, "header_button_close") {
+    if has(&path, "close") || is_close(&path) {
         *open = None;
-    } else if named(&path, "store_link") || named(&path, "appstore_region") {
+    } else if has(&path, "store_link") || has(&path, "appstore_region") {
         open_store(state);
     }
 }

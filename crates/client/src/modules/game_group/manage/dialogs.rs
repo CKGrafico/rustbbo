@@ -52,12 +52,14 @@ impl Dialog {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::*;
 
     #[test]
     fn dialog_paths_resolve_to_their_buttons() {
         let path: Vec<String> = ["frame", "ok_button"].iter().map(|s| s.to_string()).collect();
-        assert_eq!(Dialog::classify(&path, &["ok_button"], &["header_button_close"]), Some(DialogClick::Confirm));
-        assert_eq!(Dialog::classify(&path[..1], &["ok_button"], &["header_button_close"]), None);
+        assert_eq!(Dialog::classify(&path, &["ok_button"], &[CLOSE_BUTTON]), Some(DialogClick::Confirm));
+        assert_eq!(Dialog::classify(&path[..1], &["ok_button"], &[CLOSE_BUTTON]), None);
     }
 }

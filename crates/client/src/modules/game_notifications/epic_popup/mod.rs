@@ -2,7 +2,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
@@ -11,7 +11,6 @@ use crate::windows::dialog::Dialog;
 const VIEW: &str = "epic_popup_frame";
 const PICTURE: &str = "content_static_bitmap";
 const CLOSE: &str = "close_button";
-const TITLE_CLOSE: &str = "header_button_close";
 const ASSET: &str = "asset_uri";
 
 struct Popup {
@@ -61,7 +60,7 @@ impl Module<Client> for EpicPopup {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(popup) = self.shown.as_mut() else { return };
         let path = popup.dialog.handle(&ctx.state.ui, event);
-        if path.is_some_and(|path| path.iter().any(|name| name == CLOSE || name == TITLE_CLOSE)) {
+        if path.is_some_and(|path| path.iter().any(|name| name == CLOSE || name == CLOSE_BUTTON)) {
             self.shown = None;
         }
     }

@@ -4,8 +4,9 @@ use ui::layout::Node;
 use crate::imaging::likeness::Cut;
 use crate::modules::game_hotel_view::config::{parse_int, property};
 use crate::modules::game_hotel_view::kit::{Kit, caption, show};
-use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request, named};
+use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request};
 use crate::modules::game_hotel_view::portraits::{SOUTH_EAST, SOUTH_WEST, Seat, Who, body};
+use crate::windows::path::has;
 
 const SCHEDULE: &str = "landing.view.dynamic.slot.6.conf";
 const ROOM_LINK: &str = "landing.view.communitygoalhof.hasroomlink";
@@ -151,7 +152,7 @@ impl HallOfFame {
     }
 
     fn entry_at(&self, path: &[String]) -> Option<(usize, &HallOfFameEntry)> {
-        let index = self.places.iter().position(|place| named(path, &place.name))?;
+        let index = self.places.iter().position(|place| has(path, &place.name))?;
         self.fame.entries.get(index).map(|entry| (index, entry))
     }
 }
@@ -199,7 +200,7 @@ impl Live for HallOfFame {
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
         let Some((index, entry)) = self.entry_at(path) else { return };
-        if named(path, &self.places[index].link) {
+        if has(path, &self.places[index].link) {
             let room = ForwardToCompetitionRoom { goal_code: self.fame.goal_code.clone(), user_id: entry.user_id };
             out.push(Request::CompetitionRoom(room));
         } else {

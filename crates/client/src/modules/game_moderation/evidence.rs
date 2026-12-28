@@ -6,9 +6,10 @@ use ui::window::Window;
 
 use super::actions::{go_to_room, open_url};
 use super::event::{Anchor, ModerationEvent, ToolKind};
-use super::look::{Look, caption, has, numbered, paint};
+use super::look::{Look, caption, numbered, paint};
 use crate::host::{Ctx, Event};
 use crate::windows::lazy_list::LazyList;
+use crate::windows::path::has;
 
 pub const LIST: &str = "evidence_list";
 const SCROLLER: &str = "scroller";

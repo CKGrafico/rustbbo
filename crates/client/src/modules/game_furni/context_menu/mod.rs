@@ -29,6 +29,7 @@ use crate::imaging::portrait::Faces;
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::windows::{WindowPainter, autosize, text_width};
+use crate::windows::path::has;
 
 const NAME: &str = "game_furni_context_menu";
 const SOUTH_EAST: u8 = 2;
@@ -287,7 +288,7 @@ impl FurniContextMenu {
             }
             Click::Minimize => ctx.state.menus_minimized = true,
             Click::Maximize => ctx.state.menus_minimized = false,
-            Click::Other if path.iter().any(|p| p == "buttons") => self.menu = None,
+            Click::Other if has(&path, "buttons") => self.menu = None,
             Click::Other => {}
         }
     }

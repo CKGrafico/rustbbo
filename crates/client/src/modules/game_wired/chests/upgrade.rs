@@ -1,6 +1,6 @@
 use assets::gamedata::{Gamedata, color_index};
 use render::Quad;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::data::{Capacity, ChestKind, UpgradeCost};
 use crate::content::localization::fill;
@@ -8,13 +8,14 @@ use crate::host::{Boot, Ctx, Frame};
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::session::activity_points::DIAMONDS;
 use crate::windows::dropdown::{self, DropPopup};
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize, disable_section};
 
 const AMOUNT: &str = "amount_selection_dropmenu";
 const IMAGE: &str = "product_image";
 const ERROR: &str = "error_text";
 const BUY: &str = "buy_button";
-const CLOSE: [&str; 2] = ["header_button_close", "cancel_button"];
+const CLOSE: [&str; 2] = [CLOSE_BUTTON, "cancel_button"];
 const STARTER_REASON: &str = "wiredchests.upgrade.wired.error.reason.rookie_chest";
 const FULL_REASON: &str = "wiredchests.upgrade.error.reason.at_capacity";
 const POOR_REASON: &str = "wiredchests.upgrade.error.reason.not_enough_currency";
@@ -148,7 +149,7 @@ impl UpgradeWindow {
             return (true, None);
         }
         let Some(path) = self.window.accepts(&ctx.state.ui, x, y).then(|| self.window.hit(x, y)).flatten() else { return (true, None) };
-        let on = |name: &str| path.iter().any(|p| p == name);
+        let on = |name: &str| has(&path, name);
         if CLOSE.iter().any(|name| on(name)) {
             return (false, None);
         }
@@ -176,8 +177,7 @@ impl UpgradeWindow {
             self.images.preview(&mut state.assets, &boot.gamedata, look, center, &mut self.image);
         }
         let slots: [(&str, &[Quad]); 1] = [(IMAGE, &self.image)];
-        let mut painter =
-            WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
         painter.window(&mut self.window, &mut state.ui);
         if std::mem::take(&mut self.activate) {
             state.ui.activate(self.window.id());

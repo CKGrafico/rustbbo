@@ -16,6 +16,7 @@ use crate::host::{Boot, Client, Ctx, Event, Frame};
 use crate::imaging::product_icon::Catalogue;
 use crate::session::activity_points::flag;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
+use crate::windows::path::{has, is_close};
 
 const ENABLED: &str = "dailytasks.enabled";
 const REQUEST_INTERVAL: f64 = 10.0;
@@ -99,15 +100,15 @@ impl DailyTasks {
         let Some(view) = self.view.as_mut() else { return };
         let clicked = view.windows_mut().into_iter().find_map(|window| {
             let path = panel::clicked(window, &ctx.state.ui, x, y)?;
-            if panel::is_close(&path) {
+            if is_close(&path) {
                 window.visible = false;
             }
             Some(path)
         });
         let Some(path) = clicked else { return };
-        if panel::has(&path, UNCLAIMED_BUTTON) {
+        if has(&path, UNCLAIMED_BUTTON) {
             view.show_unclaimed();
-        } else if panel::has(&path, CLUB_BUTTON) {
+        } else if has(&path, CLUB_BUTTON) {
             ctx.emit(Event::OpenCatalogPage(CLUB_PAGE.into()));
         } else if let Some(id) = clicked_claim(&path) {
             view.claim(id);

@@ -1,6 +1,6 @@
 use render::Quad;
 use ui::layout::{Layout, Node, localize};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::model::{Entry, SetModel};
 use crate::session::activity_points::{CREDITS, CurrencyIcons};
@@ -9,6 +9,7 @@ use crate::habbicons::{ImageKey, placed_quad, solid_quad};
 use crate::host::{Boot, Frame, State};
 use crate::content::localization::Params;
 use crate::windows::{WindowPainter, disable_section};
+use crate::windows::path::has;
 
 const RETRY_ENABLE_MS: f64 = 500.0;
 const FALLBACK_COLOR: u32 = 9408399;
@@ -143,7 +144,7 @@ impl PurchaseView {
 
     fn set_pending(&mut self, pending: bool) {
         self.pending = pending;
-        for name in ["confirm_button", "cancel_button", "header_button_close"] {
+        for name in ["confirm_button", "cancel_button", CLOSE_BUTTON] {
             if let Some(n) = self.window.root.find_mut(name) {
                 disable_section(n, pending);
             }
@@ -166,7 +167,7 @@ impl PurchaseView {
             return None;
         }
         let path = self.window.hit(x, y)?;
-        let on = |name: &str| path.iter().any(|p| p == name);
+        let on = |name: &str| has(&path, name);
         if on("confirm_button") {
             if self.pending {
                 return None;
@@ -177,7 +178,7 @@ impl PurchaseView {
                 Target::Collection(id) => PurchaseAction::BuyCollection(id),
             });
         }
-        if (on("cancel_button") || on("header_button_close")) && !self.pending {
+        if (on("cancel_button") || on(CLOSE_BUTTON)) && !self.pending {
             return Some(PurchaseAction::Close);
         }
         None

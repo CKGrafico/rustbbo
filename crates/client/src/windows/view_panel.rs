@@ -202,14 +202,11 @@ impl Panel {
     }
 
     pub fn clicked(&mut self, ui: &ui::window::Frame, event: &Event) -> Option<Vec<String>> {
-        match *event {
-            Event::Click { x, y } => {
-                let (x, y) = (x as i32, y as i32);
-                if self.window.accepts(ui, x, y) && !self.window.is_disabled_at(x, y) {
-                    return self.window.hit(x, y);
-                }
+        if let Event::Click { x, y } = *event {
+            let (x, y) = (x as i32, y as i32);
+            if self.window.accepts(ui, x, y) && !self.window.is_disabled_at(x, y) {
+                return self.window.hit(x, y);
             }
-            _ => {}
         }
         None
     }
@@ -262,12 +259,4 @@ fn sized(node: Node, ui: &UiContent, text: &mut TextCache) -> Node {
     let mut window = Window::new(node);
     autosize(&mut window, ui, text);
     window.root.into_node()
-}
-
-pub fn has(path: &[String], name: &str) -> bool {
-    path.iter().any(|part| part == name)
-}
-
-pub fn is_close(path: &[String]) -> bool {
-    has(path, "header_button_close")
 }

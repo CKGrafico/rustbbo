@@ -12,7 +12,8 @@ use super::pictures::{set_picture, show, show_default_pictures};
 use super::{Environment, LeaveNotice, Page, SnowWarEvent, TokenPack};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::club::open_center;
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 use proto::messages::games::GameMode;
 
 const VIEW: &str = "games_main";

@@ -13,7 +13,8 @@ use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
 use crate::imaging::turning::{STAR_SPEED, Turning};
 use crate::modules::game_furni::widget::FurniWidget;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "collectible_reward";
 const PRODUCT: &str = "product_image";

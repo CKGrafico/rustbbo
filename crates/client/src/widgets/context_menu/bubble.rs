@@ -8,6 +8,7 @@ use super::fade::context_fade;
 use super::locate::Place;
 use crate::host::{Frame, State};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const NAME: &str = "name";
 pub const CLEARANCE: i32 = 4;
@@ -80,7 +81,7 @@ impl Bubble {
     pub fn clicked(&mut self, state: &mut State, x: i32, y: i32) -> Option<Click> {
         let window = self.active(state);
         let path = window.accepts(&state.ui, x, y).then(|| window.hit(x, y).unwrap_or_default())?;
-        if path.iter().any(|name| name == MINIMIZE) {
+        if has(&path, MINIMIZE) {
             state.menus_minimized = !state.menus_minimized;
             self.mouse_over = false;
             return Some(Click::Inside);

@@ -1,5 +1,5 @@
 use proto::messages::WiredErrorData;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::chests::ChestsAction;
 use super::super::inspection::InspectionAction;
@@ -14,6 +14,7 @@ use crate::host::ConfirmAction;
 use crate::modules::game_wired::variables::Listener;
 use crate::modules::game_wired::varpick::PickerEvent;
 use crate::windows::dropdown::DropPopup;
+use crate::windows::path::{has, is_close};
 
 const ERROR_INFO_EXTRA_HEIGHT: i32 = 48;
 
@@ -65,7 +66,7 @@ impl View {
             }
         }
         if let Some(info) = self.error_info.as_ref().filter(|w| w.accepts(&env.ctx.state.ui, x, y)) {
-            if info.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "header_button_close")) {
+            if info.hit(x, y).is_some_and(|p| is_close(&p)) {
                 self.error_info = None;
             }
             return None;
@@ -75,7 +76,7 @@ impl View {
         }
         let path = self.window.hit(x, y)?;
         let name = path.last()?.clone();
-        if name == "header_button_close" {
+        if name == CLOSE_BUTTON {
             self.hide(env);
             return None;
         }
@@ -111,7 +112,7 @@ impl View {
                     OverviewAction::TooManyHolders => None,
                 })
             }
-            TabId::Inspection if path.iter().any(|part| part == search::CLEAR) => {
+            TabId::Inspection if has(&path, search::CLEAR) => {
                 self.type_search(env, "");
                 self.focus = Some(Focusing::Search);
                 None

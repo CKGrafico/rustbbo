@@ -1,5 +1,5 @@
 use ui::layout::{Layout, Node};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::modules::game_furni::dialog::Dialog;
 use crate::windows::dropdown::DropPopup;
@@ -141,7 +141,7 @@ impl RecolorView {
 
     pub fn classify(&self, path: &[String]) -> Option<Click> {
         path.iter().rev().find_map(|name| match name.as_str() {
-            "header_button_close" => Some(Click::Close),
+            CLOSE_BUTTON => Some(Click::Close),
             APPLY => Some(Click::Apply),
             SCOPE => Some(Click::Scope),
             name => CELL_PREFIXES.into_iter().zip(&self.palettes).find_map(|(prefix, palette)| {

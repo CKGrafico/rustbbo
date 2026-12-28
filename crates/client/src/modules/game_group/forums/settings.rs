@@ -1,7 +1,7 @@
 use proto::messages::{ForumData, UpdateForumSettings};
 use ui::layout::Node;
 use ui::skin::State as WidgetState;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::rows::{GROUP_ICON, Look};
 use super::top;
@@ -34,7 +34,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" | "cancel_btn" => Click::Close,
+            CLOSE_BUTTON | "cancel_btn" => Click::Close,
             "top_click_area" => Click::Group,
             "ok_btn" => Click::Accept,
             _ => return None,

@@ -10,7 +10,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetExtendedProfileByName, PresentOpen, PresentOpened, RemovePetFromFlat, UnitKind};
 use proto::wire::Reader;
 use render::Quad;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use self::card::{AVATAR_IMAGE, Access, Card};
 use self::contents::Contents;
@@ -82,7 +82,7 @@ impl ModuleDef<Client> for Presents {
 
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" | "close_button" => Some(Click::Close),
+        CLOSE_BUTTON | "close_button" => Some(Click::Close),
         "open_gift_button" => Some(Click::Open),
         "give_gift_button" => Some(Click::ReturnGift),
         "avatar_image_region" | "message_from" => Some(Click::Profile),
@@ -319,7 +319,7 @@ mod tests {
         let path = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["", "element_list", "button_list", "open_gift_button"])), Some(Click::Open));
         assert_eq!(classify(&path(&["", "avatar_image_region", "avatar_image"])), Some(Click::Profile));
-        assert_eq!(classify(&path(&["", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["", CLOSE_BUTTON])), Some(Click::Close));
         assert_eq!(classify(&path(&["", "gift_card"])), None);
     }
 

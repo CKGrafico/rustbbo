@@ -3,7 +3,7 @@ use std::sync::Arc;
 use assets::gamedata::Gamedata;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::price::{Price, fill_price};
 use super::raffle::{self, Raffle};
@@ -27,7 +27,7 @@ pub enum Answer {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|p| match p.as_str() {
         BUY => Some(Answer::Buy),
-        "cancel_button" | "header_button_close" => Some(Answer::Cancel),
+        "cancel_button" | CLOSE_BUTTON => Some(Answer::Cancel),
         ACCEPTED => Some(Answer::Disclaimer),
         _ => None,
     })
@@ -143,7 +143,7 @@ mod tests {
     fn buttons_map_to_answers() {
         let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["frame", "buttons", "buy_button"])), Some(Answer::Buy));
-        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["frame", CLOSE_BUTTON])), Some(Answer::Cancel));
         assert_eq!(classify(&path(&["frame", "disclaimer", "spending_disclaimer"])), Some(Answer::Disclaimer));
         assert_eq!(classify(&path(&["frame", "content"])), None);
     }

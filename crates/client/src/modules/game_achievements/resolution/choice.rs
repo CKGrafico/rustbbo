@@ -6,7 +6,7 @@ use super::sheet::{Sheet, Tone};
 use crate::host::State;
 use crate::modules::game_achievements::view::badge_image;
 use crate::session::badges::{PointLimits, badge_description, badge_name};
-use crate::windows::panel::{has, is_close};
+use crate::windows::path::{has, is_close};
 
 const VIEW: &str = "achievements_resolutions";
 const ITEM_VIEW: &str = "achievement_simple";
@@ -122,6 +122,8 @@ impl Choice {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::*;
 
     fn path(names: &[&str]) -> Vec<String> {
@@ -132,7 +134,7 @@ mod tests {
     fn clicks_find_the_achievement_or_the_button() {
         assert_eq!(classify(&path(&["", "achievements", "resolution:3", "bg_region"])), Some(Click::Achievement(3)));
         assert_eq!(classify(&path(&["", "save_button"])), Some(Click::Save));
-        assert_eq!(classify(&path(&["", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["", CLOSE_BUTTON])), Some(Click::Close));
         assert_eq!(classify(&path(&["", "resolution:3"])), None);
     }
 

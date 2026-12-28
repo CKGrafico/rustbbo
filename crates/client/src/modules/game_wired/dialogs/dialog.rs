@@ -1,13 +1,14 @@
 use assets::gamedata::Variables;
 use proto::messages::{UI_CONFIRMATION, UI_NOTIFICATION, UI_WARNING, WiredUiConfiguration};
 use render::Quad;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use super::inputs::{CLOSE, PRIMARY, SECONDARY};
 use crate::chat::markup::{Look, Markup, Piece, parse};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::has;
 
 const NOTIFICATION_COLOR: u32 = 0x72C681;
 const WARNING_COLOR: u32 = 0xFFCC48;
@@ -191,8 +192,8 @@ impl Dialog {
     }
 
     pub fn clicked(&self, path: &[String]) -> Option<&'static str> {
-        let has = |name: &str| path.iter().any(|p| p == name);
-        if has("header_button_close") {
+        let has = |name: &str| has(path, name);
+        if has(CLOSE_BUTTON) {
             Some(CLOSE)
         } else if has("primary_button") || has("single_button") {
             Some(PRIMARY)

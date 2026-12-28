@@ -7,7 +7,7 @@ use super::dialog::Dialog;
 use super::widget::FurniWidget;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::is_close;
 
 const NAME: &str = "game_furni_placeholder";
 const VIEW: &str = "placeholder";
@@ -49,7 +49,7 @@ impl Module<Client> for Placeholders {
             _ => {}
         }
         let Some(dialog) = self.dialog.as_mut() else { return };
-        if dialog.clicked(&ctx.state.ui, event).is_some_and(|path| named(&path, "header_button_close")) {
+        if dialog.clicked(&ctx.state.ui, event).is_some_and(|path| is_close(&path)) {
             dialog.window.visible = false;
         }
     }

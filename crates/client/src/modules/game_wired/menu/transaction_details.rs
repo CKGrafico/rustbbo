@@ -2,7 +2,7 @@ use assets::gamedata::{Gamedata, base_class, color_index};
 use proto::messages::{ChestItemType, WiredTransactionDetails};
 use render::Quad;
 use ui::layout::{Node, TOOL_TIP_CAPTION};
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use super::Env;
 use crate::content::UiContent;
@@ -283,7 +283,7 @@ impl DetailsView {
     fn click(&mut self, path: &[String]) {
         let name = path.last().map(String::as_str).unwrap_or_default();
         match name {
-            "header_button_close" => self.hide(),
+            CLOSE_BUTTON => self.hide(),
             "extra_info_button" => self.show_bubble(),
             _ => {}
         }

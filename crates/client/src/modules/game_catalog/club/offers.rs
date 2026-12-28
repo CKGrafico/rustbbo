@@ -8,6 +8,7 @@ use crate::content::localization::Params;
 use crate::modules::game_catalog::price::{Price, fill_price};
 use crate::session::club::{ClubLevel, Subscription};
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::has;
 
 const PROMOTED_MONTHS: &str = "catalog.vip.buy.promo";
 const OFFER_PREFIX: &str = "club_offer_";
@@ -41,7 +42,7 @@ impl BuyPage {
 }
 
 pub fn classify(path: &[String]) -> Option<OfferClick> {
-    let has = |name: &str| path.iter().any(|p| p == name);
+    let has = |name: &str| has(path, name);
     let offer = || path.iter().find_map(|p| p.strip_prefix(OFFER_PREFIX)?.parse().ok());
     if has("item_buy") {
         offer().map(OfferClick::Buy)

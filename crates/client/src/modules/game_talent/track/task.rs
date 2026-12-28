@@ -3,7 +3,8 @@ use proto::messages::{EmailStatus, TalentTask};
 use super::texts::Texts;
 use crate::widgets::badge;
 use crate::windows::dialog::{Caret, show_input};
-use crate::windows::view_panel::{Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::Panel;
 
 pub const VIEW: &str = "task_progress_dialog";
 pub const TOUR_VIEW: &str = "tour_task_progress_dialog";

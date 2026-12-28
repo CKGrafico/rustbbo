@@ -8,6 +8,7 @@ use crate::modules::game_inventory::by_room;
 use crate::modules::game_inventory::collectibles::{COUNT_INPUT, OFFER_BUTTON};
 use crate::modules::game_inventory::pages::PageClick;
 use crate::session::rent::RentRequest;
+use crate::windows::path::{has, is_close};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
@@ -45,16 +46,12 @@ pub enum Click {
     Use,
 }
 
-pub(in crate::modules::game_inventory) fn has(path: &[String], name: &str) -> bool {
-    path.iter().any(|p| p == name)
-}
-
 fn id_after(path: &[String], prefix: &str) -> Option<i32> {
     path.iter().find_map(|p| p.strip_prefix(prefix).and_then(|i| i.parse().ok()))
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
-    if has(path, "header_button_close") {
+    if is_close(path) {
         return Some(Click::Close);
     }
     if has(path, "open_catalog_btn") {

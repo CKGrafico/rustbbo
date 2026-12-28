@@ -1,7 +1,7 @@
 use plugins::events::TextPlace;
 use proto::messages::RoomGroup;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::room::{Navigation, ROOM_CONTROLLER, column, hide_children, lowest_point};
 use crate::content::localization::fill;
@@ -118,7 +118,7 @@ pub enum InfoClick {
 
 pub fn classify(path: &[String]) -> Option<InfoClick> {
     path.iter().rev().find_map(|n| match n.as_str() {
-        "header_button_close" => Some(InfoClick::Close),
+        CLOSE_BUTTON => Some(InfoClick::Close),
         "room_settings_button" => Some(InfoClick::RoomSettings),
         "make_home_region" => Some(InfoClick::MakeHome),
         "make_favourite_region" => Some(InfoClick::AddFavourite),

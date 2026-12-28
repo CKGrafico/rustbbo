@@ -1,11 +1,12 @@
 use proto::messages::{RoomSettingsData, RoomUser, SaveErrorCode, SaveRoomSettings};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::form::{Check, SettingsForm};
 use super::room::Navigation;
 use super::save::{Field, FieldError, Tab};
 use super::users::{self, UserList};
+use crate::windows::path::has;
 
 pub const FILTER: &str = "filter_users_input";
 
@@ -35,12 +36,12 @@ pub fn classify(form: &SettingsForm, path: &[String]) -> Option<SettingsClick> {
         return Some(SettingsClick::Door(door));
     }
     if let Some(row) = users::row_at(path) {
-        let list = UserList::ALL.into_iter().find(|l| path.iter().any(|n| n == l.list()))?;
-        let info = path.iter().any(|n| n == users::INFO);
+        let list = UserList::ALL.into_iter().find(|l| has(path, l.list()))?;
+        let info = has(path, users::INFO);
         return Some(if info { SettingsClick::UserInfo(list, row) } else { SettingsClick::User(list, row) });
     }
     path.iter().rev().find_map(|n| match n.as_str() {
-        "header_button_close" => Some(SettingsClick::Close),
+        CLOSE_BUTTON => Some(SettingsClick::Close),
         "remove_link_region" => Some(SettingsClick::Delete),
         "remove_all_flat_ctrls" => Some(SettingsClick::RemoveAllRights),
         "moderation_unban_btn" => Some(SettingsClick::Unban),

@@ -1,5 +1,5 @@
 use assets::gamedata::Variables;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::modules::game_furni::dialog::Dialog;
 use crate::modules::game_furni::slider::{BUTTON, Slider};
@@ -25,7 +25,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(Click::Close),
+        CLOSE_BUTTON => Some(Click::Close),
         "button_floor_level" => Some(Click::Floor),
         "button_above_stack" => Some(Click::AboveStack),
         "button_move_down" => Some(Click::MoveDown),

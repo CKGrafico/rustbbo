@@ -1,6 +1,7 @@
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
+use ui::window::CLOSE_BUTTON;
 
 use super::actions;
 use super::dialog::Dialog;
@@ -20,7 +21,7 @@ enum Click {
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "ok" => Some(Click::Open),
-        "cancel" | "header_button_close" => Some(Click::Cancel),
+        "cancel" | CLOSE_BUTTON => Some(Click::Cancel),
         _ => None,
     })
 }
@@ -90,7 +91,7 @@ mod tests {
         let path = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["effectbox_main_container", "", "ok"])), Some(Click::Open));
         assert_eq!(classify(&path(&["effectbox_main_container", "", "cancel", "cancel"])), Some(Click::Cancel));
-        assert_eq!(classify(&path(&["effectbox_main_container", "header_button_close"])), Some(Click::Cancel));
+        assert_eq!(classify(&path(&["effectbox_main_container", CLOSE_BUTTON])), Some(Click::Cancel));
         assert_eq!(classify(&path(&["effectbox_main_container"])), None);
     }
 }

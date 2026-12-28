@@ -9,6 +9,7 @@ use crate::habbicons::picker::{Picker, PickerClick, PickerStyle};
 use crate::habbicons::{Habbicons, ImageKey, OPEN_LINK, placed_quad};
 use crate::host::{Ctx, Event, Focus};
 use crate::widgets::counter;
+use crate::windows::path::has;
 
 pub const BUTTON: &str = "chat_extra_button";
 pub const SET_ICON: &str = "chat_extra_set_icon";
@@ -106,7 +107,7 @@ impl ChatHabbicons {
             }
             return Outcome::Handled;
         }
-        let on_button = window.contains(x, y) && window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == BUTTON));
+        let on_button = window.contains(x, y) && window.hit(x, y).is_some_and(|p| has(&p, BUTTON));
         if on_button {
             if self.visible() {
                 self.hide(ctx, true);

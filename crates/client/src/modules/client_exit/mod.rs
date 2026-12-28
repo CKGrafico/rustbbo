@@ -2,7 +2,7 @@ mod texts;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::host::{Client, Ctx, Event, Exit, Frame};
 use crate::windows::WindowPainter;
@@ -19,7 +19,7 @@ fn classify(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|p| match p.as_str() {
         "quit" => Some(Answer::Exit(Exit::Quit)),
         "login" => Some(Answer::Exit(Exit::Login)),
-        "cancel" | "header_button_close" => Some(Answer::Cancel),
+        "cancel" | CLOSE_BUTTON => Some(Answer::Cancel),
         _ => None,
     })
 }
@@ -101,7 +101,7 @@ mod tests {
         assert_eq!(classify(&path(&["", "frame", "footer", "quit"])), Some(Answer::Exit(Exit::Quit)));
         assert_eq!(classify(&path(&["", "frame", "footer", "login"])), Some(Answer::Exit(Exit::Login)));
         assert_eq!(classify(&path(&["", "frame", "cancel"])), Some(Answer::Cancel));
-        assert_eq!(classify(&path(&["", "frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["", "frame", CLOSE_BUTTON])), Some(Answer::Cancel));
         assert_eq!(classify(&path(&["", "frame", "question"])), None);
     }
 }

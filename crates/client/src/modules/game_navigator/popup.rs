@@ -1,5 +1,5 @@
-use plugins::events::TextPlace;
 use assets::gamedata::Variables;
+use plugins::events::TextPlace;
 use proto::messages::{GuestRoom, RoomAd};
 use ui::layout::Node;
 use ui::window::Window;
@@ -10,6 +10,7 @@ use crate::content::UiContent;
 use crate::host::Ctx;
 use crate::imaging::badge_slots::BadgeSlots;
 use crate::modules::game_messenger::time::friendly_text;
+use crate::windows::path::has;
 use crate::windows::words::{Author, letting_read};
 
 const THUMBNAIL_NODE: &str = "room_thumbnail";
@@ -66,7 +67,8 @@ pub struct PopupOptions<'a> {
 fn event_texts(ad: &RoomAd, text: impl Fn(&str) -> String) -> (String, String) {
     let left = friendly_text(|key| Some(text(key)), f64::from(ad.expires_in_min) * SECONDS_PER_MINUTE, "", FRIENDLY_THRESHOLD);
     let name = format!("{}: {}", text("navigator.eventsettings.name"), ad.name);
-    let description = format!("{}: {}\n{}{left}", text("navigator.eventsettings.desc"), ad.description, text("roomad.event.expiration_time"));
+    let description =
+        format!("{}: {}\n{}{left}", text("navigator.eventsettings.desc"), ad.description, text("roomad.event.expiration_time"));
     (name, description)
 }
 
@@ -184,7 +186,7 @@ impl RoomInfoPopup {
     }
 
     pub fn classify(&self, path: &[String]) -> Option<PopupClick> {
-        let has = |name: &str| path.iter().any(|n| n == name);
+        let has = |name: &str| has(path, name);
         if let Some(i) = path.iter().find_map(|n| n.strip_prefix("tag_").and_then(|i| i.parse::<usize>().ok())) {
             return self.tags.get(i).cloned().map(PopupClick::Tag);
         }
@@ -282,7 +284,8 @@ mod tests {
     #[test]
     fn events_tell_their_name_their_text_and_what_is_left() {
         let ad = RoomAd { name: "Party".into(), description: "Bring hats".into(), expires_in_min: 90 };
-        let (name, description) = event_texts(&ad, |key| if key == "friendlytime.minutes" { "%amount% min".into() } else { format!("<{key}>") });
+        let (name, description) =
+            event_texts(&ad, |key| if key == "friendlytime.minutes" { "%amount% min".into() } else { format!("<{key}>") });
         assert_eq!(name, "<navigator.eventsettings.name>: Party");
         assert_eq!(description, "<navigator.eventsettings.desc>: Bring hats\n<roomad.event.expiration_time>90 min");
     }

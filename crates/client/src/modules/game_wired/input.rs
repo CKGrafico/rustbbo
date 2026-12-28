@@ -1,17 +1,19 @@
 use super::form::{Control, ControlId, HeaderButton, OptionSearch, Pick, delay_mode_options};
+use super::frame_menu::item_at;
 use super::hit::Hit;
 use super::layout::slider_reference;
-use super::frame_menu::item_at;
 use super::search_menu::{self, Search};
 use super::style::WiredStyle;
 use super::{FIELD, ModeMenu, NAME, Surface, Wired, texts, toast};
 use crate::host::{Ctx, Focus};
 use crate::windows::copying;
+use crate::windows::path::has;
+use ui::window::CLOSE_BUTTON;
 
 const MODE_MENU_WIDTH: i32 = 90;
 const API_DOCS_LINK: &str = "wired.api.docs.link";
 const CONFIRM_OK: &str = "_alert_button_ok";
-const CONFIRM_CANCEL: [&str; 2] = ["_alert_button_cancel", "header_button_close"];
+const CONFIRM_CANCEL: [&str; 2] = ["_alert_button_cancel", CLOSE_BUTTON];
 
 impl Wired {
     pub(super) fn with_control(&mut self, id: ControlId, f: impl FnOnce(&mut Control)) {
@@ -261,7 +263,7 @@ impl Wired {
             }
             let path = c.window.hit(x, y).unwrap_or_default();
             let undo = c.undo;
-            if path.iter().any(|p| p == CONFIRM_OK) {
+            if has(&path, CONFIRM_OK) {
                 self.confirm = None;
                 if undo.is_none() {
                     self.confirmed(ctx);
@@ -475,7 +477,12 @@ impl Wired {
             h.columns[depth].rect = ui::skin::Rect::new(x, y, w, height);
             nodes.push(node);
         }
-        let root = ui::layout::Node { name: "hierarchy_popup".into(), rect: ui::skin::Rect::new(0, 0, desktop.0, desktop.1), children: nodes, ..Default::default() };
+        let root = ui::layout::Node {
+            name: "hierarchy_popup".into(),
+            rect: ui::skin::Rect::new(0, 0, desktop.0, desktop.1),
+            children: nodes,
+            ..Default::default()
+        };
         let mut window = ui::window::Window::new(root);
         window.arrange();
         self.hierarchy_popup = Some((id, window));
@@ -510,14 +517,18 @@ impl Wired {
     fn hierarchy_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some((id, window)) = self.hierarchy_popup.as_ref() else { return false };
         let id = *id;
-        let inside = self.editor.as_ref().and_then(|e| e.form.hierarchy(id)).is_some_and(|h| h.columns.iter().any(|c| c.rect.contains(x, y)));
+        let inside =
+            self.editor.as_ref().and_then(|e| e.form.hierarchy(id)).is_some_and(|h| h.columns.iter().any(|c| c.rect.contains(x, y)));
         if !inside {
             if let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) {
                 h.close();
             }
             self.hierarchy_popup = None;
             self.dirty = true;
-            let on_selector = self.window_with(&Hit::Dropdown(id).name()).and_then(|w| w.rect_of(&Hit::Dropdown(id).name())).is_some_and(|r| r.contains(x, y));
+            let on_selector = self
+                .window_with(&Hit::Dropdown(id).name())
+                .and_then(|w| w.rect_of(&Hit::Dropdown(id).name()))
+                .is_some_and(|r| r.contains(x, y));
             return on_selector;
         }
         let Some((depth, row)) = window.hit(x, y).and_then(|p| super::hierarchy::row_at(&p)) else { return true };
@@ -538,7 +549,9 @@ impl Wired {
             }
             return;
         }
-        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window_with(&Hit::Dropdown(id).name()), self.editor.as_ref()) else {
+        let (Some(boot), Some(window), Some(editor)) =
+            (ctx.state.boot.clone(), self.window_with(&Hit::Dropdown(id).name()), self.editor.as_ref())
+        else {
             return;
         };
         let Some(dropdown) = editor.form.dropdown(id).filter(|d| !d.disabled) else { return };
@@ -554,7 +567,9 @@ impl Wired {
     }
 
     fn open_mode_menu(&mut self, ctx: &mut Ctx, id: ControlId) {
-        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window_with(&Hit::Mode(id).name()), self.editor.as_ref()) else {
+        let (Some(boot), Some(window), Some(editor)) =
+            (ctx.state.boot.clone(), self.window_with(&Hit::Mode(id).name()), self.editor.as_ref())
+        else {
             return;
         };
         let Some(delay) = editor.form.delay(id) else { return };

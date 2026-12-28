@@ -11,6 +11,7 @@ use super::progress::{ProgressBar, attach};
 use crate::content::AchievementLayouts;
 use crate::session::badges::{PointLimits, badge_description, badge_name, split_level};
 use crate::modules::game_inventory::badges_view::badge_url;
+use crate::windows::path::{has, is_close};
 
 pub const ACHIEVEMENT_COLUMNS: usize = 6;
 pub const ACHIEVEMENT_ROWS_MAX: usize = 4;
@@ -50,13 +51,13 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     let indexed = |prefix: &str| path.iter().find_map(|p| p.strip_prefix(prefix)?.parse().ok());
-    if path.iter().any(|p| p == "header_button_close") {
+    if is_close(path) {
         Some(Click::Close)
-    } else if path.iter().any(|p| p == "back_button") {
+    } else if has(path, "back_button") {
         Some(Click::Back)
-    } else if path.iter().any(|p| p == "category_region") {
+    } else if has(path, "category_region") {
         indexed(CATEGORY_PREFIX).map(Click::Category)
-    } else if path.iter().any(|p| p == "bg_region") {
+    } else if has(path, "bg_region") {
         indexed(ACHIEVEMENT_PREFIX).map(Click::Achievement)
     } else {
         None
@@ -437,6 +438,8 @@ impl AchievementsView {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::super::categories::achievement;
     use super::*;
 
@@ -456,6 +459,6 @@ mod tests {
         assert_eq!(classify(&path(&["w", "categories_cont", "category:4", "category_region"])), Some(Click::Category(4)));
         assert_eq!(classify(&path(&["w", "achievements_cont", "achievement:7", "bg_region"])), Some(Click::Achievement(7)));
         assert_eq!(classify(&path(&["w", "back_button"])), Some(Click::Back));
-        assert_eq!(classify(&path(&["w", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["w", CLOSE_BUTTON])), Some(Click::Close));
     }
 }

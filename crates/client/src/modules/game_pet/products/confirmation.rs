@@ -1,5 +1,6 @@
 use proto::messages::{CustomizePetWithFurni, UnitKind};
 use ui::layout::Node;
+use ui::window::CLOSE_BUTTON;
 
 use super::customize::{Product, customized, dye};
 use super::request::{ProductUse, Source};
@@ -50,7 +51,7 @@ fn plant_posture(posture: &str, level: i32) -> String {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|name| match name.as_str() {
         "save_button" => Some(Answer::Use),
-        "header_button_close" | "cancel_text" => Some(Answer::Close),
+        CLOSE_BUTTON | "cancel_text" => Some(Answer::Close),
         "preview_image_region" => Some(Answer::ShowPet),
         _ => None,
     })

@@ -7,8 +7,9 @@ use ui::window::Window;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::club::open_center;
 use crate::windows::WindowPainter;
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::{has, is_close};
 
 const BODY: &str = "bodytext";
 
@@ -68,12 +69,12 @@ impl ClubRequired {
     }
 
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
-        if named(path, "buy_vip") {
+        if has(path, "buy_vip") {
             ctx.emit(open_center());
             self.view = None;
-        } else if named(path, "vip_benefits") {
+        } else if has(path, "vip_benefits") {
             ctx.emit(Event::ShowClubBenefits);
-        } else if named(path, "header_button_close") {
+        } else if is_close(path) {
             self.view = None;
         }
     }

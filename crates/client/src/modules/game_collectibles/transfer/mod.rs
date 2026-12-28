@@ -6,7 +6,7 @@ use super::stage::{Slots, Stage, notify, text, text_with};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, State};
 use crate::imaging::turning::{LOADING, LOADING_SPEED, Turning};
 use crate::session::activity_points::SILVER;
-use crate::windows::view_panel::has;
+use crate::windows::path::has;
 
 pub const CONTAINER: &str = "transferContainer";
 pub const WALLET_MENU: &str = "transfer_wallet_selection";

@@ -2,17 +2,18 @@ use proto::messages::{CfhChatlog, ModeratorToolPreferences, ModeratorUserInfo};
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::event::Anchor;
 use super::super::evidence::{self, Evidence, EvidenceClick, Highlighted};
-use super::super::look::{Look, caption, has, numbered};
+use super::super::look::{Look, caption, numbered};
 use super::super::sanction::TOPICS;
 use super::super::shelf::{Shelf, Tool, clamp_inside, move_to};
 use super::super::user_panel::{self, UserAction, UserPanel};
 use super::bundle::{Bundle, Case};
 use super::names;
 use crate::windows::lists;
+use crate::windows::path::has;
 
 pub const VIEW: &str = "issue_handler";
 pub const CALLER: &str = "caller_user_info";
@@ -84,7 +85,7 @@ fn first_row(root: &mut Node, list: &str) -> Option<Node> {
 fn button(path: &[String]) -> Option<HandlerClick> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => HandlerClick::Close,
+            CLOSE_BUTTON => HandlerClick::Close,
             "close_useless" => HandlerClick::Useless,
             "close_resolved" => HandlerClick::Resolved,
             "close_sanction" => HandlerClick::Sanction,

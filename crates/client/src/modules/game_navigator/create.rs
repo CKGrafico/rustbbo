@@ -2,7 +2,7 @@ use proto::messages::FlatCategory;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::windows::dropdown::{Menus, populate};
 use crate::windows::field_errors::{self, Originals};
@@ -419,7 +419,7 @@ impl CreateRoomView {
             return Some(CreateClick::Menu(menu));
         }
         path.iter().rev().find_map(|n| match n.as_str() {
-            "header_button_close" | "back_button" => Some(CreateClick::Close),
+            CLOSE_BUTTON | "back_button" => Some(CreateClick::Close),
             "create_button" => Some(CreateClick::Create),
             "link" => Some(CreateClick::ClubPromo),
             NAME_INPUT => Some(CreateClick::Input(NAME_INPUT)),

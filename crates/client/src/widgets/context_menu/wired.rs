@@ -5,6 +5,7 @@ use ui::skin::State;
 use ui::window::{Context, Window};
 
 use crate::content::UiContent;
+use crate::windows::path::has;
 
 const TEMPLATE: &str = "item_template";
 const TITLE: &str = "title";
@@ -214,7 +215,7 @@ impl WiredMenu {
     }
 
     pub fn clicked(&self, path: &[String]) -> Option<Pick> {
-        if !path.iter().any(|p| p == BUTTON) {
+        if !has(path, BUTTON) {
             return None;
         }
         let index = path.iter().find_map(|p| p.strip_prefix(ROW)).and_then(|i| i.parse::<usize>().ok())?;

@@ -8,6 +8,7 @@ use crate::modules::game_catalog::{Catalog, NAME};
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::badges::{badge_description, badge_name};
 use crate::windows::lazy_grid::LazyGrid;
+use crate::windows::path::has;
 
 const WIDGET: &str = "userBadgeSelectorWidget";
 const GRID: &str = "badgeGrid";
@@ -152,7 +153,7 @@ impl Catalog {
 
     pub(super) fn click_badges(&mut self, ctx: &mut Ctx, path: &[String]) -> bool {
         let Some(badges) = self.widgets.badges.as_mut() else { return false };
-        let named = |name: &str| path.iter().any(|part| part == name);
+        let named = |name: &str| has(path, name);
         if named(CLEAR) {
             ctx.state.focus = Some(Focus::new(NAME, BADGE_SEARCH_FIELD, ""));
             return true;

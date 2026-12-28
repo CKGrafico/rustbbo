@@ -1,9 +1,10 @@
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::widgets::input;
 use super::flow::{BACK_BUTTON, CONTINUE_BUTTON, Container, ReportKind, TOGGLED, USER_DATA, back_visible};
+use crate::windows::path::has;
 
 pub const USER_PREFIX: &str = "user_";
 pub const REASON_PREFIX: &str = "reason_";
@@ -271,7 +272,7 @@ pub enum Click {
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
-    if let Some(i) = INPUTS.iter().position(|n| path.iter().any(|p| p == n)) {
+    if let Some(i) = INPUTS.iter().position(|n| has(path, n)) {
         return Some(Click::Input(i));
     }
     if let Some(id) = indexed(path, USER_PREFIX) {
@@ -288,7 +289,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => Click::Close,
+            CLOSE_BUTTON => Click::Close,
             BACK_BUTTON => Click::Back,
             CONTINUE_BUTTON => Click::Continue,
             "button_habbo_help" => Click::HelpTopics,

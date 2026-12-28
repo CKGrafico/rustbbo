@@ -7,7 +7,8 @@ use super::questionnaire::{Answer, Questionnaire};
 use super::{FIELD, NAME, label};
 use crate::content::localization::Params;
 use crate::host::{Ctx, Focus, Frame};
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
 const VIEW: &str = "poll_question";
@@ -17,7 +18,6 @@ const NUMBER: &str = "poll_question_number";
 const CONTAINER: &str = "poll_question_answer_container";
 const OK: &str = "poll_question_button_ok";
 const CANCEL: &str = "poll_question_cancel";
-const CLOSE: &str = "header_button_close";
 const RADIO_VIEW: &str = "poll_answer_radiobutton_input";
 const CHECKBOX_VIEW: &str = "poll_answer_checkbox_input";
 const TEXT_VIEW: &str = "poll_answer_text_input";
@@ -154,11 +154,11 @@ impl QuestionDialog {
     }
 
     fn click_confirm(&mut self, path: &[String]) -> Outcome {
-        if named(path, CONFIRM_OK) {
+        if has(path, CONFIRM_OK) {
             self.confirm = None;
             return Outcome::Cancelled;
         }
-        if named(path, CONFIRM_CANCEL) || named(path, CLOSE) {
+        if has(path, CONFIRM_CANCEL) || is_close(path) {
             self.confirm = None;
         }
         Outcome::Kept
@@ -169,12 +169,12 @@ impl QuestionDialog {
             return self.click_confirm(&path);
         }
         let Some(path) = self.dialog.clicked(&ctx.state.ui, x, y) else { return Outcome::Kept };
-        if named(&path, OK) {
+        if has(&path, OK) {
             return self.proceed(ctx);
         }
-        if named(&path, CANCEL) || named(&path, CLOSE) {
+        if has(&path, CANCEL) || is_close(&path) {
             self.ask_to_cancel(ctx);
-        } else if named(&path, INPUT) {
+        } else if has(&path, INPUT) {
             ctx.state.focus = Some(Focus::new(NAME, FIELD, self.written.clone()));
         } else if let Some(picked) = path.iter().find_map(|part| part.strip_prefix(CHOICE_PREFIX)?.parse().ok()) {
             let kind = self.questions.current().map_or(PollQuestionKind::Radio, |question| question.kind);

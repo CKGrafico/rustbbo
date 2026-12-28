@@ -7,6 +7,7 @@ use super::editor::{self, Editor, UserLists};
 use super::users::{self, UserList};
 use super::{Focused, NAME, RoomSettings};
 use crate::host::Ctx;
+use crate::windows::path::has;
 
 const FRIENDS_LABEL_KEY: &str = "roomsettings.access_rights.friends";
 const FRIENDS_LABEL: &str = "Friends Only";
@@ -128,7 +129,7 @@ impl RoomSettings {
         let Some(editor) = self.editor.as_mut() else { return };
         let path = editor.form.window.hit(x, y).unwrap_or_default();
         for list in UserList::ALL {
-            let row = users::row_at(&path).filter(|_| path.iter().any(|n| n == list.list()));
+            let row = users::row_at(&path).filter(|_| has(&path, list.list()));
             editor.lists.hover(&mut editor.form.window, list, row);
         }
     }

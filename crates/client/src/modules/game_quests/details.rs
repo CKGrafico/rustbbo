@@ -5,8 +5,8 @@ use ui::window::Window;
 use super::entry;
 use super::locale::{Locale, search_tag_key};
 use super::nodes;
-use crate::windows::panel;
 use crate::content::QuestLayouts;
+use crate::windows::path::{has, is_close};
 
 const HEADER_SIZE: i32 = 56;
 const SPACING: i32 = 5;
@@ -143,21 +143,21 @@ impl QuestDetails {
     }
 
     pub fn click(&self, path: &[String]) -> Option<DetailsClick> {
-        if panel::is_close(path) {
+        if is_close(path) {
             return Some(DetailsClick::Close);
         }
         let q = self.quest.as_ref()?;
-        if panel::has(path, entry::ACCEPT) {
+        if has(path, entry::ACCEPT) {
             return Some(DetailsClick::Accept(q.id));
         }
-        if panel::has(path, entry::CANCEL) {
+        if has(path, entry::CANCEL) {
             return Some(DetailsClick::Reject(q.id));
         }
         None
     }
 
     pub fn link_at(&self, path: &[String], locale: &Locale) -> Option<Link> {
-        if !panel::has(path, entry::LINK) {
+        if !has(path, entry::LINK) {
             return None;
         }
         links(self.quest.as_ref()?, locale)

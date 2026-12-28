@@ -4,7 +4,7 @@ use proto::messages::KickbackInfo;
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
@@ -42,7 +42,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(Click::Close),
+        CLOSE_BUTTON => Some(Click::Close),
         "special_infolink" => Some(Click::Payday),
         "special_breakdown_link" => Some(Click::Breakdown),
         "general_infolink" => Some(Click::Benefits),
@@ -225,7 +225,7 @@ mod tests {
         let path = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["hc_center", "special_content", "special_infolink"])), Some(Click::Payday));
         assert_eq!(classify(&path(&["hc_center", "btn_buy", "label"])), Some(Click::Buy));
-        assert_eq!(classify(&path(&["hc_center", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["hc_center", CLOSE_BUTTON])), Some(Click::Close));
         assert_eq!(classify(&path(&["hc_center", "btn_earn"])), None);
     }
 }

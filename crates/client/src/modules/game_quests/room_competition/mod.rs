@@ -15,7 +15,8 @@ use self::texts::{Mode, Texts};
 use super::locale::Locale;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::talents;
-use crate::windows::panel::{clicked, has};
+use crate::windows::panel::clicked;
+use crate::windows::path::has;
 
 const NEW_IDENTITY: &str = "new.identity";
 const NEW_IDENTITY_HIDES: &str = "new.identity.hide.ui";

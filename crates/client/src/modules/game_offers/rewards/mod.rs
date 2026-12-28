@@ -10,7 +10,7 @@ use self::center::Center;
 use crate::engine::extensions::Extension;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::extension_panel::ExtensionPanel;
-use crate::windows::view_panel::has;
+use crate::windows::path::has;
 
 const VIEW: &str = "offer_extension";
 const SLOT: usize = 8;

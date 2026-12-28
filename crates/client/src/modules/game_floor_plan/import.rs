@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 pub const DATA: &str = "data";
 const SAVE: &str = "save";
@@ -14,7 +14,7 @@ pub enum ImportClick {
 
 pub fn classify(path: &[String]) -> Option<ImportClick> {
     path.iter().rev().find_map(|n| match n.as_str() {
-        "header_button_close" => Some(ImportClick::Close),
+        CLOSE_BUTTON => Some(ImportClick::Close),
         "revert" => Some(ImportClick::Revert),
         SAVE => Some(ImportClick::Save),
         DATA => Some(ImportClick::Data),
@@ -71,7 +71,7 @@ mod tests {
         let path = |n: &str| vec![String::new(), n.to_string()];
         assert_eq!(classify(&path("revert")), Some(ImportClick::Revert));
         assert_eq!(classify(&path("save")), Some(ImportClick::Save));
-        assert_eq!(classify(&path("header_button_close")), Some(ImportClick::Close));
+        assert_eq!(classify(&path(CLOSE_BUTTON)), Some(ImportClick::Close));
         assert_eq!(classify(&path("data")), Some(ImportClick::Data));
     }
 }

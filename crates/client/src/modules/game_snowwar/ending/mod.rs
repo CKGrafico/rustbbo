@@ -15,7 +15,8 @@ use super::{ArenaChatKind, SnowWarEvent};
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
 use crate::windows::autosize;
-use crate::windows::panel::{clicked, has};
+use crate::windows::panel::clicked;
+use crate::windows::path::has;
 
 const VIEW: &str = "snowwar_ending";
 const TALL_SCREEN: i32 = 685;

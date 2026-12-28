@@ -2,7 +2,7 @@ use plugins::events::TextPlace;
 use proto::messages::{ExtendedProfile, GroupEntry, OnlineStatus, RelationshipStatusInfo};
 use ui::layout::Node;
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::view::{Texts, badge_widget, bitmap_slot};
 use crate::content::GroupLayouts;
@@ -11,7 +11,6 @@ use crate::windows::words::{Author, letting_read};
 
 pub const AVATAR_SLOT: &str = "avatar_image";
 pub const BADGE_SLOTS: usize = 5;
-pub const CLOSE: &str = "header_button_close";
 pub const GROUP_PREFIX: &str = "profile_group_";
 pub const RELATIONSHIPS: [(i32, &str); 3] = [(1, "heart"), (2, "smile"), (3, "bobba")];
 pub const DEFAULT_FIGURE: &str = "hd-180-1.ch-210-66.lg-270-82.sh-290-81";
@@ -47,7 +46,7 @@ fn group_index(path: &[String]) -> Option<usize> {
 pub fn classify(path: &[String]) -> Option<Action> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            CLOSE => Action::Close,
+            CLOSE_BUTTON => Action::Close,
             "addasfriend_button" => Action::AddFriend,
             "rooms_button" => Action::Rooms,
             "change_looks" => Action::ChangeLooks,
@@ -79,7 +78,7 @@ pub fn head_slot(status: &str) -> String {
 pub fn build(layouts: &GroupLayouts) -> Window {
     let mut root = layouts.profile.root.clone();
     if let Some(close) = root.find_tag_mut(CLOSE_TAG) {
-        close.name = CLOSE.into();
+        close.name = CLOSE_BUTTON.into();
     }
     if let Some(image) = root.find_mut(AVATAR_SLOT) {
         bitmap_slot(image, AVATAR_SLOT.into());

@@ -4,6 +4,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ExtendRentOrBuyoutFurni, ExtendRentOrBuyoutStripItem, FurniRentOrBuyoutOffer, GetRentOrBuyoutOffer};
 use proto::wire::Reader;
 use render::Quad;
+use ui::window::CLOSE_BUTTON;
 
 use super::dialog::Dialog;
 use super::picture::{Picture, PicturePainter};
@@ -61,7 +62,7 @@ impl ModuleDef<Client> for RentConfirmation {
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "ok_button" => Some(Click::Accept),
-        "cancel_button" | "header_button_close" => Some(Click::Close),
+        "cancel_button" | CLOSE_BUTTON => Some(Click::Close),
         _ => None,
     })
 }
@@ -194,7 +195,7 @@ mod tests {
     fn only_the_buttons_answer() {
         let path = |name: &str| vec!["frame".to_string(), name.to_string()];
         assert_eq!(classify(&path("ok_button")), Some(Click::Accept));
-        assert_eq!(classify(&path("header_button_close")), Some(Click::Close));
+        assert_eq!(classify(&path(CLOSE_BUTTON)), Some(Click::Close));
         assert_eq!(classify(&path("image")), None);
     }
 }

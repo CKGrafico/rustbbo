@@ -24,6 +24,7 @@ use super::search::SEARCH_PAGE;
 const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
 use crate::host::{AlertKind, Ctx, Event, Focus};
+use crate::windows::path::has;
 
 pub(super) const CANVAS_HOLDER: &str = "room_canvas_container";
 const LAYOUT_CONTAINER: &str = "layoutContainer";
@@ -245,7 +246,7 @@ impl Catalog {
         {
             return;
         }
-        if let Some(path) = view.window.hit(x, y).filter(|p| p.iter().any(|n| n == LAYOUT_CONTAINER))
+        if let Some(path) = view.window.hit(x, y).filter(|p| has(p, LAYOUT_CONTAINER))
             && self.market.click(ctx, &mut view.window, &path)
         {
             self.dirty |= std::mem::take(&mut self.market.changed);

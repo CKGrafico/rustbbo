@@ -6,7 +6,7 @@ use proto::messages::{CameraPublishStatus, CompetitionStatus, InitCamera};
 use render::{DrawList, Quad};
 use ui::html::StyleSheet;
 use ui::layout::{Node, localize};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::finder::Env;
 use super::pixels::{filled, scaled};
@@ -47,7 +47,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" | "cancel_button" => Some(Click::Close),
+        CLOSE_BUTTON | "cancel_button" => Some(Click::Close),
         BUY => Some(Click::Buy),
         PUBLISH => Some(Click::Publish),
         COMPETITION => Some(Click::Compete),

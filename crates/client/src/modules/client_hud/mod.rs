@@ -13,6 +13,7 @@ use self::styles::{Cells, Pick, StyleSelector};
 use crate::chat::available::own_styles;
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 use crate::widgets::spotlight::Source;
+use crate::windows::path::has;
 
 pub(crate) const NAME: &str = "client_hud";
 const STATUS_COLOR: u32 = 0xFFFFFF;
@@ -198,7 +199,7 @@ impl Hud {
             return;
         }
         let path = self.chat_input.as_ref().filter(|w| w.contains(x, y)).and_then(|w| w.hit(x, y));
-        let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
+        let on = |name: &str| path.as_ref().is_some_and(|p| has(p, name));
         if on(HELP_BUTTON) {
             let anchor = self.chat_input.as_ref().and_then(|w| w.rect_of(INPUT_BORDER));
             ctx.emit(match anchor {
@@ -278,7 +279,7 @@ impl Module<Client> for Hud {
                 }
                 self.habbicons.hover(x as i32, y as i32);
                 let path = self.chat_input.as_ref().filter(|w| w.contains(x as i32, y as i32)).and_then(|w| w.hit(x as i32, y as i32));
-                let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
+                let on = |name: &str| path.as_ref().is_some_and(|p| has(p, name));
                 let over_button = self.help.visible && on(HELP_BUTTON);
                 self.help.hover(on(HELP_HOVER_REGION) || on(INPUT), over_button, ctx.time() * 1000.0);
             }

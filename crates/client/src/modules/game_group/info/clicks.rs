@@ -1,6 +1,7 @@
 use super::group_actions::join;
 use super::{Groups, NAME, PAGE_FIELD, confirm, details, members, profile_view, room_info};
 use crate::host::Ctx;
+use ui::window::CLOSE_BUTTON;
 
 impl Groups {
     pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -35,7 +36,7 @@ impl Groups {
         }
         if let Some(window) = self.club.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)) {
             let path = window.hit(x, y).unwrap_or_default();
-            if path.iter().any(|p| matches!(p.as_str(), "header_button_close" | "cancel_link_region")) {
+            if path.iter().any(|p| matches!(p.as_str(), CLOSE_BUTTON | "cancel_link_region")) {
                 self.club.close();
             } else if path.iter().any(|p| matches!(p.as_str(), "join_button" | "more_info_link_region")) {
                 ctx.emit(crate::session::club::open_center());

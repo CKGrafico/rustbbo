@@ -1,7 +1,7 @@
 use proto::messages::{CatalogOffer, ClubOffer};
 use render::Quad;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::Writer;
 use super::gifts::show_count;
@@ -28,7 +28,7 @@ pub enum Answer {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|name| match name.as_str() {
         SELECT => Some(Answer::Confirm),
-        "cancel_button" | "header_button_close" => Some(Answer::Cancel),
+        "cancel_button" | CLOSE_BUTTON => Some(Answer::Cancel),
         DISCLAIMER => Some(Answer::Disclaimer),
         _ => None,
     })
@@ -103,7 +103,7 @@ mod tests {
     fn buttons_map_to_answers() {
         let path = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["frame", "select_button"])), Some(Answer::Confirm));
-        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["frame", CLOSE_BUTTON])), Some(Answer::Cancel));
         assert_eq!(classify(&path(&["frame", "disclaimer", "spending_disclaimer"])), Some(Answer::Disclaimer));
         assert_eq!(classify(&path(&["frame"])), None);
     }

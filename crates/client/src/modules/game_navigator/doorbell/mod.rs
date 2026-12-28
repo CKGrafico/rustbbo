@@ -4,12 +4,13 @@ use assets::gamedata::Variables;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{CANT_CONNECT_BANNED, CANT_CONNECT_BLOCKED, CANT_CONNECT_FULL, CANT_CONNECT_QUEUE_ERROR, CantConnect, FlatAccess};
 use proto::wire::Reader;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const NAME: &str = "game_navigator_doorbell";
 
@@ -126,7 +127,7 @@ impl Doorbell {
             && alert.accepts(&ctx.state.ui, x, y)
         {
             let path = alert.hit(x, y).unwrap_or_default();
-            if path.iter().any(|p| p == "ok" || p == "header_button_close") {
+            if path.iter().any(|p| p == "ok" || p == CLOSE_BUTTON) {
                 self.alert = None;
             }
             return;
@@ -136,11 +137,11 @@ impl Doorbell {
             return;
         }
         let path = v.window.hit(x, y).unwrap_or_default();
-        if path.iter().any(|p| p == "ring") && v.stage == Stage::Asking {
+        if has(&path, "ring") && v.stage == Stage::Asking {
             let room = v.room_id;
             v.window.visible = false;
             crate::modules::game_navigator::open_room(ctx, room);
-        } else if path.iter().any(|p| p == "cancel_region" || p == "header_button_close") {
+        } else if path.iter().any(|p| p == "cancel_region" || p == CLOSE_BUTTON) {
             if v.stage == Stage::Waiting {
                 ctx.send("Quit", |_| {});
             }

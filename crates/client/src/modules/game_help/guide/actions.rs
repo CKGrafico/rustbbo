@@ -4,7 +4,7 @@ use proto::messages::{
     GuideSessionMessage, GuideSessionReport, GuideSessionRequesterCancels, GuideSessionResolved, TALENT_HELPER, VoteStatus,
 };
 
-use super::super::panel::{Layer, Panel, has, is_close};
+use super::super::panel::{Layer, Panel};
 use super::chat::Speaker;
 use super::clicks::{Click, classify};
 use super::session::Stage;
@@ -13,6 +13,7 @@ use super::{Guide, NAME, REPORT_FIELD, chat};
 use crate::host::Ctx;
 use crate::session::talents;
 use crate::widgets::input::InputField;
+use crate::windows::path::{has, is_close};
 
 const REPORT_VIEW: &str = "report_window";
 const REPORT_GAP: i32 = 10;

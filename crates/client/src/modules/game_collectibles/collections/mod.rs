@@ -14,7 +14,7 @@ use super::nodes;
 use super::stage::{Slots, Stage, notify, text};
 use crate::host::{Ctx, State};
 use crate::imaging::turning::{LOADING, LOADING_SPEED, STAR, STAR_SPEED, Turning};
-use crate::windows::view_panel::has;
+use crate::windows::path::has;
 
 pub const CONTAINER: &str = "collectionsContainer";
 pub const WALLET_MENU: &str = "wallet_selection";

@@ -3,13 +3,14 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::UnitKind;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::event::{Anchor, ModerationEvent, ToolKind};
-use super::look::{Look, caption, color_text, has};
+use super::look::{Look, caption, color_text};
 use super::shelf::{Shelf, Tool, instantiate};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::windows::path::has;
 
 pub const NAME: &str = "game_moderation_panel";
 const VIEW: &str = "start_panel";
@@ -19,7 +20,6 @@ const ROOM_TOOL: &str = "room_tool_but";
 const CHATLOG: &str = "chatlog_but";
 const USER_INFO: &str = "userinfo_but";
 const ISSUES: &str = "ticket_queue_but";
-const CLOSE: &str = "header_button_close";
 const BUTTONS: [&str; 4] = [ROOM_TOOL, CHATLOG, USER_INFO, ISSUES];
 const DIMMED: u32 = 0x66_6666;
 const LIT: u32 = 0;
@@ -136,7 +136,7 @@ impl ModeratorPanel {
             panel.window.enable(name, false);
             panel.light(name, DIMMED);
         }
-        panel.window.show(CLOSE, false);
+        panel.window.show(CLOSE_BUTTON, false);
         if !ctx.state.moderation.permissions.issues {
             panel.window.enable(ISSUES, false);
         }

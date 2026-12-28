@@ -7,6 +7,7 @@ use super::super::dialog::Dialog;
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::modules::game_wired::style::WiredStyle;
+use crate::windows::path::has;
 
 const REGION_PREFIX: &str = "wired_cfg_field_";
 pub const INLINE_FIELD: &str = "wired_cfg_inline";
@@ -261,10 +262,10 @@ impl DialogEditor {
     }
 
     pub fn clicked(&self, path: &[String]) -> Option<Click> {
-        if path.iter().any(|p| p == ADD) {
+        if has(path, ADD) {
             return self.adds().then_some(Click::Add);
         }
-        if path.iter().any(|p| p == REMOVE) {
+        if has(path, REMOVE) {
             return self.removes().then_some(Click::Remove);
         }
         let index = path.iter().find_map(|p| p.strip_prefix(REGION_PREFIX)).and_then(|i| i.parse().ok())?;
@@ -273,7 +274,7 @@ impl DialogEditor {
 
     pub fn hover(&mut self, path: &[String]) -> bool {
         let secondary = path.iter().any(|p| p == &format!("{REGION_PREFIX}4"));
-        let remove = path.iter().any(|p| p == REMOVE);
+        let remove = has(path, REMOVE);
         let changed = secondary != self.hovered_secondary || remove != self.hovered_remove;
         self.hovered_secondary = secondary;
         self.hovered_remove = remove;

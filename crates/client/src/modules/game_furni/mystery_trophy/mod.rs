@@ -2,7 +2,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::OpenMysteryTrophy;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::actions;
 use super::dialog::Dialog;
@@ -25,7 +25,7 @@ enum Click {
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "ok" => Some(Click::Open),
-        "cancel" | "header_button_close" => Some(Click::Cancel),
+        "cancel" | CLOSE_BUTTON => Some(Click::Cancel),
         INPUT => Some(Click::Input),
         _ => None,
     })

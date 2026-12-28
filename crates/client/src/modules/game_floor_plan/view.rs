@@ -1,6 +1,6 @@
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use ui::hscroll::{self, HPart, HRange};
 use super::tools::DrawMode;
@@ -82,7 +82,7 @@ pub struct LiftDrag {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|n| match n.as_str() {
-        "header_button_close" | "cancel" => Some(Click::Close),
+        CLOSE_BUTTON | "cancel" => Some(Click::Close),
         "refresh" => Some(Click::Refresh),
         SAVE => Some(Click::Save),
         "reload" => Some(Click::Reload),

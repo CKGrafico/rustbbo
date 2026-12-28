@@ -8,8 +8,8 @@ use crate::host::{Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::imaging::image_box;
 use crate::modules::game_catalog::price::{Price, fill_price};
 use crate::session::activity_points::CurrencyIcons;
-use crate::windows::dialog::{Dialog, named};
-use crate::windows::panel::is_close;
+use crate::windows::dialog::Dialog;
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
 const PURCHASED: &str = "PurchaseOK";
@@ -65,11 +65,11 @@ impl TokenPurchase {
 
     fn answer(&mut self, ctx: &mut Ctx, path: &[String]) {
         let Some((dialog, pack)) = self.open.as_mut() else { return };
-        if named(path, BUY) {
+        if has(path, BUY) {
             dialog.window.enable(BUY, false);
             dialog.window.enable(CANCEL, false);
             ctx.state.snow_war.purchase_tokens(*pack, ctx.bus);
-        } else if named(path, CANCEL) || is_close(path) {
+        } else if has(path, CANCEL) || is_close(path) {
             self.open = None;
         }
     }

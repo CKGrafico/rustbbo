@@ -4,17 +4,17 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ChatRecord, GetRoomChatlog, GetUserChatlog, UserChatlog};
 use proto::wire::{Reader, WireResult};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::event::{Anchor, ModerationEvent, ToolKind};
 use super::evidence::{self, Evidence, Highlighted, Outcome};
-use super::look::{Look, has};
+use super::look::Look;
 use super::shelf::{Shelf, Tool, instantiate};
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::windows::path::has;
 
 pub const NAME: &str = "game_moderation_chatlog";
 const VIEW: &str = "evidence_frame";
-const CLOSE: &str = "header_button_close";
 const RESIZE_PAUSE: f64 = 1.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,7 +130,7 @@ impl Chatlogs {
 
     fn click(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(click) = self.shelf.handle(&ctx.state.ui, event) else { return };
-        if has(&click.path, CLOSE) {
+        if has(&click.path, CLOSE_BUTTON) {
             return self.shelf.remove(click.index);
         }
         let (Some(log), Some(boot)) = (self.shelf.get(click.index), ctx.state.boot.clone()) else { return };

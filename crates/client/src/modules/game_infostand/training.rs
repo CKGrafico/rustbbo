@@ -3,12 +3,13 @@ use proto::messages::{GetPetCommands, GetPetInfo, PetCommands, UnitKind};
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use super::pet_view;
 use crate::host::{Ctx, Event, Frame};
 use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const DISABLE_SECONDS: f64 = 1.1;
 const DEFAULT_LOCATION: (i32, i32) = (100, 70);
@@ -172,8 +173,8 @@ impl Training {
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(w) = self.window.as_ref().filter(|w| w.visible && w.accepts(&ctx.state.ui, x, y)) else { return false };
         let Some(path) = w.hit(x, y) else { return true };
-        let has = |name: &str| path.iter().any(|p| p == name);
-        if has("header_button_close") {
+        let has = |name: &str| has(&path, name);
+        if has(CLOSE_BUTTON) {
             self.show(ctx, false);
         } else if has(IMAGE_SLOT) {
             if ctx.state.units.map.values().any(|u| u.info.kind == UnitKind::Pet && u.info.web_id == self.pet_id) {

@@ -2,7 +2,8 @@ use proto::messages::{DailyQuest, GetDailyQuest};
 use ui::layout::Node;
 
 use super::kit::{Action, Kit, caption, show};
-use super::live::{Outbox, Request, named};
+use super::live::{Outbox, Request};
+use crate::windows::path::has;
 
 const ROOM_CATEGORY: &str = "landing.view.roomcategory";
 const TASK_KEY: &str = "landing.view.quest.currenttask";
@@ -92,23 +93,23 @@ impl QuestOffer {
 
     pub fn click(&mut self, path: &[String], out: &mut Outbox) {
         for (name, easy) in REGIONS.into_iter().zip([true, false]) {
-            if named(path, name) {
+            if has(path, name) {
                 return self.ask(easy, out);
             }
         }
-        if named(path, "cancel_quest_region") {
+        if has(path, "cancel_quest_region") {
             return out.push(Request::CancelQuest);
         }
-        if named(path, "go_button") {
+        if has(path, "go_button") {
             if !self.rooms.is_empty() {
                 out.perform(Action::PromotedRoom(self.rooms.clone()));
             }
             return;
         }
         let Some(quest) = self.daily.as_ref().map(|daily| &daily.quest) else { return };
-        if named(path, "accept_button") {
+        if has(path, "accept_button") {
             out.push(Request::ActivateQuest(quest.id));
-        } else if named(path, "next_quest_region") {
+        } else if has(path, "next_quest_region") {
             let easy = quest.easy;
             self.index += 1;
             self.ask(easy, out);

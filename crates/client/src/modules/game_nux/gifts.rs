@@ -2,6 +2,7 @@ use assets::gamedata::Variables;
 use assets::products::Products;
 use proto::messages::{NewUserGift, NewUserGiftChoice, NewUserGiftStep, NewUserProduct};
 use ui::layout::Node;
+use ui::window::CLOSE_BUTTON;
 
 use crate::host::{Boot, Ctx, Event, Frame};
 use crate::windows::view_panel::{Layer, Panel};
@@ -11,7 +12,6 @@ const LIST: &str = "nux_gift_selection_list";
 const HEADING: &str = "option_heading";
 const BUTTON: &str = "option_button";
 const PICTURE: &str = "option_bitmap";
-const CLOSE: &str = "header_button_close";
 const GIFT_PREFIX: &str = "gift_";
 const IMAGE_LIBRARY: &str = "${image.library.url}";
 const TITLE: &str = "nux.gift.selection.title";
@@ -99,7 +99,7 @@ impl Gifts {
     fn show(&mut self, ctx: &mut Ctx) {
         self.panel = Panel::open(ctx, VIEW, Layer::Window).map(Panel::centred);
         let (Some(panel), Some(boot)) = (self.panel.as_mut(), ctx.state.boot.as_ref()) else { return };
-        panel.show(CLOSE, false);
+        panel.show(CLOSE_BUTTON, false);
         fill(panel, &self.selection, boot);
     }
 

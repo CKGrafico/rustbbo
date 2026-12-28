@@ -5,24 +5,25 @@ mod editor;
 mod editor_view;
 mod input;
 mod layers;
-mod window;
 mod parts;
 mod pictures;
 mod view;
 mod views;
+mod window;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GroupEditorData, GuildCreated, GuildCreationInfo, GuildEditInfo};
 use proto::wire::Reader;
+use ui::window::CLOSE_BUTTON;
 
 use self::data::{Data, RIGHTS_ADMINS, RIGHTS_MEMBERS, Step};
 use self::dialogs::{Dialog, DialogClick};
 use self::input::Click;
 use self::window::{Manage, texts};
-use crate::windows::dropdown::DropPopup;
-use crate::imaging::group_badge::BadgeAsset;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, tab_next};
+use crate::imaging::group_badge::BadgeAsset;
 use crate::windows::WindowPainter;
+use crate::windows::dropdown::DropPopup;
 
 pub const NAME: &str = "game_group_manage";
 const EDIT_FAIL_CLUB: i32 = 2;
@@ -40,7 +41,8 @@ pub struct GroupManage {
 }
 
 impl ModuleDef<Client> for GroupManage {
-    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new(NAME)
+        .views(views::VIEWS)
         .describe("Group creation and management window with the badge editor")
         .deps(&["game_room"])
         .autoload(41)
@@ -194,7 +196,7 @@ impl GroupManage {
                 return;
             }
         }
-        if let Some(click) = dialog_click(&mut self.created, ctx, (x, y), &["ok_button"], &["header_button_close"]) {
+        if let Some(click) = dialog_click(&mut self.created, ctx, (x, y), &["ok_button"], &[CLOSE_BUTTON]) {
             if click.is_some() {
                 let group_id = self.created_group;
                 ctx.send("GetGroupDetails", |w| {
@@ -204,7 +206,7 @@ impl GroupManage {
             return;
         }
         let club_confirm = ["join_button", "more_info_link_region"];
-        if let Some(click) = dialog_click(&mut self.club, ctx, (x, y), &club_confirm, &["header_button_close", "cancel_link_region"]) {
+        if let Some(click) = dialog_click(&mut self.club, ctx, (x, y), &club_confirm, &[CLOSE_BUTTON, "cancel_link_region"]) {
             if click == Some(DialogClick::Confirm) {
                 ctx.emit(crate::session::club::open_center());
             }
@@ -241,7 +243,6 @@ impl GroupManage {
             self.manage.dirty = true;
         }
     }
-
 }
 
 fn dialog_click(dialog: &mut Dialog, ctx: &Ctx, at: (i32, i32), confirm: &[&str], close: &[&str]) -> Option<Option<DialogClick>> {

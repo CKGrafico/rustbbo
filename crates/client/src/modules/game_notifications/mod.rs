@@ -22,8 +22,8 @@ use ui::window::Window;
 
 use self::bubble::{BUTTON, Bubble, TEXT_TAG, Toggle, icon_slot, static_icon};
 use self::config::Config;
-use self::face_icon::FaceImage;
 use self::dialogs::{Motd, PopupDialog, closes};
+use self::face_icon::FaceImage;
 use self::incoming::{Incoming, LinkTarget, Outcome, PACKETS, ROOM_ENTRY};
 use self::pet_icon::PetIcon;
 use self::stack::{Desktop, Stack};
@@ -33,6 +33,7 @@ use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::pet_image::PetImages;
 use crate::session::notification::{Notification, NotificationIcon, NotificationId, NotificationStyle};
+use crate::windows::path::has;
 use crate::windows::{self, WindowPainter};
 
 const WIRED_LAYOUT: &str = "layout_notification_wired_xml";
@@ -61,7 +62,8 @@ pub struct Notifications {
 }
 
 impl ModuleDef<Client> for Notifications {
-    const MANIFEST: Manifest = Manifest::new("game_notifications").views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new("game_notifications")
+        .views(views::VIEWS)
         .describe("Notification bubbles, message of the day and hotel alerts")
         .autoload(37)
         .packets(&PACKETS)
@@ -231,10 +233,10 @@ impl Notifications {
         }
         let ui = &ctx.state.ui;
         let Some(bubble) = self.stack.items.iter_mut().find(|b| b.window.accepts(ui, x, y)) else { return };
-        if bubble.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == SWIPE_AWAY)) {
+        if bubble.window.hit(x, y).is_some_and(|path| has(&path, SWIPE_AWAY)) {
             return bubble.swipe_out();
         }
-        let pressed = bubble.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == BUTTON));
+        let pressed = bubble.window.hit(x, y).is_some_and(|path| has(&path, BUTTON));
         let toggled = if pressed { bubble.toggled() } else { None };
         if let (Some(toggle), Some(boot)) = (toggled, ctx.state.boot.as_ref()) {
             if let Some(button) = bubble.window.root.find_tag_mut(BUTTON) {
@@ -259,7 +261,8 @@ impl Module<Client> for Notifications {
         if ROOM_ENTRY.contains(&name) {
             if !self.disclaimer_shown {
                 self.disclaimer_shown = true;
-                let incoming = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &|_| false, chat_preview: &|_| None, reward_id: 0 };
+                let incoming =
+                    Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &|_| false, chat_preview: &|_| None, reward_id: 0 };
                 self.add(incoming.disclaimer());
             }
             return;

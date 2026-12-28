@@ -1,6 +1,6 @@
 use crate::content::localization::Params;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::windows::table::{Column, Table, TableRow};
 use super::{disable, set_caption, set_visible};
@@ -31,7 +31,7 @@ impl Nav {
             "next_page_btn" => Self::Next,
             "last_page_btn" => Self::Last,
             "refresh_btn" => Self::Refresh,
-            "header_button_close" => Self::Close,
+            CLOSE_BUTTON => Self::Close,
             PAGE_INPUT => Self::PageInput,
             _ => return None,
         })

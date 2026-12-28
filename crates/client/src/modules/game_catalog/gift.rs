@@ -4,7 +4,7 @@ use assets::gamedata::{Gamedata, Variables, color_index};
 use proto::messages::{GiftPurchase, GiftWrappingConfiguration};
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::suggestions::{Step, Suggestions, row_of};
 use crate::content::localization::Params;
@@ -45,7 +45,7 @@ pub enum GiftClick {
 pub fn classify(path: &[String]) -> Option<GiftClick> {
     path.iter().rev().find_map(|p| match p.as_str() {
         "give_gift_button" => Some(GiftClick::Give),
-        "cancel_link_region" | "header_button_close" => Some(GiftClick::Cancel),
+        "cancel_link_region" | CLOSE_BUTTON => Some(GiftClick::Cancel),
         "box_prev" => Some(GiftClick::BoxPrev),
         "box_next" => Some(GiftClick::BoxNext),
         "ribbon_prev" => Some(GiftClick::RibbonPrev),

@@ -6,8 +6,9 @@ use ui::window::Window;
 use super::rules::{ACTIONS, BAN_SECONDS, GUARD_SECONDS, KICK, SENSITIVITIES, index_of};
 use crate::content::localization::{fill, locale_time};
 use crate::host::{Ctx, Frame};
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
 use crate::windows::dropdown::{DropPopup, Menus, populate};
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize, disable_choices, panel};
 
 const VIEW: &str = "raid_protection_settings";
@@ -169,13 +170,13 @@ impl SettingsWindow {
             }
         }
         let path = panel::clicked(&self.dialog.window, &ctx.state.ui, x, y)?;
-        if named(&path, SAVE) {
+        if has(&path, SAVE) {
             return Some(Click::Save);
         }
-        if named(&path, CANCEL) || panel::is_close(&path) {
+        if has(&path, CANCEL) || is_close(&path) {
             return Some(Click::Cancel);
         }
-        if let Some(checkbox) = [ENABLED, GUARD_ENABLED].into_iter().find(|name| named(&path, name)) {
+        if let Some(checkbox) = [ENABLED, GUARD_ENABLED].into_iter().find(|name| has(&path, name)) {
             let checked = self.is_checked(checkbox);
             self.dialog.window.select(checkbox, !checked);
             self.refresh();

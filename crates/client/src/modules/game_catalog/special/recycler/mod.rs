@@ -22,6 +22,7 @@ use crate::imaging::turning::Turning;
 use crate::modules::game_catalog::product::alert;
 use crate::session::recycler::{RecycledItem, RecyclerEvent};
 use crate::session::wallet::DUCKETS;
+use crate::windows::path::has;
 
 pub const WIDGET: &str = "recyclerWidget";
 const VIEW: &str = "recycler_widget";
@@ -284,7 +285,7 @@ impl Recycler {
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, window: &mut Window, system: System, path: &[String]) {
-        let has = |name: &str| path.iter().any(|part| part == name);
+        let has = |name: &str| has(path, name);
         let now_ms = ctx.time() * 1000.0;
         if has(BUTTON) && window.root.find(BUTTON).is_some_and(|button| button.state != Look::Disabled) {
             if ctx.state.wallet.points(DUCKETS) < number(ctx.state, DUCKET_COST, 0) {

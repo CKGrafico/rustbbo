@@ -1,7 +1,7 @@
 use super::Pane;
 use crate::host::{Frame, State};
-use crate::windows::dialog::named;
-use crate::windows::panel::{clicked, is_close};
+use crate::windows::panel::clicked;
+use crate::windows::path::{has, is_close};
 
 const VIEW: &str = "snowwar_exit";
 const CONFIRMATION_VIEW: &str = "snowwar_exit_confirmation";
@@ -31,8 +31,8 @@ impl Exit {
 
     pub fn click(&mut self, state: &mut State, x: i32, y: i32) -> bool {
         if let Some(path) = self.confirmation.as_ref().and_then(|confirmation| clicked(&confirmation.window, &state.ui, x, y)) {
-            let is_confirmed = named(&path, "yes");
-            if (is_confirmed || named(&path, "no") || is_close(&path))
+            let is_confirmed = has(&path, "yes");
+            if (is_confirmed || has(&path, "no") || is_close(&path))
                 && let Some(confirmation) = self.confirmation.as_mut()
             {
                 confirmation.window.visible = false;

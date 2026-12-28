@@ -7,11 +7,12 @@ use proto::wire::Reader;
 use ui::window::Window;
 
 use self::rows::{Details, Row};
-use super::panel::{Layer, Panel, has, is_close};
+use super::panel::{Layer, Panel};
 use crate::content::localization::fill;
 use crate::engine::browser;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::session::notification::HelpRequest;
+use crate::windows::path::{has, is_close};
 use crate::windows::table::{Align, Column, Table, TableEvent};
 use crate::windows::text_width;
 

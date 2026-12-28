@@ -2,15 +2,16 @@ use std::rc::Rc;
 
 use assets::gamedata::{Gamedata, Variables};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::entries::{Choice, Entry, Kind, owners};
 use crate::content::UiContent;
 use crate::content::localization::fill;
 use crate::engine::pick::Target;
 use crate::host::{Frame, State};
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
 use crate::windows::dropdown::{DropPopup, populate};
+use crate::windows::path::has;
 use crate::windows::table::{Align, Column, Table, TableEvent};
 use crate::windows::{WindowPainter, autosize, text_width};
 
@@ -19,7 +20,6 @@ const INPUT: &str = "text_input";
 const PLACEHOLDER: &str = "search_placeholder";
 const CLEAR: &str = "clear_button";
 const AMOUNT: &str = "amount_indicator";
-const CLOSE: &str = "header_button_close";
 const TYPES: &str = "type_dropdown";
 const OWNERS: &str = "username_dropdown";
 const USER_TYPES: [i32; 3] = [1, 2, 4];
@@ -213,10 +213,10 @@ impl Panel {
     }
 
     pub fn hover(&mut self, ui: &ui::window::Frame, x: i32, y: i32) -> Option<Target> {
-        if let Some(popup) = self.popup.as_mut() {
-            if popup.window.contains(x, y) {
-                return None;
-            }
+        if let Some(popup) = self.popup.as_mut()
+            && popup.window.contains(x, y)
+        {
+            return None;
         }
         let path = self.dialog.clicked(ui, x, y)?;
         self.table.row_at(&path).and_then(|row| self.table.rows().get(row)).map(|entry| entry.target)
@@ -235,10 +235,10 @@ impl Panel {
 
     pub fn click(&self, ui: &ui::window::Frame, x: i32, y: i32) -> Option<Option<Click>> {
         let path = self.dialog.clicked(ui, x, y)?;
-        let has = |name: &str| named(&path, name);
+        let has = |name: &str| has(&path, name);
         let enabled = |name: &str| self.dialog.window.root.find(name).is_some_and(|node| node.state != ui::skin::State::Disabled);
         Some(match self.kind.menu() {
-            _ if has(CLOSE) => Some(Click::Close),
+            _ if has(CLOSE_BUTTON) => Some(Click::Close),
             _ if has(CLEAR) => Some(Click::Clear),
             _ if has(INPUT) => Some(Click::Search),
             menu if has(menu) && enabled(menu) => Some(Click::Menu),

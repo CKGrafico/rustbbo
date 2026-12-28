@@ -1,7 +1,7 @@
 use proto::messages::{ModeratedRoom, ModeratorRoomInfo};
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::field::Field;
 use super::super::look::{Look, caption};
@@ -57,7 +57,7 @@ pub struct RoomWindow {
 fn classify(path: &[String]) -> Option<RoomClick> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => RoomClick::Close,
+            CLOSE_BUTTON => RoomClick::Close,
             "owner_name_txt" => RoomClick::Owner,
             "enter_room_but" => RoomClick::Enter,
             "chatlog_but" => RoomClick::Chatlog,

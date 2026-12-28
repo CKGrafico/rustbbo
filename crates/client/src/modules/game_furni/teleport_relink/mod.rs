@@ -4,6 +4,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{RelinkTeleport, TeleportRelinkResult};
 use proto::wire::Reader;
+use ui::window::CLOSE_BUTTON;
 
 use self::teleports::{Teleport, is_relinkable, others};
 use super::dialog::Dialog;
@@ -30,7 +31,7 @@ enum Click {
 
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" | CANCEL => Some(Click::Close),
+        CLOSE_BUTTON | CANCEL => Some(Click::Close),
         CONFIRM => Some(Click::Confirm),
         TARGETS => Some(Click::Targets),
         _ => None,

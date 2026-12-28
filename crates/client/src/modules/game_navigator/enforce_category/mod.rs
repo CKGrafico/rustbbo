@@ -4,19 +4,18 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{FlatCategory, RoomEntryInfo, UpdateRoomCategoryAndTradeSettings, parse_flat_categories};
 use proto::wire::Reader;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::create::selectable_categories;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::dialog::named;
 use crate::windows::dropdown::{DropPopup, Menus, populate};
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize, modal, panel};
 
 const VIEW: &str = "enforce_category";
 const CATEGORY: &str = "category";
 const TRADE: &str = "trade_mode";
 const OK: &str = "ok";
-const CLOSE: &str = "header_button_close";
 const TRADE_MODES: [&str; 3] = [
     "navigator.roomsettings.trade_not_allowed",
     "navigator.roomsettings.trade_not_with_Controller",
@@ -59,7 +58,7 @@ impl ModuleDef<Client> for EnforceCategory {
 }
 
 fn hide_close(dialog: &mut Node) {
-    if let Some(close) = dialog.find_mut(CLOSE) {
+    if let Some(close) = dialog.find_mut(CLOSE_BUTTON) {
         close.visible = false;
     }
 }
@@ -106,7 +105,7 @@ impl Choice {
                 }
             }
         }
-        named(&path, OK)
+        has(&path, OK)
     }
 }
 

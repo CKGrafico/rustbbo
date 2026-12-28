@@ -1,7 +1,7 @@
 use proto::messages::BadgeLeaderboardEntry as Entry;
 use ui::expand::INTERNAL;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::rules::{self, PAGE_SIZE};
 
@@ -30,7 +30,7 @@ pub fn classify(path: &[String]) -> Option<Action> {
     let entry = || path.iter().find_map(|p| p.strip_prefix(ENTRY_PREFIX).and_then(|i| i.parse().ok()));
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => Action::Close,
+            CLOSE_BUTTON => Action::Close,
             "dropdown_region" | "dropdown_opener" => Action::Dropdown,
             "previous_btn" => Action::Previous,
             "next_btn" => Action::Next,
@@ -247,6 +247,6 @@ mod tests {
         let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["", "body", LIST, "entry_4", "region_profile"])), Some(Action::Profile(Some(4))));
         assert_eq!(classify(&path(&["", "body", OWN, "region_profile"])), Some(Action::Profile(None)));
-        assert_eq!(classify(&path(&["", "titlebar", "header_button_close"])), Some(Action::Close));
+        assert_eq!(classify(&path(&["", "titlebar", CLOSE_BUTTON])), Some(Action::Close));
     }
 }

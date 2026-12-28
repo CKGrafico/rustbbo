@@ -1,7 +1,7 @@
 use crate::content::localization::Params;
 use proto::messages::{CancelPetBreeding, ConfirmBreedingRequest, ConfirmPetBreeding, PetFigure, RarityCategory};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::host::{Focus, State};
 use crate::imaging::pet_image::pet_figure;
@@ -36,7 +36,7 @@ pub struct NestDialog {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "save_button" => Some(Answer::Breed),
-        "header_button_close" | "cancel_button" => Some(Answer::Cancel),
+        CLOSE_BUTTON | "cancel_button" => Some(Answer::Cancel),
         INPUT => Some(Answer::Name),
         _ => None,
     })

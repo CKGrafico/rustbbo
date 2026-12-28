@@ -19,6 +19,7 @@ use super::locale::Locale;
 use super::{CALENDAR_ENABLED, QuestsEvent};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::panel;
+use crate::windows::path::{has, is_close};
 
 const DATE_CHECK_SECONDS: f64 = 300.0;
 const MSECS: f64 = 1000.0;
@@ -137,9 +138,9 @@ impl SeasonalCalendar {
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(calendar) = self.shown() else { return };
         let Some(path) = panel::clicked(&calendar.window, &ctx.state.ui, x, y) else { return };
-        if panel::is_close(&path) {
+        if is_close(&path) {
             calendar.window.visible = false;
-        } else if panel::has(&path, BUY) {
+        } else if has(&path, BUY) {
             if let Some((page_id, offer_id)) = calendar.promo.page_and_offer() {
                 ctx.emit(Event::OpenCatalogPageById { page_id, offer_id });
             }

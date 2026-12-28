@@ -14,7 +14,7 @@ use crate::imaging::product_icon::{Product, ProductIcons};
 use crate::imaging::turning::{LOADING, LOADING_SPEED, Turning};
 use crate::windows::lazy_list::LazyList;
 use crate::windows::lists;
-use crate::windows::view_panel::has;
+use crate::windows::path::has;
 
 pub const CONTAINER: &str = "rewardsContainer";
 const LIST: &str = "itemlist";

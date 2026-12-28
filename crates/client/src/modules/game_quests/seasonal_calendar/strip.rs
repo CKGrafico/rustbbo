@@ -6,6 +6,7 @@ use ui::layout::Node;
 use super::days::{DayState, Days, Step};
 use crate::engine::assets::AssetStore;
 use crate::modules::game_quests::locale::Locale;
+use crate::windows::path::has;
 
 const DAY_SPACING: i32 = 80;
 const LEFT_MARGIN: i32 = 37;
@@ -56,7 +57,7 @@ fn natural_size(node: &mut Node) {
 }
 
 pub fn day_at(path: &[String]) -> Option<i32> {
-    path.iter().any(|name| name == REGION).then(|| path.iter().find_map(|name| name.strip_prefix(DAY_PREFIX)?.parse().ok()))?
+    has(path, REGION).then(|| path.iter().find_map(|name| name.strip_prefix(DAY_PREFIX)?.parse().ok()))?
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

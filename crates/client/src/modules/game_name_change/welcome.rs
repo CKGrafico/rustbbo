@@ -1,7 +1,7 @@
 use proto::messages::{ChangeUserNameInRoom, CheckUserName, NameCheck, NameResult};
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::{NAME, texts};
 use crate::content::UiContent;
@@ -54,7 +54,7 @@ enum Click {
 fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" | "cancel_selection_button" | "cancel_confirmation_button" => Click::Close,
+            CLOSE_BUTTON | "cancel_selection_button" | "cancel_confirmation_button" => Click::Close,
             "change_name_button" => Click::Change,
             "keep_name_button" => Click::Keep,
             "check_name_button" => Click::Check,

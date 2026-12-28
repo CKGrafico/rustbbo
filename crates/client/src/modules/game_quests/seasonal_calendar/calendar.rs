@@ -10,6 +10,7 @@ use super::strip::{Motion, Strip, day_at};
 use super::teaser::Teaser;
 use crate::host::{Boot, Frame, State};
 use crate::modules::game_quests::locale::Locale;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize};
 
 const VIEW: &str = "seasonal_calendar";
@@ -97,7 +98,7 @@ impl Calendar {
 
     pub fn press(&mut self, path: &[String]) {
         for arrow in [&mut self.back, &mut self.forward] {
-            if path.iter().any(|name| name == arrow.button) {
+            if has(path, arrow.button) {
                 arrow.press();
             }
         }
@@ -112,7 +113,7 @@ impl Calendar {
 
     pub fn hover(&mut self, path: &[String]) {
         for arrow in [&mut self.back, &mut self.forward] {
-            arrow.hover(path.iter().any(|name| name == arrow.button));
+            arrow.hover(has(path, arrow.button));
         }
         self.paint_arrows();
         self.strip.hover(day_at(path));

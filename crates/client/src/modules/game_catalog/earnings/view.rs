@@ -1,7 +1,7 @@
 use proto::messages::IncomeReward;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::rewards::{self, ALL, CATEGORIES, Totals, WIRED_CHEST};
 
@@ -9,7 +9,6 @@ const SNOWSTORM: &str = "snowstorm_container";
 const GAMES: &str = "games_container";
 const AGENCY: &str = "agency_container";
 const WIRED_CHEST_CONTAINER: &str = "wiredchest_container";
-const CLOSE: &str = "header_button_close";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -19,7 +18,7 @@ pub enum Action {
 
 pub fn classify(path: &[String]) -> Option<Action> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        CLOSE => Some(Action::Close),
+        CLOSE_BUTTON => Some(Action::Close),
         other => rewards::claim_category(other).map(Action::Claim),
     })
 }
@@ -149,7 +148,7 @@ mod tests {
 
     #[test]
     fn clicks_resolve_to_close_or_a_claim() {
-        assert_eq!(classify(&path(&["VaultBase", "titlebar", "header_button_close"])), Some(Action::Close));
+        assert_eq!(classify(&path(&["VaultBase", "titlebar", CLOSE_BUTTON])), Some(Action::Close));
         assert_eq!(classify(&path(&["VaultBase", "habboclub_container", "habboclub_claim_button"])), Some(Action::Claim(4)));
         assert_eq!(classify(&path(&["VaultBase", "earningsContentArea", "claim_all_btn"])), Some(Action::Claim(ALL)));
         assert_eq!(classify(&path(&["VaultBase", "earningsContentArea"])), None);

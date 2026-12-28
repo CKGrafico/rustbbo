@@ -9,7 +9,8 @@ use super::shelf::Shelf;
 use super::shop::{Problem, Shop, packed_picture};
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::host::{Ctx, Event, State};
-use crate::windows::panel::{clicked, is_close};
+use crate::windows::panel::clicked;
+use crate::windows::path::is_close;
 
 const VIEW: &str = "plugin_picture";
 const WHOLE: &str = "whole";

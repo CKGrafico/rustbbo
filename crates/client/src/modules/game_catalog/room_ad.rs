@@ -8,6 +8,7 @@ use crate::content::localization::Params;
 use crate::host::{Ctx, Focus, RoomAdExtension};
 use crate::session::activity_points::{CurrencyIcons, flag};
 use crate::windows::dropdown::{self, DropPopup};
+use crate::windows::path::has;
 
 pub const WIDGET: &str = "roomAdsCatalogWidget";
 pub const PAGE: &str = "room_ad";
@@ -198,7 +199,7 @@ impl RoomAds {
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, window: &Window, path: &[String]) -> bool {
-        let on = |name: &str| path.iter().any(|p| p == name);
+        let on = |name: &str| has(path, name);
         for (field, value) in [(NAME_INPUT, &self.name), (DESCRIPTION_INPUT, &self.description)] {
             if on(field) {
                 ctx.state.focus = Some(Focus::new(NAME, field, value.clone()));

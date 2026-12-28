@@ -6,7 +6,8 @@ use ui::skin::State as Look;
 use super::PetRequest;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::{Caret, Dialog, named, show_input};
+use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::path::has;
 
 const NAME: &str = "game_pet_rename";
 const INPUT: &str = "name_input";
@@ -127,11 +128,11 @@ impl PetRename {
     fn click(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(open) = self.open.as_mut() else { return };
         let Some(path) = open.dialog.handle(&ctx.state.ui, event) else { return };
-        if named(&path, SAVE) {
+        if has(&path, SAVE) {
             self.submit(ctx);
-        } else if named(&path, CANCEL) {
+        } else if has(&path, CANCEL) {
             self.cancel(ctx.state);
-        } else if named(&path, INPUT) && !is_focused(ctx.state) {
+        } else if has(&path, INPUT) && !is_focused(ctx.state) {
             ctx.state.focus = Some(Focus::new(NAME, INPUT, open.typed.clone()));
         }
     }

@@ -12,7 +12,7 @@ use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::club::GIFTS_PAGE;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::has;
 
 const RECEIVED: &str = "notifications.text.club_gift.received";
 const CLUB_ICON: i32 = 13;
@@ -106,10 +106,10 @@ impl Module<Client> for GiftNotification {
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 let Some(path) = window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten() else { return };
-                if named(&path, "open_catalog_button") {
+                if has(&path, "open_catalog_button") {
                     ctx.emit(Event::OpenCatalogPage(GIFTS_PAGE.into()));
                     self.close(ctx);
-                } else if named(&path, LINK_REGION) {
+                } else if has(&path, LINK_REGION) {
                     self.cancelled = true;
                     self.close(ctx);
                 }

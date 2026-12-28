@@ -8,7 +8,7 @@ use super::dialog::Dialog;
 use super::widget::FurniWidget;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::is_close;
 
 const NAME: &str = "game_furni_video";
 const VIDEO_ID: &str = "videoId";
@@ -113,9 +113,7 @@ impl Module<Client> for VideoDisplays {
                 }
             }
             Event::RoomEntered { .. } | Event::RoomLeft => self.open.clear(),
-            _ => self
-                .open
-                .retain_mut(|open| !open.dialog.clicked(&ctx.state.ui, event).is_some_and(|path| named(&path, "header_button_close"))),
+            _ => self.open.retain_mut(|open| !open.dialog.clicked(&ctx.state.ui, event).is_some_and(|path| is_close(&path))),
         }
     }
 

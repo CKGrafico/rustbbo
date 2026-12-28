@@ -8,7 +8,7 @@ use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::has;
 
 const MARGIN: i32 = 8;
 const CREDITS: &str = "credits";
@@ -77,7 +77,7 @@ impl Breakdown {
 
     pub fn press(&self, ui: &ui::desktop::Frame, x: i32, y: i32) -> Option<BubblePress> {
         let path = self.window.accepts(ui, x, y).then(|| self.window.hit(x, y).unwrap_or_default())?;
-        Some(if named(&path, INFO_LINK) { BubblePress::LearnMore } else { BubblePress::Close })
+        Some(if has(&path, INFO_LINK) { BubblePress::LearnMore } else { BubblePress::Close })
     }
 
     pub fn draw(&mut self, ui: &UiContent, state: &mut State, frame: &mut Frame) {

@@ -17,6 +17,7 @@ use crate::modules::game_wired::layout::{Layouter, Scroll};
 use crate::modules::game_wired::style::{StyleKind, WiredStyle};
 use crate::modules::game_wired::ClientEnv;
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 pub const FIELD: &str = "config_field";
 pub const INLINE: &str = "config_inline";
@@ -355,7 +356,7 @@ impl Configuration {
             return false;
         }
         let path = window.hit(x, y).unwrap_or_default();
-        if !path.iter().any(|p| p == dialog_editor::INLINE_FIELD) {
+        if !has(&path, dialog_editor::INLINE_FIELD) {
             self.finish_inline(ctx, true);
         }
         true

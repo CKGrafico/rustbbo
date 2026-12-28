@@ -1,16 +1,16 @@
 use proto::messages::ModeratorUserInfo;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::event::Anchor;
-use super::super::look::{Look, has};
+use super::super::look::Look;
 use super::super::shelf::{Shelf, Tool, instantiate};
 use super::super::user_panel::{self, UserPanel};
 use crate::host::{Ctx, Event, Frame};
+use crate::windows::path::has;
 
 const VIEW: &str = "user_info_frame";
 const TITLE: &str = "User Info";
 const CONTENT: &str = "_CONTENT";
-const CLOSE: &str = "header_button_close";
 
 struct Profile {
     user_id: i32,
@@ -67,7 +67,7 @@ impl Profiles {
 
     pub fn input(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(click) = self.shelf.handle(&ctx.state.ui, event) else { return };
-        if has(&click.path, CLOSE) {
+        if has(&click.path, CLOSE_BUTTON) {
             return self.shelf.remove(click.index);
         }
         let Some(profile) = self.shelf.get(click.index) else { return };

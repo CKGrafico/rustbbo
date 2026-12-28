@@ -1,7 +1,7 @@
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::rules::{self, Recipient};
 use crate::content::localization::fill;
@@ -27,7 +27,7 @@ pub enum Click {
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|p| match p.as_str() {
         "make_offer_button" => Some(Click::MakeOffer),
-        "cancel_make_offer_button" | "cancel_buy_tokens_button" | "header_button_close" => Some(Click::Cancel),
+        "cancel_make_offer_button" | "cancel_buy_tokens_button" | CLOSE_BUTTON => Some(Click::Cancel),
         "copy_suggested_price_button" => Some(Click::CopySuggested),
         "buy_tokens_button" => Some(Click::BuyTokens),
         RECIPIENT_MENU => Some(Click::Menu),
@@ -282,6 +282,6 @@ mod tests {
         assert_eq!(classify(&path(&["frame", "buttons", "make_offer_button"])), Some(Click::MakeOffer));
         assert_eq!(classify(&path(&["frame", "input_border", "price_input"])), Some(Click::Field(PRICE_INPUT)));
         assert_eq!(classify(&path(&["frame", "offer_recipient", "_DROPLIST_REGION"])), Some(Click::Menu));
-        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Click::Cancel));
+        assert_eq!(classify(&path(&["frame", CLOSE_BUTTON])), Some(Click::Cancel));
     }
 }

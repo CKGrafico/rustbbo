@@ -7,7 +7,8 @@ use ui::window::Window;
 use super::SnowWarEvent;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::panel::{clicked, has};
+use crate::windows::panel::clicked;
+use crate::windows::path::has;
 
 const VIEW: &str = "chatinput_game_window";
 const FRAME: [&str; 3] = ["bubblecont", "chat_input_container", "input_border"];

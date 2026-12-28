@@ -8,7 +8,8 @@ use ui::skin::State as Look;
 use crate::content::localization::fill;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
 use crate::imaging::pet_image::{LivePet, place};
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "cursed_dragon_adoption";
 const LINK: &str = "cursed_dragon_adoption/open";

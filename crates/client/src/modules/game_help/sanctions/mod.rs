@@ -6,10 +6,11 @@ use proto::messages::{GetMySanctionStatus, Sanction, parse_sanctions};
 use proto::wire::Reader;
 use ui::layout::Node;
 
-use super::panel::{Layer, Panel, has, is_close};
+use super::panel::{Layer, Panel};
 use crate::engine::browser;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::notification::HelpRequest;
+use crate::windows::path::{has, is_close};
 use crate::windows::text_height;
 
 const VIEW: &str = "sanction_info";

@@ -2,7 +2,8 @@ use proto::messages::{ArticleLink, PromoArticle};
 use ui::layout::Node;
 
 use crate::modules::game_hotel_view::kit::{Action, Kit, accommodate, caption, colorize, image, set_image, show};
-use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request, named};
+use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request};
+use crate::windows::path::has;
 
 const REFRESH_PERIOD: f64 = 600.0;
 const FADE: f64 = 0.5;
@@ -198,19 +199,19 @@ impl Live for Articles {
     }
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
-        if named(path, BUTTON) {
+        if has(path, BUTTON) {
             match self.articles.get(self.current).map(|article| &article.link) {
                 Some(ArticleLink::Web(url)) => out.perform(Action::WebPage(url.clone())),
                 Some(ArticleLink::Client(link)) => out.perform(Action::ClientLink(link.clone())),
                 Some(ArticleLink::None) | None => {}
             }
-        } else if let Some(index) = self.disks.iter().position(|disk| named(path, disk)) {
+        } else if let Some(index) = self.disks.iter().position(|disk| has(path, disk)) {
             self.go_to(index, out.now);
         }
     }
 
     fn hover(&mut self, path: &[String]) {
-        let pointed = self.disks.iter().position(|disk| named(path, disk));
+        let pointed = self.disks.iter().position(|disk| has(path, disk));
         self.redraw |= pointed != self.pointed;
         self.pointed = pointed;
     }

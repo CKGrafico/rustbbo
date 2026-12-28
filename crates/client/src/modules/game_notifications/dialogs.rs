@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::incoming::{LinkTarget, Popup};
 use crate::content::help::NotificationLayouts;
@@ -9,7 +9,7 @@ const ILLUSTRATION: &str = "illustration";
 const ACTION: &str = "action";
 const LINK: &str = "link";
 const CRITICAL_COLOR: u32 = 0xC42F3D;
-const CLOSE_BUTTONS: [&str; 2] = ["close", "header_button_close"];
+const CLOSE_BUTTONS: [&str; 2] = ["close", CLOSE_BUTTON];
 
 pub fn closes(path: &[String]) -> bool {
     path.iter().any(|p| CLOSE_BUTTONS.contains(&p.as_str()))

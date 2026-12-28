@@ -1,13 +1,14 @@
 use assets::gamedata::Variables;
 use proto::messages::{GroupSection, ListedGroup};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::row::{self, ACTIONS, ROW_PREFIX};
 use super::texts::{text, text_with};
 use crate::host::{Ctx, Frame};
 use crate::imaging::badge_slots::BadgeSlots;
-use crate::windows::dialog::{Caret, Dialog, named, show_input};
+use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize, disable_section, lists};
 
 const VIEW: &str = "groups_overview";
@@ -71,7 +72,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     path.iter().rev().find_map(|part| {
         Some(match part.as_str() {
-            "header_button_close" => Click::Close,
+            CLOSE_BUTTON => Click::Close,
             "settings" => Click::Settings,
             REJECT_ALL => Click::RejectAll,
             CREATE => Click::Create,
@@ -210,7 +211,7 @@ impl OverviewWindow {
 
     pub fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let path = self.dialog.clicked(&ctx.state.ui, x, y).unwrap_or_default();
-        let hovered = section_at(&path).map(Hovered::Section).or_else(|| named(&path, CREATE).then_some(Hovered::Create));
+        let hovered = section_at(&path).map(Hovered::Section).or_else(|| has(&path, CREATE).then_some(Hovered::Create));
         if hovered == self.hovered {
             return;
         }

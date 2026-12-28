@@ -6,6 +6,7 @@ use crate::widgets::context_menu::buttons;
 use crate::widgets::context_menu::anchor::Anchor;
 use crate::widgets::context_menu::fade::context_fade;
 use ui::animation::{DelayedFade, Fading};
+use crate::windows::path::has;
 
 pub const MENU_OFFSET: i32 = 4;
 const MINIMIZE: &str = "minimize";
@@ -119,7 +120,7 @@ impl UsableMenu {
 }
 
 pub fn classify(path: &[String], minimized: bool) -> Click {
-    let on = |name: &str| path.iter().any(|p| p == name);
+    let on = |name: &str| has(path, name);
     match buttons::clicked_button(path) {
         _ if minimized && on(MINIMIZE) => Click::Maximize,
         _ if on(MINIMIZE) => Click::Minimize,

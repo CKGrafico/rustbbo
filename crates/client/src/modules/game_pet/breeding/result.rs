@@ -1,5 +1,5 @@
 use proto::messages::{BredSeed, PetBreedingResult};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::plants::PREVIEW_BACKGROUND;
 use crate::host::State;
@@ -57,7 +57,7 @@ pub struct ResultDialog {
 
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|name| match name.as_str() {
-        "header_button_close" | "close_button" => Some(Answer::Close),
+        CLOSE_BUTTON | "close_button" => Some(Answer::Close),
         "place_button1" => Some(Answer::Place(0)),
         "place_button2" => Some(Answer::Place(1)),
         "pick_button1" => Some(Answer::PickUp(0)),

@@ -4,7 +4,7 @@ use ui::layout::Node;
 use ui::rich::{Field, RichLayout};
 use ui::scrollbar::{self, Part, Range};
 use ui::skin::Rect;
-use ui::window::{Frame, Pointer, Window};
+use ui::window::{CLOSE_BUTTON, Frame, Pointer, Window};
 
 use super::page::Page;
 use super::pictures::Pictures;
@@ -19,7 +19,7 @@ pub const CONTENT: &str = "content";
 const SCROLLER: &str = "scroller";
 const TRACK: &str = "slider_track";
 const LIFT: &str = "slider_bar";
-const CLOSES: [&str; 2] = ["header_button_close", "close"];
+const CLOSES: [&str; 2] = [CLOSE_BUTTON, "close"];
 const GUTTER_LEFT: f64 = 2.0;
 const GUTTER_TOP: f64 = 2.0;
 const GUTTERS: f64 = 4.0;

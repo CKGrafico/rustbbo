@@ -7,8 +7,8 @@ mod views;
 use avatar::compose::{Composer, Portrait, Scale};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    ChangeEmail, EmailStatus, GetEmailStatus, GetGroupDetails, GroupDetails, GuideAdvertisementRead, GuideTicket,
-    TALENT_CITIZENSHIP, TalentState, TalentTrack,
+    ChangeEmail, EmailStatus, GetEmailStatus, GetGroupDetails, GroupDetails, GuideAdvertisementRead, GuideTicket, TALENT_CITIZENSHIP,
+    TalentState, TalentTrack,
 };
 use proto::wire::Reader;
 use render::Quad;
@@ -26,7 +26,8 @@ use crate::session::talents;
 use crate::widgets::badge;
 use crate::windows::dialog::Caret;
 use crate::windows::modal;
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const NAME: &str = "game_talent_track";
 const VIEW: &str = "talent_track";

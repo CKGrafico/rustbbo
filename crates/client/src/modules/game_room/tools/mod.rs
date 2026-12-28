@@ -3,8 +3,8 @@ mod info;
 mod list;
 mod share;
 mod title;
-mod visits;
 mod views;
+mod visits;
 
 use assets::gamedata::Variables;
 use framework::{Manifest, Module, ModuleDef};
@@ -24,6 +24,7 @@ use crate::content::localization::Params;
 use crate::host::{CameraOrigin, Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::modules::game_settings::UiFlag;
 use crate::widgets::spotlight::Source;
+use crate::windows::path::is_close;
 use crate::windows::{WindowPainter, fitting_width};
 
 const LEFT: i32 = -5;
@@ -88,7 +89,8 @@ pub struct RoomTools {
 }
 
 impl ModuleDef<Client> for RoomTools {
-    const MANIFEST: Manifest = Manifest::new("game_room_tools").views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new("game_room_tools")
+        .views(views::VIEWS)
         .describe("Zoom, settings and history at the bottom left of a room")
         .deps(&["game_room"])
         .autoload(37)
@@ -209,7 +211,7 @@ impl RoomTools {
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(share) = self.share.as_ref().filter(|s| s.window.accepts(&ctx.state.ui, x, y)) {
-            if share.window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "header_button_close")) {
+            if share.window.hit(x, y).is_some_and(|p| is_close(&p)) {
                 self.share = None;
             }
             return;

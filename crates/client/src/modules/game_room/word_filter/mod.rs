@@ -9,8 +9,9 @@ use ui::window::Window;
 
 use self::words::Words;
 use crate::host::{Client, Ctx, Event, Focus, Frame};
-use crate::windows::dialog::{Caret, Dialog, named, show_input};
-use crate::windows::{WindowPainter, autosize, panel};
+use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::path::{has, is_close};
+use crate::windows::{WindowPainter, autosize};
 
 const NAME: &str = "game_room_word_filter";
 const VIEW: &str = "iro_room_filter_framed";
@@ -51,7 +52,7 @@ impl ModuleDef<Client> for RoomWordFilter {
 }
 
 fn row_at(path: &[String]) -> Option<usize> {
-    if !named(path, REGION) {
+    if !has(path, REGION) {
         return None;
     }
     path.iter().find_map(|part| part.strip_prefix(ROW_PREFIX)?.parse().ok())
@@ -138,14 +139,14 @@ impl RoomWordFilter {
 
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
         let Some(panel) = self.panel.as_mut() else { return };
-        if panel::is_close(path) {
+        if is_close(path) {
             self.close(ctx);
-        } else if named(path, INPUT) {
+        } else if has(path, INPUT) {
             ctx.state.focus = Some(Focus::new(NAME, INPUT, panel.typed.as_str()));
         } else if let Some(row) = row_at(path) {
             self.words.select(row);
             panel.dirty = true;
-        } else if named(path, ADD) {
+        } else if has(path, ADD) {
             if panel.typed.is_empty() {
                 return;
             }
@@ -155,7 +156,7 @@ impl RoomWordFilter {
             }
             ctx.post(&UpdateRoomFilter { room_id: self.room_id, edit: RoomFilterEdit::Add, word });
             ctx.post(&GetCustomRoomFilter { room_id: self.room_id });
-        } else if named(path, REMOVE)
+        } else if has(path, REMOVE)
             && let Some(word) = self.words.remove_selected()
         {
             panel.dirty = true;
@@ -184,9 +185,8 @@ impl Module<Client> for RoomWordFilter {
         }
         let Some(panel) = self.panel.as_mut().filter(|panel| panel.dialog.window.visible) else { return };
         let path = panel.dialog.handle(&ctx.state.ui, event);
-        match *event {
-            Event::Hover { x, y } => panel.hover(&mut self.words, x as i32, y as i32),
-            _ => {}
+        if let Event::Hover { x, y } = *event {
+            panel.hover(&mut self.words, x as i32, y as i32)
         }
         if let Some(path) = path {
             self.click(ctx, &path);

@@ -2,8 +2,9 @@ use std::cmp::Ordering;
 
 use assets::gamedata::Variables;
 use proto::messages::WiredLinkNetwork;
+use ui::window::CLOSE_BUTTON;
 
-use super::pane::{CLOSE, Pane, is_name};
+use super::pane::{Pane, is_name};
 use super::state::LinkState;
 use crate::content::UiContent;
 use crate::content::localization::fill;
@@ -95,7 +96,7 @@ pub enum NetworksClick {
 fn button(path: &[String]) -> Option<NetworksClick> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            CLOSE => NetworksClick::Close,
+            CLOSE_BUTTON => NetworksClick::Close,
             "create_btn" => NetworksClick::Create,
             "clear_btn" | "clear_caption" => NetworksClick::Clear,
             RECEIVE_LOCAL | "receive_label_region" | "receive_label" => NetworksClick::ToggleReceive,

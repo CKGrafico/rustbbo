@@ -10,7 +10,6 @@ use super::store::Reward;
 use crate::windows::rich_html::{RichText, link_style};
 
 pub const OK: &str = "reward_ok";
-pub const CLOSE: &str = "header_button_close";
 pub const EARNINGS: &str = "reward_earnings";
 const FRAME_WIDTH: i32 = 276;
 const PADDING: i32 = 7;

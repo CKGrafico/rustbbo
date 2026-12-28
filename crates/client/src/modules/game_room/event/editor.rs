@@ -2,9 +2,10 @@ use proto::messages::{EditRoomEvent, RoomAdError, RoomEventData};
 use ui::window::Window;
 
 use crate::host::{Ctx, Event, Focus, Frame};
-use crate::windows::dialog::{Caret, Dialog, named, show_input};
+use crate::windows::dialog::{Caret, Dialog, show_input};
 use crate::windows::field_errors::{self, Originals};
-use crate::windows::{WindowPainter, autosize, panel, text_width};
+use crate::windows::path::{has, is_close};
+use crate::windows::{WindowPainter, autosize, text_width};
 
 const OWNER: &str = "game_room_event";
 const VIEW: &str = "iro_event_settings";
@@ -138,11 +139,11 @@ impl EventEditor {
             focus.insert("\n");
         }
         let Some(path) = self.dialog.handle(&ctx.state.ui, event) else { return };
-        if panel::is_close(&path) {
+        if is_close(&path) {
             self.leave(ctx, None, edited);
             return self.hide(ctx);
         }
-        if let Some(field) = [NAME, DESCRIPTION].into_iter().find(|field| named(&path, field)) {
+        if let Some(field) = [NAME, DESCRIPTION].into_iter().find(|field| has(&path, field)) {
             self.leave(ctx, Some(field), edited);
             ctx.state.focus = Some(Focus::new(OWNER, field, self.text_mut(field).as_str()));
         }

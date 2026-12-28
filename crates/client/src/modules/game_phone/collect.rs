@@ -1,12 +1,14 @@
 use proto::messages::TryPhoneNumber;
 use ui::layout::Node;
+use ui::window::CLOSE_BUTTON;
 
 use super::countries::{Country, countries};
 use super::field::Field;
 use crate::content::UiContent;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::windows::dropdown::DropPopup;
-use crate::windows::view_panel::{Layer, Panel, has, is_close, template};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::{Layer, Panel, template};
 use crate::windows::{WindowPainter, droplist};
 
 const VIEW: &str = "phonenumber_collect";
@@ -20,7 +22,6 @@ const MAX_CHARS: usize = 30;
 const OK: &str = "ok_button";
 const NEVER: &str = "never_link";
 const SKIP: &str = "skip_link";
-const CLOSE: &str = "header_button_close";
 const LIST: &str = "country_list";
 const ITEM_NAME: &str = "country_code";
 const NOT_SELECTED: &str = "NOT_SELECTED";
@@ -86,7 +87,7 @@ impl Collect {
         for link in [NEVER, SKIP] {
             self.panel.show(link, editable);
         }
-        for control in [INPUT, CLOSE, LIST] {
+        for control in [INPUT, CLOSE_BUTTON, LIST] {
             self.panel.window.enable(control, editable);
         }
         self.allow_sending();

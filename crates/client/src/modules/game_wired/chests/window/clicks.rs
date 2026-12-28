@@ -1,4 +1,5 @@
 use super::{AUTO_LOCK, CAPACITY_INPUT, ITEM_PREFIX, LOCK, SEARCH_INPUT, WITHDRAW_INPUT};
+use ui::window::CLOSE_BUTTON;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -21,7 +22,7 @@ pub enum Click {
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => Click::Close,
+            CLOSE_BUTTON => Click::Close,
             "lock_info_button" => Click::Info,
             "settings_button" => Click::Settings,
             "notification_settings_button" => Click::Notifications,

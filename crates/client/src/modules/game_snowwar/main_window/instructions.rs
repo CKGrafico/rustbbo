@@ -2,7 +2,7 @@ use ui::window::Window;
 
 use crate::host::State;
 use crate::modules::game_snowwar::pictures::{Animation, Playing, picture, set_picture, show};
-use crate::windows::panel::has;
+use crate::windows::path::has;
 use crate::windows::view_panel::Panel;
 
 const FRAME_MS: f64 = 1000.0;

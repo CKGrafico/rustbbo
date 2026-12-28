@@ -8,6 +8,7 @@ use ui::window::{Context, Window};
 use crate::content::UiContent;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
+use crate::windows::path::{has, is_close};
 
 const NAME: &str = "game_room_doorbell";
 const MAX_USERS: usize = 50;
@@ -114,7 +115,7 @@ impl RoomDoorbell {
             return;
         }
         let path = window.hit(x, y).unwrap_or_default();
-        if path.iter().any(|p| p == "header_button_close") {
+        if is_close(&path) {
             for a in self.ringing.deny_all() {
                 Self::answer(ctx, &a);
             }
@@ -124,9 +125,9 @@ impl RoomDoorbell {
         let Some(user) = path.iter().find_map(|p| p.strip_prefix(ENTRY_PREFIX)?.parse::<usize>().ok()).and_then(|i| self.ringing.users.get(i).cloned()) else {
             return;
         };
-        let answer = if path.iter().any(|p| p == "accept") {
+        let answer = if has(&path, "accept") {
             Answer::Accept(user)
-        } else if path.iter().any(|p| p == "deny") {
+        } else if has(&path, "deny") {
             Answer::Deny(user)
         } else {
             return;

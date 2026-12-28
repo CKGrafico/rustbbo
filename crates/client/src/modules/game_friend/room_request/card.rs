@@ -2,7 +2,8 @@ use ui::layout::TOOL_TIP_CAPTION;
 use ui::window::{Frame, Window};
 
 use crate::scene::unit_rect::UnitRect;
-use crate::windows::panel::{clicked, has};
+use crate::windows::panel::clicked;
+use crate::windows::path::has;
 
 const TEXT: &str = "text";
 const PROFILE: &str = "profile_region";

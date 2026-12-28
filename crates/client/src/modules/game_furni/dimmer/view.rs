@@ -1,7 +1,7 @@
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::skin::State as Look;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::presets::Setting;
 use crate::content::furni_dialogs::DimmerLayouts;
@@ -43,7 +43,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(Click::Close),
+        CLOSE_BUTTON => Some(Click::Close),
         TYPE => Some(Click::Type),
         LIGHTING => Some(Click::Lighting),
         APPLY => Some(Click::Apply),

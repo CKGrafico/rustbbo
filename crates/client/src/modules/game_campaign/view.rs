@@ -4,13 +4,14 @@ use proto::messages::CampaignCalendar;
 use render::Quad;
 use ui::animation::Wiggle;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::days::{DayState, Rail};
 use super::shade::Shade;
 use crate::content::localization::Params;
 use crate::host::{Frame, State};
 use crate::imaging::furni_image::thumbnail;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize, modal};
 
 const VIEW: &str = "campaign_calendar";
@@ -286,8 +287,8 @@ impl CalendarView {
             return None;
         }
         let path = self.window.hit(x, y)?;
-        let has = |name: &str| path.iter().any(|part| part == name);
-        if has("header_button_close") {
+        let has = |name: &str| has(&path, name);
+        if has(CLOSE_BUTTON) {
             return Some(Click::Close);
         }
         if let Some((_, click)) =

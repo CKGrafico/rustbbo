@@ -4,19 +4,19 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GetRoomVisits, RoomVisit, RoomVisits};
 use proto::wire::Reader;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::actions::go_to_room;
 use super::event::{Anchor, ModerationEvent, ToolKind};
-use super::look::{Look, caption, has, numbered, paint};
+use super::look::{Look, caption, numbered, paint};
 use super::shelf::{Shelf, Tool, instantiate};
 use super::striped::StripedRows;
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::windows::path::has;
 
 pub const NAME: &str = "game_moderation_visits";
 const VIEW: &str = "roomvisits_frame";
 const LIST: &str = "visits_list";
-const CLOSE: &str = "header_button_close";
 const ROW_PREFIX: &str = "visit_";
 const ROOM: &str = "room_name_txt";
 const ENTER: &str = "view_room_txt";
@@ -119,7 +119,7 @@ impl Visits {
 
     fn click(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(click) = self.shelf.handle(&ctx.state.ui, event) else { return };
-        if has(&click.path, CLOSE) {
+        if has(&click.path, CLOSE_BUTTON) {
             return self.shelf.remove(click.index);
         }
         let Some(window) = self.shelf.get(click.index) else { return };

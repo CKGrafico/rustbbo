@@ -16,6 +16,7 @@ use crate::host::Boot;
 use crate::content::layouts::MarketplaceLayouts;
 use crate::content::localization::fill;
 use crate::search::spelling;
+use crate::windows::path::has;
 
 pub const ROOT: &str = "marketPlaceWidget";
 pub const LIST: &str = "offer_list";
@@ -227,7 +228,7 @@ impl PublicWidget {
     }
 
     pub fn click(&mut self, window: &mut Window, layouts: &MarketplaceLayouts, texts: &Variables, path: &[String]) -> Action {
-        let has = |name: &str| path.iter().any(|p| p == name);
+        let has = |name: &str| has(path, name);
         if let Some(i) = row_index(path) {
             let Some(&offer_id) = self.shown.get(i) else { return Action::None };
             if has("buy_button") {
@@ -278,7 +279,7 @@ impl PublicWidget {
     }
 
     pub fn more(&self, path: &[String], offers: &[MarketOffer]) -> Option<MarketOffer> {
-        if !path.iter().any(|p| p == "more_button") {
+        if !has(path, "more_button") {
             return None;
         }
         let id = self.shown.get(row_index(path)?)?;

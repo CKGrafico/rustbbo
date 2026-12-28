@@ -1,5 +1,5 @@
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::offer::MarketOffer;
 use super::{Env, row};
@@ -31,7 +31,7 @@ pub enum Answer {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().rev().find_map(|p| match p.as_str() {
         "buy_button" => Some(Answer::Buy),
-        "cancel_button" | "header_button_close" => Some(Answer::Cancel),
+        "cancel_button" | CLOSE_BUTTON => Some(Answer::Cancel),
         "spending_disclaimer" => Some(Answer::Disclaimer),
         _ => None,
     })
@@ -109,6 +109,6 @@ mod tests {
         let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["frame", "buy_button"])), Some(Answer::Buy));
         assert_eq!(classify(&path(&["frame", "disclaimer", "spending_disclaimer"])), Some(Answer::Disclaimer));
-        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["frame", CLOSE_BUTTON])), Some(Answer::Cancel));
     }
 }

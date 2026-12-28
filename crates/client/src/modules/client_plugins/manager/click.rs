@@ -1,3 +1,5 @@
+use ui::window::CLOSE_BUTTON;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
     Close,
@@ -41,7 +43,7 @@ pub enum Click {
 impl Click {
     pub fn name(&self) -> String {
         match self {
-            Self::Close => "header_button_close".into(),
+            Self::Close => CLOSE_BUTTON.into(),
             Self::Back => "back".into(),
             Self::Installed => "page_installed".into(),
             Self::Discover => "page_discover".into(),

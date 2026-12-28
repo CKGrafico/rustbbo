@@ -12,7 +12,7 @@ use crate::host::{Ctx, Event, State};
 use crate::imaging::turning::{LOADING, LOADING_SPEED, STAR, STAR_SPEED, Turning};
 use crate::session::activity_points::EMERALD;
 use crate::session::wallet::Shortage;
-use crate::windows::view_panel::has;
+use crate::windows::path::has;
 
 pub const CONTAINER: &str = "shopContainer";
 const CONTENT: &str = "collection_content";

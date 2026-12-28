@@ -5,7 +5,6 @@ use super::{Inventory, NAME};
 use crate::host::{ConfirmAction, Ctx, Event, ToolbarIcon};
 use crate::modules::game_sound::MusicEvent;
 
-
 impl Inventory {
     pub(super) fn event_received(&mut self, ctx: &mut Ctx, event: &Event) {
         self.trading.scam.event(ctx, event);

@@ -337,14 +337,11 @@ impl Issues {
     fn browser_input(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(browser) = self.browser.as_mut().filter(|_| self.browsing) else { return };
         let window = &mut browser.window;
-        match *event {
-            Event::Click { x, y } => {
-                let path = panel::clicked(window, &ctx.state.ui, x as i32, y as i32);
-                if let Some(click) = path.and_then(|path| browser::classify(&path)) {
-                    self.click_browser(ctx, click);
-                }
+        if let Event::Click { x, y } = *event {
+            let path = panel::clicked(window, &ctx.state.ui, x as i32, y as i32);
+            if let Some(click) = path.and_then(|path| browser::classify(&path)) {
+                self.click_browser(ctx, click);
             }
-            _ => {}
         }
     }
 

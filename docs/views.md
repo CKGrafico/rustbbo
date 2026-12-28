@@ -127,7 +127,7 @@ view only places the widget.
 | `params` | the reference's behaviour flags by name: `input_event_processor`, `relative_horizontal_scale_strech`, `on_resize_align_center`… (a value with no name is written in hex, `0x4000`). Without `params`, named elements and windows get `input_event_processor` |
 | `hidden` | not visible |
 | `disabled` | disabled state |
-| `draggable` | on `ui-window`: can be dragged by its title |
+| `draggable` | on `ui-window`: can be dragged by its title; the window engine moves it, the module writes nothing |
 | `title` | on `ui-window`: the window title; on any other element: its tooltip |
 | `value` | the text of an `input` |
 | `caption` | text that must keep line breaks or repeated spaces (written with `&#10;`) |
@@ -277,6 +277,20 @@ footer {
 
 Text without a fixed size is measured with the client's own text renderer, and skinned widgets get their content
 insets from their control.
+
+### What a window does by itself
+
+The window engine (`crates/ui/src/window`) does everything a window does with the pointer: it is dragged and scaled, its
+lists follow the wheel and their scrollbar, and what is under the pointer is lit and pressed. It reads what each element
+allows from its `params`, and works the same for a normal window, a popup and a modal one. A module never writes it again:
+it only says what a click means, with the path of names that `Window::hit` or `windows::panel::clicked` give.
+
+- `windows::path::{has, is_close}` ask whether a click went through an element, or through the close button.
+- `Window::is_moving` and `Window::take_move` tell a module that has something beside its window (a list, a bubble) to close
+  it or to move it too.
+- `WindowPainter::dressed_when_lit` paints again what depends on the element that is lit, such as the buttons of a menu.
+- A module that does something more with the wheel calls `scroll_at` itself, or `Frame::keep_the_wheel` when nothing has to
+  scroll.
 
 ## 10. The converter
 

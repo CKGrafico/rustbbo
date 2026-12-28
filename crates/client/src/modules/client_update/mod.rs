@@ -10,7 +10,7 @@ mod views;
 mod workshop;
 
 use framework::{Manifest, Module, ModuleDef};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use self::dialogs::{Place, Writer};
 use self::machine::Prompt;
@@ -59,7 +59,7 @@ fn open(state: &mut State, prompt: Prompt) -> Option<Shown> {
     let dialog = writer.write(&prompt);
     let mut window = state.views.window(dialog.view, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &dialog.captions)?;
     if prompt == Prompt::Working {
-        window.show("header_button_close", false);
+        window.show(CLOSE_BUTTON, false);
     }
     Some(Shown { prompt, window, place: dialog.place(), screen: (0, 0), percent: None })
 }

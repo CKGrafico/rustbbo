@@ -7,6 +7,7 @@ use ui::window::{Frame as Desktop, Window};
 use crate::host::{Ctx, Event, Frame, State};
 use crate::imaging::furni_image::FurniImages;
 use crate::imaging::image_box;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, text_height};
 
 const VIEW: &str = "worn_collectible_cards";
@@ -46,7 +47,7 @@ impl Trigger {
     }
 
     fn at(path: &[String]) -> Option<Self> {
-        Self::ALL.into_iter().find(|trigger| path.iter().any(|name| name == trigger.node()))
+        Self::ALL.into_iter().find(|trigger| has(path, trigger.node()))
     }
 }
 

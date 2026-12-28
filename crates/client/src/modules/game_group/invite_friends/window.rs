@@ -3,7 +3,7 @@ use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::Friend;
 use render::Quad;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::ledger::{InviteState, Ledger};
 use crate::content::localization::fill;
@@ -41,7 +41,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     let row = path.iter().find_map(|part| part.strip_prefix(ROW_PREFIX)?.parse().ok());
     path.iter().rev().find_map(|part| {
         Some(match part.as_str() {
-            "header_button_close" => Click::Close,
+            CLOSE_BUTTON => Click::Close,
             INPUT => Click::Search,
             PREVIOUS => Click::Previous,
             NEXT => Click::Next,

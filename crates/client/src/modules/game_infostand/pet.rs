@@ -11,6 +11,7 @@ use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
 use crate::modules::game_avatar::moving;
 use crate::modules::game_pet::PetRequest;
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const UPDATE_INTERVAL: f64 = 3.0;
 const MONSTERPLANT: i32 = 16;
@@ -229,7 +230,7 @@ impl PetStand {
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
         let Some(id) = self.info.as_ref().map(|i| i.pet_id) else { return };
-        let has = |name: &str| path.iter().any(|p| p == name);
+        let has = |name: &str| has(&path, name);
         if has(CLOSE) {
             self.close();
             ctx.emit(Event::Pet(PetRequest::CancelRename));

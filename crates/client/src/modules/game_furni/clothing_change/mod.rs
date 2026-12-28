@@ -1,6 +1,7 @@
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
+use ui::window::CLOSE_BUTTON;
 
 use super::dialog::Dialog;
 use super::widget::FurniWidget;
@@ -44,7 +45,7 @@ fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "Boy" => Some(Click::Wear(Gender::Male)),
         "Girl" => Some(Click::Wear(Gender::Female)),
-        "header_button_close" | "close" | "close_btn" => Some(Click::Close),
+        CLOSE_BUTTON | "close" | "close_btn" => Some(Click::Close),
         _ => None,
     })
 }
@@ -118,7 +119,7 @@ mod tests {
     fn the_buttons_choose_whose_clothes_are_edited() {
         let path = |name: &str| vec!["".to_string(), name.to_string()];
         assert_eq!(classify(&path("Girl")), Some(Click::Wear(Gender::Female)));
-        assert_eq!(classify(&path("header_button_close")), Some(Click::Close));
+        assert_eq!(classify(&path(CLOSE_BUTTON)), Some(Click::Close));
         assert_eq!(classify(&path("")), None);
     }
 }

@@ -10,7 +10,8 @@ use crate::collectibles::names::{item_name, product_type};
 use crate::collectibles::preview::{ProductPreview, icon};
 use crate::content::dates;
 use crate::host::{Ctx, State};
-use crate::windows::view_panel::{friendly, has};
+use crate::windows::path::has;
+use crate::windows::view_panel::friendly;
 
 pub const CLAIM_BUTTON: &str = "claim_button";
 const PREVIEW_SLOT: &str = "collection_preview";

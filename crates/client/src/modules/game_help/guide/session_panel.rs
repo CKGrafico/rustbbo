@@ -1,5 +1,6 @@
 use avatar::compose::{Portrait, Scale};
 use avatar::figure::parse_figure;
+use ui::window::CLOSE_BUTTON;
 
 use super::super::panel::{Layer, Panel};
 use super::chat::{FACES, Speaker};
@@ -11,7 +12,6 @@ use crate::imaging::portrait::Faces;
 use crate::widgets::chat_bubble::Side;
 use crate::widgets::input::InputField;
 
-const CLOSE_BUTTON: &str = "header_button_close";
 const SOUTH_EAST: u8 = 3;
 const SOUTH_WEST: u8 = 5;
 

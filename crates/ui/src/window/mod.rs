@@ -28,7 +28,7 @@ mod typing;
 pub use tree::{Print, Tree};
 pub use typing::Caret;
 
-const CLOSE_BUTTON: &str = "header_button_close";
+pub const CLOSE_BUTTON: &str = "header_button_close";
 const CLOSE_TAG: &str = "close";
 const BUTTONS: [&str; 6] = ["button", "button_thick", "button_group_left", "button_group_center", "button_group_right", "tooltip"];
 

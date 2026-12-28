@@ -3,7 +3,7 @@ use ui::window::Window;
 
 use crate::content::UiContent;
 use crate::host::State;
-use crate::windows::dialog::named;
+use crate::windows::path::has;
 
 const FOLDED_HEIGHT: i32 = 33;
 const CONTENT: [&str; 2] = ["content_itemlist", "promo_img"];
@@ -25,7 +25,7 @@ impl Foldable {
     }
 
     pub fn click(&mut self, path: &[String]) {
-        if SWITCHES.iter().any(|name| named(path, name)) {
+        if SWITCHES.iter().any(|name| has(path, name)) {
             self.toggle();
         }
     }

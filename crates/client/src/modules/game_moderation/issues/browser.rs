@@ -1,14 +1,15 @@
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
-use super::super::look::{Look, caption, has, numbered};
+use super::super::look::{Look, caption, numbered};
 use super::book::{Holder, IssueBook};
 use super::bundle::Bundle;
 use super::icons::Icons;
 use super::names;
 use crate::windows::lazy_list::LazyList;
+use crate::windows::path::has;
 
 pub const VIEW: &str = "issue_browser";
 const TABS: &str = "tab_context";
@@ -73,7 +74,7 @@ pub fn classify(path: &[String]) -> Option<BrowserClick> {
         return Some(BrowserClick::Tab(tab));
     }
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(BrowserClick::Close),
+        CLOSE_BUTTON => Some(BrowserClick::Close),
         "auto_pick" => Some(BrowserClick::PickNext),
         "release_all" => Some(BrowserClick::ReleaseAll),
         _ => None,

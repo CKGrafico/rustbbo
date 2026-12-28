@@ -5,8 +5,9 @@ use proto::wire::Reader;
 use ui::window::{Context, Window};
 
 use crate::host::{Client, Ctx, Event, Focus, Frame};
-use crate::windows::dialog::{Caret, Dialog, named, show_input};
-use crate::windows::{WindowPainter, autosize, panel};
+use crate::windows::dialog::{Caret, Dialog, show_input};
+use crate::windows::path::{has, is_close};
+use crate::windows::{WindowPainter, autosize};
 
 const NAME: &str = "game_navigator_password";
 const VIEW: &str = "password_input";
@@ -87,11 +88,11 @@ impl Module<Client> for RoomPassword {
         }
         let Some(dialog) = self.dialog.as_mut().filter(|dialog| dialog.window.visible) else { return };
         let Some(path) = dialog.handle(&ctx.state.ui, event) else { return };
-        if named(&path, "try") {
+        if has(&path, "try") {
             self.enter(ctx);
-        } else if named(&path, "cancel_region") || panel::is_close(&path) {
+        } else if has(&path, "cancel_region") || is_close(&path) {
             self.close(ctx);
-        } else if named(&path, FIELD) {
+        } else if has(&path, FIELD) {
             ctx.state.focus = Some(Focus::new(NAME, FIELD, self.typed.as_str()));
         }
     }

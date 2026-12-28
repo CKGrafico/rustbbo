@@ -10,7 +10,8 @@ use crate::engine::assets::{AssetStore, Decoded};
 use crate::engine::options::RoomLighting;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::session::notification::LIGHT_SETTINGS_LINK;
-use crate::windows::view_panel::{Panel, has, is_close};
+use crate::windows::path::{has, is_close};
+use crate::windows::view_panel::Panel;
 
 const VIEW: &str = "new_lights";
 const MORE: &str = "more";

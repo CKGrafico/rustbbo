@@ -14,7 +14,8 @@ use super::summary::Summary;
 use crate::content::localization::Params;
 use crate::host::{Ctx, Event};
 use crate::windows::lists;
-use crate::windows::panel::{clicked, has, is_close};
+use crate::windows::panel::clicked;
+use crate::windows::path::{has, is_close};
 
 const VIEW: &str = "plugin_question";
 const BODY: &str = "plugin_asks";
@@ -26,14 +27,8 @@ const MOST_NEWS: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
-    Install {
-        id: String,
-        wants: Wants,
-    },
-    Accept {
-        id: String,
-        wants: Wants,
-    },
+    Install { id: String, wants: Wants },
+    Accept { id: String, wants: Wants },
     Remove(String),
     Add,
 }
@@ -223,9 +218,8 @@ impl Question {
 
 impl Question {
     pub fn event(&mut self, ctx: &Ctx, event: &Event) -> Option<Answer> {
-        match *event {
-            Event::Click { x, y } => return answer(&clicked(&self.window, &ctx.state.ui, x as i32, y as i32)?),
-            _ => {}
+        if let Event::Click { x, y } = *event {
+            return answer(&clicked(&self.window, &ctx.state.ui, x as i32, y as i32)?);
         }
         None
     }

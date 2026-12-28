@@ -27,6 +27,7 @@ use crate::modules::game_furni::widget::FurniWidget;
 use crate::modules::game_furni::{PhotoIcon, actions};
 use crate::session::rent::{RentOrder, RentRequest, RentedItem};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 use crate::wired::access::inspect_furni_link;
 
 const TEXT_SPACER: i32 = 5;
@@ -134,7 +135,7 @@ impl FurniStand {
             Event::PresentOpening { furni_id } if self.target == Some(Target::Furni(furni_id)) => self.close(),
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
-                    let over = w.hit(x as i32, y as i32).is_some_and(|p| p.iter().any(|n| n == OWNER_REGION));
+                    let over = w.hit(x as i32, y as i32).is_some_and(|p| has(&p, OWNER_REGION));
                     if let Some(link) = w.node_mut(OWNER_LINK) {
                         link.style = if over { OWNER_LINK_OVER } else { OWNER_LINK_OUT };
                     }
@@ -146,7 +147,7 @@ impl FurniStand {
                     return;
                 }
                 let Some(path) = window.hit(x as i32, y as i32) else { return };
-                if path.iter().any(|p| p == OWNER_REGION) {
+                if has(&path, OWNER_REGION) {
                     open_owner(ctx, self.offers, self.kind);
                     return;
                 }
@@ -157,7 +158,7 @@ impl FurniStand {
                 }
                 let purchase = path.iter().rev().find(|p| PURCHASE.contains(&p.as_str()));
                 match purchase.or(path.last()).map(String::as_str) {
-                    Some("") if path.iter().any(|p| p == "info_border") => self.close(),
+                    Some("") if has(&path, "info_border") => self.close(),
                     Some(button) => {
                         let button = button.to_string();
                         self.act(ctx, &button);

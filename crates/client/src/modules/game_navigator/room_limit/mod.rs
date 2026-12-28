@@ -8,8 +8,9 @@ use ui::window::{Context, Window};
 use crate::content::localization::fill;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::club;
-use crate::windows::dialog::{Dialog, named};
-use crate::windows::{WindowPainter, autosize, panel};
+use crate::windows::dialog::Dialog;
+use crate::windows::path::{has, is_close};
+use crate::windows::{WindowPainter, autosize};
 
 const VIEW: &str = "nav_promo_alert";
 const TITLE: &str = "navigator.createroom.error";
@@ -60,10 +61,10 @@ impl Module<Client> for RoomLimit {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(path) = self.alert.as_mut().and_then(|alert| alert.handle(&ctx.state.ui, event)) else { return };
-        if named(&path, "promo_container") {
+        if has(&path, "promo_container") {
             ctx.emit(club::open_center());
             self.alert = None;
-        } else if named(&path, "ok") || panel::is_close(&path) {
+        } else if has(&path, "ok") || is_close(&path) {
             self.alert = None;
         }
     }

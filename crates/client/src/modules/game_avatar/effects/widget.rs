@@ -4,6 +4,7 @@ use ui::window::Window;
 use super::row::{RowView, row_kind};
 use crate::modules::game_avatar::avatar_effects::{AvatarEffects, Effect};
 use crate::content::layouts::EffectsLayouts;
+use crate::windows::path::has;
 
 const LIST: &str = "list";
 const ITEMLIST: &str = "_ITEMLIST";
@@ -100,7 +101,7 @@ impl EffectsWidget {
 
     pub fn click(&self, effects: &AvatarEffects, x: i32, y: i32) -> Option<Click> {
         let path = self.window.hit(x, y)?;
-        if path.iter().any(|p| p == "close") {
+        if has(&path, "close") {
             return Some(Click::Close);
         }
         let kind = row_kind(&path)?;

@@ -1,5 +1,5 @@
 use proto::messages::{ModMessage, NO_TOPIC, Sanctioned};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::actions::{NO_MESSAGE, warn};
 use super::super::event::{Anchor, Recipient};
@@ -39,7 +39,7 @@ pub struct Messages {
 fn classify(path: &[String]) -> Option<MessageClick> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" => MessageClick::Close,
+            CLOSE_BUTTON => MessageClick::Close,
             TEMPLATES => MessageClick::Templates,
             MESSAGE => MessageClick::Message,
             "send_message_but" => MessageClick::Send,

@@ -7,7 +7,8 @@ use super::board::{Board, Outcome};
 use super::markup;
 use crate::host::{Ctx, Event, Frame};
 use crate::modules::client_plugins::cover::Cover;
-use crate::windows::view_panel::{Panel, is_close};
+use crate::windows::path::is_close;
+use crate::windows::view_panel::Panel;
 
 const WIDTH: i32 = 340;
 const FIELD: u32 = 1;

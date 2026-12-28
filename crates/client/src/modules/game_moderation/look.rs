@@ -22,10 +22,6 @@ impl Look<'_> {
     }
 }
 
-pub fn has(path: &[String], name: &str) -> bool {
-    path.iter().any(|part| part == name)
-}
-
 pub fn numbered(path: &[String], prefix: &str) -> Option<usize> {
     path.iter().find_map(|part| part.strip_prefix(prefix)?.parse().ok())
 }

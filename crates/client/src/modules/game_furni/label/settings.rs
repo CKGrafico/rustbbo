@@ -1,6 +1,6 @@
 use assets::gamedata::Variables;
 use proto::messages::{FurnitureLabel, LABEL_VISIBILITY_EVERYONE, LABEL_VISIBILITY_WIRED_INSPECTORS};
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::content::UiContent;
 use crate::windows::dropdown::{self, DropPopup, Menus};
@@ -119,7 +119,7 @@ impl LabelSettings {
             return Click::Menu(menu);
         }
         match path.last().map(String::as_str) {
-            Some("header_button_close" | "cancel_button") => Click::Close,
+            Some(CLOSE_BUTTON | "cancel_button") => Click::Close,
             Some("save_button") => Click::Save(self.saved()),
             Some(ALWAYS_OPEN) if self.everyone() => {
                 self.always_open = !self.always_open;

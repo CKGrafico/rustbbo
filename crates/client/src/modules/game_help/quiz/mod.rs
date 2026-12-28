@@ -9,9 +9,10 @@ use ui::layout::Node;
 use ui::skin::State as Look;
 
 use self::round::Round;
-use super::panel::{Layer, Panel, has, is_close};
+use super::panel::{Layer, Panel};
 use crate::content::localization::fill;
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::windows::path::{has, is_close};
 
 const VIEW: &str = "way_quiz";
 const ANSWER: &str = "answer_";

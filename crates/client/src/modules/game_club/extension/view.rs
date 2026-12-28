@@ -2,7 +2,7 @@ use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::ClubExtendOffer;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
@@ -36,7 +36,7 @@ pub enum Click {
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "buy_now_button" => Some(Click::Buy),
-        "header_button_close" | LATER_REGION => Some(Click::Later),
+        CLOSE_BUTTON | LATER_REGION => Some(Click::Later),
         _ => None,
     })
 }
@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn closing_and_later_dismiss_the_offer() {
         let path = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
-        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Click::Later));
+        assert_eq!(classify(&path(&["frame", CLOSE_BUTTON])), Some(Click::Later));
         assert_eq!(classify(&path(&["frame", "maybe_later_region", "maybe_later_link"])), Some(Click::Later));
         assert_eq!(classify(&path(&["frame", "buy_now_button"])), Some(Click::Buy));
         assert_eq!(classify(&path(&["frame"])), None);

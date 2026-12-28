@@ -1,5 +1,7 @@
 use super::super::model::TabId;
 use super::rows::RELATIONSHIP_REGION;
+use crate::windows::path::has;
+use ui::window::CLOSE_BUTTON;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -42,7 +44,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     let last = path.last()?.as_str();
     let row = |prefix: &str| path.iter().rev().find_map(|p| id_after(p, prefix));
     if let Some(tab) = path.iter().find_map(|p| id_after(p, "flt_")).and_then(TabId::from_index)
-        && path.iter().any(|p| p == "header")
+        && has(path, "header")
     {
         return Some(Click::Tab(tab));
     }
@@ -76,7 +78,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
         });
     }
     Some(match last {
-        "header_button_close" => Click::Close,
+        CLOSE_BUTTON => Click::Close,
         "button_open_minimail" => Click::Minimail,
         "button_open_homepage" => Click::Home,
         "button_room_invite" => Click::Invite,
@@ -96,7 +98,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
 pub fn tooltip(path: &[String]) -> Option<String> {
     let last = path.last()?.as_str();
     if let Some(tab) = path.iter().find_map(|p| id_after(p, "flt_"))
-        && path.iter().any(|p| p == "header")
+        && has(path, "header")
     {
         return Some(format!("${{friendlist.tip.tab.{tab}}}"));
     }
@@ -140,6 +142,6 @@ mod tests {
         assert_eq!(classify(&path(&["w", "list_content", "request_4", "reject"])), Some(Click::Decline(4)));
         assert_eq!(classify(&path(&["w", "list_content", "hit_9", "ask_for_friend"])), Some(Click::AskFriend(9)));
         assert_eq!(classify(&path(&["w", "tab_footer", "border", "button_remove_friend"])), Some(Click::Remove));
-        assert_eq!(classify(&path(&["w", "titlebar", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["w", "titlebar", CLOSE_BUTTON])), Some(Click::Close));
     }
 }

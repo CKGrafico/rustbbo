@@ -11,7 +11,7 @@ use self::engraving::Engraving;
 use super::widget::FurniWidget;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::is_close;
 
 const NAME: &str = "game_furni_friend_furni";
 
@@ -79,7 +79,7 @@ impl Module<Client> for FriendFurni {
             answer(ctx, &confirm, decision);
         }
         let clicked = self.engraving.as_mut().and_then(|engraving| engraving.dialog.clicked(&ctx.state.ui, event));
-        if clicked.is_some_and(|path| named(&path, "header_button_close")) {
+        if clicked.is_some_and(|path| is_close(&path)) {
             self.engraving = None;
         }
     }

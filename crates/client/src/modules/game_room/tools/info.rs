@@ -5,6 +5,7 @@ use ui::window::Window;
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
+use crate::windows::path::has;
 
 pub const VIEW: &str = "room_tools_info";
 pub const ENABLED: &str = "room.enter.info.enabled";
@@ -145,7 +146,7 @@ impl RoomInfo {
 
     fn tag_at(&self, x: i32, y: i32) -> Option<usize> {
         let path = self.window.hit(x, y)?;
-        TAGS.iter().position(|nodes| path.iter().any(|name| name == nodes.region))
+        TAGS.iter().position(|nodes| has(&path, nodes.region))
     }
 
     pub fn hover(&mut self, over: bool, x: i32, y: i32) {

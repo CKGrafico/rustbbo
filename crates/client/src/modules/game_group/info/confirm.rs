@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 const DESCRIPTION: &str = "DESCRIPTION";
 
@@ -18,7 +18,7 @@ pub enum Answer {
 pub fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|p| match p.as_str() {
         "_alert_button_ok" => Some(Answer::Ok),
-        "_alert_button_cancel" | "header_button_close" => Some(Answer::Cancel),
+        "_alert_button_cancel" | CLOSE_BUTTON => Some(Answer::Cancel),
         _ => None,
     })
 }

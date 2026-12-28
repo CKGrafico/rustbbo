@@ -1,5 +1,5 @@
 use assets::gamedata::Variables;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::scene::area_selection::Area;
 use crate::content::UiContent;
@@ -133,7 +133,7 @@ impl AreaHideWindow {
     pub fn click(&mut self, path: &[String]) -> Click {
         let on = self.data.on;
         let click = match path.last().map(String::as_str) {
-            Some("header_button_close") => Click::Close,
+            Some(CLOSE_BUTTON) => Click::Close,
             Some(ON_OFF) => Click::Toggle,
             Some(SELECT) if !on && self.selection_active && !self.selecting => {
                 self.selecting = true;

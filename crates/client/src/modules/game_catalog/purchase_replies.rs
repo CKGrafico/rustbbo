@@ -1,5 +1,6 @@
 use proto::messages::parse_not_enough_balance;
 use proto::wire::Reader;
+use ui::window::CLOSE_BUTTON;
 
 use super::confirm::IMAGE_SLOT;
 use super::product::alert;
@@ -85,7 +86,7 @@ impl Catalog {
         self.release_purchase(ctx);
         if let Some(g) = self.gift.as_mut() {
             g.enable_give(true);
-            g.window.enable("header_button_close", true);
+            g.window.enable(CLOSE_BUTTON, true);
         }
     }
 }

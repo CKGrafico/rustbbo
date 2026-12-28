@@ -33,6 +33,7 @@ use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay::Overlays;
 use self::page_texts::PageTexts;
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::{has, is_close};
 
 const NORMAL_FRAME: u32 = 0x418DB0;
 const NORMAL_HEADER_BORDER: u32 = 0x376275;
@@ -92,17 +93,17 @@ fn index_in(path: &[String], prefix: &str) -> Option<usize> {
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
-    if path.iter().any(|p| p == "header_button_close") {
+    if is_close(path) {
         return Some(Click::Close);
     }
-    if path.iter().any(|p| p == "buy_button") {
+    if has(path, "buy_button") {
         return Some(Click::Buy);
     }
-    if path.iter().any(|p| p == "gift_button") {
+    if has(path, "gift_button") {
         return Some(Click::Gift);
     }
     for (name, click) in [(PREVIEW_ACTION, Click::PreviewAction), (PREVIEW_ZOOM, Click::PreviewZoom), ("place_one", Click::PlaceOne), ("place_many", Click::PlaceMany), ("try_button", Click::TryBuilder)] {
-        if path.iter().any(|p| p == name) {
+        if has(path, name) {
             return Some(click);
         }
     }
@@ -112,28 +113,28 @@ pub fn classify(path: &[String]) -> Option<Click> {
     if let Some(i) = index_in(path, builder::BUY_PREFIX) {
         return Some(Click::BuilderBuy(i));
     }
-    if path.iter().any(|p| p == "start_guild_purchase") {
+    if has(path, "start_guild_purchase") {
         return Some(Click::StartGuildPurchase);
     }
-    if path.iter().any(|p| p == "clear_search_button") {
+    if has(path, "clear_search_button") {
         return Some(Click::ClearSearch);
     }
-    if path.iter().any(|p| p == "search.input") {
+    if has(path, "search.input") {
         return Some(Click::SearchField);
     }
-    if path.iter().any(|p| p == "voucher_code") {
+    if has(path, "voucher_code") {
         return Some(Click::VoucherField);
     }
-    if path.iter().any(|p| p == "redeem") {
+    if has(path, "redeem") {
         return Some(Click::Redeem);
     }
-    if path.iter().any(|p| p == QUANTITY_INPUT) {
+    if has(path, QUANTITY_INPUT) {
         return Some(Click::Quantity);
     }
-    if path.iter().any(|p| p == songs::LISTEN) {
+    if has(path, songs::LISTEN) {
         return Some(Click::Listen);
     }
-    if path.iter().any(|p| p == INSCRIPTION) {
+    if has(path, INSCRIPTION) {
         return Some(Click::Inscription);
     }
     if let Some(next) = path.iter().find_map(|p| MODEL_BUTTONS.iter().position(|b| b == p)) {

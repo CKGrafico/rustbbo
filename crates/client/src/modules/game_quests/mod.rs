@@ -33,6 +33,7 @@ use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, Progression
 use crate::session::notification::HelpRequest;
 use crate::session::welcome::{Anchor, Side, WelcomePrompt};
 use crate::windows::panel;
+use crate::windows::path::{has, is_close};
 use crate::windows::{self, WindowPainter};
 
 const HOTEL_VIEW: &str = "hotel_view";
@@ -72,7 +73,8 @@ pub struct Quests {
 }
 
 impl ModuleDef<Client> for Quests {
-    const MANIFEST: Manifest = Manifest::new("game_quests").views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new("game_quests")
+        .views(views::VIEWS)
         .describe("Quest list, details, in-room tracker and completion dialog")
         .autoload(41)
         .layer(110)
@@ -232,7 +234,7 @@ impl Quests {
         }
         let quest = self.trackers.iter().find_map(|(_, t)| {
             let path = t.window.as_ref().and_then(|w| panel::clicked(w, &ctx.state.ui, x, y))?;
-            panel::has(&path, MORE_INFO_REGION).then(|| t.quest().cloned()).flatten()
+            has(&path, MORE_INFO_REGION).then(|| t.quest().cloned()).flatten()
         });
         if let Some(q) = quest {
             self.show_details(ctx, q);
@@ -242,15 +244,15 @@ impl Quests {
     fn click_completed(&mut self, ctx: &mut Ctx, path: &[String]) {
         let Some(boot) = boot(ctx) else { return };
         let locale = Locale::new(&boot.gamedata);
-        if panel::is_close(path) || panel::has(path, NEXT) {
+        if is_close(path) || has(path, NEXT) {
             self.completed.close();
             self.details.open_for_next_quest = locale.flag(SHOW_DETAILS_FOR_NEXT_QUEST);
             ctx.send("OpenQuestTracker", |_| {});
-        } else if panel::has(path, MORE) {
+        } else if has(path, MORE) {
             self.completed.close();
             self.list.set_open_on_quests_event();
             self.request_quests(ctx);
-        } else if panel::has(path, CATALOG_LINK)
+        } else if has(path, CATALOG_LINK)
             && let Some(q) = self.completed.quest.clone()
         {
             Self::open_catalog(ctx, &q);

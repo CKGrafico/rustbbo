@@ -6,6 +6,7 @@ use ui::window::{Context, Window};
 use super::super::variables::{TYPE_CUSTOM, TYPE_DYNAMIC, TYPE_INTERNAL};
 use super::tree::{TreeNode, tree};
 use super::{ILLUMINA_STYLE, INPUT, Listed, PickerEvent, Tab, VariablePicker};
+use crate::windows::path::has;
 
 const TYPE_REFERENCE: i32 = 2;
 const MAX_LIST_HEIGHT: i32 = 300;
@@ -326,7 +327,7 @@ impl VariablePicker {
             self.rebuild_popup(texts);
             return vec![PickerEvent::Focus(self.text.clone())];
         }
-        if path.iter().any(|p| p == "cancel_search") {
+        if has(&path, "cancel_search") {
             self.text.clear();
             let changed = self.select(None);
             let focus = if self.below { self.expand_below(self.anchor, texts) } else { self.expand(self.anchor, texts) };

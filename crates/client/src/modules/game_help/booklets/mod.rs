@@ -4,11 +4,12 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::GetQuizQuestions;
 use proto::wire::Reader;
 
-use super::panel::{Layer, Panel, has, is_close};
+use super::panel::{Layer, Panel};
 use super::track_event;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::session::notification::HelpRequest;
 use crate::widgets::progress_indicator;
+use crate::windows::path::{has, is_close};
 
 const PAGE_WIDGET: &str = "page_widget";
 const PAGE_COUNT: &str = "help.habboway.page.count";
@@ -226,6 +227,8 @@ impl Module<Client> for Booklets {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::*;
 
     #[test]
@@ -233,7 +236,7 @@ mod tests {
         let path = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
         assert_eq!(classify(&path(&["", "page_container", "next_button"])), Some(Click::Next));
         assert_eq!(classify(&path(&["", "final_page", "back_button"])), Some(Click::Previous));
-        assert_eq!(classify(&path(&["", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["", CLOSE_BUTTON])), Some(Click::Close));
         assert_eq!(classify(&path(&["", "page_container"])), None);
     }
 }

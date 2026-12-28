@@ -16,6 +16,7 @@ use crate::search::fuzzy::{Query, keep_best};
 use crate::host::{AlertKind, ConfirmAction, Ctx};
 use crate::content::layouts::MarketplaceLayouts;
 use crate::modules::game_catalog::product::alert;
+use crate::windows::path::has;
 
 const HOLDER: &str = "marketPlacePrivateWidget";
 const LIST: &str = "offers";
@@ -364,7 +365,7 @@ impl PrivateWidget {
     }
 
     pub fn click(&self, window: &Window, path: &[String]) -> Action {
-        let has = |name: &str| path.iter().any(|p| p == name);
+        let has = |name: &str| has(path, name);
         if row_id(path).is_some() {
             return Action::None;
         }
@@ -400,7 +401,7 @@ impl PrivateWidget {
     }
 
     pub fn clicked(&mut self, ctx: &mut Ctx, window: &mut Window, path: &[String]) -> Option<MarketOffer> {
-        let has = |name: &str| path.iter().any(|p| p == name);
+        let has = |name: &str| has(path, name);
         if has("refresh") {
             self.request(ctx, window);
             return None;

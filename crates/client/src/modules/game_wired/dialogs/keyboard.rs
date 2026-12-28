@@ -7,6 +7,7 @@ use ui::window::{Context, Window};
 use super::keyboard_layout::{self as layout, ARROWS, CHAT_KEY, ROWS, WASD};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
+use crate::windows::path::has;
 
 const KEY_WIDTH: i32 = 34;
 const KEY_HEIGHT: i32 = 30;
@@ -269,7 +270,7 @@ impl Keyboard {
     }
 
     pub fn clicked(&self, path: &[String]) -> Option<Click> {
-        if path.iter().any(|p| p == TRANSPARENCY) {
+        if has(path, TRANSPARENCY) {
             return Some(Click::Transparency);
         }
         path.iter().find_map(|p| p.strip_prefix(KEY_PREFIX)).and_then(|c| c.parse().ok()).map(Click::Key)

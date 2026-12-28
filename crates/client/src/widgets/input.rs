@@ -2,6 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use crate::host::{Focus, State};
+use crate::windows::path::has;
 
 pub const TYPE: &str = "illumina_input";
 const EMPTY_MESSAGE: &str = "illumina_input:empty_message";
@@ -88,7 +89,7 @@ impl InputField {
     }
 
     pub fn submits(&self, path: &[String]) -> bool {
-        path.iter().any(|name| name == SUBMIT)
+        has(path, SUBMIT)
     }
 
     pub fn focus(&self, state: &mut State) {

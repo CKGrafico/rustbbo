@@ -8,7 +8,7 @@ use crate::engine::extensions::Extension;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::extension_panel::ExtensionPanel;
 use crate::windows::link_color;
-use crate::windows::view_panel::has;
+use crate::windows::path::has;
 
 const VIEW: &str = "safety_locked_notification";
 const STATUS: &str = "AccountSafetyLockStatusChange";

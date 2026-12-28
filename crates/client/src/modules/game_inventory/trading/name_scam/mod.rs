@@ -4,17 +4,18 @@ use avatar::compose::{Composer, Portrait, Scale};
 use proto::messages::{GetExtendedProfile, UnitKind};
 use render::Quad;
 use ui::skin::State as Look;
+use ui::window::CLOSE_BUTTON;
 
 use super::model::Party;
 use crate::content::localization::fill;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::imaging::likeness::{Cut, Likeness};
+use crate::windows::path::{has, is_close};
 use crate::windows::text_height;
-use crate::windows::view_panel::{Layer, Panel, has, is_close};
+use crate::windows::view_panel::{Layer, Panel};
 
 const VIEW: &str = "inventory_trading_name_scam_warning";
 const CLOSE: &str = "close_button";
-const HEADER_CLOSE: &str = "header_button_close";
 const PROFILE: &str = "open_profile_button";
 const COUNTDOWN: &str = "close_countdown_text";
 const AVATAR: &str = "trader_avatar";
@@ -75,7 +76,7 @@ impl NameScam {
         panel.caption("trader_name_text", other.name.clone());
         section(&mut panel, ROOM_MATCHES, &in_room);
         section(&mut panel, FRIEND_MATCHES, &in_friends);
-        for name in [CLOSE, HEADER_CLOSE] {
+        for name in [CLOSE, CLOSE_BUTTON] {
             panel.window.enable(name, false);
         }
         let unlocks_at = ctx.time() + f64::from(LOCK_SECONDS);
@@ -107,7 +108,7 @@ impl NameScam {
                 let countdown = text(ctx, "inventory.trading.namescam.close_countdown");
                 warning.panel.caption(COUNTDOWN, fill(&countdown, "seconds", &seconds.to_string()));
             }
-            for name in [CLOSE, HEADER_CLOSE] {
+            for name in [CLOSE, CLOSE_BUTTON] {
                 if let Some(button) = warning.panel.window.node_mut(name) {
                     button.state = if locked { Look::Disabled } else { Look::Default };
                 }

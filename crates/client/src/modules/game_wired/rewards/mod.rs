@@ -7,7 +7,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::WiredTransactionSuccess;
 use proto::wire::Reader;
 use render::{DrawList, Quad};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use self::nodes::{NODE_PREFIX, NodeCell};
 use self::store::{MAX_OPEN, Store, cascade, next_index, open_link};
@@ -120,7 +120,7 @@ impl WiredRewards {
 
     fn click(view: &View, x: i32, y: i32) -> Option<Click> {
         let path = view.window.hit(x, y).unwrap_or_default();
-        if path.iter().any(|p| p == view::OK || p == view::CLOSE) {
+        if path.iter().any(|p| p == view::OK || p == CLOSE_BUTTON) {
             return Some(Click::Close);
         }
         if let Some(area) = view.window.rect_of(view::EARNINGS).filter(|a| a.contains(x, y)) {

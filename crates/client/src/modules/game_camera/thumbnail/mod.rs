@@ -4,13 +4,14 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::ThumbnailStatus;
 use proto::wire::Reader;
 use render::Quad;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::picture;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::scene::capture::Finder;
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const LINK: &str = "roomThumbnailCamera/open";
 const VIEW: &str = "viewfinder";
@@ -68,8 +69,8 @@ impl RoomThumbnailCamera {
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(camera) = self.camera.as_mut().filter(|c| c.window.accepts(&ctx.state.ui, x, y)) else { return };
         let path = camera.window.hit(x, y).unwrap_or_default();
-        let clicked = |name: &str| path.iter().any(|p| p == name);
-        if clicked("header_button_close") || (clicked(CANCEL) && camera.stage == Stage::Aiming) {
+        let clicked = |name: &str| has(&path, name);
+        if clicked(CLOSE_BUTTON) || (clicked(CANCEL) && camera.stage == Stage::Aiming) {
             self.camera = None;
         } else if clicked(CAPTURE)
             && camera.stage == Stage::Aiming

@@ -1,5 +1,5 @@
 use proto::messages::NestBreedingSuccess;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::host::State;
 use crate::imaging::pet_image::pet_figure;
@@ -17,7 +17,7 @@ pub struct SuccessDialog {
 }
 
 pub fn closes(path: &[String]) -> bool {
-    path.iter().any(|name| matches!(name.as_str(), "header_button_close" | "button.ok"))
+    path.iter().any(|name| matches!(name.as_str(), CLOSE_BUTTON | "button.ok"))
 }
 
 impl SuccessDialog {

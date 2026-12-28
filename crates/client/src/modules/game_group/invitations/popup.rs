@@ -6,8 +6,9 @@ use ui::window::{Window, WindowId};
 use super::texts::text;
 use crate::host::{Ctx, Frame};
 use crate::imaging::badge_slots::BadgeSlots;
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
 use crate::windows::dropdown::{DropPopup, Menus};
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize, disable_section};
 
 const VIEW: &str = "group_invitation";
@@ -132,13 +133,13 @@ impl InvitationPopup {
             }
         }
         let path = crate::windows::panel::clicked(&self.dialog.window, &ctx.state.ui, x, y)?;
-        let click = if named(&path, "accept") {
+        let click = if has(&path, "accept") {
             Click::Accept
-        } else if named(&path, "reject") {
+        } else if has(&path, "reject") {
             Click::Reject
-        } else if named(&path, "later") || crate::windows::panel::is_close(&path) {
+        } else if has(&path, "later") || is_close(&path) {
             Click::Later
-        } else if named(&path, SUPPRESS) || named(&path, SUPPRESS_LABEL) {
+        } else if has(&path, SUPPRESS) || has(&path, SUPPRESS_LABEL) {
             let suppressed = self.is_suppressed();
             self.dialog.window.select(SUPPRESS, !suppressed);
             Click::Suppressed(self.suppression())

@@ -16,7 +16,7 @@ use crate::content::UiContent;
 use crate::host::{Frame, State};
 use crate::imaging::portrait::Faces;
 use crate::imaging::product_icon::Catalogue;
-use crate::windows::panel;
+use crate::windows::path::is_close;
 use crate::windows::{WindowPainter, autosize};
 
 const AVATAR: &str = "own_avatar";
@@ -40,7 +40,7 @@ pub enum Click {
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
-    if panel::is_close(path) {
+    if is_close(path) {
         return Some(Click::Close);
     }
     match target(path) {
@@ -266,6 +266,8 @@ impl TrackWindow {
 
 #[cfg(test)]
 mod tests {
+    use ui::window::CLOSE_BUTTON;
+
     use super::*;
 
     #[test]
@@ -275,7 +277,7 @@ mod tests {
         assert_eq!(classify(&path(&["rewards", "next_btn"])), Some(Click::Turn(Turn::Next)));
         assert_eq!(classify(&path(&["task_list", "filter_1"])), Some(Click::Filter(Filter::InProgress)));
         assert_eq!(classify(&path(&["tasks", "task_row_0"])), Some(Click::Task(0)));
-        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Click::Close));
+        assert_eq!(classify(&path(&["frame", CLOSE_BUTTON])), Some(Click::Close));
         assert_eq!(classify(&path(&["frame", "body"])), None);
     }
 }

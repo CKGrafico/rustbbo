@@ -17,6 +17,7 @@ use crate::additions::{AdditionUse, MenuAdditions};
 use crate::host::{Ctx, Event};
 use crate::session::notification::HelpRequest;
 use crate::widgets::context_menu::buttons;
+use crate::windows::path::has;
 use crate::wired::access::inspect_unit_link;
 
 pub(super) const MAX_HAND_ITEM: u32 = 999_999;
@@ -160,14 +161,14 @@ impl AvatarMenu {
             return;
         }
         let Some(path) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)).and_then(|w| w.hit(x, y)) else { return };
-        if matches!(self.kind, Kind::User | Kind::Own) && path.iter().any(|p| p == "profile_link") {
+        if matches!(self.kind, Kind::User | Kind::Own) && has(&path, "profile_link") {
             if let Some(id) = self.unit.and_then(|i| ctx.state.units.get(i)).map(|u| u.info.web_id) {
                 ctx.post(&GetExtendedProfile { user_id: id, open: true });
             }
             self.close(ctx);
             return;
         }
-        if matches!(self.kind, Kind::Pet | Kind::OwnPet) && path.iter().any(|p| p == "profile_link") {
+        if matches!(self.kind, Kind::Pet | Kind::OwnPet) && has(&path, "profile_link") {
             self.pet_profile(ctx);
             self.close(ctx);
             return;
@@ -204,7 +205,7 @@ impl AvatarMenu {
         let Some(path) = shown.as_ref().filter(|w| w.accepts(&state.ui, x, y)).and_then(|w| w.hit(x, y)) else {
             return state.menus_minimized;
         };
-        let toggled = path.iter().any(|name| name == buttons::MINIMIZE);
+        let toggled = has(&path, buttons::MINIMIZE);
         let handled = toggled || state.menus_minimized;
         if toggled {
             state.menus_minimized = !state.menus_minimized;

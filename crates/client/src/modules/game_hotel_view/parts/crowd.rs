@@ -3,7 +3,8 @@ use ui::layout::Node;
 
 use crate::modules::game_hotel_view::config::parse_int;
 use crate::modules::game_hotel_view::kit::{Kit, caption, colorize, image, set_image, show};
-use crate::modules::game_hotel_view::live::{Headings, Live, Outbox, Reply, Request, named};
+use crate::modules::game_hotel_view::live::{Headings, Live, Outbox, Reply, Request};
+use crate::windows::path::has;
 
 const ACTIVE: &str = "state.active";
 const ACHIEVED: &str = "state.achieved";
@@ -148,7 +149,7 @@ impl Live for CrowdInfo {
     }
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
-        if named(path, BUTTON) {
+        if has(path, BUTTON) {
             out.push(Request::ConcurrentUsersReward);
             out.push(Request::ConcurrentUsers);
         }

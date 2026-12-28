@@ -1,6 +1,6 @@
 use proto::messages::{ForumData, ForumMessage, ForumThread, PostForumMessage};
 use render::Quad;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::markup::quoted_line;
 use super::rows::{Look, set_caption};
@@ -38,7 +38,7 @@ pub enum Click {
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| {
         Some(match name.as_str() {
-            "header_button_close" | "cancel_btn" => Click::Close,
+            CLOSE_BUTTON | "cancel_btn" => Click::Close,
             "top_click_area" => Click::Group,
             POST => Click::Post,
             other => Click::Field(FIELDS.into_iter().find(|field| *field == other)?),

@@ -3,7 +3,8 @@ use ui::layout::Node;
 
 use super::needle::{GoalMode, Meter};
 use crate::modules::game_hotel_view::kit::{Action, Kit, caption, colorize, image, position_after_and_stretch, show};
-use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request, named};
+use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request};
+use crate::windows::path::has;
 use crate::windows::text_height;
 
 const CATALOG_BUTTON: &str = "community_catalog_button";
@@ -193,11 +194,11 @@ impl Live for GoalWidget {
     }
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
-        if named(path, CATALOG_BUTTON) && !self.target.is_empty() {
+        if has(path, CATALOG_BUTTON) && !self.target.is_empty() {
             out.perform(Action::Catalog(self.target.clone()));
         }
         for (option, (name, _)) in (1..).zip(VOTE_BUTTONS) {
-            if named(path, name) {
+            if has(path, name) {
                 self.show_votes(false);
                 out.push(Request::Vote(option));
             }

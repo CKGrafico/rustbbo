@@ -17,7 +17,7 @@ use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::session::activity_points::flag;
 use crate::session::club::{ClubLevel, EXTENSION_PROMOTION};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::has;
 
 const QUEST_PROMOTION: &str = "citizenship.vip.quest.promotion.enabled";
 const QUEST_CAMPAIGN: &str = "citizenship.vip.tutorial.quest.campaign.name";
@@ -166,9 +166,9 @@ impl ClubPromotions {
         let Some(window) = self.shown_window().filter(|w| w.accepts(&ctx.state.ui, x, y)) else { return };
         let Some(path) = window.hit(x, y) else { return };
         match shown {
-            Shown::Discount if named(&path, TEXT_REGION) => extend(ctx, DISCOUNT_LOG),
-            Shown::Citizenship if named(&path, EXTEND_BUTTON) => extend(ctx, CITIZENSHIP_LOG),
-            Shown::Quests if named(&path, "quests_button") => self.start_quests(ctx),
+            Shown::Discount if has(&path, TEXT_REGION) => extend(ctx, DISCOUNT_LOG),
+            Shown::Citizenship if has(&path, EXTEND_BUTTON) => extend(ctx, CITIZENSHIP_LOG),
+            Shown::Quests if has(&path, "quests_button") => self.start_quests(ctx),
             Shown::Discount => {}
             Shown::Citizenship => self.citizenship.iter_mut().for_each(|panel| panel.click(&path)),
             Shown::Quests => self.quests.iter_mut().for_each(|panel| panel.click(&path)),

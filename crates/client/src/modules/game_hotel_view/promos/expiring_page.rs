@@ -3,7 +3,8 @@ use ui::layout::Node;
 
 use crate::modules::game_hotel_view::count::Countdown;
 use crate::modules::game_hotel_view::kit::{Action, Kit, caption, colorize, image, position_after_and_stretch};
-use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request, named};
+use crate::modules::game_hotel_view::live::{Live, Outbox, Reply, Request};
+use crate::windows::path::has;
 
 const BUTTON: &str = "open_catalog_button";
 const COUNTDOWN: &str = "countdown_widget";
@@ -83,7 +84,7 @@ impl Live for ExpiringPage {
     }
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
-        if named(path, BUTTON) {
+        if has(path, BUTTON) {
             out.perform(Action::Catalog(self.page.name.clone()));
         }
     }

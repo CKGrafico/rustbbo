@@ -8,11 +8,12 @@ use proto::wire::Reader;
 use render::Quad;
 use ui::skin::Rect;
 
-use super::panel::{Layer, Panel, has, is_close};
+use super::panel::{Layer, Panel};
 use crate::content::localization::fill;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::portrait::Faces;
 use crate::session::notification::HelpRequest;
+use crate::windows::path::{has, is_close};
 
 const CALLS_VIEW: &str = "pending_request";
 const AVATAR: &str = "user_avatar";

@@ -10,6 +10,7 @@ use crate::session::recycler::RecyclerEvent;
 use crate::modules::game_inventory::collectibles::trading_enabled;
 use crate::modules::game_inventory::view::{Category, PLACE_BUTTON};
 use crate::modules::game_inventory::{Inventory, NAME};
+use crate::windows::path::has;
 
 const POST_IT: i32 = 5;
 const EXTERNAL_IMAGE: &str = "external_image";
@@ -128,7 +129,7 @@ impl Inventory {
             self.apply_wired_outputs(ctx);
             return true;
         }
-        if path.iter().any(|p| p == SUB_CONTENT) {
+        if has(&path, SUB_CONTENT) {
             let Some(click) = view::classify(&path) else { return true };
             let model = &mut self.trading.model;
             match click {
@@ -144,18 +145,18 @@ impl Inventory {
             return true;
         }
         let furni = self.current() == Category::Furni;
-        if furni && path.iter().any(|p| p == OFFER_BUTTON) {
+        if furni && has(&path, OFFER_BUTTON) {
             if !offer_disabled {
                 let count = parse_count(&self.trading.count);
                 self.offer_selected(ctx, count, true);
             }
             return true;
         }
-        if furni && path.iter().any(|p| p == COUNT_FIELD) {
+        if furni && has(&path, COUNT_FIELD) {
             ctx.state.focus = Some(Focus::new(NAME, COUNT_FIELD, self.trading.count.clone()));
             return true;
         }
-        let tab = Category::ALL.into_iter().find(|c| path.iter().any(|p| p == c.name()));
+        let tab = Category::ALL.into_iter().find(|c| has(&path, c.name()));
         tab.is_some_and(|c| path.iter().all(|p| p != "contentArea") && self.tab_disabled(c.name()))
     }
 

@@ -10,8 +10,8 @@ use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
 use crate::windows::html_texts::HtmlTexts;
+use crate::windows::path::{has, is_close};
 
 const NAME: &str = "game_furni_requirements";
 const COSTUME: i32 = 1;
@@ -108,11 +108,11 @@ impl Module<Client> for MissingRequirements {
             self.open = None;
         }
         let Some(path) = self.open.as_mut().and_then(|open| open.dialog.clicked(&ctx.state.ui, event)) else { return };
-        if named(&path, "buy_costumes") {
+        if has(&path, "buy_costumes") {
             let editor = owns_costume(ctx.state);
             ctx.emit(if editor { Event::OpenAvatarEffects } else { Event::OpenCatalogPage(COSTUMES_PAGE.into()) });
             self.open = None;
-        } else if named(&path, "close") || named(&path, "header_button_close") {
+        } else if has(&path, "close") || is_close(&path) {
             self.open = None;
         }
     }

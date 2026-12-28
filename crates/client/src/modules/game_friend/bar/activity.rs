@@ -7,6 +7,7 @@ use ui::skin::Rect;
 use ui::window::Window;
 
 use crate::session::badges::badge_name;
+use crate::windows::path::has;
 
 const EVENT_ICON: &str = "friend_bar_event_notification_icon";
 const GAME_TOKEN: &str = "icon_game";
@@ -31,7 +32,7 @@ pub struct Activities {
 }
 
 pub fn is_on_game(window: &Window, (x, y): (i32, i32), path: &[String]) -> bool {
-    path.iter().any(|name| name == GAME_TOKEN) || window.rect_of(GAME_NOTICE).is_some_and(|notice| notice.contains(x, y))
+    has(path, GAME_TOKEN) || window.rect_of(GAME_NOTICE).is_some_and(|notice| notice.contains(x, y))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

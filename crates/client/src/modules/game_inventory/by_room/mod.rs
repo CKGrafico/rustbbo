@@ -11,13 +11,14 @@ use ui::skin::State as Look;
 
 use self::model::{Ownership, PickUp, RoomShelf, Status, Tick};
 use super::holiday::text;
-use super::view::{Category, Click, InventoryView, Menu, has};
+use super::view::{Category, Click, InventoryView, Menu};
 use super::{Inventory, NAME};
 use crate::content::localization::Params;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, State};
 use crate::imaging::room_thumbnail::ThumbnailSource;
 use crate::windows::lazy_list::LazyList;
 use crate::windows::lists;
+use crate::windows::path::has;
 
 pub const ROOMS: &str = "FurniByRoomInventory";
 pub const PICKED_UP: &str = "PickUpAllItemsFromRoomResult";

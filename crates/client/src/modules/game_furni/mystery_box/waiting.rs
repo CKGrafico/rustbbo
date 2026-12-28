@@ -1,7 +1,7 @@
 use assets::gamedata::Variables;
 use proto::messages::MysteryBoxKeys;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::colors::tint;
 use crate::windows::modal;
@@ -54,5 +54,5 @@ pub fn build(layout: &Node, texts: &Variables, role: Role, keys: &MysteryBoxKeys
 }
 
 pub fn cancels(path: &[String]) -> bool {
-    path.iter().any(|name| name == "header_button_close" || name == "cancel_button")
+    path.iter().any(|name| name == CLOSE_BUTTON || name == "cancel_button")
 }

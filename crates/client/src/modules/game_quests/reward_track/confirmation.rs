@@ -1,16 +1,15 @@
 use proto::messages::{RewardTrack, RewardTrackPremium};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::super::locale::Locale;
 use super::super::nodes::{caption, show};
 use crate::content::UiContent;
 use crate::host::{Frame, State};
-use crate::windows::panel;
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, autosize};
 
 const CONFIRM: &str = "confirm_button";
 const CANCEL: &str = "cancel_button";
-const CLOSE: &str = "header_button_close";
 const RETRY_DELAY: f64 = 0.5;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -70,9 +69,9 @@ impl Confirmation {
         if self.phase != Phase::Open {
             return None;
         }
-        if panel::has(path, CONFIRM) {
+        if has(path, CONFIRM) {
             Some(Answer::Confirm)
-        } else if panel::has(path, CANCEL) || panel::is_close(path) {
+        } else if has(path, CANCEL) || is_close(path) {
             Some(Answer::Cancel)
         } else {
             None
@@ -81,7 +80,7 @@ impl Confirmation {
 
     fn enter(&mut self, phase: Phase) {
         self.phase = phase;
-        for button in [CONFIRM, CANCEL, CLOSE] {
+        for button in [CONFIRM, CANCEL, CLOSE_BUTTON] {
             self.window.enable(button, phase == Phase::Open);
         }
     }

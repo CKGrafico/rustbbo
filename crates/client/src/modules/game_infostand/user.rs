@@ -20,6 +20,7 @@ use crate::imaging::portrait::Faces;
 use crate::imaging::still::subject;
 use crate::modules::game_avatar::moving;
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 
 const OWNER: &str = "game_infostand";
 const MOTTO_FIELD: &str = "motto";
@@ -439,7 +440,7 @@ impl UserStand {
 
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
-        let has = |name: &str| path.iter().any(|p| p == name);
+        let has = |name: &str| has(&path, name);
         if has(CLOSE) {
             return self.close(ctx);
         }

@@ -3,17 +3,17 @@ use ui::window::Window;
 
 use crate::content::UiContent;
 use crate::host::{Frame, State};
+use crate::windows::dialog::Dialog;
+use crate::windows::path::has;
 use crate::windows::table::{Column, Table, TableRow};
-use crate::windows::dialog::{Dialog, named};
 use crate::windows::{WindowPainter, autosize, text_width};
 
 const EMPTY_TEXT: &str = "nothing_to_display_text";
 const NAME_INPUT: &str = "network_name";
 const STATUS: &str = "status_text";
-pub const CLOSE: &str = "header_button_close";
 
 pub fn is_name(path: &[String]) -> bool {
-    named(path, NAME_INPUT)
+    has(path, NAME_INPUT)
 }
 
 pub struct Pane<R> {

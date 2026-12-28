@@ -10,6 +10,7 @@ use super::requirements::Requirements;
 use super::texts::Texts;
 use super::{Measurer, NAME, texts};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus};
+use crate::windows::path::has;
 
 const NAME_FIELD: &str = "paid_name";
 const DIAMONDS: i32 = 5;
@@ -461,7 +462,7 @@ impl Paid {
 
     pub fn press(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut() else { return };
-        let on_link = view.window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "name_rules"));
+        let on_link = view.window.hit(x, y).is_some_and(|p| has(&p, "name_rules"));
         if view.tip.visible && !on_link && !view.tip.contains(x, y) {
             view.tip.visible = false;
         }

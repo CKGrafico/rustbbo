@@ -2,8 +2,8 @@ mod editor;
 mod panel;
 mod views;
 
-use plugins::events::TextPlace;
 use framework::{Manifest, Module, ModuleDef};
+use plugins::events::TextPlace;
 use proto::messages::{CanCreateRoomEvent, RoomAdError, RoomEntryInfo, RoomEventData, parse_guest_room_result};
 use proto::wire::Reader;
 use ui::window::Window;
@@ -13,6 +13,7 @@ use self::panel::{AdLimits, Inputs, Panel};
 use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame, RoomAdExtension};
 use crate::windows::WindowPainter;
+use crate::windows::path::has;
 use crate::windows::words::{Author, letting_read};
 
 const LINKS_THAT_RESIZE_THE_PANEL: [&str; 2] = ["get_event", "create_link"];
@@ -53,7 +54,8 @@ fn widen_modify_link(window: &mut Window) {
 }
 
 impl ModuleDef<Client> for RoomEvent {
-    const MANIFEST: Manifest = Manifest::new("game_room_event").views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new("game_room_event")
+        .views(views::VIEWS)
         .describe("Room event panel under the purse")
         .deps(&["game_room"])
         .packets(&["RoomEvent", "RoomEventCancel", "RoomEntryInfo", "GetGuestRoomResult", "RoomAdError", "CanCreateRoomEvent"])
@@ -228,7 +230,7 @@ impl RoomEvent {
     }
 
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
-        let on = |name: &str| path.iter().any(|p| p == name);
+        let on = |name: &str| has(path, name);
         if on(MODIFY_LINK) {
             self.toggle_editor(ctx);
         } else if on("extend_event_region") {
@@ -271,13 +273,10 @@ impl Module<Client> for RoomEvent {
             editor.event(ctx, event, self.event.as_ref().map(|event| &event.data));
         }
         let Some(window) = self.window.as_mut().filter(|w| w.visible && self.attached) else { return };
-        match *event {
-            Event::Click { x, y } => {
-                if let Some(path) = window.hit(x as i32, y as i32) {
-                    self.click(ctx, &path);
-                }
-            }
-            _ => {}
+        if let Event::Click { x, y } = *event
+            && let Some(path) = window.hit(x as i32, y as i32)
+        {
+            self.click(ctx, &path);
         }
     }
 

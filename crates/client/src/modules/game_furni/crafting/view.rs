@@ -214,7 +214,6 @@ impl CraftingView {
         }
         classify(&self.window.hit(x, y)?)
     }
-
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 use plugins::events::TextPlace;
 use proto::messages::MessageContent;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use super::model::{Avatar, Bubble, Item};
 use crate::content::MessengerLayouts;
@@ -110,7 +110,7 @@ impl MessengerView {
             take(&mut root, "msg_invitation"),
             take(&mut root, "msg_info"),
         );
-        if let Some(close) = root.find_mut("header_button_close") {
+        if let Some(close) = root.find_mut(CLOSE_BUTTON) {
             close.style = CLOSE_MINIMIZE_STYLE;
         }
         if let Some(widget) = root.find_mut("input_widget") {
@@ -400,7 +400,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
         "follow_button" => Click::Follow,
         "profile_button" => Click::Profile,
         "report_button" => Click::Report,
-        "header_button_close" => Click::Close,
+        CLOSE_BUTTON => Click::Close,
         "habbicon_button" => Click::Habbicon,
         "input" => Click::Input,
         "submit" => Click::Submit,

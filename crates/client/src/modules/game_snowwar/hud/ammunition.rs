@@ -1,7 +1,7 @@
 use super::{MARGIN, Pane};
 use crate::host::{Frame, State};
 use crate::modules::game_snowwar::pictures::{Animation, LOADING, Playing, clear_picture, picture};
-use crate::windows::panel::has;
+use crate::windows::path::has;
 
 const VIEW: &str = "snowwar_snowballs";
 const EMPTY: Animation = Animation {

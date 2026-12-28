@@ -1,10 +1,11 @@
 use ui::layout::localize;
-use ui::window::{Context, Window};
+use ui::window::{CLOSE_BUTTON, Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Boot, Ctx, Frame};
-use crate::windows::dialog::{Dialog, named};
+use crate::windows::dialog::Dialog;
+use crate::windows::path::has;
 use crate::windows::{WindowPainter, autosize};
 
 const DESCRIPTION: &str = "DESCRIPTION";
@@ -35,9 +36,9 @@ pub enum Answer {
 }
 
 fn answer(path: &[String]) -> Option<Answer> {
-    if named(path, OK) {
+    if has(path, OK) {
         Some(Answer::Accepted)
-    } else if [CANCEL, "header_button_close", "close_button"].iter().any(|n| named(path, n)) {
+    } else if [CANCEL, CLOSE_BUTTON, "close_button"].iter().any(|n| has(path, n)) {
         Some(Answer::Closed)
     } else {
         None

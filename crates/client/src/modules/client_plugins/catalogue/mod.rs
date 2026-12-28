@@ -11,6 +11,7 @@ use crate::host::{Client, Ctx, Event, Focus, Frame, State};
 use crate::modules::game_sound::SoundRequest;
 use crate::search::fuzzy::{self, Match, Query};
 use crate::windows::dialog::{Caret, show_input};
+use crate::windows::path::{has, is_close};
 use crate::windows::{WindowPainter, panel};
 
 const NAME: &str = "client_plugins_catalogue";
@@ -116,10 +117,10 @@ impl Catalogue {
     }
 
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
-        if panel::is_close(path) {
+        if is_close(path) {
             return self.close(ctx);
         }
-        if panel::has(path, SEARCH) {
+        if has(path, SEARCH) {
             ctx.state.focus = Some(Focus::new(NAME, SEARCH, self.search.clone()));
             return;
         }
@@ -170,13 +171,10 @@ impl Module<Client> for Catalogue {
             };
         }
         let Some(view) = &mut self.view else { return };
-        match *event {
-            Event::Click { x, y } => {
-                if let Some(path) = panel::clicked(&view.window, &ctx.state.ui, x as i32, y as i32) {
-                    self.click(ctx, &path);
-                }
-            }
-            _ => {}
+        if let Event::Click { x, y } = *event
+            && let Some(path) = panel::clicked(&view.window, &ctx.state.ui, x as i32, y as i32)
+        {
+            self.click(ctx, &path);
         }
     }
 

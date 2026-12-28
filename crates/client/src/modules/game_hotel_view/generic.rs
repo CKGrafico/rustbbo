@@ -5,7 +5,8 @@ use ui::window::Window;
 use super::config::{LandingConfig, parse_int, property};
 use super::elements::{self, Element, Outcome};
 use super::kit::{Kit, accommodate, colorize};
-use super::live::{Headings, Live, Outbox, Reply, named};
+use super::live::{Headings, Live, Outbox, Reply};
+use crate::windows::path::has;
 
 const CONTENT_AREA_START_X: i32 = 230;
 const BITMAP: &str = "bitmap";
@@ -211,7 +212,7 @@ impl Live for GenericWidget {
     }
 
     fn click(&mut self, path: &[String], out: &mut Outbox) {
-        if let Some(element) = self.elements.iter_mut().find(|element| named(path, &element.live.node().name)) {
+        if let Some(element) = self.elements.iter_mut().find(|element| has(path, &element.live.node().name)) {
             element.live.click(path, out);
         }
     }

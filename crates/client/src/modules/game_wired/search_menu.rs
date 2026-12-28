@@ -12,6 +12,7 @@ use crate::engine::text::TextCache;
 use crate::host::{Ctx, Focus};
 use crate::search::fuzzy::Query;
 use crate::windows::drop_list;
+use crate::windows::path::has;
 
 pub(super) const FIELD: &str = "option_search";
 const INPUT: &str = "option_search_input";
@@ -201,7 +202,7 @@ impl Wired {
 }
 
 pub(super) fn is_input(path: &[String]) -> bool {
-    path.iter().any(|name| name == INPUT)
+    has(path, INPUT)
 }
 
 pub(super) fn hint(ctx: &Ctx) -> String {

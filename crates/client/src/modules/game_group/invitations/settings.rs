@@ -3,6 +3,7 @@ use ui::window::Window;
 use crate::host::{Ctx, Frame};
 use crate::windows::dialog::Dialog;
 use crate::windows::dropdown::{DropPopup, Menus};
+use crate::windows::path::is_close;
 use crate::windows::{WindowPainter, autosize, disable_section, panel};
 
 const VIEW: &str = "group_invitation_settings";
@@ -75,7 +76,7 @@ impl SettingsWindow {
             }
         }
         let path = panel::clicked(&self.dialog.window, &ctx.state.ui, x, y)?;
-        if panel::is_close(&path) {
+        if is_close(&path) {
             self.hide();
         } else if self.menu_at(&path).is_some() {
             let state = &mut *ctx.state;

@@ -14,6 +14,7 @@ use super::icons::IconKey;
 use super::trading::view::{Side, TradeClick};
 use super::{Group, Inventory};
 use crate::host::{Alert, AlertKind, Ctx, Event};
+use crate::windows::path::has;
 use crate::windows::rich_html::RichText;
 
 pub const PACKETS: [&str; 4] = ["WiredTradeInitiate", "WiredTradeItemsUpdate", "WiredTradeCancelled", "WiredTradeCompleted"];
@@ -195,7 +196,8 @@ impl Inventory {
         }
         if let Some(highlight) = node.find_mut(requirements::HIGHLIGHT) {
             highlight.visible = self.wired.highlight.is_some();
-            highlight.blend = self.wired.highlight.map_or(0.0, |ms| ease_in_out_cubic(ms / HIGHLIGHT_STEP_MS, HIGHLIGHT_MS / HIGHLIGHT_STEP_MS));
+            highlight.blend =
+                self.wired.highlight.map_or(0.0, |ms| ease_in_out_cubic(ms / HIGHLIGHT_STEP_MS, HIGHLIGHT_MS / HIGHLIGHT_STEP_MS));
         }
         self.wired.html = built.html;
         self.wired.icon_slots = built.icons.into_iter().map(|i| (i.slot, IconKey::plain(i.type_id, i.wall))).collect();
@@ -210,10 +212,10 @@ impl Inventory {
     }
 
     pub(super) fn wired_trade_click(&mut self, path: &[String]) -> bool {
-        if !self.wired.sub_view || !path.iter().any(|p| p == SUB_CONTENT) {
+        if !self.wired.sub_view || !has(path, SUB_CONTENT) {
             return false;
         }
-        if path.iter().any(|p| p == requirements::BUTTON) {
+        if has(path, requirements::BUTTON) {
             self.wired.bubble_visible = !self.wired.bubble_visible;
             return true;
         }

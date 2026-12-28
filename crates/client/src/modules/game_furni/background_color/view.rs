@@ -1,6 +1,6 @@
 use assets::gamedata::Variables;
 use room::color::{hsl_to_rgb, rgb_to_hsl};
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::modules::game_furni::dialog::Dialog;
 use crate::modules::game_furni::hex_color;
@@ -22,7 +22,7 @@ pub enum Click {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     path.iter().rev().find_map(|name| match name.as_str() {
-        "header_button_close" => Some(Click::Close),
+        CLOSE_BUTTON => Some(Click::Close),
         APPLY => Some(Click::Apply),
         "on_off_button" => Some(Click::OnOff),
         HEX_FIELD => Some(Click::Hex),

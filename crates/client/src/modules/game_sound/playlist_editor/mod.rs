@@ -16,7 +16,7 @@ use super::{MusicEvent, SongPriority, SongRequest, SoundRequest, song_info};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::modules::game_furni::actions;
 use crate::modules::game_furni::widget::FurniWidget;
-use crate::windows::panel;
+use crate::windows::path::is_close;
 
 const NAME: &str = "game_sound_playlist_editor";
 const DISK_SHOP: &str = "trax_songs";
@@ -40,7 +40,7 @@ enum Click {
 }
 
 fn classify(path: &[String]) -> Option<Click> {
-    if panel::is_close(path) {
+    if is_close(path) {
         return Some(Click::Close);
     }
     let button = path.iter().rev().find_map(|name| match name.as_str() {

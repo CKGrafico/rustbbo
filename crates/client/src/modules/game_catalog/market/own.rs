@@ -8,6 +8,7 @@ use super::{EXPIRED, Env, OPEN, SOLD, row};
 use crate::content::localization::Params;
 use crate::content::localization::{fill, locale_time};
 use crate::search::fuzzy::{Query, keep_best};
+use crate::windows::path::has;
 
 pub const LIST: &str = "item_list";
 pub const ROW_PREFIX: &str = "market_own_";
@@ -226,7 +227,7 @@ impl OwnWidget {
 
     pub fn click(&self, window: &Window, path: &[String]) -> Action {
         let enabled = |name: &str| window.root.find(name).is_some_and(|n| n.visible && n.state != State::Disabled);
-        let has = |name: &str| path.iter().any(|p| p == name);
+        let has = |name: &str| has(path, name);
         if let Some(id) = row_id(path) {
             return if has("pick_button") { Action::Cancel(id) } else { Action::None };
         }
@@ -246,11 +247,11 @@ impl OwnWidget {
     }
 
     pub fn wants_search(path: &[String]) -> bool {
-        path.iter().any(|p| p == "search_button")
+        has(path, "search_button")
     }
 
     pub fn wants_clear(path: &[String]) -> bool {
-        path.iter().any(|p| p == "cancel_search_btn")
+        has(path, "cancel_search_btn")
     }
 }
 

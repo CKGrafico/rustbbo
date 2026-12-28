@@ -1,6 +1,7 @@
 use super::data::Turn;
 use super::messages::MESSAGE_PREFIX;
 use super::rows::{FORUM_PREFIX, THREAD_PREFIX};
+use ui::window::CLOSE_BUTTON;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThreadAction {
@@ -70,7 +71,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
         part(
             path,
             &[
-                ("header_button_close", Click::Close),
+                (CLOSE_BUTTON, Click::Close),
                 ("top_click_area", Click::Group),
                 ("settings_button", Click::Settings),
                 ("back_button", Click::Back),

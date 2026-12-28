@@ -23,7 +23,7 @@ use super::widget::FurniWidget;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::session::owned_furni::FurniKind;
 use crate::windows::WindowPainter;
-use crate::windows::dialog::named;
+use crate::windows::path::is_close;
 
 const NAME: &str = "game_furni_crafting";
 
@@ -378,8 +378,7 @@ impl Module<Client> for Crafting {
             }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                let closed = view.window.accepts(&ctx.state.ui, x, y)
-                    && view.window.hit(x, y).is_some_and(|path| named(&path, "header_button_close"));
+                let closed = view.window.accepts(&ctx.state.ui, x, y) && view.window.hit(x, y).is_some_and(|path| is_close(&path));
                 if closed {
                     self.hide();
                 }

@@ -14,7 +14,7 @@ use self::choice::{Choice, Click};
 use self::progress::{ProgressSheet, RESET};
 use self::sheet::{Sheet, Tone};
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
-use crate::windows::panel::{has, is_close};
+use crate::windows::path::{has, is_close};
 
 const COMPLETED_VIEW: &str = "achievement_resolution_completed";
 const COMPLETED_CLOSE: &str = "cancel_button";

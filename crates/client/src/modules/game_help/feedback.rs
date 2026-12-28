@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{CLOSE_BUTTON, Window};
 
 const PREFIX: &str = "guide.bully.request.reporter";
 const PARTS: [(&str, &str); 3] = [("caption_txt", "caption"), ("body_txt", "body"), ("note_txt", "note")];
@@ -17,7 +17,7 @@ pub fn key(code: &str, part: &str, exists: impl Fn(&str) -> bool) -> String {
 }
 
 pub fn closes(path: &[String]) -> bool {
-    path.iter().any(|p| p == "close_button" || p == "header_button_close")
+    path.iter().any(|p| p == "close_button" || p == CLOSE_BUTTON)
 }
 
 impl Feedback {

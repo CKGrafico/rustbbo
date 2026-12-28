@@ -4,8 +4,8 @@ use ui::window::Window;
 use super::entry;
 use super::locale::Locale;
 use super::nodes;
-use crate::windows::panel;
 use crate::content::QuestLayouts;
+use crate::windows::path::{has, is_close};
 
 const QUEST_LIST_SPACING: &str = "10";
 const LIST: &str = "quest_list";
@@ -168,17 +168,17 @@ impl QuestsList {
     }
 
     pub fn click(&self, path: &[String]) -> Option<ListClick> {
-        if panel::is_close(path) {
+        if is_close(path) {
             return Some(ListClick::Close);
         }
-        if panel::has(path, GET_CLUB_BUTTON) {
+        if has(path, GET_CLUB_BUTTON) {
             return Some(ListClick::GetClub);
         }
         let quest = self.quests.get(entry_index(path)?)?;
-        if panel::has(path, entry::ACCEPT) {
+        if has(path, entry::ACCEPT) {
             return Some(ListClick::Accept(quest.data.id));
         }
-        if panel::has(path, entry::CANCEL) {
+        if has(path, entry::CANCEL) {
             return Some(ListClick::Reject(quest.data.id));
         }
         None
