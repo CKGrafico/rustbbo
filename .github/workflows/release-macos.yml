@@ -1,0 +1,63 @@
+name: release-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version that lacks its macOS packages, without the leading v (e.g. 0.2.0)
+        required: true
+        type: string
+      os:
+        description: Machine that builds them. The Intel ones wait in another queue
+        required: true
+        default: macos-15-intel
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+          - macos-latest
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-macos
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: v${{ inputs.version }}
+      ref: v${{ inputs.version }}
+      name: macos
+      os: ${{ inputs.os }}
+      targets: aarch64-apple-darwin x86_64-apple-darwin
+      rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+      cache: release-macos
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TAG: v${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          name: macos
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts crates/client/src/modules/client_update/source.rs
+
+      - name: Upload the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" artifacts/*.zip artifacts/*.tar.gz artifacts/*.minisig --clobber
