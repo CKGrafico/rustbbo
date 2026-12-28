@@ -2,10 +2,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use proto::release;
+
 use crate::client::extract_client;
 use crate::error::Error;
 use crate::files::{OVERRIDES, VERSIONS, Versions, read_json, read_protocols, versions_data, write_json_if_changed};
-use crate::http::{CDN, Fetcher, Found, HOTELS, discover_one, launcher_url, valid_hotel, valid_release};
+use crate::http::{CDN, Fetcher, Found, HOTELS, discover_one, launcher_url, valid_hotel};
 use crate::matching::{Overrides, OverridesSection, build_protocol};
 
 #[derive(Debug, Clone)]
@@ -41,7 +43,7 @@ fn load_launcher<F: Fetcher>(http: &F, cache_dir: &Path, release: &str, memory: 
     if let Some(code) = memory.get(release) {
         return Ok(code.clone());
     }
-    if !valid_release(release) {
+    if !release::is_valid(release) {
         return Err(Error::msg(format!("invalid release {release}")));
     }
     let path = cache_dir.join(format!("{release}.js"));

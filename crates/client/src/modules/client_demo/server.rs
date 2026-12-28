@@ -175,6 +175,11 @@ async fn serve(
             let mut r = frame.reader();
             match name {
                 "SSOTicket" => {
+                    if let Some(reason) = landing.refusal {
+                        return out.send("DisconnectReason", |w| {
+                            w.int(reason);
+                        });
+                    }
                     out.send("AuthenticationOK", |w| {
                         w.int(1);
                         landing.newcomers.actions().write(w);

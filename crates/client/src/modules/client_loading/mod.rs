@@ -34,7 +34,6 @@ const PERCENT_GAP: f32 = 12.0;
 #[derive(Default)]
 pub struct LoadingScreen {
     adopted: bool,
-    authenticated: bool,
     motion: Motion,
     bands: Vec<(f32, f32, u32)>,
     height: u32,
@@ -85,9 +84,9 @@ impl Module<Client> for LoadingScreen {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
-            Event::Authenticated { .. } => self.authenticated = true,
-            Event::HotelViewReady | Event::RoomEntered { .. } => ctx.state.loading.finish(),
-            Event::Disconnected { .. } | Event::ServerDisconnect { .. } if self.authenticated => ctx.state.loading.finish(),
+            Event::HotelViewReady | Event::RoomEntered { .. } | Event::Disconnected { .. } | Event::ServerDisconnect { .. } => {
+                ctx.state.loading.finish();
+            }
             _ => {}
         }
     }

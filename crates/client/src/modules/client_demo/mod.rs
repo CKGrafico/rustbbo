@@ -187,6 +187,7 @@ impl Module<Client> for Demo {
         room.spectator = boot.gamedata.variables.get(room_widgets::SPECTATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding {
+            refusal: boot.gamedata.variables.get(landing::REFUSAL).and_then(|reason| reason.parse().ok()),
             stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true"),
             newcomers: newcomers::DemoNewcomers::new(&boot.gamedata.variables),
         };

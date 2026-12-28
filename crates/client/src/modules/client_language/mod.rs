@@ -8,7 +8,6 @@ use framework::{Manifest, Module, ModuleDef};
 use platform::task;
 
 use crate::host::{Client, Ctx, Event};
-use crate::modules::client_login::hotel::gamedata_site;
 use crate::session::notification::{Notification, NotificationStyle};
 
 struct Coming {
@@ -39,7 +38,8 @@ impl Languages {
         let Some(boot) = ctx.state.boot.as_ref() else { return };
         let current = boot.gamedata.clone();
         let native = self.chosen.as_ref().map_or_else(|| current.clone(), |chosen| chosen.native.clone());
-        let (http, site) = (ctx.state.assets.http.clone(), gamedata_site(&ctx.state.settings.gamedata, hotel));
+        let Some(site) = boot.addresses.gamedata(&ctx.state.settings.gamedata, hotel) else { return };
+        let http = ctx.state.assets.http.clone();
         let (tx, gamedata) = bounded(1);
         self.coming = Some(Coming { hotel, gamedata });
         task::spawn("language", async move || match current.worded_like(&native.furnidata, &http, &site).await {

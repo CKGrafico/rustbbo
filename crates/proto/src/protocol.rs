@@ -4,6 +4,8 @@ use std::sync::{Mutex, OnceLock};
 use ahash::AHashMap;
 use serde::Deserialize;
 
+use crate::release;
+
 pub const FORMAT: u32 = 2;
 
 #[derive(Debug, Clone)]
@@ -87,6 +89,11 @@ impl Protocol {
         let release = listed(HOTELS, hotel).or_else(|| listed(HOTELS, MAIN_HOTEL));
         let file = release.and_then(|release| listed(PROTOCOLS, release)).expect("every hotel has its protocol");
         Self::from_json(file).expect("the protocol of the hotel is valid")
+    }
+
+    pub fn of_release(release: &str) -> Option<Self> {
+        let file = listed(PROTOCOLS, release::major(release)?)?;
+        Self::from_json(file).ok()
     }
 
     pub fn from_json(text: &str) -> Result<Self, ProtocolError> {
@@ -193,6 +200,13 @@ mod tests {
             assert_eq!(protocol.hello.release.split('_').next(), Some(*release), "{hotel}");
             assert!(protocol.composer_id("ClientHello").is_some() && protocol.exchange_enabled(), "{hotel}");
         }
+        let oldest = HOTELS.iter().filter_map(|(_, release)| release.parse::<u32>().ok()).min();
+        for (major, _) in PROTOCOLS {
+            let protocol = Protocol::of_release(&format!("{major}_fixture-js-a")).unwrap();
+            assert_eq!(release::major(&protocol.hello.release), Some(*major));
+            assert!(major.parse().ok() >= oldest, "{major} is older than what every hotel runs");
+        }
+        assert!(Protocol::of_release("9999_fixture-js-a").is_none() && Protocol::of_release("147").is_none());
         assert_eq!(Protocol::of_hotel("nowhere").hello.release, Protocol::of_hotel(MAIN_HOTEL).hello.release);
     }
 

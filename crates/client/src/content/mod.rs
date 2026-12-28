@@ -1,5 +1,6 @@
 mod bundle;
 pub mod club;
+mod configuration;
 pub mod dates;
 pub mod deferred;
 mod feature_layouts;
@@ -28,6 +29,7 @@ use room::materials::{RoomAssets, RoomMaterials};
 pub use crate::chat::skins::{BubbleSkin, ChatSkins, StyleFlags};
 use crate::views::{Library, ViewLayouts};
 pub use bundle::Bundle;
+pub use configuration::load_configuration;
 pub use feature_layouts::{
     AchievementLayouts, CATALOG_PAGE_LAYOUTS, CatalogLayouts, DoorbellLayouts, FriendListLayouts, GroupLayouts, MessengerLayouts,
     QuestLayouts, RoomToolsLayouts, WiredStyleLayouts, WiredUiLayouts,

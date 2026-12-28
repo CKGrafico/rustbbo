@@ -3,10 +3,12 @@ use proto::messages::{BonusRareInfo, SecondsUntil};
 use super::newcomers::DemoNewcomers;
 use super::room::Sink;
 
+pub const REFUSAL: &str = "demo.login.refused";
 pub const HOTEL_VIEW: &str = "demo.hotel.view";
 
 #[derive(Debug, Clone, Default)]
 pub struct DemoLanding {
+    pub refusal: Option<i32>,
     pub stay_in_hotel_view: bool,
     pub newcomers: DemoNewcomers,
 }

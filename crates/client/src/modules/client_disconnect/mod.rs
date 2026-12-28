@@ -22,6 +22,14 @@ const SESSION_CLOSED: &str = "closed after a server error";
 #[derive(Default)]
 pub struct Disconnect {
     logging_out: bool,
+    stage: Stage,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    #[default]
+    LoggingIn,
+    Playing,
 }
 
 impl ModuleDef<Client> for Disconnect {
@@ -55,17 +63,24 @@ fn summary(texts: &Variables, reason: i32) -> String {
     }
 }
 
-fn kind(reason: i32) -> AlertKind {
+fn kind(reason: i32, stage: Stage) -> AlertKind {
     match reason {
-        JUST_BANNED | STILL_BANNED | INCOMPATIBLE_CLIENT_VERSION => AlertKind::Alert,
+        JUST_BANNED | STILL_BANNED | INCOMPATIBLE_CLIENT_VERSION => match stage {
+            Stage::LoggingIn => AlertKind::AlertThen(ConfirmAction::Reconnect),
+            Stage::Playing => AlertKind::Alert,
+        },
         _ => AlertKind::AlertLabelled { action: ConfirmAction::Reconnect, ok: RECONNECT.into() },
     }
 }
 
-fn show(ctx: &mut Ctx, reason: i32) {
+fn unexplained(stage: Stage, is_outdated: bool) -> i32 {
+    if stage == Stage::LoggingIn && is_outdated { INCOMPATIBLE_CLIENT_VERSION } else { DISCONNECTED }
+}
+
+fn show(ctx: &mut Ctx, reason: i32, stage: Stage) {
     let Some(texts) = ctx.state.boot.as_ref().map(|b| &b.gamedata.texts) else { return };
     let summary = summary(texts, reason);
-    ctx.emit(Event::Alert(Alert { kind: kind(reason), title: TITLE.into(), summary }));
+    ctx.emit(Event::Alert(Alert { kind: kind(reason, stage), title: TITLE.into(), summary }));
 }
 
 fn report_error(ctx: &mut Ctx, code: i32) {
@@ -93,13 +108,14 @@ impl Module<Client> for Disconnect {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Connected => self.logging_out = false,
+            Event::Connected => *self = Self::default(),
+            Event::Authenticated { .. } => self.stage = Stage::Playing,
             Event::ServerDisconnect { reason } => {
                 self.logging_out = true;
-                show(ctx, reason);
+                show(ctx, reason, self.stage);
             }
             Event::Confirmed(ConfirmAction::Reconnect) => ctx.state.exit = Some(Exit::Login),
-            Event::Disconnected { .. } if !self.logging_out => show(ctx, DISCONNECTED),
+            Event::Disconnected { .. } if !self.logging_out => show(ctx, unexplained(self.stage, ctx.state.net.is_outdated), self.stage),
             _ => {}
         }
     }
@@ -128,8 +144,16 @@ mod tests {
 
     #[test]
     fn it_offers_to_reconnect_only_when_that_can_help() {
-        let reconnects = |reason| matches!(kind(reason), AlertKind::AlertLabelled { action: ConfirmAction::Reconnect, .. });
+        let reconnects = |reason| matches!(kind(reason, Stage::Playing), AlertKind::AlertLabelled { action: ConfirmAction::Reconnect, .. });
         assert!([DISCONNECTED, MAINTENANCE_BREAK, 2, 112].into_iter().all(reconnects));
         assert!(![JUST_BANNED, STILL_BANNED, INCOMPATIBLE_CLIENT_VERSION].into_iter().any(reconnects));
+        assert_eq!(kind(STILL_BANNED, Stage::LoggingIn), AlertKind::AlertThen(ConfirmAction::Reconnect), "it goes back to the login");
+    }
+
+    #[test]
+    fn a_login_nobody_answers_blames_the_version_when_the_hotel_runs_another() {
+        assert_eq!(unexplained(Stage::LoggingIn, true), INCOMPATIBLE_CLIENT_VERSION);
+        assert_eq!(unexplained(Stage::LoggingIn, false), DISCONNECTED);
+        assert_eq!(unexplained(Stage::Playing, true), DISCONNECTED);
     }
 }

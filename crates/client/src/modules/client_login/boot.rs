@@ -7,7 +7,9 @@ use crossbeam_channel::{Receiver, bounded};
 use platform::task;
 use proto::protocol::Protocol;
 
-use super::hotel::{environment, gamedata_site, origin};
+use super::addresses::Addresses;
+use super::hotel::environment;
+use super::release::{self, Fit};
 use crate::content::laps::Laps;
 use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
@@ -15,6 +17,8 @@ use crate::views::Library;
 
 pub struct Booted {
     pub protocol: Protocol,
+    pub fit: Fit,
+    pub addresses: Arc<Addresses>,
     pub gamedata: Arc<Gamedata>,
     pub content: Arc<ClientContent>,
 }
@@ -31,14 +35,29 @@ pub struct Booting {
     pub progress: Receiver<Progress>,
 }
 
-pub fn start(http: Http, copy: String, client_assets: String, hotel: String, overrides: Vec<String>, views: Arc<Library>) -> Booting {
+pub struct Wanted {
+    pub hotel: String,
+    pub gamedata_copy: String,
+    pub client_assets: String,
+    pub overrides: Vec<String>,
+    pub views: Arc<Library>,
+    pub connection: Connection,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Connection {
+    Hotel,
+    Demo,
+}
+
+pub fn start(http: Http, wanted: Wanted) -> Booting {
     let (tx, result) = bounded(1);
     let (step, progress) = crossbeam_channel::unbounded();
     task::spawn("boot", async move || {
         let report = |p: Progress| {
             let _ = step.send(p);
         };
-        let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, &views, report).await);
+        let _ = tx.send(boot(&http, &wanted, report).await);
     });
     Booting { result, progress }
 }
@@ -47,42 +66,54 @@ const URL_PREFIX: &str = "url.prefix";
 const LOCALIZATION_BUNDLE: &str = "localization-com";
 const EMBEDDED_LOCALIZATIONS: [&str; 3] = ["default_localizations_en", "default_localizations", "development_localizations"];
 
-async fn boot(
-    http: &Http,
-    copy: &str,
-    client_assets: &str,
-    hotel: &str,
-    overrides: &[String],
-    views: &Library,
-    report: impl Fn(Progress) + Sync,
-) -> Result<Booted, String> {
-    let mut laps = Laps::start();
+async fn boot(http: &Http, wanted: &Wanted, report: impl Fn(Progress) + Sync) -> Result<Booted, String> {
     report(Progress::Step(STEPS[0]));
+    let addresses = Addresses::load(http, &wanted.client_assets).await?;
+    let unknown = || format!("the configuration has no address for the hotel {}", wanted.hotel);
+    let site = addresses.site(&wanted.hotel).ok_or_else(unknown)?;
+    let running = async || match wanted.connection {
+        Connection::Hotel => release::running(http, &site).await,
+        Connection::Demo => None,
+    };
+    let (running, loaded) = task::both(running, async || load(http, wanted, &addresses, &site, &report).await).await;
+    let (gamedata, content) = loaded?;
+    let (protocol, fit) = release::protocol(&wanted.hotel, running.as_deref());
+    log::info!("the hotel runs {}, protocol {} ready", running.as_deref().unwrap_or("an unknown release"), protocol.hello.release);
+    Ok(Booted { protocol, fit, addresses: Arc::new(addresses), gamedata: Arc::new(gamedata), content: Arc::new(content) })
+}
+
+async fn load(
+    http: &Http,
+    wanted: &Wanted,
+    addresses: &Addresses,
+    site: &str,
+    report: &(impl Fn(Progress) + Sync),
+) -> Result<(Gamedata, ClientContent), String> {
+    let mut laps = Laps::start();
     let fonts = async || {
-        let fonts = load_fonts(http, client_assets).await?;
+        let fonts = load_fonts(http, &wanted.client_assets).await?;
         report(Progress::Fonts(fonts));
         report(Progress::Step(STEPS[1]));
         Ok::<(), String>(())
     };
-    let (fonts, gamedata) = task::both(fonts, async || load_gamedata(http, copy, client_assets, hotel, overrides).await).await;
+    let (fonts, gamedata) = task::both(fonts, async || load_gamedata(http, wanted, addresses, site).await).await;
     fonts?;
     let gamedata = gamedata?;
     laps.lap("fonts and gamedata");
-    let protocol = Protocol::of_hotel(hotel);
     report(Progress::Step(STEPS[2]));
-    let content = ClientContent::load(http, client_assets, &gamedata, views).await?;
-    log::info!("protocol {} and gamedata ready", protocol.hello.release);
-    Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
+    let content = ClientContent::load(http, &wanted.client_assets, &gamedata, &wanted.views).await?;
+    Ok((gamedata, content))
 }
 
-async fn load_gamedata(http: &Http, copy: &str, client_assets: &str, hotel: &str, overrides: &[String]) -> Result<Gamedata, String> {
-    let mut gamedata = Gamedata::load(http, &gamedata_site(copy, hotel)).await.map_err(|e| e.to_string())?;
-    gamedata.variables.set(URL_PREFIX, &origin(hotel));
-    gamedata.variables.extend(&overrides.join("\n"));
+async fn load_gamedata(http: &Http, wanted: &Wanted, addresses: &Addresses, site: &str) -> Result<Gamedata, String> {
+    let source = addresses.gamedata(&wanted.gamedata_copy, &wanted.hotel).unwrap_or_else(|| site.to_owned());
+    let mut gamedata = Gamedata::load(http, &source).await.map_err(|e| e.to_string())?;
+    gamedata.variables.set(URL_PREFIX, site);
+    gamedata.variables.extend(&wanted.overrides.join("\n"));
     if !gamedata.variables.boolean("furni.descriptions.enabled") {
         gamedata.furnidata.clear_descriptions();
     }
-    embedded_localizations(http, client_assets, environment(hotel), &mut gamedata).await;
+    embedded_localizations(http, &wanted.client_assets, environment(&wanted.hotel), &mut gamedata).await;
     Ok(gamedata)
 }
 

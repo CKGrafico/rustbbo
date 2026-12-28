@@ -124,6 +124,7 @@ pub struct State {
 #[derive(Clone)]
 pub struct Boot {
     pub protocol: Arc<Protocol>,
+    pub addresses: Arc<crate::modules::client_login::addresses::Addresses>,
     pub gamedata: Arc<Gamedata>,
     pub content: Arc<ClientContent>,
 }

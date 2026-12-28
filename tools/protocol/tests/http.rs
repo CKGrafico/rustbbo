@@ -1,6 +1,6 @@
 mod support;
 
-use protocol_sync::http::{CDN, launcher_url, major_of, release_from_client_urls, site_for, valid_hotel, valid_release};
+use protocol_sync::http::{CDN, launcher_url, major_of, release_from_client_urls, site_for, valid_hotel};
 use serde_json::json;
 use support::FakeHttp;
 
@@ -36,9 +36,6 @@ fn release_falls_back_to_the_version_field_when_the_manifest_fails() {
 
 #[test]
 fn client_addresses_reject_unsafe_release_names() {
-    assert!(valid_release("202_fixture-js-abc"));
-    assert!(!valid_release("../202_fixture-js-abc"));
-    assert!(!valid_release("202_fixture-js-abc/extra"));
     assert!(major_of("../bad").is_err());
     assert_eq!(
         launcher_url("202_fixture-js-abc", CDN).expect("url"),

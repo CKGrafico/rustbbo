@@ -1,3 +1,6 @@
+const SANDBOX: &str = "sandbox";
+const SANDBOX_ENVIRONMENT: &str = "s2";
+
 pub const HOTELS: [&str; 9] = ["com", "nl", "de", "fr", "it", "es", "fi", "com.br", "com.tr"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,12 +29,16 @@ fn split_core(rest: &str) -> Option<String> {
     (valid_core(core) && (end == rest.len() || rest.as_bytes()[end] == b'.')).then(|| core.to_string())
 }
 
+fn is_code(code: &str) -> bool {
+    code == SANDBOX_ENVIRONMENT || code.bytes().all(|b| b.is_ascii_lowercase())
+}
+
 fn parse_v2(s: &str) -> Option<Ticket> {
     let (prefix, sso) = s.rsplit_once('/')?;
     let lower = prefix.to_ascii_lowercase();
     let code = lower.get(2..4)?;
     let well_formed = lower.starts_with("hh")
-        && code.bytes().all(|b| b.is_ascii_lowercase())
+        && is_code(code)
         && lower.as_bytes().get(4) == Some(&b'-')
         && lower.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         && valid_core(sso);
@@ -47,7 +54,7 @@ pub fn parse_ticket(raw: &str) -> Option<Ticket> {
     if lower.len() > 5
         && lower.starts_with("hh")
         && lower.as_bytes()[4] == b'.'
-        && lower[2..4].bytes().all(|b| b.is_ascii_lowercase())
+        && is_code(&lower[2..4])
         && let Some(sso) = split_core(&s[5..])
     {
         return Some(Ticket { hotel: Some(hotel_for_code(&lower[2..4])), sso });
@@ -60,6 +67,7 @@ pub fn hotel_for_code(code: &str) -> String {
         "us" => "com".into(),
         "br" => "com.br".into(),
         "tr" => "com.tr".into(),
+        SANDBOX_ENVIRONMENT => SANDBOX.into(),
         other => other.into(),
     }
 }
@@ -69,6 +77,7 @@ pub fn hotel_for_environment(environment: &str) -> String {
         "en" => "com".into(),
         "pt" => "com.br".into(),
         "tr" => "com.tr".into(),
+        SANDBOX_ENVIRONMENT => SANDBOX.into(),
         other => other.into(),
     }
 }
@@ -78,6 +87,7 @@ pub fn environment(hotel: &str) -> &str {
         "com" => "en",
         "com.br" => "pt",
         "com.tr" => "tr",
+        SANDBOX => SANDBOX_ENVIRONMENT,
         other => other,
     }
 }
@@ -86,35 +96,13 @@ pub fn code(hotel: &str) -> &str {
     hotel.rsplit('.').next().unwrap_or(hotel)
 }
 
-pub fn websocket_url(hotel: &str) -> String {
-    let c = code(hotel);
-    let game = if c == "com" { "us" } else { c };
-    format!("wss://game-{game}.habbo.com:30001/websocket")
-}
-
-const VARIABLES: &str = "external_variables";
-const HOTEL: &str = "{hotel}";
-
-pub fn gamedata_site(copy: &str, hotel: &str) -> String {
-    if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').replace(HOTEL, hotel) }
-}
-
-pub fn origin(hotel: &str) -> String {
-    format!("https://www.habbo.{hotel}")
-}
-
-pub fn variables_url(hotel: &str, gamedata: &assets::gamedata::Gamedata) -> String {
-    let hash = gamedata.resources.get(VARIABLES).and_then(|u| u.rsplit('/').next()).unwrap_or_default();
-    format!("{}/gamedata/{VARIABLES}/{hash}", origin(hotel))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn every_hotel_goes_back_to_its_environment() {
-        for hotel in HOTELS {
+        for hotel in HOTELS.into_iter().chain([SANDBOX]) {
             assert_eq!(hotel_for_environment(environment(hotel)), hotel);
         }
     }
@@ -123,7 +111,7 @@ mod tests {
     fn every_hotel_has_its_own_protocol() {
         let known = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../proto/protocols/versions.json")).unwrap();
         let versions: serde_json::Value = serde_json::from_str(&known).unwrap();
-        for hotel in HOTELS {
+        for hotel in HOTELS.into_iter().chain([SANDBOX]) {
             let release = proto::protocol::Protocol::of_hotel(hotel).hello.release;
             assert_eq!(Some(release.as_str()), versions["releases"][versions["hotels"][hotel].as_str().unwrap()].as_str(), "{hotel}");
         }
@@ -144,9 +132,19 @@ mod tests {
         assert!(parse_ticket("hhes-0123/0123456789abcdef-1.V").is_none());
         let bare = parse_ticket("11111111-2222-3333-4444-555555555555-1000.V2").unwrap();
         assert_eq!((bare.hotel, bare.sso.as_str()), (None, "11111111-2222-3333-4444-555555555555-1000.V2"));
-        assert_eq!(websocket_url("com"), "wss://game-us.habbo.com:30001/websocket");
-        assert_eq!(websocket_url("com.tr"), "wss://game-tr.habbo.com:30001/websocket");
         assert_eq!(code("com.br"), "br");
         assert_eq!(["en", "pt", "tr", "es"].map(hotel_for_environment), ["com", "com.br", "com.tr", "es"]);
+    }
+
+    #[test]
+    fn a_code_of_the_sandbox_names_its_hotel() {
+        for code in ["hhs2.00000000-1111-2222-3333-444444444444-1.V4", "hhs2-0123/00000000-1111-2222-3333-444444444444-1.V2"] {
+            assert_eq!(parse_ticket(code).and_then(|ticket| ticket.hotel).as_deref(), Some(SANDBOX), "{code}");
+        }
+        assert_eq!(parse_ticket("hh2s.00000000-1111-2222-3333-444444444444-1.V4"), None);
+        assert_eq!(
+            proto::protocol::Protocol::of_hotel(&hotel_for_environment("s2")).hello.release,
+            proto::protocol::Protocol::of_hotel(SANDBOX).hello.release
+        );
     }
 }

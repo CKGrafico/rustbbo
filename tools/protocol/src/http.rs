@@ -1,6 +1,7 @@
 use std::thread::sleep;
 use std::time::Duration;
 
+use proto::release::{self, ClientUrls};
 use serde_json::Value;
 
 use crate::error::Error;
@@ -90,16 +91,6 @@ fn with_retries(mut fetch: impl FnMut() -> Result<Vec<u8>, HttpError>, wait_ms: 
     }
 }
 
-pub fn valid_release(release: &str) -> bool {
-    let Some((major, rest)) = release.split_once('_') else {
-        return false;
-    };
-    !major.is_empty()
-        && major.bytes().all(|byte| byte.is_ascii_digit())
-        && !rest.is_empty()
-        && rest.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
-}
-
 pub fn valid_hotel(hotel: &str) -> bool {
     if hotel == "sandbox" {
         return true;
@@ -117,10 +108,7 @@ pub fn valid_hotel(hotel: &str) -> bool {
 }
 
 pub fn major_of(release: &str) -> Result<String, Error> {
-    if !valid_release(release) {
-        return Err(Error::msg(format!("invalid release {release}")));
-    }
-    Ok(release.split_once('_').map(|(major, _)| major).unwrap_or(release).to_string())
+    release::major(release).map(str::to_owned).ok_or_else(|| Error::msg(format!("invalid release {release}")))
 }
 
 pub fn site_for(hotel: &str) -> Result<String, Error> {
@@ -131,7 +119,7 @@ pub fn site_for(hotel: &str) -> Result<String, Error> {
 }
 
 pub fn launcher_url(release: &str, base: &str) -> Result<String, Error> {
-    if !valid_release(release) {
+    if !release::is_valid(release) {
         return Err(Error::msg(format!("invalid release {release}")));
     }
     Ok(format!("{}/{release}/habbo-air/HabboAirLauncher.browser.js", base.trim_end_matches('/')))
@@ -147,32 +135,13 @@ pub fn fetch_json<F: Fetcher>(http: &F, url: &str) -> Result<Value, Error> {
 }
 
 pub fn release_from_client_urls<F: Fetcher>(urls: &Value, http: &F) -> Result<String, Error> {
-    let fallback = urls
-        .get("html-windows-version")
-        .or_else(|| urls.get("html-osx-version"))
-        .and_then(Value::as_str)
-        .filter(|value| valid_release(value));
-    let manifest =
-        urls.get("html-windows").or_else(|| urls.get("html-osx")).and_then(Value::as_str).filter(|value| value.starts_with("https://"));
-    if let Some(manifest) = manifest {
-        match fetch_json(http, manifest) {
-            Ok(native) => {
-                if let Some(release) = native.get("releaseId").and_then(Value::as_str).filter(|value| valid_release(value)) {
-                    return Ok(release.to_string());
-                }
-            }
-            Err(error) => {
-                if let Some(fallback) = fallback {
-                    return Ok(fallback.to_string());
-                }
-                return Err(error);
-            }
-        }
-    }
-    if let Some(fallback) = fallback {
-        return Ok(fallback.to_string());
-    }
-    Err(Error::msg("clienturls has no usable html release"))
+    let ClientUrls { manifest, stated } = ClientUrls::read(urls);
+    let current = match manifest.map(|manifest| fetch_json(http, &manifest)) {
+        Some(Ok(native)) => release::of_manifest(&native),
+        Some(Err(error)) if stated.is_none() => return Err(error),
+        Some(Err(_)) | None => None,
+    };
+    current.or(stated).ok_or_else(|| Error::msg("clienturls has no usable html release"))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

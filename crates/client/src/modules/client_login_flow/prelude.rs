@@ -6,7 +6,7 @@ use crossbeam_channel::{Receiver, bounded};
 use platform::task;
 
 use super::localization::DEFAULT;
-use crate::content::{Bundle, load_fonts};
+use crate::content::{Bundle, load_configuration, load_fonts};
 use crate::engine::text::FontFace;
 
 pub struct Art {
@@ -18,8 +18,6 @@ pub struct Art {
 const LOADER_UI: &str = "loader-ui";
 const AIR: &str = "air";
 const LOCALIZATION: &str = "localization-com";
-const CONFIGURATION: &str = "configuration-com";
-const COMMON_CONFIGURATION: &str = "common_configuration";
 
 const fn loader(entry: &'static str, key: &'static str) -> Art {
     Art { bundle: LOADER_UI, entry, key }
@@ -83,7 +81,7 @@ fn art() -> impl Iterator<Item = &'static Art> {
 async fn load(http: &Http, root: &str) -> Result<Loaded, String> {
     let fonts = load_fonts(http, root).await?;
     let mut bundles: AHashMap<&str, Bundle> = AHashMap::new();
-    for name in [LOADER_UI, AIR, LOCALIZATION, CONFIGURATION] {
+    for name in [LOADER_UI, AIR, LOCALIZATION] {
         bundles.insert(name, Bundle::load(http, root, name).await?);
     }
     let mut images = Vec::new();
@@ -99,6 +97,6 @@ async fn load(http: &Http, root: &str) -> Result<Loaded, String> {
     for name in localization.files().keys().filter(|n| n.starts_with(DEFAULT)) {
         localizations.insert(name.clone(), localization.text(http, name).await?);
     }
-    let configuration = Variables::parse(&bundles[CONFIGURATION].text(http, COMMON_CONFIGURATION).await?);
+    let configuration = load_configuration(http, root).await?;
     Ok(Loaded { fonts, images, localizations, configuration, flags })
 }

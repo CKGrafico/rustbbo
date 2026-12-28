@@ -1,7 +1,9 @@
-pub mod identity;
+pub mod addresses;
 mod boot;
 pub mod deeplink;
 pub mod hotel;
+pub mod identity;
+mod release;
 
 use std::sync::Arc;
 
@@ -10,6 +12,7 @@ use platform::notice::{Failure, failed};
 use platform::socket::Endpoint;
 use proto::session::Credentials;
 
+use self::release::Fit;
 use crate::host::{Boot, Client, Ctx, Event, NetCommand, Settings};
 
 const CLIENT_URL: &str = "flash.client.url";
@@ -42,11 +45,14 @@ impl Login {
         log::info!("hotel {}: loading protocol and gamedata", self.hotel);
         self.pending = Some(boot::start(
             ctx.state.assets.http.clone(),
-            settings.gamedata,
-            settings.client_assets,
-            self.hotel.clone(),
-            settings.variables,
-            ctx.state.views.library(),
+            boot::Wanted {
+                hotel: self.hotel.clone(),
+                gamedata_copy: settings.gamedata,
+                client_assets: settings.client_assets,
+                overrides: settings.variables,
+                views: ctx.state.views.library(),
+                connection: if settings.demo { boot::Connection::Demo } else { boot::Connection::Hotel },
+            },
         ));
         ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
     }
@@ -60,17 +66,20 @@ impl Login {
             return;
         }
         let identity = crate::modules::client_login::identity::load(ctx.state.settings.cache_dir.as_deref());
+        let Some(url) = local.clone().or_else(|| boot.addresses.game(&self.hotel)) else {
+            return failed(Failure::Connection, "the configuration has no game address for the hotel");
+        };
         let endpoint = Endpoint {
-            url: local.clone().unwrap_or_else(|| hotel::websocket_url(&self.hotel)),
+            url,
             subprotocol: boot.protocol.subprotocol.clone(),
-            origin: local.is_none().then(|| hotel::origin(&self.hotel)),
+            origin: if local.is_none() { boot.addresses.site(&self.hotel) } else { None },
         };
         let credentials = Credentials {
             ticket: self.ticket.clone(),
             machine_id: identity.machine_id,
             fingerprint: ctx.state.settings.fingerprint.clone().unwrap_or(identity.fingerprint),
             client_url: boot.gamedata.variables.get(CLIENT_URL).unwrap_or_default(),
-            variables_url: hotel::variables_url(&self.hotel, &boot.gamedata),
+            variables_url: boot.addresses.external_variables(&self.hotel, &boot.gamedata).unwrap_or_default(),
         };
         ctx.state.loading.step(CONNECTING.into());
         ctx.state.net.commands.push(NetCommand::Connect { endpoint, protocol: boot.protocol, credentials });
@@ -122,7 +131,9 @@ impl Module<Client> for Login {
                         Err(e) => log::warn!("{}: {e}", include.name),
                     }
                 }
-                ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata, content: booted.content });
+                ctx.state.net.is_outdated = booted.fit == Fit::Older;
+                let (addresses, gamedata, content) = (booted.addresses, booted.gamedata, booted.content);
+                ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), addresses, gamedata, content });
                 self.connect(ctx);
             }
             Err(e) => failed(Failure::Loading, &format!("boot failed: {e}")),

@@ -173,7 +173,8 @@ These windows open in the centre the first time instead of at a fixed place:
 ### The loading screen
 
 - **Here**: our own design, which stays until the hotel view has all its pictures or a room is entered. It never shows
-  the address of the server or the names of the messages: while connecting it reads `Connecting to game`.
+  the address of the server or the names of the messages: while connecting it reads `Connecting to game`. When the hotel
+  refuses the login or closes the connection, it goes away and the disconnection alert says why.
 - **Reference**: it goes away when the room engine and the core are running.
 
 ### The title of the window
@@ -184,7 +185,9 @@ These windows open in the centre the first time instead of at a fixed place:
 ### The disconnection alert
 
 - **Here**: a short title, then what happened with the name and code of the reason, and a button that goes back to the
-  login. When banned or with an incompatible version the button stays Ok.
+  login. When banned or with an incompatible version the button stays Ok, and goes back to the login too if nobody had
+  entered yet. If the hotel runs a release this client does not have and closes the login without a reason, the alert says
+  that the version is old.
 - **Reference**: the whole sentence is in the title, where it is cut, and again in the text. Ok only closes the alert.
 
 ### The exit dialog
