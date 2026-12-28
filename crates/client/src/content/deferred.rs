@@ -1,3 +1,4 @@
+use super::feature_layouts::WIRED_SHADES;
 use super::help::HELP_BUNDLE;
 
 pub const MODERATION_BUNDLE: &str = "moderation-com";
@@ -16,12 +17,14 @@ pub struct Deferred {
 }
 
 const ROOM_UI_BUNDLE: &str = "room-ui-com";
+const WIRED_BUNDLE: &str = "user-defined-room-events-com";
 const GROUPS_BUNDLE: &str = "groups-com";
 const NAVIGATOR_BUNDLE: &str = "navigator-com";
 const QUEST_BUNDLE: &str = "quest-engine-com";
 pub const GAMES_BUNDLE: &str = "games-com";
 
 pub const DEFERRED: &[Deferred] = &[
+    Deferred { bundle: WIRED_BUNDLE, layouts: &WIRED_SHADES },
     Deferred { bundle: GROUPS_BUNDLE, layouts: &["group_invitation", "group_invitation_settings", "group_invite_friends", "groups_overview"] },
     Deferred {
         bundle: NAVIGATOR_BUNDLE,

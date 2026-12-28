@@ -5,6 +5,7 @@ use ui::tag;
 use super::super::form::{Caption, Control, ControlId, Detached};
 use super::super::hit::Hit;
 use super::super::layout::{Env, Layouter, at};
+use super::super::shades::opaque;
 use super::toolbar::{Palette, SWATCHES, Tool, Toolbar};
 
 const TOOLBAR: &str = "message_editor_toolbar";
@@ -56,8 +57,8 @@ impl<E: Env> Layouter<'_, E> {
                 button.vars.insert(TOOL_TIP_CAPTION.into(), tooltip.into());
             }
         }
-        if let Some(label) = node.find_mut("color_label") {
-            self.color_text(label, toolbar.color);
+        if let Some(indicator) = node.find_mut("color_indicator") {
+            indicator.color = Some(opaque(toolbar.color));
         }
         let align = Hit::Tool(id, Tool::Align.code());
         let placeholder = Hit::Tool(id, Tool::Placeholder.code());

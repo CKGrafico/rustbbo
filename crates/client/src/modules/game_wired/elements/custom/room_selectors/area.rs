@@ -1,5 +1,5 @@
 use super::super::super::super::area::AreaRequest;
-use super::super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Text, section};
+use super::super::super::super::form::{Block, Caption, Control, ControlId, Form, Ink, List, Text, section};
 use super::super::{Captured, Def, Logic, Request, p};
 use crate::scene::area_selection::Area;
 
@@ -19,7 +19,7 @@ fn button(form: &mut Form, caption: Caption) -> ControlId {
 impl Logic for InArea {
     fn build(form: &mut Form) -> Self {
         let metrics = form.metrics();
-        let info = Text::multiline(p("area_selection.info")).colored(metrics.soft_text_color);
+        let info = Text::multiline(p("area_selection.info")).colored(Ink::Soft);
         let select = button(form, p("area_selection.select"));
         let clear = button(form, p("area_selection.clear"));
         let buttons = List::line(vec![Block::Control(select), Block::Control(clear)]).spaced(metrics.button_row_spacing);

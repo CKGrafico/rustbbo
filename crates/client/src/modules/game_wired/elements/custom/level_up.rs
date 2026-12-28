@@ -1,6 +1,7 @@
 use super::super::super::controls::{NumberInput, TextInput};
 use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Radio, RadioItem, Text, collapsible};
 use super::super::super::level_up::{LevelSystem, LinearLevels};
+use super::super::super::style::YELLOW_MARK;
 use super::placeholders::{set_subvariable_mask, subvariable_creator, subvariable_mask};
 use super::{Def, Logic, Request, named_number, number_value, p, radio_value, set_number, set_radio};
 
@@ -45,8 +46,8 @@ fn mode(id: i32, under: Block) -> RadioItem {
     RadioItem { under: Some(under), ..RadioItem::text(id, levelup(&format!("mode.{id}"))) }
 }
 
-fn entry(yellow: u32, level: i32, xp: &str) -> Caption {
-    let highlighted = |text: &str| format!("<font color=\"#{yellow:06x}\">{text}</font>");
+fn entry(level: i32, xp: &str) -> Caption {
+    let highlighted = |text: &str| format!("<font color=\"{YELLOW_MARK}\">{text}</font>");
     Caption::Params {
         key: format!("{PREFIX}preview.entry"),
         params: vec![("lvl", highlighted(&level.to_string())), ("xp", highlighted(xp))],
@@ -96,9 +97,8 @@ impl VariableLevelUp {
 
     fn refresh_preview(&self, form: &mut Form) {
         let system = self.system(form);
-        let yellow = form.metrics().yellow_text_color;
         for (&id, level) in self.preview.iter().zip(PREVIEW_LEVELS) {
-            form.set_label(id, entry(yellow, level, &preview_xp(system.as_ref(), level)));
+            form.set_label(id, entry(level, &preview_xp(system.as_ref(), level)));
         }
     }
 
@@ -136,8 +136,7 @@ impl Logic for VariableLevelUp {
             mode(MANUAL, Block::Control(manual)),
         ];
         let mode = form.add(Control::Radio(Radio::grid(modes, 1)));
-        let yellow = form.metrics().yellow_text_color;
-        let preview = PREVIEW_LEVELS.map(|level| form.add(Control::Label(Text { html: true, ..Text::stretch(entry(yellow, level, "0")) })));
+        let preview = PREVIEW_LEVELS.map(|level| form.add(Control::Label(Text { html: true, ..Text::stretch(entry(level, "0")) })));
         let levels = List::vertical(preview.iter().map(|&id| Block::Control(id)).collect()).spaced(PREVIEW_SPACING);
         let subvariables = subvariable_creator(form, &format!("{PREFIX}subvariable."), &SUBVARIABLES);
         let expands = [true, false, true].map(|open| form.add(Control::Expand(open)));
@@ -215,8 +214,7 @@ mod tests {
     }
 
     fn entries(xps: [&str; 6]) -> Vec<Caption> {
-        let yellow = Form::default().metrics().yellow_text_color;
-        PREVIEW_LEVELS.iter().zip(xps).map(|(&level, xp)| entry(yellow, level, xp)).collect()
+        PREVIEW_LEVELS.iter().zip(xps).map(|(&level, xp)| entry(level, xp)).collect()
     }
 
     #[test]

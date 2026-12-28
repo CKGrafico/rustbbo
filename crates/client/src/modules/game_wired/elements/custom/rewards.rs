@@ -1,7 +1,7 @@
 use super::{Def, Logic, Request, checked, checks, number_value, radio_value, set_checked, set_number, set_radio, set_text, text};
 use crate::modules::game_wired::controls::{NumberInput, TextInput};
 use crate::modules::game_wired::form::{
-    Block, Caption, Checks, Control, ControlId, Form, HeaderOption, List, Radio, RadioItem, Text, section,
+    Block, Caption, Checks, Control, ControlId, Form, HeaderOption, Ink, List, Radio, RadioItem, Text, section,
 };
 
 const MAX_REWARDS: usize = 20;
@@ -17,7 +17,6 @@ const CHANCE_CHARS: usize = 3;
 const CHANCE_WIDTH: i32 = 50;
 const CHANCE_TOOLTIP: &str = "Chance to get this reward. Value should be a number between 1 and 100";
 const DIGITS: &str = "0-9";
-const WARNING_COLOR: u32 = 13_369_344;
 const NO_LIMIT_WARNING: &str = "Reward limit not set. Make sure rewards are badges or non-tradeable items.";
 const UNIQUE_INFO: &str = "If checked each reward will be given once to each user. Probabilities are not in use.";
 const INTERVALS: [&str; 4] = ["Once", "1 / n Days", "1 / n Hours", "1 / n Mins"];
@@ -166,7 +165,7 @@ impl Logic for GiveReward {
         let limit_caption = Caption::Params { key: "wiredfurni.params.prizelimit".into(), params: vec![("amount", String::new())] };
         let limited = form.add(Control::Checks(Checks::new(vec![(0, limit_caption)]).with_beside(0, Block::Control(limit))));
         let warning = form.add(Control::Anchor);
-        let warning_text = Text { key: Some(warning), ..Text::multiline(raw(NO_LIMIT_WARNING)).colored(WARNING_COLOR) };
+        let warning_text = Text { key: Some(warning), ..Text::multiline(raw(NO_LIMIT_WARNING)).colored(Ink::Limit) };
         let limit_list = List::vertical(vec![Block::Control(limited), Block::Text(warning_text)]);
         let items = INTERVALS.iter().zip(0..).map(|(name, id)| RadioItem::text(id, raw(name))).collect();
         let interval = form.add(Control::Radio(Radio::grid(items, 2)));

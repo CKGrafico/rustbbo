@@ -203,12 +203,8 @@ pub struct ViewLayouts<'a> {
     pub texts: &'a Variables,
 }
 
-impl LayoutSource for ViewLayouts<'_> {
-    fn skinning(&self, _: &Bundle) -> Result<Skinning, String> {
-        skinning(CLASSES, skin::ELEMENTS, skin::CONTROLS, skin::SKINS)
-    }
-
-    fn layout(&self, _: &Bundle, name: &str, descriptions: &Descriptions, templates: &ui::expand::Templates) -> Result<Layout, String> {
+impl ViewLayouts<'_> {
+    fn instantiate(&self, name: &str, descriptions: &Descriptions, templates: &ui::expand::Templates) -> Result<Layout, String> {
         let view = self.library.get(&view_name(name)).ok_or_else(|| format!("no view for {name}"))?;
         let document = document(view, &self.shared, descriptions, |k| self.texts.get(k))?;
         let root = document.instantiate(Theme { descriptions, templates }, |_, _| (0.0, 0.0)).map_err(|e| format!("view {name}: {e}"))?;
@@ -216,7 +212,25 @@ impl LayoutSource for ViewLayouts<'_> {
     }
 }
 
+impl LayoutSource for ViewLayouts<'_> {
+    fn skinning(&self, _: &Bundle) -> Result<Skinning, String> {
+        skinning(CLASSES, skin::ELEMENTS, skin::CONTROLS, skin::SKINS)
+    }
+
+    fn layout(&self, _: &Bundle, name: &str, descriptions: &Descriptions, templates: &ui::expand::Templates) -> Result<Layout, String> {
+        self.instantiate(name, descriptions, templates)
+    }
+}
+
 impl crate::host::State {
+    pub fn late_layout(&self, name: &str) -> Option<Layout> {
+        let boot = self.boot.as_ref()?;
+        let library = self.views.library();
+        let source = ViewLayouts { library: &library, shared: components(), texts: &boot.gamedata.texts };
+        let ui = &boot.content.ui;
+        source.instantiate(name, &ui.theme.descriptions, &ui.templates).inspect_err(|e| log::error!("{e}")).ok()
+    }
+
     pub fn instantiate(&mut self, view: &str) -> Option<Node> {
         let boot = self.boot.as_ref()?;
         self.views.root(view, &boot.content.ui, &boot.gamedata.texts, &mut self.text, &[])

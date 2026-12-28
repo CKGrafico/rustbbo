@@ -706,6 +706,21 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ## Wired
 
+### The styles of the wired window in every hotel
+
+- **Here**: the styles of release 149 (Light, Dark, Midnight, Twilight, Forest, Rose, Frost, Crimson) can be chosen in every
+  hotel, in Settings of the wired menu. In a hotel with an older release the choice stays in the computer, the hotel receives
+  the style it already had, and who has not chosen sees Light. Holidays can be chosen there at any time of the year.
+- **Reference**: only release 149 has them, where who has not chosen sees Midnight, or Holidays from the first of December to
+  the sixth of January. That is what this client does in those hotels too.
+- **Code**: `game_wired::style`, `game_wired::shades`, `game_wired::holidays`.
+
+### Changing the style of an open wired
+
+- **Here**: the open wired changes at once, with a short fade, and keeps what was being written.
+- **Reference**: the new style is seen the next time a wired is opened.
+- **Code**: `game_wired::restyle`, `ui::window::crossfade`.
+
 ### The safety warning
 
 - **Here**: its button works from the start. The dialog to stop seeing it keeps its countdown.

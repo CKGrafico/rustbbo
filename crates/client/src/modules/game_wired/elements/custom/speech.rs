@@ -1,4 +1,4 @@
-use super::super::super::form::{Block, Control, ControlId, Form, Text, keyed, section};
+use super::super::super::form::{Block, Control, ControlId, Form, Ink, Text, keyed, section};
 use super::super::super::palette::Palette;
 use super::{Def, Logic, p, usage_info};
 
@@ -14,7 +14,7 @@ fn id_of(color: u32) -> i32 {
 
 pub fn warning(form: &mut Form, key: &str) -> (ControlId, Block) {
     let anchor = form.add(Control::Anchor);
-    let text = Text::multiline(super::super::super::form::Caption::key(key)).colored(form.metrics().red_text_color);
+    let text = Text::multiline(super::super::super::form::Caption::key(key)).colored(Ink::Red);
     (anchor, keyed(section(p("general_box_warning"), Block::Text(text)), anchor))
 }
 
@@ -30,7 +30,7 @@ impl Logic for SetSpeechVisibility {
         let colors = form.add(Control::Palette(Palette::new(COLORS.to_vec())));
         form.blocks.extend([
             warning_block,
-            usage_info(form, "wiredfurni.params.speech_visibility.usage_info"),
+            usage_info("wiredfurni.params.speech_visibility.usage_info"),
             section(p("speech_visibility.indicator_color"), Block::Control(colors)),
         ]);
         Self { warning, colors }

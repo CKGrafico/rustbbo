@@ -18,6 +18,7 @@ mod glow;
 mod hierarchy;
 mod highlight;
 mod hit;
+mod holidays;
 mod input;
 mod input_sources;
 mod layout;
@@ -32,9 +33,11 @@ mod paint;
 mod palette;
 mod pickers;
 mod requests;
+mod restyle;
 pub mod rewards;
 mod search_menu;
 mod session;
+pub mod shades;
 mod source_sections;
 pub mod sources;
 pub mod style;
@@ -129,6 +132,7 @@ pub struct Wired {
     searching: Option<ControlId>,
     pending: Option<(proto::messages::WiredDefinition, String)>,
     glows: Vec<layout::IconGlow>,
+    backdrop: Option<holidays::Backdrop>,
     guilds: Vec<proto::messages::GroupEntry>,
     guilds_requested: Option<f64>,
     last_timezone: String,
@@ -359,6 +363,7 @@ impl Module<Client> for Wired {
             }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::WiredStyleChanged => self.follow_style(ctx),
             Event::Wheel { steps, x, y } => self.wheel_hierarchy(ctx, x as i32, y as i32, wheel_distance(steps)),
             Event::Submit { ref focus } if focus.is(NAME, pickers::SEARCH) => self.search_submitted(ctx),
             Event::Submit { ref focus } if focus.is(NAME, search_menu::FIELD) => self.pick_first_found(ctx),

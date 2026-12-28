@@ -9,7 +9,6 @@ const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", HORIZONTAL_LIST]
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const SCALE_TO_FIT_ITEMS: &str = "scale_to_fit_items";
 pub const VERTICAL_SPACING: &str = "vertical_spacing";
-const SCROLLBAR: &str = "_SCROLLBAR";
 const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
 const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
 const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
@@ -46,7 +45,7 @@ fn auto_hide_scrollbar(node: &mut Node) {
         SCROLLABLE_GRID => None,
         _ => return,
     };
-    let Some(bar) = node.children.iter().position(|c| c.has_tag(SCROLLBAR)) else { return };
+    let Some(bar) = node.children.iter().position(|c| c.has_tag(tag::SCROLLBAR)) else { return };
     let enabled = node.children[bar].state != State::Disabled || node.var(AUTO_HIDE_SCROLL_BAR) == Some("false");
     if enabled == node.children[bar].visible {
         return;

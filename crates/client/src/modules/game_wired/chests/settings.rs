@@ -4,7 +4,8 @@ use super::data::{self, ChestKind, ChestStuff};
 use crate::host::Ctx;
 use crate::modules::game_wired::controls::TextInput;
 use crate::modules::game_wired::form::{
-    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Section, Text, collapsible, section,
+    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Ink, List, Section, Text, collapsible,
+    section,
 };
 use crate::modules::game_wired::form_window::{FormEvent, FormWindow};
 use crate::modules::game_wired::layout::Scroll;
@@ -238,7 +239,7 @@ pub struct ChestNotifications {
 impl ChestNotifications {
     pub fn new(ctx: &Ctx, owner: &'static str) -> Self {
         let mut form = Form::styled(StyleKind::Ubuntu);
-        let info = Text::multiline(key("notification_settings.notification_info.desc")).colored(form.metrics().soft_text_color);
+        let info = Text::multiline(key("notification_settings.notification_info.desc")).colored(Ink::Soft);
         let expand = form.add(Control::Expand(false));
         let info = collapsible(key("notification_settings.notification_info"), Block::Text(info), expand);
         let generic = checks(
@@ -268,8 +269,7 @@ impl ChestNotifications {
             bordered(key("notification_settings.notification_mode"), keyed(key(when), Block::Control(mode), None, false)),
             Block::Footer { save_disabled: false },
         ];
-        let window =
-            FormWindow::new(form, (owner, NOTIFICATIONS_FIELD), NOTIFICATIONS_WIDTH, Some(scroll(ctx, NOTIFICATIONS_MIN_HEIGHT)));
+        let window = FormWindow::new(form, (owner, NOTIFICATIONS_FIELD), NOTIFICATIONS_WIDTH, Some(scroll(ctx, NOTIFICATIONS_MIN_HEIGHT)));
         Self { window, chest_id: 0, generic, wired, mode }
     }
 

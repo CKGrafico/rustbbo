@@ -155,6 +155,9 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Hierarchy(h)) => {
                 let mut node = self.style.hierarchy();
                 node.children.retain(|c| &*c.name != "popup");
+                if let Some(palette) = self.style.kind.palette() {
+                    super::hierarchy::shade_selector(&mut node, palette);
+                }
                 let h_ = node.rect.h;
                 node.resize(e, h_);
                 if let Some(label) = node.find_mut("selection_label") {

@@ -62,7 +62,7 @@ impl Logic for MoveAsGroup {
         let (x, x_row) = named_number(form, offset(), "wiredfurni.params.place_furni.offsets.x");
         let (y, y_row) = named_number(form, offset(), "wiredfurni.params.place_furni.offsets.y");
         form.blocks.extend([
-            usage_info(form, "wiredfurni.params.move_as_group.usage_info"),
+            usage_info("wiredfurni.params.move_as_group.usage_info"),
             section(p("place_furni.offsets"), Block::List(List::vertical(vec![x_row, y_row]))),
         ]);
         Self { users: true, x, y }

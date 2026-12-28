@@ -8,8 +8,8 @@ use self::blocks::PickButtons;
 use super::style::{Metrics, StyleKind};
 
 pub use self::blocks::{
-    Advanced, AssetButton, Block, Detached, DetachedId, HeaderButton, HeaderOption, List, Padded, PaddedFrame, Section, Text, TextMode,
-    TextWidth, TitleSource, ToggleAsset, collapsible, keyed, section,
+    Advanced, AssetButton, Block, Detached, DetachedId, HeaderButton, HeaderOption, Ink, List, Padded, PaddedFrame, Section, Text,
+    TextMode, TextWidth, TitleSource, ToggleAsset, collapsible, keyed, section,
 };
 pub use self::caption::Caption;
 pub use self::choices::{Checks, Dropdown, DropdownOption, DropdownWidth, OptionSearch, Pick, Radio, RadioItem};

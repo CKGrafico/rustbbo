@@ -78,7 +78,7 @@ Checked against release 147, the one of every official hotel.
 
 ## Not in the official release yet
 
-Release 148, which only the sandbox hotel runs, adds a switch between the avatars of an account. None of it counts until the
+Release 148 added, and only the sandbox hotel has it (it runs 149 now), a switch between the avatars of an account. None of it counts until the
 official hotels have it.
 
 - Incoming: `AvatarCreated` `AvatarManagementState` `AvatarRoster` `AvatarSwitchResult`

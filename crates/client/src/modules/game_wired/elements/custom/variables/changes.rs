@@ -1,10 +1,8 @@
 use super::super::{Def, Logic, Request, checked, dropdown_value, p, radio, radio_value, set_checked, set_dropdown, set_radio};
 use super::targeted_picker::TargetedPicker;
-use super::{
-    GLOBAL_AND_CONTEXT, VARIABLE_SELECTION, finalize_value, init_value, long, selected, value_id, value_of, value_section,
-};
+use super::{GLOBAL_AND_CONTEXT, VARIABLE_SELECTION, finalize_value, init_value, long, selected, value_id, value_of, value_section};
 use crate::modules::game_wired::form::{
-    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Text, section,
+    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Ink, List, Text, section,
 };
 use crate::modules::game_wired::sources;
 use crate::modules::game_wired::value::{Init, OPTION_LITERAL};
@@ -157,7 +155,7 @@ impl Logic for VariableUpdate {
         let options = form.add(Control::Checks(options));
         let mut origins = Checks::new((0..ORIGINS).map(|i| (i, p(&format!("variables.trigger_origin.{i}")))).collect());
         for i in ORIGIN_INFO {
-            let info = Text::multiline(p(&format!("variables.trigger_origin.{i}.info"))).colored(form.metrics().soft_text_color);
+            let info = Text::multiline(p(&format!("variables.trigger_origin.{i}.info"))).colored(Ink::Soft);
             origins = origins.with_under(i, Block::Text(info));
         }
         let origins = form.add(Control::Checks(origins));

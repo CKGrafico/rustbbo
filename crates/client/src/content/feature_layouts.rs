@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use ui::layout::Layout;
 
 pub struct DoorbellLayouts {
@@ -7,6 +9,16 @@ pub struct DoorbellLayouts {
     pub entry: Layout,
 }
 
+pub const WIRED_SHADES: [&str; 7] = [
+    "wired_style_dark_illumina_xml",
+    "wired_style_midnight_illumina_xml",
+    "wired_style_twilight_illumina_xml",
+    "wired_style_forest_illumina_xml",
+    "wired_style_rose_illumina_xml",
+    "wired_style_frost_illumina_xml",
+    "wired_style_crimson_illumina_xml",
+];
+
 pub struct WiredStyleLayouts {
     pub volter: Layout,
     pub illumina: Layout,
@@ -14,6 +26,7 @@ pub struct WiredStyleLayouts {
     pub volter_blue: Layout,
     pub volter_green: Layout,
     pub ubuntu: Layout,
+    pub shades: [OnceLock<Layout>; WIRED_SHADES.len()],
 }
 
 pub struct WiredUiLayouts {

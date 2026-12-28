@@ -83,7 +83,7 @@ pub struct ChestItemTypeScanner {
 
 impl Logic for ChestItemTypeScanner {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info(form, "wiredfurni.params.chest_item_type_scanner.info"));
+        form.blocks.push(usage_info("wiredfurni.params.chest_item_type_scanner.info"));
         let picker = picker(form);
         form.blocks.push(section(p("variables.variable_selection"), Block::Control(picker)));
         let mode = radio(form, &[(0, p("chest_item_type_scanner.0")), (1, p("chest_item_type_scanner.1"))], 1);

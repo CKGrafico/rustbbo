@@ -32,7 +32,7 @@ pub use bundle::Bundle;
 pub use configuration::load_configuration;
 pub use feature_layouts::{
     AchievementLayouts, CATALOG_PAGE_LAYOUTS, CatalogLayouts, DoorbellLayouts, FriendListLayouts, GroupLayouts, MessengerLayouts,
-    QuestLayouts, RoomToolsLayouts, WiredStyleLayouts, WiredUiLayouts,
+    QuestLayouts, RoomToolsLayouts, WIRED_SHADES, WiredStyleLayouts, WiredUiLayouts,
 };
 pub use figures::AvatarContent;
 pub use fonts::{load_deferred_font, load_fonts};
@@ -40,7 +40,7 @@ pub use includes::Include;
 pub use interface::{LayoutSource, Skinning, UiContent};
 pub use sprites::{Sprite, Sprites};
 
-pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/147_classic-js-0922c19fdb53/generated";
+pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/149_classic-js-0e4320313ac1/generated";
 const GROUPS_BUNDLE: &str = "groups-com";
 const LOADERS: usize = 8;
 

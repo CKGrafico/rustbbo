@@ -11,6 +11,7 @@ use ui::skin::Rect;
 use ui::window::{Context, Window};
 
 use self::popup::Templates;
+use super::shades::Palette;
 use super::variables::{self as vars, TYPE_DYNAMIC, TYPE_INTERNAL};
 
 pub use self::filter::PickFilter;
@@ -72,6 +73,7 @@ struct Listed {
 pub struct VariablePicker {
     templates: Option<Templates>,
     illumina: bool,
+    palette: Option<&'static Palette>,
     input_sized: bool,
     below: bool,
     header: Option<Node>,
@@ -101,6 +103,7 @@ impl VariablePicker {
         Self {
             templates: Templates::new(template),
             illumina: false,
+            palette: None,
             input_sized: false,
             below: false,
             header: None,
@@ -150,6 +153,14 @@ impl VariablePicker {
 
     pub fn set_template(&mut self, template: &Node) {
         self.templates = Templates::new(template);
+    }
+
+    pub fn set_palette(&mut self, palette: Option<&'static Palette>) {
+        self.palette = palette;
+    }
+
+    fn border_style(&self) -> Option<i32> {
+        self.palette.map(Palette::input_style).or(self.illumina.then_some(ILLUMINA_STYLE))
     }
 
     pub fn eligible(&self) -> impl Iterator<Item = &WiredVariable> {

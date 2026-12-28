@@ -1,6 +1,6 @@
 use super::super::{Def, Logic, Request, checked, named_number, number_value, p, set_checked, set_number};
 use super::{duration, option, vertical, zoom_input};
-use crate::modules::game_wired::form::{Block, Checks, Control, ControlId, Form, Text, section};
+use crate::modules::game_wired::form::{Block, Checks, Control, ControlId, Form, Ink, Text, section};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EndCinematic {
@@ -47,7 +47,7 @@ pub struct StartCinematic {
 impl Logic for StartCinematic {
     fn build(form: &mut Form) -> Self {
         let allow_chat = option(form, "cinematic.allow_chat");
-        let info = Text::multiline(p("cinematic.allow_skip.info")).colored(form.metrics().soft_text_color);
+        let info = Text::multiline(p("cinematic.allow_skip.info")).colored(Ink::Soft);
         let permissions = Checks::new(vec![
             (ALLOW_SKIP, p("cinematic.allow_skip")),
             (ALLOW_WALKING, p("cinematic.allow_walking")),

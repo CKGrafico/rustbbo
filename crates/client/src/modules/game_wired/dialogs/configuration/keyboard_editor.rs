@@ -4,7 +4,7 @@ use ui::skin::{Rect, State};
 
 use super::super::keyboard_layout::{self as layout, ARROWS, CHAT_KEY, ROWS, WASD};
 use crate::modules::game_wired::controls::TextInput;
-use crate::modules::game_wired::form::{Block, Caption, Checks, Control, ControlId, Form, List, Text};
+use crate::modules::game_wired::form::{Block, Caption, Checks, Control, ControlId, Form, Ink, List, Text};
 use crate::modules::game_wired::style::WiredStyle;
 
 const KEY_PREFIX: &str = "wired_cfg_key_";
@@ -31,8 +31,8 @@ pub struct KeyboardEditor {
     pub editable: bool,
 }
 
-fn note(form: &Form, key: &str) -> Block {
-    Block::Text(Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color))
+fn note(key: &str) -> Block {
+    Block::Text(Text::multiline(Caption::key(key)).colored(Ink::Soft))
 }
 
 impl KeyboardEditor {
@@ -40,13 +40,15 @@ impl KeyboardEditor {
         let title = form.add(Control::Input(TextInput::new(TITLE_LENGTH)));
         let label = Text { y: form.metrics().named_input_offset, ..Text::stretch(Caption::key("wired.ui.title")) };
         let named = Block::List(List::line(vec![Block::Text(label), Block::Control(title)]));
-        let wasd = Checks::new(vec![(OPTION, Caption::key("wired.ui.keyboard.bind_wasd"))]).with_under(OPTION, note(form, "wired.ui.keyboard.bind_wasd.note"));
+        let wasd = Checks::new(vec![(OPTION, Caption::key("wired.ui.keyboard.bind_wasd"))])
+            .with_under(OPTION, note("wired.ui.keyboard.bind_wasd.note"));
         let wasd = form.add(Control::Checks(wasd));
-        let repeat =
-            Checks::new(vec![(OPTION, Caption::key("wired.ui.keyboard.repeat_trigger"))]).with_under(OPTION, note(form, "wired.ui.keyboard.repeat_trigger.note"));
+        let repeat = Checks::new(vec![(OPTION, Caption::key("wired.ui.keyboard.repeat_trigger"))])
+            .with_under(OPTION, note("wired.ui.keyboard.repeat_trigger.note"));
         let repeat = form.add(Control::Checks(repeat));
         let keyboard = form.add(Control::Embed(Box::default()));
-        let block = Block::List(List::vertical(vec![named, Block::Control(keyboard), Block::Control(wasd), Block::Control(repeat)]).spaced(0));
+        let block =
+            Block::List(List::vertical(vec![named, Block::Control(keyboard), Block::Control(wasd), Block::Control(repeat)]).spaced(0));
         let editor = Self { title, wasd, repeat, keyboard, data: WiredUiConfiguration::default(), editable: true };
         (editor, block)
     }
@@ -109,7 +111,11 @@ impl KeyboardEditor {
         button.rect.x = rect.x;
         button.rect.y = rect.y;
         button.color = Some(if self.data.keys.contains(&target) { SELECTED_COLOR } else { KEY_COLOR });
-        let tooltip = if code == CHAT_KEY { String::new() } else { format!("{}.{}", self.data.input_prefix(), layout::input_name(target).unwrap_or_default()) };
+        let tooltip = if code == CHAT_KEY {
+            String::new()
+        } else {
+            format!("{}.{}", self.data.input_prefix(), layout::input_name(target).unwrap_or_default())
+        };
         button.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tooltip.into());
         match layout::arrow(code) {
             Some(style_index) => {

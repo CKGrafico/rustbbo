@@ -103,7 +103,7 @@ impl View {
         view.window.center(screen);
         with_tab!(view, TabId::Inspection, |node| view.inspection.add_search(env, node));
         with_tab!(view, TabId::Inspection, |node| view.inspection.create(env, node));
-        with_tab!(view, TabId::Settings, |node| view.settings.create(env, node));
+        view.settings.create(env);
         for tab in TabId::ALL {
             set_visible(&mut view.window.root, &tab.container(), false);
         }

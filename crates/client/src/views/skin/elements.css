@@ -1459,6 +1459,862 @@ ui-closebutton.style-103 {
   --background: true;
 }
 
+ui-frame.style-202 {
+  --intent: "wired";
+  --skin: illumina_dark_wired_skin_frame;
+  --control: illumina_dark_wired_frame_wired;
+  --layout: illumina_dark_wired_frame;
+}
+
+ui-border.style-202 {
+  --intent: "sunk";
+  --skin: illumina_dark_wired_skin_border_sunk;
+  --layout: illumina_dark_wired_border_sunk;
+}
+
+ui-dropmenu.style-200 {
+  --intent: "wired";
+  --skin: illumina_dark_wired_skin_dropmenu;
+  --control: illumina_dark_wired_dropmenu;
+  --layout: illumina_dark_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-200 {
+  --intent: "wired";
+  --skin: illumina_dark_wired_skin_dropmenu;
+  --control: illumina_dark_wired_dropmenu_item;
+  --layout: illumina_dark_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-200 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_dark_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-205 {
+  --intent: "input";
+  --skin: illumina_dark_wired_skin_border_input;
+  --layout: illumina_dark_wired_border_input;
+}
+
+ui-button.style-202 {
+  --intent: "plain";
+  --skin: illumina_dark_wired_skin_button_plain;
+  --control: illumina_dark_wired_button_plain;
+  --layout: illumina_dark_wired_button_plain;
+}
+
+ui-container-button.style-202 {
+  --intent: "plain";
+  --skin: illumina_dark_wired_skin_button_plain;
+  --layout: illumina_dark_wired_button_plain;
+}
+
+ui-container-button.style-204 {
+  --intent: "multi-left";
+  --skin: illumina_dark_wired_skin_button_multi_left;
+  --layout: illumina_dark_wired_button_multi_left;
+}
+
+ui-container-button.style-205 {
+  --intent: "multi-right";
+  --skin: illumina_dark_wired_skin_button_multi_right;
+  --layout: illumina_dark_wired_button_multi_right;
+}
+
+ui-container-button.style-206 {
+  --intent: "multi-middle";
+  --skin: illumina_dark_wired_skin_button_multi_middle;
+  --layout: illumina_dark_wired_button_multi_middle;
+}
+
+ui-checkbox.style-201 {
+  --intent: "basic";
+  --skin: illumina_dark_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-200 {
+  --intent: "close";
+  --skin: illumina_dark_wired_skin_button_frame_close;
+  --layout: illumina_dark_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-201 {
+  --intent: "menu";
+  --skin: illumina_dark_wired_skin_button_frame_menu;
+  --layout: illumina_dark_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-212 {
+  --intent: "wired";
+  --skin: illumina_midnight_wired_skin_frame;
+  --control: illumina_midnight_wired_frame_wired;
+  --layout: illumina_midnight_wired_frame;
+}
+
+ui-border.style-212 {
+  --intent: "sunk";
+  --skin: illumina_midnight_wired_skin_border_sunk;
+  --layout: illumina_midnight_wired_border_sunk;
+}
+
+ui-dropmenu.style-210 {
+  --intent: "wired";
+  --skin: illumina_midnight_wired_skin_dropmenu;
+  --control: illumina_midnight_wired_dropmenu;
+  --layout: illumina_midnight_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-210 {
+  --intent: "wired";
+  --skin: illumina_midnight_wired_skin_dropmenu;
+  --control: illumina_midnight_wired_dropmenu_item;
+  --layout: illumina_midnight_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-210 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_midnight_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-215 {
+  --intent: "input";
+  --skin: illumina_midnight_wired_skin_border_input;
+  --layout: illumina_midnight_wired_border_input;
+}
+
+ui-button.style-212 {
+  --intent: "plain";
+  --skin: illumina_midnight_wired_skin_button_plain;
+  --control: illumina_midnight_wired_button_plain;
+  --layout: illumina_midnight_wired_button_plain;
+}
+
+ui-container-button.style-212 {
+  --intent: "plain";
+  --skin: illumina_midnight_wired_skin_button_plain;
+  --layout: illumina_midnight_wired_button_plain;
+}
+
+ui-container-button.style-214 {
+  --intent: "multi-left";
+  --skin: illumina_midnight_wired_skin_button_multi_left;
+  --layout: illumina_midnight_wired_button_multi_left;
+}
+
+ui-container-button.style-215 {
+  --intent: "multi-right";
+  --skin: illumina_midnight_wired_skin_button_multi_right;
+  --layout: illumina_midnight_wired_button_multi_right;
+}
+
+ui-container-button.style-216 {
+  --intent: "multi-middle";
+  --skin: illumina_midnight_wired_skin_button_multi_middle;
+  --layout: illumina_midnight_wired_button_multi_middle;
+}
+
+ui-checkbox.style-211 {
+  --intent: "basic";
+  --skin: illumina_midnight_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-210 {
+  --intent: "default";
+  --skin: illumina_midnight_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-210 {
+  --intent: "close";
+  --skin: illumina_midnight_wired_skin_button_frame_close;
+  --layout: illumina_midnight_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-211 {
+  --intent: "menu";
+  --skin: illumina_midnight_wired_skin_button_frame_menu;
+  --layout: illumina_midnight_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-scrollbar-vertical.style-210 {
+  --intent: "default";
+  --skin: illumina_midnight_wired_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_midnight_wired_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-210 {
+  --intent: "default";
+  --skin: illumina_midnight_wired_skin_scrollbar;
+  --layout: illumina_midnight_wired_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-210 {
+  --intent: "default";
+  --skin: illumina_midnight_wired_skin_scrollbar;
+  --layout: illumina_midnight_wired_scrollbar_lift_vertical;
+}
+
+ui-frame.style-222 {
+  --intent: "wired";
+  --skin: illumina_twilight_wired_skin_frame;
+  --control: illumina_twilight_wired_frame_wired;
+  --layout: illumina_twilight_wired_frame;
+}
+
+ui-border.style-222 {
+  --intent: "sunk";
+  --skin: illumina_twilight_wired_skin_border_sunk;
+  --layout: illumina_twilight_wired_border_sunk;
+}
+
+ui-dropmenu.style-220 {
+  --intent: "wired";
+  --skin: illumina_twilight_wired_skin_dropmenu;
+  --control: illumina_twilight_wired_dropmenu;
+  --layout: illumina_twilight_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-220 {
+  --intent: "wired";
+  --skin: illumina_twilight_wired_skin_dropmenu;
+  --control: illumina_twilight_wired_dropmenu_item;
+  --layout: illumina_twilight_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-220 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_twilight_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-225 {
+  --intent: "input";
+  --skin: illumina_twilight_wired_skin_border_input;
+  --layout: illumina_twilight_wired_border_input;
+}
+
+ui-button.style-222 {
+  --intent: "plain";
+  --skin: illumina_twilight_wired_skin_button_plain;
+  --control: illumina_twilight_wired_button_plain;
+  --layout: illumina_twilight_wired_button_plain;
+}
+
+ui-container-button.style-222 {
+  --intent: "plain";
+  --skin: illumina_twilight_wired_skin_button_plain;
+  --layout: illumina_twilight_wired_button_plain;
+}
+
+ui-container-button.style-224 {
+  --intent: "multi-left";
+  --skin: illumina_twilight_wired_skin_button_multi_left;
+  --layout: illumina_twilight_wired_button_multi_left;
+}
+
+ui-container-button.style-225 {
+  --intent: "multi-right";
+  --skin: illumina_twilight_wired_skin_button_multi_right;
+  --layout: illumina_twilight_wired_button_multi_right;
+}
+
+ui-container-button.style-226 {
+  --intent: "multi-middle";
+  --skin: illumina_twilight_wired_skin_button_multi_middle;
+  --layout: illumina_twilight_wired_button_multi_middle;
+}
+
+ui-checkbox.style-221 {
+  --intent: "basic";
+  --skin: illumina_twilight_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-220 {
+  --intent: "default";
+  --skin: illumina_twilight_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-220 {
+  --intent: "close";
+  --skin: illumina_twilight_wired_skin_button_frame_close;
+  --layout: illumina_twilight_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-221 {
+  --intent: "menu";
+  --skin: illumina_twilight_wired_skin_button_frame_menu;
+  --layout: illumina_twilight_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-scrollbar-vertical.style-220 {
+  --intent: "default";
+  --skin: illumina_twilight_wired_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_twilight_wired_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-220 {
+  --intent: "default";
+  --skin: illumina_twilight_wired_skin_scrollbar;
+  --layout: illumina_twilight_wired_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-220 {
+  --intent: "default";
+  --skin: illumina_twilight_wired_skin_scrollbar;
+  --layout: illumina_twilight_wired_scrollbar_lift_vertical;
+}
+
+ui-frame.style-232 {
+  --intent: "wired";
+  --skin: illumina_forest_wired_skin_frame;
+  --control: illumina_forest_wired_frame_wired;
+  --layout: illumina_forest_wired_frame;
+}
+
+ui-border.style-232 {
+  --intent: "sunk";
+  --skin: illumina_forest_wired_skin_border_sunk;
+  --layout: illumina_forest_wired_border_sunk;
+}
+
+ui-dropmenu.style-230 {
+  --intent: "wired";
+  --skin: illumina_forest_wired_skin_dropmenu;
+  --control: illumina_forest_wired_dropmenu;
+  --layout: illumina_forest_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-230 {
+  --intent: "wired";
+  --skin: illumina_forest_wired_skin_dropmenu;
+  --control: illumina_forest_wired_dropmenu_item;
+  --layout: illumina_forest_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-230 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_forest_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-235 {
+  --intent: "input";
+  --skin: illumina_forest_wired_skin_border_input;
+  --layout: illumina_forest_wired_border_input;
+}
+
+ui-button.style-232 {
+  --intent: "plain";
+  --skin: illumina_forest_wired_skin_button_plain;
+  --control: illumina_forest_wired_button_plain;
+  --layout: illumina_forest_wired_button_plain;
+}
+
+ui-container-button.style-232 {
+  --intent: "plain";
+  --skin: illumina_forest_wired_skin_button_plain;
+  --layout: illumina_forest_wired_button_plain;
+}
+
+ui-container-button.style-234 {
+  --intent: "multi-left";
+  --skin: illumina_forest_wired_skin_button_multi_left;
+  --layout: illumina_forest_wired_button_multi_left;
+}
+
+ui-container-button.style-235 {
+  --intent: "multi-right";
+  --skin: illumina_forest_wired_skin_button_multi_right;
+  --layout: illumina_forest_wired_button_multi_right;
+}
+
+ui-container-button.style-236 {
+  --intent: "multi-middle";
+  --skin: illumina_forest_wired_skin_button_multi_middle;
+  --layout: illumina_forest_wired_button_multi_middle;
+}
+
+ui-checkbox.style-231 {
+  --intent: "basic";
+  --skin: illumina_forest_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-230 {
+  --intent: "default";
+  --skin: illumina_forest_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-230 {
+  --intent: "close";
+  --skin: illumina_forest_wired_skin_button_frame_close;
+  --layout: illumina_forest_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-231 {
+  --intent: "menu";
+  --skin: illumina_forest_wired_skin_button_frame_menu;
+  --layout: illumina_forest_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-scrollbar-vertical.style-230 {
+  --intent: "default";
+  --skin: illumina_forest_wired_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_forest_wired_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-230 {
+  --intent: "default";
+  --skin: illumina_forest_wired_skin_scrollbar;
+  --layout: illumina_forest_wired_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-230 {
+  --intent: "default";
+  --skin: illumina_forest_wired_skin_scrollbar;
+  --layout: illumina_forest_wired_scrollbar_lift_vertical;
+}
+
+ui-frame.style-242 {
+  --intent: "wired";
+  --skin: illumina_rose_wired_skin_frame;
+  --control: illumina_rose_wired_frame_wired;
+  --layout: illumina_rose_wired_frame;
+}
+
+ui-border.style-242 {
+  --intent: "sunk";
+  --skin: illumina_rose_wired_skin_border_sunk;
+  --layout: illumina_rose_wired_border_sunk;
+}
+
+ui-dropmenu.style-240 {
+  --intent: "wired";
+  --skin: illumina_rose_wired_skin_dropmenu;
+  --control: illumina_rose_wired_dropmenu;
+  --layout: illumina_rose_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-240 {
+  --intent: "wired";
+  --skin: illumina_rose_wired_skin_dropmenu;
+  --control: illumina_rose_wired_dropmenu_item;
+  --layout: illumina_rose_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-240 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_rose_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-245 {
+  --intent: "input";
+  --skin: illumina_rose_wired_skin_border_input;
+  --layout: illumina_rose_wired_border_input;
+}
+
+ui-button.style-242 {
+  --intent: "plain";
+  --skin: illumina_rose_wired_skin_button_plain;
+  --control: illumina_rose_wired_button_plain;
+  --layout: illumina_rose_wired_button_plain;
+}
+
+ui-container-button.style-242 {
+  --intent: "plain";
+  --skin: illumina_rose_wired_skin_button_plain;
+  --layout: illumina_rose_wired_button_plain;
+}
+
+ui-container-button.style-244 {
+  --intent: "multi-left";
+  --skin: illumina_rose_wired_skin_button_multi_left;
+  --layout: illumina_rose_wired_button_multi_left;
+}
+
+ui-container-button.style-245 {
+  --intent: "multi-right";
+  --skin: illumina_rose_wired_skin_button_multi_right;
+  --layout: illumina_rose_wired_button_multi_right;
+}
+
+ui-container-button.style-246 {
+  --intent: "multi-middle";
+  --skin: illumina_rose_wired_skin_button_multi_middle;
+  --layout: illumina_rose_wired_button_multi_middle;
+}
+
+ui-checkbox.style-241 {
+  --intent: "basic";
+  --skin: illumina_rose_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-240 {
+  --intent: "default";
+  --skin: illumina_rose_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-240 {
+  --intent: "close";
+  --skin: illumina_rose_wired_skin_button_frame_close;
+  --layout: illumina_rose_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-241 {
+  --intent: "menu";
+  --skin: illumina_rose_wired_skin_button_frame_menu;
+  --layout: illumina_rose_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-scrollbar-vertical.style-240 {
+  --intent: "default";
+  --skin: illumina_rose_wired_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_rose_wired_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-240 {
+  --intent: "default";
+  --skin: illumina_rose_wired_skin_scrollbar;
+  --layout: illumina_rose_wired_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-240 {
+  --intent: "default";
+  --skin: illumina_rose_wired_skin_scrollbar;
+  --layout: illumina_rose_wired_scrollbar_lift_vertical;
+}
+
+ui-frame.style-182 {
+  --intent: "wired";
+  --skin: illumina_frost_wired_skin_frame;
+  --control: illumina_frost_wired_frame_wired;
+  --layout: illumina_frost_wired_frame;
+}
+
+ui-border.style-182 {
+  --intent: "sunk";
+  --skin: illumina_frost_wired_skin_border_sunk;
+  --layout: illumina_frost_wired_border_sunk;
+}
+
+ui-dropmenu.style-180 {
+  --intent: "wired";
+  --skin: illumina_frost_wired_skin_dropmenu;
+  --control: illumina_frost_wired_dropmenu;
+  --layout: illumina_frost_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-180 {
+  --intent: "wired";
+  --skin: illumina_frost_wired_skin_dropmenu;
+  --control: illumina_frost_wired_dropmenu_item;
+  --layout: illumina_frost_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-180 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_frost_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-185 {
+  --intent: "input";
+  --skin: illumina_frost_wired_skin_border_input;
+  --layout: illumina_frost_wired_border_input;
+}
+
+ui-button.style-182 {
+  --intent: "plain";
+  --skin: illumina_frost_wired_skin_button_plain;
+  --control: illumina_frost_wired_button_plain;
+  --layout: illumina_frost_wired_button_plain;
+}
+
+ui-container-button.style-182 {
+  --intent: "plain";
+  --skin: illumina_frost_wired_skin_button_plain;
+  --layout: illumina_frost_wired_button_plain;
+}
+
+ui-container-button.style-184 {
+  --intent: "multi-left";
+  --skin: illumina_frost_wired_skin_button_multi_left;
+  --layout: illumina_frost_wired_button_multi_left;
+}
+
+ui-container-button.style-185 {
+  --intent: "multi-right";
+  --skin: illumina_frost_wired_skin_button_multi_right;
+  --layout: illumina_frost_wired_button_multi_right;
+}
+
+ui-container-button.style-186 {
+  --intent: "multi-middle";
+  --skin: illumina_frost_wired_skin_button_multi_middle;
+  --layout: illumina_frost_wired_button_multi_middle;
+}
+
+ui-checkbox.style-181 {
+  --intent: "basic";
+  --skin: illumina_frost_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-180 {
+  --intent: "default";
+  --skin: illumina_frost_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-180 {
+  --intent: "close";
+  --skin: illumina_frost_wired_skin_button_frame_close;
+  --layout: illumina_frost_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-181 {
+  --intent: "menu";
+  --skin: illumina_frost_wired_skin_button_frame_menu;
+  --layout: illumina_frost_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-scrollbar-vertical.style-180 {
+  --intent: "default";
+  --skin: illumina_frost_wired_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_frost_wired_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-180 {
+  --intent: "default";
+  --skin: illumina_frost_wired_skin_scrollbar;
+  --layout: illumina_frost_wired_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-180 {
+  --intent: "default";
+  --skin: illumina_frost_wired_skin_scrollbar;
+  --layout: illumina_frost_wired_scrollbar_lift_vertical;
+}
+
+ui-frame.style-192 {
+  --intent: "wired";
+  --skin: illumina_crimson_wired_skin_frame;
+  --control: illumina_crimson_wired_frame_wired;
+  --layout: illumina_crimson_wired_frame;
+}
+
+ui-border.style-192 {
+  --intent: "sunk";
+  --skin: illumina_crimson_wired_skin_border_sunk;
+  --layout: illumina_crimson_wired_border_sunk;
+}
+
+ui-dropmenu.style-190 {
+  --intent: "wired";
+  --skin: illumina_crimson_wired_skin_dropmenu;
+  --control: illumina_crimson_wired_dropmenu;
+  --layout: illumina_crimson_wired_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-190 {
+  --intent: "wired";
+  --skin: illumina_crimson_wired_skin_dropmenu;
+  --control: illumina_crimson_wired_dropmenu_item;
+  --layout: illumina_crimson_wired_dropmenu_item;
+}
+
+ui-scrollable-itemlist-vertical.style-190 {
+  --intent: "wired";
+  --renderer: null;
+  --control: illumina_crimson_wired_scrollable_itemlist_vertical;
+}
+
+ui-border.style-195 {
+  --intent: "input";
+  --skin: illumina_crimson_wired_skin_border_input;
+  --layout: illumina_crimson_wired_border_input;
+}
+
+ui-button.style-192 {
+  --intent: "plain";
+  --skin: illumina_crimson_wired_skin_button_plain;
+  --control: illumina_crimson_wired_button_plain;
+  --layout: illumina_crimson_wired_button_plain;
+}
+
+ui-container-button.style-192 {
+  --intent: "plain";
+  --skin: illumina_crimson_wired_skin_button_plain;
+  --layout: illumina_crimson_wired_button_plain;
+}
+
+ui-container-button.style-194 {
+  --intent: "multi-left";
+  --skin: illumina_crimson_wired_skin_button_multi_left;
+  --layout: illumina_crimson_wired_button_multi_left;
+}
+
+ui-container-button.style-195 {
+  --intent: "multi-right";
+  --skin: illumina_crimson_wired_skin_button_multi_right;
+  --layout: illumina_crimson_wired_button_multi_right;
+}
+
+ui-container-button.style-196 {
+  --intent: "multi-middle";
+  --skin: illumina_crimson_wired_skin_button_multi_middle;
+  --layout: illumina_crimson_wired_button_multi_middle;
+}
+
+ui-checkbox.style-191 {
+  --intent: "basic";
+  --skin: illumina_crimson_wired_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-190 {
+  --intent: "default";
+  --skin: illumina_crimson_wired_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-closebutton.style-190 {
+  --intent: "close";
+  --skin: illumina_crimson_wired_skin_button_frame_close;
+  --layout: illumina_crimson_wired_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-191 {
+  --intent: "menu";
+  --skin: illumina_crimson_wired_skin_button_frame_menu;
+  --layout: illumina_crimson_wired_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-scrollbar-vertical.style-190 {
+  --intent: "default";
+  --skin: illumina_crimson_wired_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_crimson_wired_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-190 {
+  --intent: "default";
+  --skin: illumina_crimson_wired_skin_scrollbar;
+  --layout: illumina_crimson_wired_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-190 {
+  --intent: "default";
+  --skin: illumina_crimson_wired_skin_scrollbar;
+  --layout: illumina_crimson_wired_scrollbar_lift_vertical;
+}
+
 ui-frame.style-200 {
   --intent: "default";
   --skin: illumina_dark_skin_frame;

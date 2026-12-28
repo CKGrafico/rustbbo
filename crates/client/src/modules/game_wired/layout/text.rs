@@ -1,6 +1,7 @@
 use ui::layout::Node;
 
 use super::super::form::{Text, TextMode, TextWidth};
+use super::super::style::YELLOW_MARK;
 use super::nodes::container;
 use super::{Env, Layouter};
 
@@ -11,15 +12,15 @@ fn hex(color: u32) -> Box<str> {
 impl<'a, E: Env> Layouter<'a, E> {
     pub(in crate::modules::game_wired) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
         let mut node = if t.html { self.style.element("text_html") } else { self.style.text(t.bold) };
-        node.caption = caption.to_string();
+        node.caption = if t.html { caption.replace(YELLOW_MARK, &format!("#{:06x}", self.style.m.yellow_text_color)) } else { caption.to_string() };
         if t.copyable {
             crate::windows::copying::let_copy(&mut node);
         }
         if let Some(size) = t.font_size {
             node.vars.insert("font_size".into(), size.to_string().into());
         }
-        if let Some(color) = t.color {
-            node.set_text_color(hex(color));
+        if let Some(ink) = t.color {
+            node.set_text_color(hex(self.style.ink(ink)));
         }
         if t.underline {
             node.vars.insert("underline".into(), "true".into());

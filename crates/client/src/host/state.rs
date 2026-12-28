@@ -59,7 +59,7 @@ pub struct State {
     pub floor_draft: Option<crate::modules::game_floor_plan::draft::Draft>,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_clicks: crate::wired::clicks::WiredClicks,
-    pub wired_style: crate::modules::game_wired::style::StyleKind,
+    pub wired_style: crate::modules::game_wired::style::Preference,
     pub compositions: crate::engine::compose::Compositions,
     pub capture: crate::scene::capture::RoomCapture,
     pub furni_labels: crate::modules::game_furni::furni_labels::FurniLabels,

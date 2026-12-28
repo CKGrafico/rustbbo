@@ -9,6 +9,7 @@ use ui::skin::Rect;
 
 use super::form::{Block, Caption, Control, ControlId, DropdownWidth, Form, List, Padded, PaddedFrame, Text, TextMode};
 use super::hit::Hit;
+use super::holidays::{Backdrop, Names};
 use super::style::WiredStyle;
 
 pub use self::nodes::{arrange_subtree, slider_reference};
@@ -51,6 +52,8 @@ pub struct Layouter<'a, E: Env> {
     pub(super) enabled: Vec<ControlId>,
     pub glows: Vec<IconGlow>,
     pub headers: Vec<(ControlId, Node)>,
+    pub backdrop: Option<Backdrop>,
+    names: Option<Names>,
     no_splitter: bool,
 }
 
@@ -64,7 +67,7 @@ pub struct IconGlow {
 impl<'a, E: Env> Layouter<'a, E> {
     pub fn new(style: WiredStyle<'a>, env: &'a mut E, form: &'a Form, focus: Option<ControlId>) -> Self {
         let enabled = form.enabled_controls();
-        Self { style, env, form, focus, enabled, glows: Vec::new(), headers: Vec::new(), no_splitter: false }
+        Self { style, env, form, focus, enabled, glows: Vec::new(), headers: Vec::new(), backdrop: None, names: None, no_splitter: false }
     }
 
     pub fn localize(&self, caption: &Caption) -> String {

@@ -3,7 +3,7 @@ use proto::messages::WiredVariable;
 use super::super::Def;
 use super::CONDITIONS;
 use super::condition::{CONDITION_PARAMS, Condition};
-use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, DetachedId, Form, HeaderOption, List, Text, section};
+use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, DetachedId, Form, HeaderOption, Ink, List, Text, section};
 
 const LIST_SPACING: i32 = 5;
 
@@ -18,7 +18,7 @@ pub(super) struct PredicateList {
 impl PredicateList {
     pub(super) fn build(form: &mut Form, claimed: usize, title: &'static str, hint: &'static str) -> Self {
         let mut rows = Vec::with_capacity(CONDITIONS);
-        let mut items = vec![Block::Text(Text::multiline(Caption::key(hint)).colored(form.metrics().soft_text_color))];
+        let mut items = vec![Block::Text(Text::multiline(Caption::key(hint)).colored(Ink::Soft))];
         for r in 0..CONDITIONS {
             let (row, block) = Condition::build(form, claimed + r * 4, title);
             rows.push(row);

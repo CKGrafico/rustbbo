@@ -3,7 +3,7 @@ use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id,
 use super::{Def, Logic, Request, checked, named_number, number_value, p, radio, radio_value, set_checked, set_number, set_radio};
 use crate::modules::game_wired::controls::NumberInput;
 use crate::modules::game_wired::form::{
-    Block, Caption, Checks, Control, ControlId, Form, List, Section, Text, TitleSource, collapsible, section,
+    Block, Caption, Checks, Control, ControlId, Form, Ink, List, Section, Text, TitleSource, collapsible, section,
 };
 use crate::modules::game_wired::value::{Init, OPTION_LITERAL};
 use crate::modules::game_wired::variables::NO_VARIABLE_ID;
@@ -135,7 +135,7 @@ pub struct CustomContract {
 
 impl Logic for CustomContract {
     fn build(form: &mut Form) -> Self {
-        let warning = Text::multiline(p("custom_contract.usage_warning")).colored(form.metrics().red_text_color);
+        let warning = Text::multiline(p("custom_contract.usage_warning")).colored(Ink::Red);
         let open = form.add(Control::Expand(true));
         form.blocks.push(collapsible(p("general_box_warning"), Block::Text(warning), open));
         let payment = Side::build(form, "payment", (2, 0));

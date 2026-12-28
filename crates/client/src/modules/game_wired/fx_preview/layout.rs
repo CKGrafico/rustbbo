@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
 
-use super::super::form::{AssetButton, Caption, ControlId, Text};
+use super::super::form::{AssetButton, Caption, ControlId, Ink, Text};
 use super::super::layout::{Env, Layouter, at, container};
 use super::{FxPreview, HEIGHT, WIDTH};
 
@@ -17,7 +17,6 @@ pub fn slot(id: ControlId) -> String {
 
 impl<E: Env> Layouter<'_, E> {
     pub(in super::super) fn fx_preview(&mut self, id: ControlId, preview: &FxPreview, e: i32) -> Node {
-        let soft = self.style.m.soft_text_color;
         let bitmap = Node {
             kind: "bitmap".into(),
             name: slot(id).into(),
@@ -28,9 +27,9 @@ impl<E: Env> Layouter<'_, E> {
         let level =
             Caption::Params { key: "wiredfurni.params.variablefx.preview.zoom".into(), params: vec![("level", preview.zoom.to_string())] };
         let level = self.localize(&level);
-        let zoom = self.text(&Text::stretch(Caption::Raw(String::new())).colored(soft), &level, 0);
+        let zoom = self.text(&Text::stretch(Caption::Raw(String::new())).colored(Ink::Soft), &level, 0);
         let zoom_x = LABEL_MARGIN.max(e - zoom.rect.w - LABEL_MARGIN);
-        let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(soft);
+        let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(Ink::Soft);
         let caption = self.localize(&Caption::params("variablefx.preview"));
         let label = self.text(&title, &caption, (zoom_x - LABEL_MARGIN - self.style.m.generic_horizontal_spacing).max(0));
         let button = self.asset_button(id, RANDOMIZE);

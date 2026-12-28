@@ -4,9 +4,10 @@ use ui::skin::Rect;
 use ui::tag;
 use ui::window::{Context, Window};
 
+use super::super::shades::{Palette, ink, opaque, restyle_scrollbar};
 use super::super::variables::{TYPE_CUSTOM, TYPE_DYNAMIC, TYPE_INTERNAL};
 use super::tree::{TreeNode, tree};
-use super::{ILLUMINA_STYLE, INPUT, Listed, PickerEvent, Tab, VariablePicker};
+use super::{INPUT, Listed, PickerEvent, Tab, VariablePicker};
 use crate::windows::path::has;
 
 const TYPE_REFERENCE: i32 = 2;
@@ -19,9 +20,52 @@ const TAB_SELECTED: (u32, u32) = (14737632, 4289374890);
 const TAB_HOVER: (u32, u32) = (15724527, 4291611852);
 const TAB_NONE: (u32, u32) = (16448250, 4292730333);
 const DISABLED_BLEND: f32 = 0.55;
+const SHADED_TAB_BLEND: f32 = 0.72;
 const TAB_PREFIX: &str = "vp_tab_";
 const NODE_PREFIX: &str = "vp_node_";
 const LIST_PREFIX: &str = "vp_list_";
+
+struct TabLook {
+    fill: u32,
+    shadow: u32,
+    blend: f32,
+}
+
+impl TabLook {
+    fn of(palette: Option<&Palette>, active: bool, hovered: bool) -> Self {
+        if let Some(palette) = palette {
+            let fill = if active {
+                palette.choice
+            } else if hovered {
+                palette.over
+            } else {
+                palette.inactive
+            };
+            let shadow = if active { palette.glow } else { palette.shadow };
+            return Self { fill, shadow, blend: if active || hovered { 1.0 } else { SHADED_TAB_BLEND } };
+        }
+        let ((fill, shadow), blend) = if active {
+            (TAB_SELECTED, 0.6)
+        } else if hovered {
+            (TAB_HOVER, 0.5)
+        } else {
+            (TAB_NONE, 0.4)
+        };
+        Self { fill, shadow, blend }
+    }
+}
+
+fn row_color(palette: Option<&Palette>, index: usize, hovered: bool) -> u32 {
+    let is_even = index.is_multiple_of(2);
+    match palette {
+        Some(palette) if hovered => palette.choice,
+        Some(palette) if is_even => palette.stripe,
+        Some(palette) => palette.alternate,
+        None if hovered => HOVER_BG,
+        None if is_even => MODE1_BG,
+        None => MODE2_BG,
+    }
+}
 
 fn list_name(level: usize) -> String {
     format!("{LIST_PREFIX}{level}")
@@ -45,6 +89,23 @@ impl Templates {
         let overview = expanded.take("variable_overview_template")?;
         let node = expanded.take("node_template")?;
         Some(Self { inline, expanded, tab, overview, node })
+    }
+}
+
+fn shade(expanded: &mut Node, palette: &Palette) {
+    expanded.color = Some(palette.field);
+    if let Some(tabs) = expanded.find_mut("tab_background") {
+        tabs.color = Some(palette.inactive);
+        tabs.visible = true;
+    }
+    if let Some(splitter) = expanded.find_mut("splitter") {
+        splitter.color = Some(palette.line);
+    }
+    if let Some(label) = expanded.find_mut("empty_label") {
+        ink(label, palette.ink);
+    }
+    if let Some(cancel) = expanded.find_mut("cancel_search_icon") {
+        cancel.set_image(format!("{}var_picker_cancel_search", palette.prefix));
     }
 }
 
@@ -94,7 +155,11 @@ impl VariablePicker {
         let mut list = t.overview.clone();
         list.name = list_name(level).into();
         if !root {
-            list.style = 12;
+            list.style = self.palette.map_or(12, Palette::input_style);
+        }
+        if let Some(palette) = self.palette {
+            list.color = Some(palette.field);
+            restyle_scrollbar(&mut list, palette);
         }
         let height = (nodes.len() as i32 * t.node.rect.h).min(MAX_LIST_HEIGHT);
         let scrollbar = nodes.len() as i32 * t.node.rect.h > MAX_LIST_HEIGHT;
@@ -106,13 +171,7 @@ impl VariablePicker {
                 let mut row = t.node.clone();
                 row.name = format!("{NODE_PREFIX}{level}_{i}").into();
                 let hovered = self.hover.get(level) == Some(&i);
-                row.color = Some(if hovered {
-                    HOVER_BG
-                } else if i % 2 == 0 {
-                    MODE1_BG
-                } else {
-                    MODE2_BG
-                });
+                row.color = Some(row_color(self.palette, i, hovered));
                 let disabled = self.disabled(n);
                 let tip = if disabled {
                     texts("wiredfurni.variable_picker.tooltip_disabled")
@@ -126,10 +185,16 @@ impl VariablePicker {
                 }
                 if let Some(icon) = row.find_mut("right_triangle_icon") {
                     icon.visible = !n.children.is_empty();
+                    if let Some(palette) = self.palette {
+                        icon.color = Some(palette.arrow);
+                    }
                     icon.blend = if disabled { DISABLED_BLEND } else { 1.0 };
                 }
                 if let Some(name) = row.find_mut("node_name") {
                     name.caption = n.name.clone();
+                    if let Some(palette) = self.palette {
+                        ink(name, if hovered { palette.ink } else { palette.entry });
+                    }
                     name.blend = if disabled { DISABLED_BLEND } else { 1.0 };
                 }
                 let h = row.rect.h;
@@ -168,8 +233,11 @@ impl VariablePicker {
     pub fn rebuild_popup(&mut self, texts: &impl Fn(&str) -> String) {
         let (Some(t), true) = (self.templates.as_ref(), self.expanded) else { return };
         let mut expanded = t.expanded.clone();
-        if self.illumina {
-            expanded.style = ILLUMINA_STYLE;
+        if let Some(style) = self.border_style() {
+            expanded.style = style;
+        }
+        if let Some(palette) = self.palette {
+            shade(&mut expanded, palette);
         }
         let h = expanded.rect.h;
         expanded.resize(self.width, h);
@@ -189,28 +257,16 @@ impl VariablePicker {
                 b.vars.insert(TOOL_TIP_CAPTION.into(), texts(tab.tooltip()).into());
                 let active = *tab == self.tab;
                 let hovered = self.hovered_tab == Some(i);
-                let (bg, shadow) = if active {
-                    TAB_SELECTED
-                } else if hovered {
-                    TAB_HOVER
-                } else {
-                    TAB_NONE
-                };
+                let look = TabLook::of(self.palette, active, hovered);
                 if let Some(n) = b.find_mut("button_border") {
-                    n.color = Some(bg);
+                    n.color = Some(look.fill);
                 }
                 if let Some(n) = b.find_mut("button_shadow") {
-                    n.color = Some(shadow);
+                    n.color = Some(look.shadow);
                 }
                 if let Some(n) = b.find_mut("button_img") {
-                    n.set_image(tab.asset());
-                    n.blend = if active {
-                        0.6
-                    } else if hovered {
-                        0.5
-                    } else {
-                        0.4
-                    };
+                    n.set_image(format!("{}{}", self.palette.map_or("", |palette| palette.prefix), tab.asset()));
+                    n.blend = look.blend;
                 }
                 b
             })
@@ -219,6 +275,11 @@ impl VariablePicker {
             list.children = tabs;
         }
         if let (Some(header), Some(main)) = (self.header.clone(), expanded.find_mut("main_cont")) {
+            let mut header = header;
+            if let Some(palette) = self.palette {
+                header.background = true;
+                header.color = Some(opaque(palette.body));
+            }
             main.children.insert(0, header);
         }
         if let Some(wrapper) = expanded.find_mut("search_wrapper_expanded")

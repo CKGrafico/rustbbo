@@ -18,13 +18,14 @@ const VOLTER_INACTIVE: u32 = 2_236_962;
 
 struct PickColors {
     clicked: u32,
+    dark_clicked: u32,
     volter_hovered: u32,
 }
 
 fn pick_colors(slot: PickSlot) -> PickColors {
     match slot {
-        PickSlot::First => PickColors { clicked: 6_975_025, volter_hovered: 5_527_335 },
-        PickSlot::Second => PickColors { clicked: 4_409_728, volter_hovered: 3_356_769 },
+        PickSlot::First => PickColors { clicked: 6_975_025, dark_clicked: 10_265_657, volter_hovered: 5_527_335 },
+        PickSlot::Second => PickColors { clicked: 4_409_728, dark_clicked: 6_319_040, volter_hovered: 3_356_769 },
     }
 }
 
@@ -108,12 +109,13 @@ impl<E: Env> Layouter<'_, E> {
         let selected = self.form.picks.active == slot;
         let hovered = self.form.picks.hovered == Some(id);
         let colors = pick_colors(slot);
+        let clicked = if self.style.kind.is_dark() { colors.dark_clicked } else { colors.clicked };
         let color = match (volter, selected, hovered) {
             (true, _, true) => colors.volter_hovered,
-            (true, true, false) => colors.clicked,
+            (true, true, false) => clicked,
             (true, false, false) => VOLTER_INACTIVE,
-            (false, true, _) => room::color::lighten(colors.clicked, PICK_SELECTED_LIGHTEN),
-            (false, false, true) => room::color::lighten(colors.clicked, PICK_HOVERED_LIGHTEN),
+            (false, true, _) => room::color::lighten(clicked, PICK_SELECTED_LIGHTEN),
+            (false, false, true) => room::color::lighten(clicked, PICK_HOVERED_LIGHTEN),
             (false, false, false) => WHITE,
         };
         let tooltip = self.localize(&Caption::params(PICK_TOOLTIP));

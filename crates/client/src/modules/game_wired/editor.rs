@@ -2,13 +2,13 @@ use std::sync::Arc;
 
 use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredUpdate, WiredVariable};
 
-use super::style::StyleKind;
-use super::elements::{self, Element, Spec};
-use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
-use super::highlight::Picks;
 use super::advanced_sections::{self, AdvancedSections};
 use super::elements::advanced::Advanced;
+use super::elements::{self, Element, Spec};
+use super::form::{Block, Caption, ControlId, Form, HeaderButton, Ink, Section, Text, TitleSource, section};
+use super::highlight::Picks;
 use super::input_sources::{self, PickSlot};
+use super::style::StyleKind;
 use super::trax::SoundPack;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
@@ -117,7 +117,7 @@ impl Editor {
         };
         if editor.selection_mode() && !editor.hide_pick_furni_instructions() {
             let mut text = Text::multiline(Caption::key(PICK_FURNIS_DESC));
-            text.color = Some(editor.form.metrics().soft_text_color);
+            text.color = Some(Ink::Soft);
             editor.form.blocks.push(section(Caption::key(PICK_FURNIS_CAPTION), Block::Text(text)));
         }
         if editor.def.kind() == WiredKind::Action && spec.allow_delaying() {

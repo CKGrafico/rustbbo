@@ -1,13 +1,16 @@
 use ui::edit::TextFilter;
 
-use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, input, p, radio, radio_value, set_checked, set_dropdown, set_radio, set_text, text};
+use super::{
+    Def, Logic, Request, checked, checks, dropdown, dropdown_value, input, p, radio, radio_value, set_checked, set_dropdown, set_radio,
+    set_text, text,
+};
 use crate::modules::game_chat::bubble::ChatKind;
 use crate::modules::game_wired::controls::TextInput;
 use crate::modules::game_wired::form::{
-    AssetButton, Block, Caption, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Text, collapsible, keyed, section,
+    AssetButton, Block, Caption, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, Ink, List, Text,
+    collapsible, keyed, section,
 };
 use crate::modules::game_wired::message_editor::{Preview, Toolbar};
-use crate::modules::game_wired::style::StyleKind;
 
 const POPOUT_ASSET: &str = "message_editor_popout";
 const POPOUT_TOOLTIP: &str = "wiredfurni.params.message_editor.open.tooltip";
@@ -76,7 +79,7 @@ impl MessageField {
     pub(super) fn build(form: &mut Form, height: i32, max_lines: usize, max_chars: usize, filter: Option<TextFilter>) -> (Self, Block) {
         let input = message_area(form, height, max_lines, max_chars, filter);
         let popout = form.add(Control::Asset(AssetButton { asset: POPOUT_ASSET, tooltip: POPOUT_TOOLTIP }));
-        let popup = (form.style == StyleKind::Illumina).then(|| Popup::build(form, max_lines, max_chars, filter));
+        let popup = form.style.is_illumina().then(|| Popup::build(form, max_lines, max_chars, filter));
         let row = Block::List(List::row(vec![Block::Control(input), Block::Control(popout)]));
         (Self { input, popout, popup }, row)
     }
@@ -129,7 +132,14 @@ impl MessageField {
         }
     }
 
-    pub(super) fn preview(&self, form: &Form, style: i32, kind: ChatKind, width: i32, name: Option<String>) -> Option<(ControlId, Preview)> {
+    pub(super) fn preview(
+        &self,
+        form: &Form,
+        style: i32,
+        kind: ChatKind,
+        width: i32,
+        name: Option<String>,
+    ) -> Option<(ControlId, Preview)> {
         let popup = self.popup.as_ref().filter(|p| form.is_detached_visible(p.frame))?;
         Some((popup.preview, Preview { text: self.text(form), name, style, kind, width }))
     }
@@ -141,7 +151,7 @@ fn collapsed(form: &mut Form, title: Caption, child: Block) -> Block {
 }
 
 pub(super) fn usage_info(form: &mut Form, key: &str) -> Block {
-    let info = Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
+    let info = Text::multiline(Caption::key(key)).colored(Ink::Soft);
     collapsed(form, p("general_box_info"), Block::Text(info))
 }
 
@@ -218,7 +228,8 @@ impl<const DIRECT: bool> Logic for BotSpeech<DIRECT> {
     fn build(form: &mut Form) -> Self {
         let name = input(form, BOT_NAME_LENGTH, Some(BOT_NAME_TOOLTIP));
         let (message, row) = MessageField::build(form, COMPACT_HEIGHT, COMPACT_MAX_LINES, CHAT_MAX_CHARS, Some(TextFilter::Emoji));
-        let kinds = if DIRECT { [(CHAT_TYPE_WHISPER, p("whisper")), (CHAT_TYPE_SPEAK, p("talk"))] } else { [(0, p("talk")), (1, p("shout"))] };
+        let kinds =
+            if DIRECT { [(CHAT_TYPE_WHISPER, p("whisper")), (CHAT_TYPE_SPEAK, p("talk"))] } else { [(0, p("talk")), (1, p("shout"))] };
         let kind = radio(form, &kinds, 1);
         let hide_name = checks(form, vec![(-1, p("bot_talk.hide_bot_name"))]);
         let list = List::vertical(vec![row, Block::Control(kind), Block::Control(hide_name)]);
@@ -333,8 +344,9 @@ mod tests {
 
     fn open(code: i32, ints: &[i32], message: &str) -> (Element, Form) {
         let mut d = def(code, ints.to_vec(), message, Specifics::Action { delay_in_pulses: 0 });
-        d.context.text_placeholders = Some(TextPlaceholders { placeholder_names: vec!["name".into(), "score".into()], capturer_names: Vec::new() });
-        let mut form = Form::styled(StyleKind::Illumina);
+        d.context.text_placeholders =
+            Some(TextPlaceholders { placeholder_names: vec!["name".into(), "score".into()], capturer_names: Vec::new() });
+        let mut form = Form::styled(crate::modules::game_wired::style::StyleKind::Illumina);
         let mut element = find(WiredKind::Action, code).unwrap().build(&mut form);
         element.edit_start(&d, EditContext::default(), &mut form);
         (element, form)

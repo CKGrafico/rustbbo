@@ -131,7 +131,8 @@ impl Wired {
         let sound_packs = ctx.state.boot.as_ref().filter(|_| plays_trax).map(|b| super::trax::sound_packs(&b.gamedata.furnidata, &b.content.products)).unwrap_or_default();
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
-        let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style);
+        let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style.in_use(platform::clock::unix_millis()));
+        super::restyle::load_layout(ctx.state, style);
         let neighborhood = self.neighborhood_sizes.get(&def.code).copied().unwrap_or_default();
         self.floor_bitmap.reset();
         let setup = editor::Setup {
@@ -154,6 +155,7 @@ impl Wired {
         if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
             for picker in editor.form.pickers_mut() {
                 picker.set_template(&boot.content.ui.wired_menu.picker.root);
+                picker.set_palette(style.palette());
             }
         }
         self.dirty = true;

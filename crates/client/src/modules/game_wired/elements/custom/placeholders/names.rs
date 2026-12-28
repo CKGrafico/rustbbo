@@ -13,13 +13,10 @@ fn normalized(name: &str) -> String {
     name.split(' ').collect::<Vec<_>>().join("_").to_lowercase()
 }
 
-fn preview(yellow: u32, prefix: &str, name: &str) -> Caption {
+fn preview(prefix: &str, name: &str) -> Caption {
     Caption::Replaced {
         key: PREVIEW_KEY.into(),
-        replacements: vec![
-            ("%placeholder%".into(), format!("{prefix}({})", name.to_lowercase())),
-            ("#ffffaa".into(), format!("#{yellow:06x}")),
-        ],
+        replacements: vec![("%placeholder%".into(), format!("{prefix}({})", name.to_lowercase()))],
     }
 }
 
@@ -36,7 +33,7 @@ impl PlaceholderName {
         input.restrict = Some(NAME_RESTRICT);
         let input = form.add(Control::Input(input));
         let text =
-            Text { html: true, copyable: true, lines: Some(PREVIEW_LINES), ..Text::multiline(preview(form.metrics().yellow_text_color, prefix, "")) };
+            Text { html: true, copyable: true, lines: Some(PREVIEW_LINES), ..Text::multiline(preview(prefix, "")) };
         let index = form.blocks.len();
         form.blocks.push(section(title, Block::List(List::vertical(vec![Block::Control(input), Block::Text(text)]))));
         Self { input, index, prefix }
@@ -55,7 +52,6 @@ impl PlaceholderName {
 
     pub(super) fn refresh(&self, form: &mut Form) {
         let name = self.name(form);
-        let yellow = form.metrics().yellow_text_color;
         if let Some(t) = form.input_mut(self.input)
             && t.text != name
         {
@@ -65,7 +61,7 @@ impl PlaceholderName {
             && let Block::List(l) = s.child.as_mut()
             && let Some(Block::Text(t)) = l.items.get_mut(1)
         {
-            t.caption = preview(yellow, self.prefix, &name);
+            t.caption = preview(self.prefix, &name);
         }
     }
 }

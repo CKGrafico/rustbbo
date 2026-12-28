@@ -3,6 +3,7 @@ use ui::skin::Rect;
 use ui::tag;
 
 use super::form::Caption;
+use super::shades::{Palette, ink, opaque, restyle_scrollbar};
 
 pub const KEYBOARD: &str = "keyboard";
 const KEY_ORDER: [&str; 6] = ["key_left", "key_right", "key_up", "key_down", "key_space", "key_enter"];
@@ -111,6 +112,38 @@ fn find_path(options: &[Choice], value: &str) -> Option<Vec<usize>> {
         }
     }
     None
+}
+
+fn row_color(palette: Option<&Palette>, index: usize, hovered: bool, selected: bool) -> u32 {
+    let is_even = index.is_multiple_of(2);
+    match palette {
+        Some(palette) if hovered => palette.over,
+        Some(palette) if selected => palette.choice,
+        Some(palette) if is_even => palette.stripe,
+        Some(palette) => palette.alternate,
+        None if hovered => HOVER_COLOR,
+        None if selected => SELECTED_COLOR,
+        None if is_even => EVEN_COLOR,
+        None => ODD_COLOR,
+    }
+}
+
+pub fn shade_selector(dropdown: &mut Node, palette: &Palette) {
+    if let Some(border) = dropdown.find_mut("selector_border") {
+        border.style = palette.input_style();
+        border.color = Some(palette.field);
+    }
+    if let Some(label) = dropdown.find_mut("selection_label") {
+        shade_text(label, palette);
+    }
+    if let Some(arrow) = dropdown.find_mut("down_arrow") {
+        arrow.color = Some(opaque(palette.arrow));
+    }
+}
+
+fn shade_text(label: &mut Node, palette: &Palette) {
+    ink(label, palette.ink);
+    label.vars.insert("etching_color".into(), "0x0".into());
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -231,6 +264,7 @@ impl Hierarchy {
         (template, row): (&Node, &Node),
         width: i32,
         desktop: (i32, i32),
+        palette: Option<&Palette>,
         text: &impl Fn(&str) -> Option<String>,
     ) -> Node {
         let column = &self.columns[depth];
@@ -241,6 +275,11 @@ impl Hierarchy {
         let max = MAX_COLUMN_HEIGHT.min(desktop.1);
         let height = (level.len() as i32 * row.rect.h).min(row.rect.h.max(max - COLUMN_BORDER));
         node.resize(width, height + COLUMN_BORDER);
+        if let Some(palette) = palette {
+            node.style = palette.input_style();
+            node.color = Some(palette.field);
+            restyle_scrollbar(&mut node, palette);
+        }
         let selected_value = (!self.selected.is_empty()).then_some(self.value.as_str());
         if let Some(nodes) = node.find_mut("nodes") {
             nodes.resize(width - COLUMN_BORDER, height);
@@ -257,25 +296,23 @@ impl Hierarchy {
                         let h = r.rect.h;
                         r.resize(w, h);
                         let selected = selected_value.is_some() && choice.value.as_deref() == selected_value;
-                        r.color = Some(if column.hovered == Some(i) {
-                            HOVER_COLOR
-                        } else if selected {
-                            SELECTED_COLOR
-                        } else if i % 2 == 0 {
-                            EVEN_COLOR
-                        } else {
-                            ODD_COLOR
-                        });
+                        r.color = Some(row_color(palette, i, column.hovered == Some(i), selected));
                         let inert = !choice.branch() && choice.value.is_none();
                         if let Some(label) = r.find_mut("node_label") {
                             label.caption = choice.label.localized(text);
                             label.rect.w = (w - LABEL_INSET).max(0);
+                            if let Some(palette) = palette {
+                                shade_text(label, palette);
+                            }
                             if inert {
                                 label.blend = 0.5;
                             }
                         }
                         if let Some(arrow) = r.find_mut("branch_arrow") {
                             arrow.visible = choice.branch();
+                            if let Some(palette) = palette {
+                                arrow.color = Some(opaque(palette.arrow));
+                            }
                             arrow.rect.x = w - ARROW_INSET;
                         }
                         r

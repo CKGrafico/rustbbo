@@ -1,5 +1,6 @@
 use super::super::super::super::form::{
-    Block, Caption, Control, ControlId, DropdownOption, Form, HeaderOption, List, Padded, PaddedFrame, Section, Text, TextWidth, section,
+    Block, Caption, Control, ControlId, DropdownOption, Form, HeaderOption, Ink, List, Padded, PaddedFrame, Section, Text, TextWidth,
+    section,
 };
 use super::super::super::super::fx_preview::FxPreview;
 use super::super::super::super::hierarchy::{Hierarchy, Leaf, grouped};
@@ -193,7 +194,7 @@ impl Visualization {
             rows.push(Block::List(List::row(vec![Block::Text(label), Block::Control(control)]).keyed(control)));
             settings.push((setting, control));
         }
-        let title = Text { bold: true, ..Text::multiline(fx("visualization")) }.colored(form.metrics().soft_text_color);
+        let title = Text { bold: true, ..Text::multiline(fx("visualization")) }.colored(Ink::Soft);
         let spacing = form.metrics().generic_vertical_spacing;
         let list = List::vertical(vec![Block::Text(title), Block::List(List::vertical(rows).spaced(spacing))]).spaced(spacing);
         let framed = Padded::block(PaddedFrame::Border, SETTINGS_PADDING, Block::List(list));

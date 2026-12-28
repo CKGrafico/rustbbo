@@ -1,5 +1,5 @@
+use super::super::super::form::{Block, Control, ControlId, DetachedId, Form, Ink, List, Radio, RadioItem, Section, Text, section};
 use super::super::super::input_sources::SourceBase;
-use super::super::super::form::{Block, Control, ControlId, DetachedId, Form, List, Radio, RadioItem, Section, Text, section};
 use super::super::super::trax::{PackGrid, SamplePad, first_pack};
 use super::super::super::value::{Init, OPTION_LITERAL};
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
@@ -69,14 +69,13 @@ impl Logic for PlayTraxSound {
         if let Block::Section(sample_section) = section(p("trax_sound.sample"), Block::List(padded)) {
             form.blocks.push(Block::Section(Section { header: false, ..sample_section }));
         }
-        let required = Text::multiline(p("trax_sound.pack_required")).colored(form.metrics().soft_text_color);
+        let required = Text::multiline(p("trax_sound.pack_required")).colored(Ink::Soft);
         let sources = vec![
             RadioItem { under: Some(Block::Text(required)), ..RadioItem::text(CONFIGURED_PACK, p("trax_sound.configured")) },
             RadioItem::text(CUSTOM_PACK, p("trax_sound.custom_pack")),
         ];
         let pack_source = form.grid_section(p("trax_sound.pack_source"), Radio::grid(sources, 1));
-        let audience =
-            radio(form, &[(EVERYONE, p("trax_sound.everyone")), (CUSTOM_AUDIENCE, p("trax_sound.custom_audience"))], 1);
+        let audience = radio(form, &[(EVERYONE, p("trax_sound.everyone")), (CUSTOM_AUDIENCE, p("trax_sound.custom_audience"))], 1);
         form.section(p("trax_sound.audience"), Block::Control(audience));
         Self { pack, icon, pick_pack, sample, pad, use_sample, grid, picker, pack_source, audience }
     }

@@ -6,7 +6,7 @@ use super::super::inspection::InspectionAction;
 use super::super::link::TabId;
 use super::super::monitor::MonitorAction;
 use super::super::overview::OverviewAction;
-use super::super::settings::{SettingsAction, SettingsTab};
+use super::super::settings::{self, SettingsAction, SettingsTab};
 use super::super::{Env, search, set_caption};
 use super::cells::TableId;
 use super::{ConfirmText, Focusing, View, index};
@@ -157,7 +157,7 @@ impl View {
             }
             TabId::Settings => {
                 let mut action = None;
-                with_tab!(self, tab, |n| action = self.settings.click(env, n, &name));
+                with_tab!(self, tab, |n| action = self.settings.click(env, n, settings::target(&path)));
                 match action {
                     Some(SettingsAction::ConfirmRollback) => Some((
                         ConfirmAction::WiredRollback,
@@ -184,7 +184,7 @@ impl View {
 
     fn store_preferences(&mut self, env: &Env) {
         if let Some(n) = self.window.root.find(&TabId::Settings.container()) {
-            self.preferences = Some(SettingsTab::preferences(n, &env.preferences));
+            self.preferences = Some(SettingsTab::preferences(n, &env.preferences, env.wired_style().keeper));
         }
     }
 

@@ -2,7 +2,9 @@ mod cutscene_editor;
 mod dialog_editor;
 mod keyboard_editor;
 
-use proto::messages::{UI_CUTSCENE, UI_KEYBOARD, WiredUiConfiguration, WiredUiGetConfiguration, WiredUiSaveConfiguration, WiredUiSaveConfigurationResult};
+use proto::messages::{
+    UI_CUTSCENE, UI_KEYBOARD, WiredUiConfiguration, WiredUiGetConfiguration, WiredUiSaveConfiguration, WiredUiSaveConfigurationResult,
+};
 use ui::edit::Selection;
 use ui::window::Window;
 
@@ -10,12 +12,12 @@ use self::cutscene_editor::CutsceneEditor;
 use self::dialog_editor::{Click, DialogEditor};
 use self::keyboard_editor::KeyboardEditor;
 use crate::host::{Alert, AlertKind, Ctx, Event, Focus, Frame};
+use crate::modules::game_wired::ClientEnv;
 use crate::modules::game_wired::controls::TextInput;
-use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, Form, List, Text, collapsible, section};
+use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, Form, Ink, List, Text, collapsible, section};
 use crate::modules::game_wired::hit::Hit;
 use crate::modules::game_wired::layout::{Layouter, Scroll};
 use crate::modules::game_wired::style::{StyleKind, WiredStyle};
-use crate::modules::game_wired::ClientEnv;
 use crate::windows::WindowPainter;
 use crate::windows::path::has;
 
@@ -46,8 +48,8 @@ struct Ui {
     embed_width: i32,
 }
 
-fn soft(form: &Form, key: &str) -> Block {
-    Block::Text(Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color))
+fn soft(key: &str) -> Block {
+    Block::Text(Text::multiline(Caption::key(key)).colored(Ink::Soft))
 }
 
 impl Ui {
@@ -74,13 +76,13 @@ impl Ui {
             form.blocks.push(Block::Section(s));
         } else {
             let description = if kind == UI_KEYBOARD { "wired.ui.keyboard.editor.description" } else { "wired.ui.editor.description" };
-            let editor = Block::List(List::vertical(vec![soft(&form, description), block]));
+            let editor = Block::List(List::vertical(vec![soft(description), block]));
             form.blocks.push(section(Caption::key("wired.ui.editor.title"), editor));
             let mut input = TextInput::new(WINDOW_ID_LENGTH);
             input.restrict = Some(RESTRICT);
             let id = form.add(Control::Input(input));
             let expand = form.add(Control::Expand(false));
-            let child = Block::List(List::vertical(vec![soft(&form, "wired.ui.window_id.description"), Block::Control(id)]));
+            let child = Block::List(List::vertical(vec![soft("wired.ui.window_id.description"), Block::Control(id)]));
             form.blocks.push(collapsible(Caption::key("wired.ui.window_id"), child, expand));
             window_id = Some(id);
         }
@@ -461,7 +463,11 @@ impl Configuration {
         if self.dirty || ui.window.is_none() {
             self.dirty = false;
             let template = StyleKind::Ubuntu.template(&content.wired_styles);
-            let style = || WiredStyle::new(StyleKind::Ubuntu, template).with_scroll_list(&content.wired_scroll_list.root).with_value_icons(&content.wired_value_icons.root);
+            let style = || {
+                WiredStyle::new(StyleKind::Ubuntu, template)
+                    .with_scroll_list(&content.wired_scroll_list.root)
+                    .with_value_icons(&content.wired_value_icons.root)
+            };
             let title = boot.gamedata.texts.get(&format!("wired.ui.configuration.title.{}", ui.kind)).unwrap_or_default();
             let width = ui.width(desktop);
             let scroll = ui.scroll(desktop).map(Scroll::up_to);

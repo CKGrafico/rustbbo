@@ -3,9 +3,11 @@ use ui::param::INPUT_PROCESSOR;
 use ui::skin::{Rect, State};
 use ui::tag;
 
-use super::super::form::{Block, Caption, ControlId, Detached, HeaderButton, Text, TextMode};
+use super::super::form::{Block, Caption, ControlId, Detached, HeaderButton, Ink, Text, TextMode};
 use super::super::hit::Hit;
-use super::super::style as s;
+use super::super::holidays::{Backdrop, Names};
+use super::super::shades::{Shade, restyle_scrollbar};
+use super::super::style::{self as s, StyleKind};
 use super::nodes::{arrange_subtree, at, container, margins, name_parts, row, share_context, stack};
 use super::{Env, Layouter, SCROLL_VIEW, SCROLLBAR_MARGIN, SCROLLBAR_WIDTH, Scroll};
 
@@ -64,6 +66,9 @@ impl<'a, E: Env> Layouter<'a, E> {
     pub(in crate::modules::game_wired) fn scroll_view(&self, mut content: Vec<Node>, width: i32, height: i32, spacing: i32) -> Node {
         content.iter_mut().for_each(share_context);
         let mut view = self.style.scroll_list();
+        if let Some(palette) = self.style.kind.palette() {
+            restyle_scrollbar(&mut view, palette);
+        }
         view.name = SCROLL_VIEW.into();
         view.resize(width, height);
         if let Some(list) = view.find_tag_mut(tag::ITEMLIST) {
@@ -131,6 +136,11 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         if let (Some(bg), Some(h)) = (frame.find_tag_mut(HEADER_BG), header_height) {
             bg.rect.h = h + top + self.style.m.section_spacing;
+            if let Some(names) = self.names.take().filter(|_| self.style.kind == StyleKind::Shaded(Shade::Holidays)) {
+                let area = Rect::new(names.area.x + left - bg.rect.x, names.area.y + top - bg.rect.y, names.area.w, names.area.h);
+                self.backdrop = Backdrop::behind(bg.rect, Names { area, ..names });
+                bg.children.extend(self.backdrop.map(|backdrop| backdrop.node(bg.rect)));
+            }
         }
         frame
     }
@@ -199,16 +209,31 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn illumina_title(&mut self, name: &str, inner: i32) -> (Node, i32) {
         let (top, bottom) = name_parts(name);
-        let small = Text { font_size: Some(s::HEADER_TOP_FONT_SIZE), bold: true, ..Text::multiline(Caption::Raw(String::new())) };
+        let (top_color, name_color) = match self.style.kind {
+            StyleKind::Shaded(Shade::Holidays) => (Some(s::HOLIDAYS_TOP_COLOR), s::HOLIDAYS_NAME_COLOR),
+            kind => (None, kind.palette().map_or(s::HEADER_NAME_COLOR, |palette| palette.title)),
+        };
+        let small = Text {
+            font_size: Some(s::HEADER_TOP_FONT_SIZE),
+            color: top_color.map(Ink::Plain),
+            bold: true,
+            ..Text::multiline(Caption::Raw(String::new()))
+        };
         let large = Text {
             font_size: Some(self.style.m.header_name_font_size),
-            color: Some(s::HEADER_NAME_COLOR),
+            color: Some(Ink::Plain(name_color)),
             bold: true,
             ..Text::multiline(Caption::Raw(String::new()))
         };
         let mut names =
             vec![container(0, s::HEADER_NAME_TOP_SPACING, Vec::new()), self.text(&small, &top, inner), self.text(&large, &bottom, inner)];
+        let written = [(&small, &top), (&large, &bottom)].map(|(text, caption)| {
+            let line = Text { mode: TextMode::Stretch, ..text.clone() };
+            self.text(&line, caption, 0).rect.w.min(inner)
+        });
         let names_height = stack(&mut names, s::HEADER_NAME_SPACING);
+        let area = Rect::new(s::HEADER_NAME_X, names[1].rect.y, written[0].max(written[1]), names_height - names[1].rect.y);
+        self.names = Some(Names { area, has_sources: false });
         let names = at(container(inner, names_height, names), s::HEADER_NAME_X, 0);
         (names, names_height)
     }
@@ -241,6 +266,10 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let mut names = names;
                 names.rect.w = inner - sw - self.style.m.generic_vertical_spacing;
                 names.rect.y = (h - names_height) / 2;
+                if let Some(written) = self.names.as_mut() {
+                    written.area.y += names.rect.y;
+                    written.has_sources = true;
+                }
                 container(inner, h, vec![names, selector])
             }
             None => names,
@@ -261,6 +290,10 @@ impl<'a, E: Env> Layouter<'a, E> {
         let lowest = stack(&mut items, self.style.m.generic_horizontal_spacing);
         let bottom_margin = if button.is_some() { self.style.m.header_bottom_margin_with_link } else { self.style.m.header_margin };
         let list = at(container(inner, lowest, items), self.style.m.header_margin, self.style.m.header_margin);
+        if let Some(names) = self.names.as_mut() {
+            names.area.x += self.style.m.header_margin;
+            names.area.y += self.style.m.header_margin;
+        }
         container(e, lowest + self.style.m.header_margin + bottom_margin, vec![list])
     }
 

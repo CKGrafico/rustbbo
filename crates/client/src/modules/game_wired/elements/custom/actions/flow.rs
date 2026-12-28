@@ -112,7 +112,7 @@ impl Logic for CancelTransaction {
     fn build(form: &mut Form) -> Self {
         let criteria = radio(form, &[(0, p("cancel_transaction.match_criteria.0")), (1, p("cancel_transaction.match_criteria.1"))], 1);
         form.blocks.extend([
-            usage_info(form, "wiredfurni.params.cancel_transaction.usage_info"),
+            usage_info("wiredfurni.params.cancel_transaction.usage_info"),
             section(p("cancel_transaction.match_criteria"), Block::Control(criteria)),
         ]);
         Self { criteria }

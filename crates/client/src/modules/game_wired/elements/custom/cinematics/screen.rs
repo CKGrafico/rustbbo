@@ -4,7 +4,7 @@ use super::super::{
 };
 use super::{option, vertical};
 use crate::modules::game_wired::controls::NumberInput;
-use crate::modules::game_wired::form::{Block, Control, ControlId, Form, List, Radio, RadioItem, Text, keyed, section};
+use crate::modules::game_wired::form::{Block, Control, ControlId, Form, Ink, List, Radio, RadioItem, Text, keyed, section};
 use crate::modules::game_wired::input_sources::SourceBase;
 use crate::modules::game_wired::sources;
 use crate::modules::game_wired::value::Init;
@@ -182,10 +182,7 @@ impl Logic for CinematicFx {
     fn build(form: &mut Form) -> Self {
         let effect = dropdown(form, FX_TYPES.iter().map(|&t| (t, p(&format!("cinematic.fx.{t}")))).collect());
         let warning = form.add(Control::Anchor);
-        let text = Text {
-            key: Some(warning),
-            ..Text::multiline(p("cinematic.fx.camera_control_warning")).colored(form.metrics().warning_text_color)
-        };
+        let text = Text { key: Some(warning), ..Text::multiline(p("cinematic.fx.camera_control_warning")).colored(Ink::Warning) };
         let duration = form.add(Control::Number(NumberInput::new(1000, FX_MIN_DURATION, 60_000, 45, 0, false)));
         let items = vec![
             RadioItem { beside: Some(Block::Control(duration)), ..RadioItem::text(FX_TIMED, p("cinematic.duration")) },

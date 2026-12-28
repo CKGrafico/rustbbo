@@ -127,6 +127,7 @@ pub enum Event {
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
     UseHabbicon { room_index: i32, habbicon_id: i32 },
     WiredMenuButtonChanged,
+    WiredStyleChanged,
     WiredEditorReset,
     OpenAvatarEditor,
     OpenAvatarEffects,

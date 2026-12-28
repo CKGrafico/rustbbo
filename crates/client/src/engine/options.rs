@@ -299,6 +299,7 @@ pub struct Options {
     pub updates: Updates,
     pub software_told: Option<String>,
     pub lights_told: bool,
+    pub wired_style: Option<String>,
 }
 
 fn pick<T: Copy>(choices: &[T], encode: impl Fn(T) -> String, value: &str) -> Option<T> {
@@ -311,7 +312,7 @@ fn line(out: &mut String, key: &str, value: impl std::fmt::Display) {
 
 impl Options {
     fn encode(&self) -> String {
-        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told, lights_told } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told, lights_told, wired_style } = self;
         let mut out = String::new();
         line(&mut out, "fullscreen", display.fullscreen);
         line(&mut out, "vsync", display.vsync);
@@ -341,6 +342,9 @@ impl Options {
         if *lights_told {
             line(&mut out, "lights_told", lights_told);
         }
+        if let Some(name) = wired_style {
+            line(&mut out, "wired_style", name);
+        }
         updates.encode(|key, value| line(&mut out, key, value));
         out
     }
@@ -354,7 +358,7 @@ impl Options {
     }
 
     fn read(&mut self, key: &str, value: &str) {
-        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told, lights_told } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told, lights_told, wired_style } = self;
         let on = value == "true";
         match key {
             "fullscreen" => display.fullscreen = on,
@@ -378,6 +382,7 @@ impl Options {
             "audio_device" => audio.device = Some(value.to_string()).filter(|device| !device.is_empty()),
             "software_told" => *software_told = Some(value.to_string()),
             "lights_told" => *lights_told = value == "true",
+            "wired_style" => *wired_style = Some(value.to_string()),
             "click_through_avatars" => *click_through_avatars = on,
             _ => {
                 if let Some(key) = key.strip_prefix("updates.") {
@@ -448,6 +453,7 @@ mod tests {
             },
             software_told: Some("llvmpipe".into()),
             lights_told: true,
+            wired_style: Some("rose illumina".into()),
         };
         assert_eq!(Options::decode(&options.encode()), options);
         assert_eq!(Options::decode(&Options::default().encode()), Options::default());

@@ -174,6 +174,7 @@ impl UiContent {
             volter_blue: parse(10, "wired_style_volter_blue_xml")?,
             volter_green: parse(10, "wired_style_volter_green_xml")?,
             ubuntu: parse(10, "wired_style_ubuntu_xml")?,
+            shades: Default::default(),
         };
         let wired_value_icons = parse(10, "value_or_variable_input_icons_xml")?;
         let wired_scroll_list = parse(10, "vertical_scroll_list_view_xml")?;

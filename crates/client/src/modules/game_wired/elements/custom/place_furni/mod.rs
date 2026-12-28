@@ -2,12 +2,14 @@
 mod tests;
 
 use super::super::super::controls::NumberInput;
-use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Radio, RadioItem, Text, collapsible, section};
+use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, Ink, List, Radio, RadioItem, Text, collapsible, section};
 use super::super::super::input_sources::SourceBase;
 use super::super::super::sources;
 use super::super::super::value::{Init, OPTION_VARIABLE};
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
-use super::{Def, Logic, Request, checked, checks, furni_or_users, number, number_value, p, radio_value, set_checked, set_number, set_radio};
+use super::{
+    Def, Logic, Request, checked, checks, furni_or_users, number, number_value, p, radio_value, set_checked, set_number, set_radio,
+};
 use crate::modules::game_wired::variables::NO_VARIABLE_ID;
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
@@ -56,12 +58,11 @@ impl PlaceFurni {
 
 impl Logic for PlaceFurni {
     fn build(form: &mut Form) -> Self {
-        let soft = form.metrics().soft_text_color;
-        let usage = Text::multiline(p("place_furni.usage_info")).colored(soft);
+        let usage = Text::multiline(p("place_furni.usage_info")).colored(Ink::Soft);
         folding(form, p("general_box_info"), Block::Text(usage), Shown::Expanded);
 
         let option = |group: &str, id: i32| RadioItem::text(id, p(&format!("place_furni.{group}.{id}")));
-        let info = Text::multiline(p("place_furni.target_location.0.info")).colored(soft);
+        let info = Text::multiline(p("place_furni.target_location.0.info")).colored(Ink::Soft);
         let source = RadioItem { under: Some(Block::Text(info)), ..option("target_location", 0) };
         let location = form.add(Control::Radio(Radio::grid(vec![source, option("target_location", 1)], 1)));
         folding(form, p("place_furni.target_location"), Block::Control(location), Shown::Expanded);

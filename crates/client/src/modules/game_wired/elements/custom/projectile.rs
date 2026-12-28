@@ -1,12 +1,15 @@
-use super::super::super::input_sources::SourceBase;
 use super::super::super::controls::{Converter, NumberInput, SliderSection};
 use super::super::super::form::{
-    Block, Caption, Checks, Control, ControlId, Form, HeaderOption, List, Radio, RadioItem, Section, Text, collapsible, keyed, section,
+    Block, Caption, Checks, Control, ControlId, Form, HeaderOption, Ink, List, Radio, RadioItem, Section, Text, collapsible, keyed, section,
 };
+use super::super::super::input_sources::SourceBase;
 use super::super::super::value::Init;
 use super::placeholders::{set_subvariable_mask, subvariable_creator, subvariable_mask};
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
-use super::{Def, Logic, Request, checked, dropdown, dropdown_value, expanded_usage_info, named_number, number_value, p, radio_value, set_checked, set_dropdown, set_number, set_radio, set_slider, slider_value};
+use super::{
+    Def, Logic, Request, checked, dropdown, dropdown_value, expanded_usage_info, named_number, number_value, p, radio_value, set_checked,
+    set_dropdown, set_number, set_radio, set_slider, slider_value,
+};
 use crate::modules::game_wired::varpick::History;
 
 const DIRECTIONAL_SYSTEMS: [&str; 4] = [
@@ -103,7 +106,7 @@ impl Projectile {
     fn trajectory(form: &mut Form) -> (ControlId, ControlId, Block) {
         let extra = NumberInput::new(0, -1000, 1000, NUMBER_WIDTH, 0, false);
         let (strength, row) = named_number(form, extra, "wiredfurni.params.projectile.animation_trajectory.trajectory.1.extra");
-        let info = Text::multiline(projectile("animation_trajectory.trajectory.0.info")).colored(form.metrics().soft_text_color);
+        let info = Text::multiline(projectile("animation_trajectory.trajectory.0.info")).colored(Ink::Soft);
         let option = |id: i32, under: Block| RadioItem {
             under: Some(under),
             ..RadioItem::text(id, projectile(&format!("animation_trajectory.trajectory.{id}")))
@@ -125,11 +128,10 @@ impl Projectile {
     }
 
     fn explain_subvariables(form: &mut Form, id: ControlId) {
-        let color = form.metrics().soft_text_color;
         let Some(checks) = form.checks_mut(id) else { return };
         for (under, &(option, _)) in checks.under.iter_mut().zip(&SUBVARIABLES) {
             if EXPLAINED.contains(&option) {
-                let text = Text::multiline(Caption::key(format!("{SUBVARIABLE_PREFIX}{option}.extra"))).colored(color);
+                let text = Text::multiline(Caption::key(format!("{SUBVARIABLE_PREFIX}{option}.extra"))).colored(Ink::Soft);
                 *under = Some(Block::Text(text));
             }
         }

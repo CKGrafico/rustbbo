@@ -110,8 +110,10 @@
     <ui-container-button id="underline_button" class="skin-105 dynamic-button">
       <span id="underline_label" class="skin-3 il-regular underline" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">U</span>
     </ui-container-button>
-    <ui-container-button id="color_button" class="skin-103 dynamic-button">
+    <ui-container-button id="color_button" class="skin-102 dynamic-button">
       <span id="color_label" class="skin-3 il-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">A</span>
+      <ui-background class="skin-3 background10" params="use_parent_graphic_context"/>
+      <ui-background id="color_indicator" class="skin-3 fill" params="use_parent_graphic_context"/>
     </ui-container-button>
     <button id="align_button" class="skin-102 il-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
     <button id="placeholder_button" class="skin-102 il-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
@@ -642,9 +644,23 @@
 
 #color_label {
   left: 4px;
-  top: 1px;
   width: 11px;
   height: 14px;
+}
+
+.background10 {
+  left: 4px;
+  top: 13px;
+  width: 11px;
+  height: 4px;
+  background-color: #ffffff66;
+}
+
+#color_indicator {
+  left: 5px;
+  top: 14px;
+  width: 9px;
+  height: 2px;
 }
 
 #align_button {

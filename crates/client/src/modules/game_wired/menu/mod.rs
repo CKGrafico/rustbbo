@@ -56,7 +56,6 @@ pub struct WiredMenu {
     view: Option<View>,
     zone: jiff::tz::TimeZone,
     play_test: bool,
-    style: crate::modules::game_wired::style::Preference,
     logs: logs::RoomLogs,
     owners: owners::VariableOwners,
     transactions: transactions::TransactionLogs,
@@ -78,7 +77,6 @@ impl Default for WiredMenu {
             view: None,
             zone: jiff::tz::TimeZone::system(),
             play_test: false,
-            style: Default::default(),
             logs: logs::RoomLogs::default(),
             owners: owners::VariableOwners::default(),
             transactions: transactions::TransactionLogs::default(),
@@ -145,7 +143,7 @@ impl Module<Client> for WiredMenu {
             "AccountPreferences" => {
                 if let Ok(p) = proto::messages::parse_account_preferences(r) {
                     self.play_test = p.wired.play_test;
-                    self.set_ui_style(ctx, &p.wired.ui_style);
+                    Self::follow_ui_style(ctx, &p.wired.ui_style);
                 }
             }
             "YouAreController" => {

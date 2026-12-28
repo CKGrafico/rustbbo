@@ -13,7 +13,7 @@ use self::ranges::{AdvancedRange, ValueRange, whole_number};
 use self::state::{EditorState, uses_range};
 use self::visibility::VisibilitySettings;
 use self::visualization::Visualization;
-use super::super::super::form::{Block, Control, ControlId, Form, List, Text, collapsible};
+use super::super::super::form::{Block, Control, ControlId, Form, Ink, List, Text, collapsible};
 use super::super::super::sources::{self, SourceTypes};
 use super::super::super::variable_fx::ids::Category;
 use super::{Def, Logic, Request, expanded_usage_info, number, number_value, p, set_number};
@@ -46,7 +46,7 @@ impl VariableFx {
         let ranges = value_range.map(|range| (range, AdvancedRange::build(form)));
         let popup = AudiencePopup::build(form);
         let stack_order = number(form, whole_number(0));
-        let info = Text::multiline(p("variablefx.stack_order.info")).colored(form.metrics().soft_text_color);
+        let info = Text::multiline(p("variablefx.stack_order.info")).colored(Ink::Soft);
         let open = form.add(Control::Expand(false));
         let content = Block::List(List::vertical(vec![Block::Text(info), Block::Control(stack_order)]));
         form.blocks.push(collapsible(p("variablefx.stack_order"), content, open));

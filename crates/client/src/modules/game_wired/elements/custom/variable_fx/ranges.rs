@@ -1,7 +1,7 @@
 use proto::messages::WiredVariable;
 
 use super::super::super::super::controls::NumberInput;
-use super::super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Text, TextWidth, collapsible, section};
+use super::super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, Ink, List, Text, TextWidth, collapsible, section};
 use super::super::super::super::sources::{GLOBAL, SourceTypes};
 use super::super::variables::{finalize_picker, picked_id, picker};
 use super::super::{checked, number, number_value, p, set_checked, set_number};
@@ -33,7 +33,7 @@ impl ValueRange {
     pub fn build(form: &mut Form) -> Self {
         let min = number(form, whole_number(DEFAULT_RANGE.0));
         let max = number(form, whole_number(DEFAULT_RANGE.1));
-        let info = Text::multiline(p("variablefx.value_range.info")).colored(form.metrics().soft_text_color);
+        let info = Text::multiline(p("variablefx.value_range.info")).colored(Ink::Soft);
         let row = List::row(vec![
             label("Min:", MIN_LABEL_WIDTH),
             Block::Control(min),

@@ -439,6 +439,7 @@ impl Wired {
         let Some(selector) = self.window_with(&name).and_then(|w| w.rect_of(&name)) else { return };
         let template = &boot.content.ui.hierarchical_dropdown.root;
         let (Some(column), Some(row)) = (template.find("column_template"), template.find("row_template")) else { return };
+        let palette = self.editor.as_ref().and_then(|e| e.form.style.palette());
         let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return };
         if !h.is_open() {
             self.hierarchy_popup = None;
@@ -447,7 +448,7 @@ impl Wired {
         let width = super::hierarchy::Hierarchy::column_width(selector.w, desktop);
         let mut nodes = Vec::new();
         for depth in 0..h.columns.len() {
-            let mut node = h.column(depth, (column, row), width, desktop, &|key| boot.gamedata.texts.get(key));
+            let mut node = h.column(depth, (column, row), width, desktop, palette, &|key| boot.gamedata.texts.get(key));
             let (w, height) = (node.rect.w, node.rect.h);
             let (x, y) = if depth == 0 {
                 let x = selector.x.min(desktop.0 - w).max(0);

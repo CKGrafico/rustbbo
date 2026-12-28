@@ -4,7 +4,7 @@ use ui::param::{FORCE_CLIPPING, INPUT_PROCESSOR, PARENT_CONTEXT};
 use ui::skin::Rect;
 use ui::style::DynamicStyle;
 
-use super::super::form::{Caption, ControlId, Text};
+use super::super::form::{Caption, ControlId, Ink, Text};
 use super::super::hit::Hit;
 use super::super::layout::{Env, Layouter, SCROLLBAR_MARGIN, SCROLLBAR_WIDTH, at, container, row, stack};
 use super::{PackGrid, SamplePad, SoundPack};
@@ -45,10 +45,16 @@ impl<E: Env> Layouter<'_, E> {
         let pads = (1..=SAMPLES_PER_PACK)
             .map(|index| {
                 let color = if index == pad.selected { selected } else { base };
-                let mut children: Vec<Node> =
-                    PAD_FILLS.iter().map(|&rect| Node { rect, params: PARENT_CONTEXT, background: true, color: Some(color), ..Node::default() }).collect();
-                let mut frame =
-                    Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, PAD_SIZE, PAD_SIZE), params: PARENT_CONTEXT, ..Node::default() };
+                let mut children: Vec<Node> = PAD_FILLS
+                    .iter()
+                    .map(|&rect| Node { rect, params: PARENT_CONTEXT, background: true, color: Some(color), ..Node::default() })
+                    .collect();
+                let mut frame = Node {
+                    kind: "static_bitmap".into(),
+                    rect: Rect::new(0, 0, PAD_SIZE, PAD_SIZE),
+                    params: PARENT_CONTEXT,
+                    ..Node::default()
+                };
                 frame.set_image(PAD_FRAME);
                 children.push(frame);
                 children.push(at(bitmap(Hit::sample_note(id, index), PAD_NOTE_SIZE, PAD_NOTE_SIZE), 1, 1));
@@ -105,7 +111,7 @@ impl<E: Env> Layouter<'_, E> {
         let (left, top) = (self.style.m.container_button_padding_left, self.style.m.container_button_padding_top);
         let inner = e - 2 * (left + CELL_PADDING);
         let name = self.localize(&pack.name);
-        let label = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(self.style.m.soft_text_color);
+        let label = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(Ink::Soft);
         let mut text = self.text(&label, &name, inner);
         text.vars.insert("auto_size".into(), "center".into());
         let mut items = vec![at(pack_icon(id, pack.id), (inner - ICON_SIZE) / 2, 0), text];

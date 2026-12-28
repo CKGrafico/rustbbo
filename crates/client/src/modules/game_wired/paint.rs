@@ -56,6 +56,7 @@ impl Wired {
             let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
             let scroll = editor.scrolling().then(|| layout::Scroll::up_to((screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32));
             let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), scroll);
+            let backdrop = layouter.backdrop.take();
             let origin = match (self.window.as_ref(), self.saved_position) {
                 (Some(w), _) => w.origin,
                 (None, Some(saved)) => saved,
@@ -90,6 +91,7 @@ impl Wired {
                 self.detached[i] = Some(window);
             }
             extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
+            self.backdrop = backdrop;
         }
         if self.menu_open && (rebuild || self.menu_window.is_none()) {
             let anchor = self.window.as_ref().and_then(|w| w.rect_of(&Hit::Menu.name()));
@@ -121,6 +123,10 @@ impl Wired {
         }
         let mut bitmaps = glow::bitmaps(&self.glows, ui, &mut state.assets, &mut state.compositions);
         bitmaps.extend(self.message_preview.bitmap(&boot, state));
+        if let Some(backdrop) = &self.backdrop {
+            let quads = backdrop.quads(platform::clock::unix_millis(), state.ui.time, ui, &mut state.assets);
+            bitmaps.push((super::holidays::SLOT.to_owned(), quads));
+        }
         if !avatars.is_empty() {
             let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
             for (id, figure) in avatars {

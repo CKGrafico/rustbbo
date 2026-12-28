@@ -1,4 +1,9 @@
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use ui::layout::Node;
+
+use super::form::Ink;
+use super::shades::{Palette, Shade};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum StyleKind {
@@ -9,6 +14,7 @@ pub enum StyleKind {
     VolterBlue,
     VolterGreen,
     Ubuntu,
+    Shaded(Shade),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,7 +165,44 @@ const UBUNTU: Metrics = Metrics {
     ..ILLUMINA
 };
 
+const fn shaded(shade: Shade) -> Metrics {
+    let palette = shade.palette();
+    let is_dark = palette.is_dark();
+    Metrics {
+        frame_color: palette.body,
+        background_color: palette.body,
+        advanced_background_color: palette.base,
+        invalid_input_background_color: if is_dark { 8_795_197 } else { ILLUMINA.invalid_input_background_color },
+        warning_text_color: if is_dark { 16_760_176 } else { ILLUMINA.warning_text_color },
+        yellow_text_color: if is_dark { 15_915_624 } else { ILLUMINA.yellow_text_color },
+        soft_text_color: palette.soft,
+        red_text_color: if is_dark { 16_746_635 } else { ILLUMINA.red_text_color },
+        vertical_splitter_color: palette.split,
+        surrounding_border_style: Some(palette.border_style()),
+        ..ILLUMINA
+    }
+}
+
+static DARK: Metrics = shaded(Shade::Dark);
+static MIDNIGHT: Metrics = shaded(Shade::Midnight);
+static TWILIGHT: Metrics = shaded(Shade::Twilight);
+static FOREST: Metrics = shaded(Shade::Forest);
+static ROSE: Metrics = shaded(Shade::Rose);
+static FROST: Metrics = shaded(Shade::Frost);
+static CRIMSON: Metrics = shaded(Shade::Crimson);
+
 impl StyleKind {
+    const CHOICES: [StyleKind; 8] = [
+        Self::Illumina,
+        Self::Shaded(Shade::Dark),
+        Self::Shaded(Shade::Midnight),
+        Self::Shaded(Shade::Twilight),
+        Self::Shaded(Shade::Forest),
+        Self::Shaded(Shade::Rose),
+        Self::Shaded(Shade::Frost),
+        Self::Shaded(Shade::Crimson),
+    ];
+    #[cfg(test)]
     pub const ALL: [StyleKind; 6] = [Self::Volter, Self::Illumina, Self::VolterYellow, Self::VolterBlue, Self::VolterGreen, Self::Ubuntu];
 
     pub fn name(self) -> &'static str {
@@ -170,11 +213,23 @@ impl StyleKind {
             Self::VolterBlue => "volter_blue",
             Self::VolterGreen => "volter_green",
             Self::Ubuntu => "ubuntu",
+            Self::Shaded(shade) => shade.name(),
         }
     }
 
-    pub fn by_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|k| k.name() == name)
+    pub fn palette(self) -> Option<&'static Palette> {
+        match self {
+            Self::Shaded(shade) => Some(shade.palette()),
+            _ => None,
+        }
+    }
+
+    pub fn is_dark(self) -> bool {
+        self.palette().is_some_and(Palette::is_dark)
+    }
+
+    pub fn is_illumina(self) -> bool {
+        matches!(self, Self::Illumina | Self::Shaded(_))
     }
 
     pub fn has_header(self) -> bool {
@@ -198,6 +253,7 @@ impl StyleKind {
             Self::VolterBlue => &styles.volter_blue,
             Self::VolterGreen => &styles.volter_green,
             Self::Ubuntu => &styles.ubuntu,
+            Self::Shaded(shade) => styles.shades[shade.layout()].get().unwrap_or(&styles.illumina),
         };
         &layout.root
     }
@@ -210,38 +266,80 @@ impl StyleKind {
             Self::VolterBlue => &VOLTER_BLUE,
             Self::VolterGreen => &VOLTER_GREEN,
             Self::Ubuntu => &UBUNTU,
+            Self::Shaded(shade) => match shade {
+                Shade::Dark => &DARK,
+                Shade::Midnight | Shade::Holidays => &MIDNIGHT,
+                Shade::Twilight => &TWILIGHT,
+                Shade::Forest => &FOREST,
+                Shade::Rose => &ROSE,
+                Shade::Frost => &FROST,
+                Shade::Crimson => &CRIMSON,
+            },
         }
     }
 }
 
-const INITIAL_UI_STYLE: &str = "volter";
+const FIRST_RELEASE_WITH_SHADES: u32 = 149;
+const DECEMBER: i8 = 12;
+const JANUARY: i8 = 1;
+const LAST_HOLIDAY_OF_JANUARY: i8 = 6;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Preference {
-    ui_style: String,
-    pub preferred: StyleKind,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Keeper {
+    Hotel,
+    #[default]
+    Client,
 }
 
-impl Default for Preference {
-    fn default() -> Self {
-        Self { ui_style: INITIAL_UI_STYLE.to_string(), preferred: StyleKind::Illumina }
+impl Keeper {
+    pub fn of_release(release: &str) -> Self {
+        let number = proto::release::major(release).and_then(|major| major.parse::<u32>().ok());
+        if number.is_some_and(|number| number >= FIRST_RELEASE_WITH_SHADES) { Self::Hotel } else { Self::Client }
     }
+
+    pub fn choices(self) -> impl Iterator<Item = StyleKind> {
+        let holidays = (self == Self::Client).then_some(StyleKind::Shaded(Shade::Holidays));
+        StyleKind::CHOICES.into_iter().chain(holidays)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Preference {
+    pub chosen: Option<StyleKind>,
+    pub keeper: Keeper,
 }
 
 impl Preference {
-    pub fn set(&mut self, ui_style: &str, picker_enabled: bool) {
-        if ui_style == self.ui_style {
-            return;
+    pub fn new(keeper: Keeper, name: Option<&str>) -> Self {
+        Self { chosen: name.and_then(|name| keeper.choices().find(|kind| kind.name() == name)), keeper }
+    }
+
+    pub fn usual(self, now: i64) -> StyleKind {
+        match self.keeper {
+            Keeper::Client => StyleKind::Illumina,
+            Keeper::Hotel if is_holiday(now) => StyleKind::Shaded(Shade::Holidays),
+            Keeper::Hotel => StyleKind::Shaded(Shade::Midnight),
         }
-        self.ui_style = ui_style.to_string();
-        if picker_enabled && let Some(kind) = StyleKind::by_name(if ui_style.is_empty() { INITIAL_UI_STYLE } else { ui_style }) {
-            self.preferred = kind;
-        }
+    }
+
+    pub fn in_use(self, now: i64) -> StyleKind {
+        self.chosen.unwrap_or_else(|| self.usual(now))
     }
 }
 
+fn is_holiday(now: i64) -> bool {
+    let Ok(moment) = Timestamp::from_millisecond(now) else { return false };
+    let today = moment.to_zoned_datetime(TimeZone::UTC).date();
+    today.month() == DECEMBER || (today.month() == JANUARY && today.day() <= LAST_HOLIDAY_OF_JANUARY)
+}
+
+pub const YELLOW_MARK: &str = "#ffffaa";
+const LIMIT_TEXT_COLOR: u32 = 13_369_344;
+
 pub const HEADER_TOP_FONT_SIZE: i32 = 11;
 pub const HEADER_NAME_COLOR: u32 = 4802889;
+pub const HOLIDAYS_TOP_COLOR: u32 = 16_767_889;
+pub const HOLIDAYS_NAME_COLOR: u32 = 12_838_907;
 pub const HEADER_NAME_SPACING: i32 = -2;
 pub const HEADER_NAME_X: i32 = 3;
 pub const HEADER_NAME_TOP_SPACING: i32 = 3;
@@ -285,6 +383,17 @@ impl<'a> WiredStyle<'a> {
 
     pub fn value_icons(&self) -> Node {
         self.value_icons.cloned().unwrap_or_default()
+    }
+
+    pub fn ink(&self, ink: Ink) -> u32 {
+        match ink {
+            Ink::Plain(color) => color,
+            Ink::Soft => self.m.soft_text_color,
+            Ink::Red => self.m.red_text_color,
+            Ink::Warning => self.m.warning_text_color,
+            Ink::Limit if self.kind.is_dark() => self.m.red_text_color,
+            Ink::Limit => LIMIT_TEXT_COLOR,
+        }
     }
 
     pub fn element(&self, name: &str) -> Node {
@@ -351,13 +460,21 @@ impl<'a> WiredStyle<'a> {
 }
 
 pub fn asset_full_name(kind: StyleKind, name: &str, exists: impl Fn(&str) -> bool) -> String {
-    let styled = |style: StyleKind| format!("wired_styles_{}_{name}", style.name());
-    let (own, generic) = (styled(kind), format!("wired_{name}"));
+    let own = match kind.palette() {
+        Some(palette) => format!("{}{name}", palette.prefix),
+        None => format!("wired_styles_{}_{name}", kind.name()),
+    };
     if exists(&own) {
         return own;
     }
-    let base = styled(if kind.metrics().volter { StyleKind::Volter } else { StyleKind::Illumina });
-    if !exists(&generic) && exists(&base) { base } else { generic }
+    let generic = format!("wired_{name}");
+    let base = match kind {
+        StyleKind::Shaded(_) if kind.is_dark() => format!("wired_styles_dark_illumina_{name}"),
+        _ if kind.metrics().volter => format!("wired_styles_volter_{name}"),
+        _ => format!("wired_styles_illumina_{name}"),
+    };
+    let base_wins = matches!(kind, StyleKind::Shaded(_)) || !exists(&generic);
+    if base_wins && exists(&base) { base } else { generic }
 }
 
 #[cfg(test)]
@@ -381,26 +498,52 @@ mod tests {
     #[test]
     fn styles_resolve_by_their_reference_names() {
         for kind in StyleKind::ALL {
-            assert_eq!(StyleKind::by_name(kind.name()), Some(kind));
+            assert!(!kind.name().is_empty());
         }
-        assert_eq!(StyleKind::by_name("default"), None);
+        for kind in StyleKind::CHOICES {
+            assert_eq!(Preference::new(Keeper::Hotel, Some(kind.name())).chosen, Some(kind));
+        }
+        for name in ["volter", "holidays illumina", ""] {
+            assert_eq!(Preference::new(Keeper::Hotel, Some(name)).chosen, None, "{name}");
+        }
+        assert_eq!(Preference::new(Keeper::Client, Some("holidays illumina")).chosen, Some(StyleKind::Shaded(Shade::Holidays)));
         assert!(StyleKind::VolterBlue.metrics().use_inner_border && StyleKind::VolterBlue.metrics().volter);
         assert_eq!(StyleKind::Ubuntu.metrics().section_left_right_margin, 7);
     }
 
+    fn at(date: &str) -> i64 {
+        format!("{date}T12:00:00Z").parse::<Timestamp>().unwrap().as_millisecond()
+    }
+
     #[test]
-    fn the_preferred_style_follows_the_reference_ui_style_setter() {
-        let mut p = Preference::default();
-        p.set("volter", true);
-        assert_eq!(p.preferred, StyleKind::Illumina);
-        p.set("ubuntu", false);
-        assert_eq!(p.preferred, StyleKind::Illumina);
-        p.set("volter_blue", true);
-        assert_eq!(p.preferred, StyleKind::VolterBlue);
-        p.set("", true);
-        assert_eq!(p.preferred, StyleKind::Volter);
+    fn who_has_not_chosen_sees_midnight_and_the_holidays_from_december_to_the_sixth_of_january() {
+        let preference = Preference { chosen: None, keeper: Keeper::of_release("149_fixture-js-a") };
+        let shade = |date| preference.in_use(at(date));
+        assert_eq!((shade("2026-11-30"), shade("2027-01-07")), (StyleKind::Shaded(Shade::Midnight), StyleKind::Shaded(Shade::Midnight)));
+        assert_eq!((shade("2026-12-01"), shade("2027-01-06")), (StyleKind::Shaded(Shade::Holidays), StyleKind::Shaded(Shade::Holidays)));
+        let chosen = Preference { chosen: Some(StyleKind::Illumina), ..preference };
+        assert_eq!(chosen.in_use(at("2026-12-25")), StyleKind::Illumina);
+    }
+
+    #[test]
+    fn a_hotel_before_the_shades_stays_light_until_one_is_chosen() {
+        let preference = Preference { chosen: None, keeper: Keeper::of_release("147_fixture-js-a") };
+        assert_eq!(preference.in_use(at("2026-12-25")), StyleKind::Illumina);
         assert_eq!(StyleKind::for_class("wf_proto_trg_at_given_time", StyleKind::Illumina), StyleKind::VolterBlue);
         assert_eq!(StyleKind::for_class("wf_act_toggle_state", StyleKind::Volter), StyleKind::Volter);
+    }
+
+    #[test]
+    fn a_shade_borrows_the_pictures_of_the_dark_or_the_light_one() {
+        let only = |known: &'static str| move |name: &str| name == known;
+        let (crimson, rose) = (StyleKind::Shaded(Shade::Crimson), StyleKind::Shaded(Shade::Rose));
+        assert_eq!(
+            asset_full_name(crimson, "slider_obj", only("wired_styles_crimson_illumina_slider_obj")),
+            "wired_styles_crimson_illumina_slider_obj"
+        );
+        assert_eq!(asset_full_name(crimson, "move_0", only("wired_styles_dark_illumina_move_0")), "wired_styles_dark_illumina_move_0");
+        assert_eq!(asset_full_name(rose, "move_0", only("wired_styles_illumina_move_0")), "wired_styles_illumina_move_0");
+        assert_eq!(asset_full_name(rose, "move_0", |_| false), "wired_move_0");
     }
 
     #[test]

@@ -2,11 +2,11 @@ mod actions;
 mod actions_performed;
 mod addons;
 mod chests;
-mod context_menu;
 mod cinematics;
-mod definitions;
 mod conditions;
+mod context_menu;
 mod contracts;
+mod definitions;
 mod groups;
 mod highlight;
 mod level_up;
@@ -14,11 +14,13 @@ mod link_dataframe;
 mod messages;
 mod place_furni;
 mod placeholders;
-mod projectile;
-mod speech;
 mod progress;
-mod room_selectors;
+mod projectile;
 mod rewards;
+mod room_selectors;
+mod speech;
+#[cfg(test)]
+mod tests;
 mod time;
 mod trax;
 mod triggers;
@@ -26,13 +28,14 @@ mod ui;
 mod users;
 mod variable_fx;
 mod variables;
-#[cfg(test)]
-mod tests;
 
 use proto::messages::WiredDefinition;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
-use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, collapsible, section};
+use super::super::form::{
+    Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, Ink, List, Radio,
+    RadioItem, Text, collapsible, section,
+};
 use super::super::input_sources::SourceBase;
 use super::super::sources;
 use crate::modules::game_wired::message_editor::Preview;
@@ -492,13 +495,13 @@ pub fn set_avatar(form: &mut Form, id: ControlId, figure: &str) {
     }
 }
 
-pub fn usage_info(form: &Form, key: &str) -> Block {
-    let text = super::super::form::Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
+pub fn usage_info(key: &str) -> Block {
+    let text = super::super::form::Text::multiline(Caption::key(key)).colored(Ink::Soft);
     section(p("general_box_info"), Block::Text(text))
 }
 
 pub fn expanded_usage_info(form: &mut Form, key: &str) -> Block {
-    let text = Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
+    let text = Text::multiline(Caption::key(key)).colored(Ink::Soft);
     let open = form.add(Control::Expand(true));
     collapsible(p("general_box_info"), Block::Text(text), open)
 }

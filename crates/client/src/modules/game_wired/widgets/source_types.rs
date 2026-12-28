@@ -5,10 +5,12 @@ use super::super::form::{Caption, ControlId};
 use super::super::hit::Hit;
 use super::super::layout::{Env, Layouter, container, row};
 use super::super::sources::{self, SourceTypes};
+use super::super::style::asset_full_name;
 use super::ACTIVE_LIGHTEN;
 
 const WHITE: u32 = 0xFFFFFF;
 const HOVER_LIGHTEN: f64 = 1.55;
+const DARK_ACTIVE_LIGHTEN: f64 = 1.62;
 
 fn multiply(a: u32, b: u32) -> u32 {
     let ch = |s: u32| (((a >> s) & 255) * ((b >> s) & 255) / 255) << s;
@@ -27,6 +29,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let (first, splitter, middle, last) = (part(0), part(1), part(2), part(4));
         let base = splitter.children.first().and_then(|c| c.color).unwrap_or(0) & 0xFFFFFF;
         let count = types.options.len();
+        let active_lighten = if self.style.kind.is_dark() { DARK_ACTIVE_LIGHTEN } else { ACTIVE_LIGHTEN };
         let mut colors = Vec::with_capacity(count);
         let mut items = Vec::with_capacity(count * 2);
         for (i, &option) in types.options.iter().enumerate() {
@@ -51,14 +54,15 @@ impl<'a, E: Env> Layouter<'a, E> {
             node.tags.push(ui::window::KEEP_STATE.into());
             let color = match (active, hovered) {
                 (false, false) => WHITE,
-                (true, _) => room::color::lighten(sources::color(option), ACTIVE_LIGHTEN),
+                (true, _) => room::color::lighten(sources::color(option), active_lighten),
                 (false, true) => room::color::lighten(sources::color(option), HOVER_LIGHTEN),
             };
             node.color = Some(color);
             colors.push((active, hovered, color));
             let tip = self.localize(&Caption::key(format!("wiredfurni.params.sourcetype.{name}")));
             node.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.into());
-            let asset = format!("wired_styles_illumina_icon_source_{name}");
+            let icon = format!("icon_source_{name}");
+            let asset = asset_full_name(self.style.kind, &icon, |n| self.env.has_asset(n));
             let (iw, ih) = self.env.image_size(&asset).unwrap_or((0, 0));
             let h = node.rect.h;
             if let Some(image) = node.children.iter_mut().find(|c| &*c.name == "type_image") {

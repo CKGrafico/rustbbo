@@ -4,7 +4,7 @@ use super::super::{
 };
 use super::{option, vertical};
 use crate::modules::game_wired::controls::NumberInput;
-use crate::modules::game_wired::form::{Block, Checks, Control, ControlId, Form, List, Text, collapsible, section};
+use crate::modules::game_wired::form::{Block, Checks, Control, ControlId, Form, Ink, List, Text, collapsible, section};
 use crate::modules::game_wired::sources;
 use crate::modules::game_wired::value::Init;
 use crate::modules::game_wired::variables::NO_VARIABLE_ID;
@@ -69,9 +69,8 @@ impl Logic for CinematicSpeech {
         let when = form.add(Control::Checks(Checks::new(
             COMPLETIONS.iter().enumerate().map(|(i, k)| (i as i32, p(&format!("cinematic.speech.completion.{k}")))).collect(),
         )));
-        let soft = form.metrics().soft_text_color;
         let completion = vertical(vec![
-            Block::Text(Text::multiline(p("cinematic.speech.completion.info")).colored(soft)),
+            Block::Text(Text::multiline(p("cinematic.speech.completion.info")).colored(Ink::Soft)),
             Block::Control(variable),
             Block::List(List::row(vec![Block::Control(operation), value_block])),
             Block::Text(Text { bold: true, ..Text::multiline(p("cinematic.speech.completion.when")) }),

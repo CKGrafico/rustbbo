@@ -2,12 +2,12 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 use ui::window::Caret;
 
-use super::super::form::{Caption, ControlId, Text};
+use super::super::form::{Caption, ControlId, Ink, Text};
 use super::super::hit::Hit;
 use super::super::input_sources::SourceView;
 use super::super::layout::{Env, IconGlow, Layouter, at, container, row, stack};
-use super::super::value::ValueOrVariable;
 use super::super::sources;
+use super::super::value::ValueOrVariable;
 use super::ACTIVE_LIGHTEN;
 
 const VALUE_ICON_WIDTH: i32 = 19;
@@ -134,7 +134,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let mut options = self.pick_buttons(id, view);
         options.extend(selector);
         let options_width = row(&mut options, m.generic_horizontal_spacing);
-        let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(m.soft_text_color);
+        let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(Ink::Soft);
         let caption = self.localize(&Caption::key(SOURCE_TITLE));
         let mut header = vec![self.text(&title, &caption, inner - options_width - m.generic_horizontal_spacing)];
         let options_height = options.iter().map(|n| n.rect.y + n.rect.h).max().unwrap_or(0);

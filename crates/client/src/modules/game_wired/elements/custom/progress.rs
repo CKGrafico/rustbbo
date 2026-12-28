@@ -1,6 +1,6 @@
 use super::super::super::controls::{Converter, SliderSection, TextInput};
 use super::super::super::form::{
-    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section,
+    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Ink, List, Radio, RadioItem, Text, section,
 };
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
@@ -125,7 +125,8 @@ impl Logic for ProgressAchievement {
         }
         set_radio(form, self.mode, def.int(0));
         let variable = def.def.variable_ids.first().map_or("", String::as_str);
-        let init = Init { variable_id: variable, target: def.int(3), option: def.int(1), literal: def.int(2), primary: None, same_holder: false };
+        let init =
+            Init { variable_id: variable, target: def.int(3), option: def.int(1), literal: def.int(2), primary: None, same_holder: false };
         init_value(def, form, self.score, &GLOBAL_AND_CONTEXT, init);
     }
 
@@ -220,7 +221,7 @@ pub struct ReceiveLinkMessage;
 
 impl Logic for ReceiveLinkMessage {
     fn build(form: &mut Form) -> Self {
-        let text = Text::multiline(p("link.receive_message_info")).colored(form.metrics().soft_text_color);
+        let text = Text::multiline(p("link.receive_message_info")).colored(Ink::Soft);
         form.blocks.push(section(p("general_box_info"), Block::Text(text)));
         Self
     }

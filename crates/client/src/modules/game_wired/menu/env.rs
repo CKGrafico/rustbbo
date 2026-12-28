@@ -3,6 +3,7 @@ use proto::wire::Writer;
 use ui::layout::Node;
 
 use crate::host::{Ctx, Event};
+use crate::modules::game_wired::style::Preference;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
 pub struct Env<'a, 'b> {
@@ -44,6 +45,10 @@ impl<'a, 'b> Env<'a, 'b> {
 
     fn text(&self, key: &str) -> Option<String> {
         self.ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key))
+    }
+
+    pub fn wired_style(&self) -> Preference {
+        self.ctx.state.wired_style
     }
 
     pub fn loc(&self, key: &str) -> String {

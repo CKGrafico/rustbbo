@@ -62,6 +62,15 @@ pub enum TextWidth {
     Widest(Vec<Caption>),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ink {
+    Plain(u32),
+    Soft,
+    Red,
+    Warning,
+    Limit,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Text {
     pub caption: Caption,
@@ -69,7 +78,7 @@ pub struct Text {
     pub bold: bool,
     pub underline: bool,
     pub font_size: Option<i32>,
-    pub color: Option<u32>,
+    pub color: Option<Ink>,
     pub width: TextWidth,
     pub y: i32,
     pub html: bool,
@@ -106,8 +115,8 @@ impl Text {
         Self { mode: TextMode::Overflow, ..Self::multiline(caption) }
     }
 
-    pub fn colored(mut self, color: u32) -> Self {
-        self.color = Some(color);
+    pub fn colored(mut self, ink: Ink) -> Self {
+        self.color = Some(ink);
         self
     }
 }

@@ -2,33 +2,35 @@ use proto::messages::WiredRoomSettings;
 use ui::layout::Node;
 use ui::skin::State;
 
+use super::super::shades::Shade;
+use super::super::style::{Keeper, StyleKind};
 use super::{Env, disable};
+use crate::windows::path::has;
 
 const MODIFY_OPTIONS: [i32; 3] = [1, 2, 3];
 const READ_OPTIONS: [i32; 4] = [0, 1, 2, 3];
 const NOT_CONTROLLER: i32 = 0;
 const GUILD_MEMBER: i32 = 2;
 const GUILD_ADMIN: i32 = 3;
-pub const STYLES: [&str; 6] = ["volter", "volter_blue", "volter_green", "volter_yellow", "illumina", "ubuntu"];
-const DEFAULT_STYLE: &str = "default";
+const STYLE_TEXTS: &str = "wiredmenu.settings.preferences.wired_style";
 const DEFAULT_TIMEZONE: &str = "UTC";
 pub const TIMEZONE_PICKER: &str = "timezone_picker";
 pub const STYLE_PICKER: &str = "wired_style_picker";
 
-pub fn snake_to_title(text: &str) -> String {
-    let lower = text.to_lowercase().replace('_', " ");
-    let mut out = String::with_capacity(lower.len());
-    let mut prev_word = false;
-    for c in lower.chars() {
-        let word = c.is_ascii_alphanumeric() || c == '_';
-        if word && !prev_word {
-            out.extend(c.to_uppercase())
-        } else {
-            out.push(c)
-        }
-        prev_word = word;
+fn title(kind: StyleKind) -> (&'static str, &'static str) {
+    match kind {
+        StyleKind::Shaded(shade) => match shade {
+            Shade::Dark => ("dark", "Dark"),
+            Shade::Midnight => ("midnight", "Midnight"),
+            Shade::Twilight => ("twilight", "Twilight"),
+            Shade::Forest => ("forest", "Forest"),
+            Shade::Rose => ("rose", "Rose"),
+            Shade::Frost => ("frost", "Frost"),
+            Shade::Crimson => ("crimson", "Crimson"),
+            Shade::Holidays => ("holidays", "Holidays"),
+        },
+        _ => ("light", "Light"),
     }
-    out
 }
 
 fn modify_box(level: i32) -> String {
@@ -93,6 +95,11 @@ pub fn timezones(configured: Option<&str>, current: &str) -> Vec<String> {
     out
 }
 
+pub fn target(path: &[String]) -> &str {
+    let inner = path.last().map_or("", String::as_str);
+    [TIMEZONE_PICKER, STYLE_PICKER].into_iter().find(|picker| has(path, picker)).unwrap_or(inner)
+}
+
 pub enum SettingsAction {
     ConfirmRollback,
     OpenMenu(&'static str),
@@ -114,14 +121,10 @@ impl SettingsTab {
         self.modify_mask.is_some() && self.read_mask.is_some() && self.timezone.is_some()
     }
 
-    pub fn create(&mut self, env: &mut Env, node: &mut Node) {
+    pub fn create(&mut self, env: &mut Env) {
         if !self.requested {
             self.requested = true;
             env.send("WiredGetRoomSettings", |_| {});
-        }
-        let picker = env.flag("wired.ui_picker_enabled");
-        if let Some(b) = node.find_mut("wired_style_border") {
-            b.visible = picker;
         }
     }
 
@@ -170,10 +173,15 @@ impl SettingsTab {
     }
 
     fn update_style(&self, env: &Env, node: &mut Node) {
-        let mut items =
-            vec![env.loc_with("wiredmenu.settings.preferences.wired_style.default", &[("name", &snake_to_title(DEFAULT_STYLE))])];
-        items.extend(STYLES.iter().map(|s| snake_to_title(s)));
-        let index = STYLES.iter().position(|s| *s == env.preferences.ui_style).map_or(0, |i| i + 1);
+        let preference = env.wired_style();
+        let named = |kind: StyleKind| {
+            let (key, name) = title(kind);
+            env.loc_or(&format!("{STYLE_TEXTS}.{key}"), name)
+        };
+        let usual = named(preference.usual(env.epoch_ms));
+        let mut items = vec![env.loc_with_default(&format!("{STYLE_TEXTS}.default"), "Default (%name%)", &[("name", &usual)])];
+        items.extend(preference.keeper.choices().map(named));
+        let index = preference.keeper.choices().position(|kind| Some(kind) == preference.chosen).map_or(0, |i| i + 1);
         if let Some(menu) = node.find_mut(STYLE_PICKER) {
             ui::dropmenu::populate(menu, items);
             ui::dropmenu::select(menu, index);
@@ -285,7 +293,7 @@ impl SettingsTab {
         }
     }
 
-    pub fn preferences(node: &Node, current: &proto::messages::WiredPreferences) -> proto::messages::WiredPreferences {
+    pub fn preferences(node: &Node, current: &proto::messages::WiredPreferences, keeper: Keeper) -> proto::messages::WiredPreferences {
         let style = node.find(STYLE_PICKER).and_then(ui::dropmenu::selection).unwrap_or(0);
         proto::messages::WiredPreferences {
             menu_button: selected(node, "preference_toolbar_checkbox"),
@@ -293,7 +301,7 @@ impl SettingsTab {
             play_test: selected(node, "preference_playtest_checkbox"),
             whisper_disabled: current.whisper_disabled,
             show_all_notifications: selected(node, "preference_all_notifications_checkbox"),
-            ui_style: if style == 0 { String::new() } else { STYLES.get(style - 1).copied().unwrap_or_default().to_string() },
+            ui_style: style.checked_sub(1).and_then(|index| keeper.choices().nth(index)).map(|kind| kind.name().to_owned()).unwrap_or_default(),
         }
     }
 }
@@ -301,6 +309,14 @@ impl SettingsTab {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_click_on_any_piece_of_a_picker_opens_it() {
+        let path = |names: &[&str]| names.iter().map(|name| name.to_string()).collect::<Vec<_>>();
+        assert_eq!(target(&path(&["frame", TIMEZONE_PICKER, "_DROPLIST_REGION"])), TIMEZONE_PICKER);
+        assert_eq!(target(&path(&["frame", STYLE_PICKER])), STYLE_PICKER);
+        assert_eq!(target(&path(&["frame", "roll_back_btn"])), "roll_back_btn");
+    }
 
     #[test]
     fn wider_permissions_lock_the_ones_they_include() {
@@ -312,12 +328,6 @@ mod tests {
         assert_eq!(get("read_0_checkbox"), Some((true, false)));
         assert_eq!(get("read_3_checkbox"), Some((true, true)));
         assert!(permission_view(0, 0, false).iter().all(|b| b.2));
-    }
-
-    #[test]
-    fn style_names_become_titles() {
-        assert_eq!(snake_to_title("volter_blue"), "Volter Blue");
-        assert_eq!(snake_to_title("default"), "Default");
     }
 
     #[test]

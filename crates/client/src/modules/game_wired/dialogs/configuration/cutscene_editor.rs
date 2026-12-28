@@ -1,7 +1,7 @@
 use proto::messages::{WiredUiConfiguration, WiredUiOption};
 
 use crate::modules::game_wired::controls::TextInput;
-use crate::modules::game_wired::form::{AssetButton, Block, Caption, Control, ControlId, Form, List, Text, TextWidth};
+use crate::modules::game_wired::form::{AssetButton, Block, Caption, Control, ControlId, Form, Ink, List, Text, TextWidth};
 
 const MAX_OPTIONS: usize = 20;
 const ID_LENGTH: usize = 40;
@@ -51,11 +51,10 @@ impl CutsceneEditor {
     pub fn build(form: &mut Form) -> (Self, Block) {
         let ui_id = input(form, ID_LENGTH, "question1", true, None);
         let title = input(form, TITLE_LENGTH, "wired.ui.cutscene.default_title", false, None);
-        let soft = form.metrics().soft_text_color;
         let mut items = vec![
             bold("wired.ui.cutscene.identifier"),
             Block::Control(ui_id),
-            Block::Text(Text::multiline(Caption::key("wired.ui.cutscene.identifier.description")).colored(soft)),
+            Block::Text(Text::multiline(Caption::key("wired.ui.cutscene.identifier.description")).colored(Ink::Soft)),
             Block::Gap(SPACER),
             bold("wired.ui.title"),
             Block::Control(title),

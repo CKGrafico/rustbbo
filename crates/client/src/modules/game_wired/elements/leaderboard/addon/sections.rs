@@ -1,5 +1,5 @@
 use super::{Addon, ENTRIES_LABEL_MIN, key};
-use crate::modules::game_wired::form::{Block, Caption, Form, List, Text, TextWidth, collapsible, section};
+use crate::modules::game_wired::form::{Block, Caption, Form, Ink, List, Text, TextWidth, collapsible, section};
 
 const LOCATION_SPACING: i32 = 4;
 const GENERAL_SPACING: i32 = 2;
@@ -14,20 +14,20 @@ impl Addon {
 
     pub(super) fn blocks(&self, form: &Form) -> Vec<Block> {
         vec![
-            self.general(form),
+            self.general(),
             self.columns_section(form),
-            self.multi_section(form),
+            self.multi_section(),
             collapsible(key("section.filter"), Block::Control(self.ids.filter), self.ids.filter_expand),
-            self.location_section(form),
+            self.location_section(),
         ]
     }
 
-    fn general(&self, form: &Form) -> Block {
+    fn general(&self) -> Block {
         let labels = vec![key("title"), key("description")];
         let label = |caption: Caption| Block::Text(Text { width: TextWidth::Widest(labels.clone()), ..Text::stretch(caption) });
         let mut items = Vec::new();
         if let Some(warning) = self.warning() {
-            items.push(Block::Text(Text::multiline(key(warning)).colored(form.metrics().red_text_color)));
+            items.push(Block::Text(Text::multiline(key(warning)).colored(Ink::Red)));
         }
         items.push(Block::List(List::row(vec![label(key("title")), Block::Control(self.ids.title)])));
         items.push(Block::List(List::row(vec![label(key("description")), Block::Control(self.ids.description)])));
@@ -42,7 +42,7 @@ impl Addon {
         let count = List::row(vec![Block::Text(Text::stretch(key("columns.count"))), Block::Control(self.ids.count)]);
         let mut items = vec![Block::List(count)];
         if !self.value_choices {
-            items.push(Block::Text(Text::multiline(key("value_unavailable")).colored(form.metrics().soft_text_color)));
+            items.push(Block::Text(Text::multiline(key("value_unavailable")).colored(Ink::Soft)));
         }
         for row in 0..self.column_count {
             let cells =
@@ -50,17 +50,14 @@ impl Addon {
             items.push(Block::List(List::row(cells)));
         }
         if self.column_info_visible(form) {
-            items.push(Block::Text(Text::multiline(key("column_type_info")).colored(form.metrics().soft_text_color)));
+            items.push(Block::Text(Text::multiline(key("column_type_info")).colored(Ink::Soft)));
         }
         section(key("section.columns"), Block::List(List::vertical(items)))
     }
 
-    fn multi_section(&self, form: &Form) -> Block {
+    fn multi_section(&self) -> Block {
         let labels: Vec<Caption> = self.choices.iter().map(|c| Caption::Raw(format!("{} =", c.technical))).collect();
-        let mut items = vec![
-            Block::Text(Text::multiline(key("multi_variable_info")).colored(form.metrics().soft_text_color)),
-            Block::Control(self.ids.suggest),
-        ];
+        let mut items = vec![Block::Text(Text::multiline(key("multi_variable_info")).colored(Ink::Soft)), Block::Control(self.ids.suggest)];
         for (i, label) in labels.iter().enumerate() {
             let text = Text { width: TextWidth::Widest(labels.clone()), ..Text::stretch(label.clone()) };
             items.push(Block::List(List::row(vec![Block::Text(text), Block::Control(self.ids.names[i])])));
@@ -68,7 +65,7 @@ impl Addon {
         collapsible(key("section.multi_variable"), Block::List(List::vertical(items)), self.ids.multi)
     }
 
-    fn location_section(&self, form: &Form) -> Block {
+    fn location_section(&self) -> Block {
         let published = self.context.as_ref().is_some_and(|c| c.overlay_instance_id > 0);
         let status = match (self.location_active, published) {
             (true, true) => "location.drag_published",
@@ -88,8 +85,7 @@ impl Addon {
             Block::Control(self.ids.altitude),
         ])
         .spaced(LOCATION_SPACING);
-        let mut content =
-            List::vertical(vec![Block::Text(Text::multiline(key(status)).colored(form.metrics().soft_text_color)), Block::List(fields)]);
+        let mut content = List::vertical(vec![Block::Text(Text::multiline(key(status)).colored(Ink::Soft)), Block::List(fields)]);
         content.disabled = !self.location_active;
         section(key("section.location"), Block::List(content))
     }

@@ -1,5 +1,5 @@
 use super::super::super::controls::{NumberInput, TextInput};
-use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Radio, RadioItem, Text, section};
+use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, Ink, List, Radio, RadioItem, Text, section};
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, checks, number, number_value, p, radio_value, set_checked, set_number, set_radio, usage_info};
@@ -26,7 +26,7 @@ impl Logic for ConditionEvaluation {
             items.push(item);
         }
         let mode = form.add(Control::Radio(Radio::grid(items, 1)));
-        form.blocks.extend([usage_info(form, "wiredfurni.params.cond_eval.note"), section(p("eval_mode"), Block::Control(mode))]);
+        form.blocks.extend([usage_info("wiredfurni.params.cond_eval.note"), section(p("eval_mode"), Block::Control(mode))]);
         Self { mode, compares }
     }
 
@@ -161,7 +161,7 @@ const SHARING_CATEGORIES: [&str; 3] = ["text_connectors", "subvariable_creators"
 fn sharing_categories(form: &mut Form, usage: &str) -> ControlId {
     let options = SHARING_CATEGORIES.iter().enumerate().map(|(i, c)| (i as i32, p(&format!("variables.addon_sharing.{c}")))).collect();
     let categories = checks(form, options);
-    form.blocks.extend([usage_info(form, usage), section(p("variables.addon_sharing.categories"), Block::Control(categories))]);
+    form.blocks.extend([usage_info(usage), section(p("variables.addon_sharing.categories"), Block::Control(categories))]);
     categories
 }
 
@@ -204,7 +204,8 @@ impl Logic for AddonShare {
     fn build(form: &mut Form) -> Self {
         let categories = sharing_categories(form, "wiredfurni.params.variables.addon_share.usage_info");
         let synchronize = form.add(Control::Button(p("variables.addon_share.synchronize")));
-        let padded = super::super::super::form::List::vertical(vec![Block::Control(synchronize)]).padded(form.metrics().section_left_right_margin);
+        let padded =
+            super::super::super::form::List::vertical(vec![Block::Control(synchronize)]).padded(form.metrics().section_left_right_margin);
         form.blocks.push(Block::List(padded));
         Self { categories, synchronize }
     }
@@ -307,13 +308,14 @@ impl VariablesWebApi {
 
 impl Logic for VariablesWebApi {
     fn build(form: &mut Form) -> Self {
-        let warning = Text::multiline(Caption::key("wiredfurni.params.web_api.usage_info")).colored(form.metrics().red_text_color);
+        let warning = Text::multiline(Caption::key("wiredfurni.params.web_api.usage_info")).colored(Ink::Red);
         form.blocks.push(section(p("general_box_warning"), Block::Text(warning)));
         let (read, read_block) = ApiKey::build(form, false);
         let (write, write_block) = ApiKey::build(form, true);
-        let info = Text::multiline(p("web_api.permissions.bulk_delete.info")).colored(form.metrics().soft_text_color);
-        let permissions =
-            form.add(Control::Checks(Checks::new(vec![(BULK_DELETE, p("web_api.permissions.bulk_delete"))]).with_under(BULK_DELETE, Block::Text(info))));
+        let info = Text::multiline(p("web_api.permissions.bulk_delete.info")).colored(Ink::Soft);
+        let permissions = form.add(Control::Checks(
+            Checks::new(vec![(BULK_DELETE, p("web_api.permissions.bulk_delete"))]).with_under(BULK_DELETE, Block::Text(info)),
+        ));
         form.blocks.extend([read_block, write_block, section(p("web_api.permissions"), Block::Control(permissions))]);
         Self { read, write, permissions }
     }
@@ -335,7 +337,9 @@ impl Logic for VariablesWebApi {
     }
 
     fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
-        if control == self.permissions && form.checks(self.permissions).is_some_and(|c| c.last_toggled == Some(BULK_DELETE) && c.get(BULK_DELETE)) {
+        if control == self.permissions
+            && form.checks(self.permissions).is_some_and(|c| c.last_toggled == Some(BULK_DELETE) && c.get(BULK_DELETE))
+        {
             return Request::Confirm {
                 title: "${wiredfurni.params.web_api.permissions.bulk_delete.warning.title}",
                 body: "${wiredfurni.params.web_api.permissions.bulk_delete.warning.desc}",
