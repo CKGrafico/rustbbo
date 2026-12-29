@@ -107,7 +107,7 @@ impl FurniLayer {
             };
             let mut position = f.motion.position();
             f.visual.set_altitude(position.z);
-            if let Some(hop) = f.bounce.advance(now) {
+            if let Some(hop) = f.bounce.next_frame() {
                 position.z += hop.lift;
                 f.visual.set_lift(hop.lift);
                 if let Some(direction) = hop.turn {

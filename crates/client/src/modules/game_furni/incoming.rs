@@ -30,7 +30,7 @@ impl FurniLayer {
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
             let turned = object.direction != f.visual.look().direction_degrees;
             if turned && object_location(&object) == f.motion.position() {
-                f.bounce.start(object.direction, received_ms);
+                f.bounce.start(object.direction);
             } else {
                 f.visual.set_direction(object.direction);
             }
