@@ -6,6 +6,7 @@ use super::Inventory;
 use super::view::{BUY_RENTED, Category, EXTEND_RENT, GOTO_ROOM, PLACE_BUTTON};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event};
+use crate::scene::selection::select;
 use crate::session::rent::{RentOrder, RentRequest, RentedItem};
 
 fn furni<'a>(ctx: &'a Ctx, item: &InventoryItem) -> Option<&'a FurniType> {
@@ -52,8 +53,7 @@ impl Inventory {
 
     pub(super) fn show_awaited_item(&mut self, ctx: &mut Ctx) {
         if let Some(target) = self.awaited.take() {
-            ctx.state.selected = Some(target);
-            ctx.emit(Event::Selected(Some(target)));
+            select(ctx, target);
         }
     }
 

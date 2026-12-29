@@ -29,7 +29,7 @@ use self::anchor::{AVATAR_OFFSET, Anchor};
 use self::blocked::DisplayName;
 use crate::content::localization::Params;
 use crate::engine::pick::Target;
-use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
+use crate::host::{Client, ConfirmAction, Ctx, Event, Frame, ToolbarIcon};
 use crate::additions::{AdditionUse, MenuAdditions, MenuOwner};
 pub use self::info::AvatarInfo;
 pub use self::subject::{RoomSettings, peer_info};
@@ -315,6 +315,7 @@ impl Module<Client> for AvatarMenu {
                 self.name_tag = None;
                 self.select(ctx, index);
             }
+            Event::Toolbar(ToolbarIcon::MeMenu) => self.me_icon_clicked(ctx),
             Event::Addition(AdditionUse::MenuChanged(MenuOwner::Unit(index))) if self.unit == Some(index) => self.configure(ctx),
             Event::WiredUserClickHandled(ref response) => self.wired_click(ctx, response),
             Event::Selected(_) | Event::RoomEntered { .. } | Event::RoomLeft => {

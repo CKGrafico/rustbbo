@@ -23,6 +23,7 @@ use super::widget::{FurniWidget, OwnedItem};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::imaging::portrait::Faces;
+use crate::scene::selection::select;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_furni_present";
@@ -104,7 +105,7 @@ fn centred(mut window: Window, state: &mut State) -> Dialog {
     dialog
 }
 
-fn select(ctx: &mut Ctx, item: OwnedItem) {
+fn select_item(ctx: &mut Ctx, item: OwnedItem) {
     let target = match item {
         OwnedItem::Pet(id) => {
             let units = &ctx.state.units.map;
@@ -113,8 +114,7 @@ fn select(ctx: &mut Ctx, item: OwnedItem) {
         }
         OwnedItem::Floor(id) | OwnedItem::Wall(id) => Target::Furni(id),
     };
-    ctx.state.selected = Some(target);
-    ctx.emit(Event::Selected(Some(target)));
+    select(ctx, target);
 }
 
 impl Presents {
@@ -154,7 +154,7 @@ impl Presents {
         let window = opened::build(&boot.content.ui.gifts.present_opened.root, &boot.gamedata.texts, &self.sender, &contents);
         let dialog = centred(window, ctx.state);
         if let Some(item) = contents.placed.item.filter(|_| contents.placed.in_room) {
-            select(ctx, item);
+            select_item(ctx, item);
         }
         self.stage = Stage::Opened { contents, dialog, placed_seen: false };
         self.drawn_epoch = None;

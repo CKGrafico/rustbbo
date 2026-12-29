@@ -14,6 +14,7 @@ use super::preview::PreviewPainter;
 use super::{PetRequest, room_pet};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
+use crate::scene::selection::select;
 use crate::widgets::context_menu::bubble::{Bubble, Click, Shown};
 use crate::widgets::context_menu::locate;
 use crate::windows::WindowPainter;
@@ -86,11 +87,7 @@ impl PetProducts {
         let Some(open) = self.confirmation.as_mut() else { return };
         let Some(answer) = open.dialog.handle(&ctx.state.ui, event).and_then(|path| classify(&path)) else { return };
         match answer {
-            Answer::ShowPet => {
-                let target = Some(Target::Unit(open.index));
-                ctx.state.selected = target;
-                ctx.emit(Event::Selected(target));
-            }
+            Answer::ShowPet => select(ctx, Target::Unit(open.index)),
             Answer::Use => {
                 ctx.post(&open.message());
                 self.confirmation = None;

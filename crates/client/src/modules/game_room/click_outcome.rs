@@ -7,6 +7,7 @@ use crate::host::{Ctx, Event, Modifiers, Placement, State};
 use crate::modules::game_avatar::moving;
 use crate::modules::game_furni::actions;
 use crate::scene::placement::{floor_ghost, purchase_spot};
+use crate::scene::selection::select;
 
 #[derive(Debug, Clone, Copy)]
 struct Spot {
@@ -51,7 +52,7 @@ fn follow(ctx: &mut Ctx, plan: &ClickPlan, spot: Spot) {
     if let Some(tile) = plan.walk {
         walk_to(ctx, tile);
     }
-    select(ctx, plan);
+    change_selection(ctx, plan);
     match plan.rotate {
         Some(target @ Target::Furni(id)) if actions::can_manipulate(ctx.state, target) => actions::rotate(ctx, id),
         Some(Target::Unit(index)) => moving::rotate(ctx, index),
@@ -116,10 +117,9 @@ fn notify(ctx: &mut Ctx, target: Option<Target>) {
     }
 }
 
-fn select(ctx: &mut Ctx, plan: &ClickPlan) {
+fn change_selection(ctx: &mut Ctx, plan: &ClickPlan) {
     if let Some(target) = plan.select {
-        ctx.state.selected = Some(target);
-        ctx.emit(Event::Selected(Some(target)));
+        select(ctx, target);
     }
     if plan.deselect && ctx.state.selected.is_some() {
         ctx.state.selected = None;

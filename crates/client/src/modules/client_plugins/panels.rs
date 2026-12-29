@@ -11,11 +11,11 @@ use super::fixtures::Spot;
 use super::people::{look, user_of, user_with_id};
 use super::running::Running;
 use super::window::{Home, PluginWindow, StripPlace};
-use super::workbench::hand;
 use super::{Plugins, pages};
 use crate::engine::extensions::{Extension, Extensions};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, State};
+use crate::scene::selection::select;
 
 const GAP: i32 = 4;
 const MARGIN: i32 = 14;
@@ -113,7 +113,7 @@ impl Plugins {
             _ => None,
         };
         if let Some(target) = target {
-            hand::select(ctx, target);
+            select(ctx, target);
         }
         true
     }

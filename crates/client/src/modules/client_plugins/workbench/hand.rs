@@ -1,6 +1,7 @@
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, State};
 use crate::modules::game_room::click::Touched;
+use crate::scene::selection::select;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gesture {
@@ -25,9 +26,4 @@ pub fn move_to(ctx: &mut Ctx, gesture: Gesture, name: &str) -> Result<(), String
         Gesture::Select => select(ctx, target),
     }
     Ok(())
-}
-
-pub fn select(ctx: &mut Ctx, target: Target) {
-    ctx.state.selected = Some(target);
-    ctx.emit(Event::Selected(Some(target)));
 }

@@ -10,6 +10,7 @@ pub use self::entries::Kind;
 use self::panel::{Click, Panel};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Focus, Frame, LockedWindow, State};
+use crate::scene::selection::select;
 
 const NAME: &str = "game_room_chooser";
 const ROOM_CONTROLLER: i32 = 1;
@@ -56,8 +57,7 @@ fn now(ctx: &Ctx) -> f64 {
 }
 
 fn choose(ctx: &mut Ctx, target: Target) {
-    ctx.state.selected = Some(target);
-    ctx.emit(Event::Selected(Some(target)));
+    select(ctx, target);
     ctx.state.chooser.chosen = Some(target).filter(|target| !matches!(target, Target::Unit(_)) && exists(ctx.state, *target));
 }
 

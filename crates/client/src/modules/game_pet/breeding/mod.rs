@@ -24,6 +24,7 @@ use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, Placement, State};
 use crate::modules::game_furni::actions;
 use crate::modules::game_furni::widget::OwnedItem;
+use crate::scene::selection::select;
 use crate::windows::WindowPainter;
 use crate::windows::dialog::Dialog;
 
@@ -210,11 +211,7 @@ impl PetBreedings {
                 ctx.emit(Event::PlaceOwnedItem(OwnedItem::Floor(open.seed_id(at))));
             }
             result::Answer::PickUp(at) => actions::pickup(ctx, Target::Furni(open.seed_id(at))),
-            result::Answer::ShowSeed(at) if open.is_placed(at) => {
-                let target = Some(Target::Furni(open.seed_id(at)));
-                ctx.state.selected = target;
-                ctx.emit(Event::Selected(target));
-            }
+            result::Answer::ShowSeed(at) if open.is_placed(at) => select(ctx, Target::Furni(open.seed_id(at))),
             result::Answer::ShowSeed(at) => ctx.emit(Event::ShowOwnedItem(OwnedItem::Floor(open.seed_id(at)))),
         }
     }

@@ -2,11 +2,16 @@ use proto::messages::UnitKind;
 use ui::animation::Fading;
 
 use super::blocked::DisplayName;
+use super::subject::flag;
 use super::{AvatarMenu, name};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Frame, State};
+use crate::modules::game_avatar::own_unit;
+use crate::scene::selection::select;
 use crate::widgets::context_menu::locate;
 use crate::windows::WindowPainter;
+
+const SELECTS_FROM_THE_TOOLBAR: &str = "simple.memenu.enabled";
 
 pub(super) fn build(state: &mut State, shown: name::Shown, now_ms: f64) -> Option<name::NameTag> {
     let boot = state.boot.as_ref()?;
@@ -85,6 +90,18 @@ impl AvatarMenu {
         let fading = if own { Fading::Stays } else { fading };
         let shown = name::Shown { index, user_id, name, kind, fading, relationship: relationship(state, kind, user_id) };
         self.name_tag = build(state, shown, now);
+    }
+
+    pub(super) fn me_icon_clicked(&mut self, ctx: &mut Ctx) {
+        let Some(index) = own_unit(ctx.state) else { return };
+        if flag(ctx, SELECTS_FROM_THE_TOOLBAR) {
+            select(ctx, Target::Unit(index));
+        } else if self.is_user_menu_of(index) {
+            self.dismiss();
+        } else if !ctx.state.is_playing_game() && !ctx.state.is_decorating() {
+            self.dismiss();
+            self.tag_unit(ctx, index, Fading::Stays);
+        }
     }
 
     pub(super) fn draw_name(&mut self, ctx: &mut Ctx, frame: &mut Frame) {

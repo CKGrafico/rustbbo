@@ -27,6 +27,7 @@ use self::scroll::ScrollView;
 use self::tray::{Tray, TrayChange};
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
+use crate::scene::selection::select;
 
 pub const WINDOW: &str = "chat_history";
 const TRAY_TOOLBAR_BOTTOM_MARGIN: i32 = 50;
@@ -124,9 +125,7 @@ impl ChatHistory {
         if line.user_index < 0 || Some(line.room_id) != self.room_id || ctx.state.units.get(line.user_index).is_none() {
             return;
         }
-        let target = Some(Target::Unit(line.user_index));
-        ctx.state.selected = target;
-        ctx.emit(Event::Selected(target));
+        select(ctx, Target::Unit(line.user_index));
     }
 
     fn insert_chat(&mut self, ctx: &mut Ctx, message: ChatMessage, kind: ChatKind) {

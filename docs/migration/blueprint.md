@@ -129,7 +129,7 @@ Phase A, verification base
 Phase B, room interaction parity
 - [x] room zoom (mouse wheel, `:zoom`, integer steps, picking aware)
 - [x] sprite picking with 1-bit alpha masks per atlas page
-- [x] own avatar context menu (modes, VIP gating) and furni infostand with preview and actions
+- [x] own avatar context menu (modes, VIP gating; the face of the toolbar opens it too, with `simple.memenu.enabled`) and furni infostand with preview and actions
 - [x] context menu for other users and bots
 - [x] context menu for pets
 - [x] data-driven actions: sit, lay, wave, blow, laugh, respect, idle, sign, talk, sleep

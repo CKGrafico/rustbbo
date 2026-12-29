@@ -31,6 +31,7 @@ use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_snowwar::SnowWarEvent;
+use crate::scene::selection::select;
 use crate::windows::words::{Author, ReadText, Reader as WordReader, Said, Surface};
 
 pub use self::mode::Kind as Voice;
@@ -249,8 +250,7 @@ impl Module<Client> for Chat {
                 }
                 let hit = self.targets.iter().rev().find(|(r, _)| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
                 if let Some(&(_, index)) = hit.filter(|(_, i)| *i >= 0) {
-                    ctx.state.selected = Some(Target::Unit(index));
-                    ctx.emit(Event::Selected(Some(Target::Unit(index))));
+                    select(ctx, Target::Unit(index));
                 }
             }
             Event::Text { line: text, shift } if !text.trim().is_empty() => self.enter(ctx, text.trim(), *shift),
