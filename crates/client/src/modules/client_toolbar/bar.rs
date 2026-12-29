@@ -142,9 +142,10 @@ impl BottomBar {
     }
 
     pub fn area(&self) -> i32 {
-        if self.collapsed {
-            return COLLAPSED_AREA;
-        }
+        if self.collapsed { self.end_of_icons().max(COLLAPSED_AREA) } else { self.end_of_icons() }
+    }
+
+    fn end_of_icons(&self) -> i32 {
         let items = self.bar.root.find("toolbar_items").map_or(0, |n| n.rect.x);
         let line = self.bar.root.find("line").filter(|l| l.visible).map_or(0, |n| n.rect.x);
         items + line
@@ -155,7 +156,7 @@ impl BottomBar {
         self.border.origin = (-BORDER_OVERHANG - border.x, height - (border.h - BORDER_SINK) - border.y);
         self.border.resize(width + 2 * BORDER_OVERHANG, border.h);
         let line = self.bar.root.find(LINE).map_or(0, |line| line.rect.w);
-        let taken = self.area() + line;
+        let taken = self.end_of_icons() + line;
         let bar = self.bar.root.rect;
         self.bar.resize(taken, bar.h);
         self.bar.origin = (-bar.x, height - bar.h - bar.y);
@@ -268,8 +269,10 @@ mod tests {
         let features = Features { builders_club: true, games: false, stories: false, camera: true };
         let mut bar = BottomBar::new(crate::views::fixture(&html), crate::views::fixture(&html), features);
         let addition = |id| ToolbarAddition { id, image: String::new(), tip: String::new(), count: 0, is_active: false };
-        for additions in [vec![], vec![addition(1)], vec![addition(1), addition(2)]] {
-            bar.set_additions(&additions, &Node::default());
+        let amounts = [0, 1, 2, 5].map(|amount| (1..=amount).map(addition).collect::<Vec<_>>());
+        for (additions, is_collapsed) in amounts.iter().flat_map(|additions| [(additions, false), (additions, true)]) {
+            bar.collapsed = is_collapsed;
+            bar.set_additions(additions, &Node::default());
             bar.set_state(BarState::Room);
             bar.place(1920, 900);
             let last = additions.last().map_or("CAMERA".to_owned(), |last| format!("{ADDITION}{}", last.id));
@@ -277,6 +280,7 @@ mod tests {
             assert!(bar.bar.contains(icon.x + icon.w - 1, icon.y + 1), "{last} can be clicked");
             let line = bar.bar.rect_of(LINE).unwrap();
             assert_eq!(bar.bar.bounds().w, line.x + line.w, "nothing is taken past the line after the icons");
+            assert!(bar.area() >= line.x, "the chat begins after the icons");
         }
     }
 }

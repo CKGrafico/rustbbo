@@ -317,6 +317,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Reference**: it also asks for 100 free px beside the icons and for the exact centre, and otherwise stays above the
   bar (`RoomChatInputView.updatePosition`).
 
+### The chat input leaves the icons of the shrunken bar free
+
+- **Here**: when the bottom bar is shrunk, the chat input begins after its last icon.
+- **Reference**: it keeps 185 px for the bar whatever it shows (`BottomBarLeft.COLLAPSED_MARGIN`), so in a narrow window the
+  chat input covers the icons past them.
+- **Code**: `client_toolbar::bar::BottomBar::area`.
+
 ### Buttons of the purse
 
 - **Here**: help and settings open their windows and logout opens the exit dialog.
