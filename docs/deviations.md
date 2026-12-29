@@ -66,6 +66,15 @@ To add one, write its entry in the area it belongs to, in the same commit as the
   teclado".
 - **Code**: `width_for_title` in `game_wired/dialogs/keyboard.rs`.
 
+### Clicking a user and walking behind them
+
+- **Here**: with the option "Click the user, but walk behind the user" of the wired effect of the clicks, a click selects the user,
+  opens their information and walks to the tile behind, without their menu, and their name does not appear under the pointer. It is
+  what the client does while there is a game in the room.
+- **Reference**: it calls this option game mode (`HabboUserDefinedRoomEvents.isGameMode`) and nothing reads it, so the click is as
+  always.
+- **Code**: `wired::clicks`, `State::is_playing_game`.
+
 ### The values of a highlighted variable
 
 - **Here**: the bubbles with the value over each user and furni belong to the room, so every window, menu and card is seen over them.
