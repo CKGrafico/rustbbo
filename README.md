@@ -138,6 +138,14 @@ impl Statue {
 
 `cargo plugin new` and `cargo plugin dev` open it in a demo room in a minute. [The guide](docs/plugins.md) has the rest.
 
+## Contributors
+
+Thanks to everybody who has helped:
+
+<a href="https://github.com/michyaraque/rustbbo/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=michyaraque/rustbbo" alt="The people who have contributed to Rustbbo">
+</a>
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
