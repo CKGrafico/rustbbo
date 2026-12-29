@@ -380,7 +380,7 @@ impl Window {
             self.rows = None;
             self.scale = None;
             self.moving = None;
-            self.pressed = None;
+            self.release_press(true);
             return;
         }
         if let Some(moving) = self.moving.take().filter(|_| frame.down) {

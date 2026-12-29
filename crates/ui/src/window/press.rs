@@ -42,7 +42,7 @@ impl Window {
         }
     }
 
-    fn release_press(&mut self, out: bool) {
+    pub(super) fn release_press(&mut self, out: bool) {
         let Some((path, before)) = self.pressed.take() else { return };
         if let Some(node) = at_path_mut(&mut self.root, &path)
             && node.state == State::Pressed

@@ -230,6 +230,30 @@ fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
 }
 
 #[test]
+fn a_window_closed_by_its_own_button_opens_again_with_it_raised() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.arrange();
+    let state = |w: &Window| w.root.find("sit").unwrap().children[0].state;
+    let mut frame = Frame::default();
+    let step = |w: &mut Window, frame: &mut Frame, mouse: (i32, i32)| {
+        frame.begin();
+        frame.mouse = mouse;
+        w.pointer(frame);
+        w.claim(frame, 0..0);
+        frame.end();
+    };
+    frame.press(5, 15);
+    step(&mut w, &mut frame, (5, 15));
+    assert_eq!(state(&w), State::Pressed);
+    w.visible = false;
+    step(&mut w, &mut frame, (5, 15));
+    frame.release();
+    w.visible = true;
+    step(&mut w, &mut frame, (5, 150));
+    assert_eq!(state(&w), State::Default);
+}
+
+#[test]
 fn empty_auto_sized_text_keeps_only_its_gutter() {
     let mut node = Node { kind: "text".into(), params: 0, rect: crate::skin::Rect::new(0, 0, 190, 30), ..Node::default() };
     node.vars.insert("auto_size".into(), "left".into());
