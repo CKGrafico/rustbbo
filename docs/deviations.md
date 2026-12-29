@@ -824,6 +824,13 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Here**: a plugin can add entries to the menu of a friend and turn on a light under the icons of the bottom bar.
 - **Reference**: it has neither.
 
+### The icon of a plugin in the bottom bar
+
+- **Here**: the player puts the icon of each plugin in the bottom bar or takes it away, in the page of the plugin. One whose author
+  gave it no icon there shows its own, which opens its window or its settings.
+- **Reference**: it has none.
+- **Code**: `client_plugins::manager::in_bar`, `client_plugins::fixtures`.
+
 ### Zoom between two sizes
 
 - **Here**: a plugin can ask for a room zoom between two whole sizes. Only then does it happen.
