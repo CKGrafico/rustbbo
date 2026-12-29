@@ -3,12 +3,15 @@ mod popup;
 mod slots;
 mod spin;
 
+use std::collections::BTreeSet;
+
 use plugins::color::Color;
 use plugins::keys::Shortcut;
 use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
 use render::Quad;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
+use ui::scrollbar::Range;
 use ui::skin::{Rect, State as Look};
 use ui::window::Window;
 
@@ -26,10 +29,11 @@ use super::page::Page;
 use super::pictures::{Pictures, Subject};
 use super::seat::Seat;
 use super::popover::{hanging, right_clicks, without_popups};
+use super::search_menu::{self, Search};
 use super::strip::{Joint, Lean, Tips, title_of};
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
-use crate::host::{Ctx, Event, Frame, State};
+use crate::host::{Ctx, Event, Focus, Frame, State};
 use crate::modules::client_plugins::NAME;
 use crate::modules::client_plugins::cover::Cover;
 use crate::modules::client_plugins::manager::texts;
@@ -37,6 +41,8 @@ use crate::widgets::slider;
 use crate::windows::{WindowPainter, disable_section, drop_list, lists};
 
 const BUTTONS: [&str; 2] = ["button", "button_thick"];
+const AT_THE_END: i32 = i32::MAX / 2;
+const NEAR_THE_END: i32 = 4;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
@@ -104,6 +110,26 @@ pub struct Board {
     is_pulled_out: bool,
     over_field: Option<u32>,
     marked: Marked,
+    lists_at_top: BTreeSet<u32>,
+}
+
+fn rows_of(items: &Node) -> &[Node] {
+    items.children.first().map_or(&[], |rows| rows.children.as_slice())
+}
+
+fn first_name(node: &Node) -> Option<&str> {
+    if node.name.is_empty() { node.children.iter().find_map(first_name) } else { Some(&node.name) }
+}
+
+fn last_row_seen(items: &Node) -> Option<(String, i32)> {
+    let bottom = items.scroll + items.rect.h;
+    let mut seen = rows_of(items).iter().filter(|row| row.rect.y < bottom && row.rect.y + row.rect.h > items.scroll).rev();
+    seen.find_map(|row| Some((first_name(row)?.to_owned(), row.rect.y - items.scroll)))
+}
+
+fn is_scrolled_up(items: &Node) -> bool {
+    let range = Range::of(items);
+    range.scroll + NEAR_THE_END < range.max()
 }
 
 fn visit<'a>(widgets: &'a [Widget], each: &mut impl FnMut(&'a Widget)) {
@@ -175,6 +201,7 @@ impl Board {
             is_pulled_out: false,
             over_field: None,
             marked: Marked::default(),
+            lists_at_top: BTreeSet::new(),
         }
     }
 
@@ -418,10 +445,11 @@ impl Board {
 
     pub fn keep_scroll(old: &mut Node, new: &mut Node, widgets: &Board) {
         let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
-        visit(&widgets.widgets, &mut |widget| {
-            if matches!(widget.kind, Kind::List { .. }) {
-                names.push(Name::Rows(widget.id).to_string());
-            }
+        let mut from_bottom = Vec::new();
+        visit(&widgets.widgets, &mut |widget| match widget.kind {
+            Kind::List { .. } => names.push(Name::Rows(widget.id).to_string()),
+            Kind::ListFromBottom { .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
+            _ => {}
         });
         for name in names {
             let scroll = lists::items_mut(old, &name).map(|items| items.scroll).filter(|&scroll| scroll > 0);
@@ -429,6 +457,53 @@ impl Board {
                 items.scroll = scroll;
             }
         }
+        for name in from_bottom {
+            let was = lists::items_mut(old, &name).map(|items| Range::of(items));
+            let scroll = was.filter(|range| range.scroll + NEAR_THE_END < range.max()).map_or(AT_THE_END, |range| range.scroll);
+            if let Some(items) = lists::items_mut(new, &name) {
+                items.scroll = scroll;
+            }
+        }
+    }
+
+    fn lists_from_bottom(&self) -> Vec<u32> {
+        let mut found = Vec::new();
+        visit(&self.widgets, &mut |widget| {
+            if matches!(widget.kind, Kind::ListFromBottom { .. }) {
+                found.push(widget.id);
+            }
+        });
+        found
+    }
+
+    pub fn keep_rows_in_place(old: &Node, new: &mut Node, widgets: &Board) -> bool {
+        let mut is_moved = false;
+        for id in widgets.lists_from_bottom() {
+            let name = Name::Rows(id).to_string();
+            let Some(was) = lists::items(old, &name).filter(|items| is_scrolled_up(items)) else {
+                continue;
+            };
+            let Some((row, offset)) = last_row_seen(was) else { continue };
+            let Some(items) = lists::items_mut(new, &name) else { continue };
+            let Some(top) = rows_of(items).iter().find(|candidate| candidate.find(&row).is_some()).map(|found| found.rect.y) else {
+                continue;
+            };
+            let scroll = (top - offset).clamp(0, Range::of(items).max());
+            is_moved |= scroll != items.scroll;
+            items.scroll = scroll;
+        }
+        is_moved
+    }
+
+    pub fn reached_top(&mut self, root: &Node) -> Option<Touch> {
+        let at_top: BTreeSet<u32> = self
+            .lists_from_bottom()
+            .into_iter()
+            .filter(|id| lists::items(root, &Name::Rows(*id).to_string()).is_some_and(|items| items.scroll <= 0 && items.extent > items.rect.h))
+            .collect();
+        let arrived = at_top.difference(&self.lists_at_top).next().copied();
+        self.lists_at_top = at_top;
+        arrived.map(|id| Touch { id, change: Change::Clicked })
     }
 
     fn find(&self, id: u32) -> Option<&Widget> {
@@ -516,7 +591,20 @@ impl Board {
             }
             Event::Click { x, y } => {
                 let popup = self.popup.take()?;
+                if popup.holds(x as i32, y as i32) {
+                    self.popup = Some(popup);
+                    return None;
+                }
                 return popup.picked(x as i32, y as i32).map(Outcome::Touched);
+            }
+            Event::Submit { ref focus } if focus.is(NAME, search_menu::FIELD) => {
+                ctx.state.focus = None;
+                let Some(Popup::Search { id, search, .. }) = self.popup.take() else { return None };
+                return search.first().map(|index| Outcome::Touched(Touch { id, change: Change::Picked(index as u32) }));
+            }
+            Event::Cancel { ref focus } if focus.is(NAME, search_menu::FIELD) => {
+                ctx.state.focus = None;
+                self.popup = None;
             }
             Event::Submit { ref focus } | Event::Cancel { ref focus } if self.owns(focus) => {
                 if matches!(event, Event::Cancel { .. }) {
@@ -540,6 +628,7 @@ impl Board {
         self.popup.is_some()
     }
 
+
     fn open_menu(&mut self, ctx: &mut Ctx, places: &dyn Places, id: u32) {
         let name = Name::Widget(id).to_string();
         let (Some(node), Some(rect), Some(boot)) = (places.node_of(&name), places.rect_of(&name), ctx.state.boot.clone()) else { return };
@@ -547,8 +636,20 @@ impl Board {
             return;
         }
         let selected = ui::dropmenu::selection(node);
+        if node.items.len() >= search_menu::SEARCHED_FROM {
+            let search = Search::new(node.clone(), rect, selected);
+            if let Some(window) = search.window(ctx) {
+                ctx.state.focus = Some(Focus::new(NAME, search_menu::FIELD, ""));
+                self.popup = Some(Popup::Search { id, window, search: Box::new(search) });
+            }
+            return;
+        }
         let window = drop_list(&boot.content.ui, &mut ctx.state.text, node, rect, selected, ctx.state.ui.desktop);
         self.popup = Some(Popup::Menu { id, window });
+    }
+
+    pub fn searching(&self) -> Option<&str> {
+        if let Some(Popup::Search { search, .. }) = &self.popup { Some(search.text()) } else { None }
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, places: &dyn Places, path: &[String]) -> Option<Outcome> {
@@ -598,7 +699,7 @@ impl Board {
                         self.popup = Some(Popup::Palette { id, window });
                         None
                     }
-                    Kind::Text { .. } | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
+                    Kind::Text { .. } | Kind::ItalicText { .. } | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }
@@ -626,6 +727,13 @@ impl Board {
     }
 
     pub fn draw_popup(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if let Some(Popup::Search { window, search, .. }) = &mut self.popup
+            && let Some(text) = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, search_menu::FIELD)).map(|focus| focus.text.clone())
+            && search.typed(&text)
+            && let Some(found) = search.window(ctx)
+        {
+            *window = found;
+        }
         let Some(popup) = &mut self.popup else { return };
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };
@@ -671,6 +779,57 @@ mod tests {
         assert!(board.has_canvases(), "it is seen from the first frame");
         assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 100)), Layout::Same);
         assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 120)), Layout::New);
+    }
+
+    fn log_with(rows: Vec<Node>, scroll: i32) -> Node {
+        let rows = Node { children: rows, ..Node::default() };
+        let items =
+            Node { tags: vec!["_ITEMLIST".into()], rect: Rect::new(0, 0, 200, 100), extent: 400, scroll, children: vec![rows], ..Node::default() };
+        Node { children: vec![Node { name: Name::Rows(3).to_string().into(), children: vec![items], ..Node::default() }], ..Node::default() }
+    }
+
+    fn log_board() -> Board {
+        Board { widgets: vec![Widget::new(3, Kind::ListFromBottom { height: 100, rows: Vec::new() })], ..Board::new() }
+    }
+
+    #[test]
+    fn rows_put_above_a_list_from_the_bottom_leave_the_one_being_read_in_its_place() {
+        let row = |number: i32, y: i32| Node { name: format!("row{number}").into(), rect: Rect::new(0, y, 200, 20), ..Node::default() };
+        let old = log_with((0..20).map(|number| row(number, number * 20)).collect(), 45);
+        let mut new = log_with((0..30).map(|at| row(at - 10, at * 20)).collect(), 45);
+        assert!(Board::keep_rows_in_place(&old, &mut new, &log_board()));
+        assert_eq!(lists::items(&new, &Name::Rows(3).to_string()).map(|items| items.scroll), Some(245));
+    }
+
+    #[test]
+    fn a_list_from_the_bottom_tells_once_that_the_player_reached_its_top() {
+        let mut board = log_board();
+        let top = Some(Touch { id: 3, change: Change::Clicked });
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 120)), None);
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 0)), top);
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 0)), None, "it is told once");
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 30)), None);
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 0)), top, "and again after the player left the top");
+    }
+
+    #[test]
+    fn a_list_from_the_bottom_follows_its_end_until_the_player_scrolls_up() {
+        const LOG: u32 = 3;
+        let board = Board { widgets: vec![Widget::new(LOG, Kind::ListFromBottom { height: 100, rows: Vec::new() })], ..Board::new() };
+        let tree = |scroll| {
+            let items = Node { tags: vec!["_ITEMLIST".into()], rect: Rect::new(0, 0, 200, 100), extent: 400, scroll, ..Node::default() };
+            let list = Node { name: Name::Rows(LOG).to_string().into(), children: vec![items], ..Node::default() };
+            Node { children: vec![list], ..Node::default() }
+        };
+        let kept = |old: Option<i32>| {
+            let mut old = old.map_or_else(Node::default, tree);
+            let mut new = tree(0);
+            Board::keep_scroll(&mut old, &mut new, &board);
+            lists::items_mut(&mut new, &Name::Rows(LOG).to_string()).map(|items| items.scroll)
+        };
+        assert_eq!(kept(None), Some(AT_THE_END), "it opens at its end");
+        assert_eq!(kept(Some(300)), Some(AT_THE_END), "it follows the rows that arrive");
+        assert_eq!(kept(Some(120)), Some(120), "it stays where the player scrolled up to");
     }
 
     #[test]

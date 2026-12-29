@@ -2,12 +2,13 @@ use std::fmt::Write;
 
 use markup::html::Element;
 use plugins::ui::{Kind, TextLook, Widget};
+use ui::window::DRAGS_ROWS;
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
 use super::letters::{Ground, darken};
 use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, is_flexible};
 use super::names::Name;
-use super::pictures::{FURNI_VIEW, ICON, avatar_size};
+use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size};
 use super::shares::{Asked, columns as columns_of, shares};
 use super::slot::{SLOT, SLOT_GAP};
 use super::style::{
@@ -92,17 +93,16 @@ impl Measures<'_> {
         if self.is_part { element } else { named(element, Name::Widget(id)) }
     }
 
-    fn text(&mut self, widget: &Widget, text: &str, look: &TextLook) -> Element {
+    fn text(&mut self, widget: &Widget, text: &str, look: &TextLook, is_italic: bool) -> Element {
         let mut class = String::from(if look.is_small { "note skin-3 wrap" } else { "words skin-3 wrap" });
         if look.is_bold {
             class.push_str(" weight-bold");
         }
         let words = self.touchable(element("p", &class), widget.id).with("params", "");
         let words = if widget.is_centred { words.with("auto_size", "center") } else { words };
-        let words = match look.color {
-            Some(color) => words.with("style", format!("color: #{:06x}", color.number())),
-            None => words,
-        };
+        let color = look.color.map(|color| format!("color: #{:06x}", color.number()));
+        let style: Vec<String> = color.into_iter().chain(is_italic.then(|| "font-style: italic".to_owned())).collect();
+        let words = if style.is_empty() { words } else { words.with("style", style.join("; ")) };
         words.saying(text)
     }
 
@@ -248,7 +248,7 @@ impl Measures<'_> {
 
     pub fn list(&mut self, name: String, (width, height): (i32, i32), inside: Vec<Element>) -> Element {
         let rows = element("div", "stack").with("id", ROWS).with("style", format!("width: {}px; flex-shrink: 0", width - LIST_BAR));
-        let list = element("ui-scrollable-itemlist-vertical", "skin-100").with("id", name);
+        let list = element("ui-scrollable-itemlist-vertical", "skin-100").with("id", name).with(DRAGS_ROWS, "true");
         sized(list, (width, height.max(LEAST_LIST))).holding([rows.holding(inside)])
     }
 
@@ -295,7 +295,8 @@ impl Measures<'_> {
     pub(super) fn widget(&mut self, widget: &Widget, width: i32) -> Element {
         let id = widget.id;
         let mut drawn = match &widget.kind {
-            Kind::Text { text, look } => self.text(widget, text, look),
+            Kind::Text { text, look } => self.text(widget, text, look, false),
+            Kind::ItalicText { text, look } => self.text(widget, text, look, true),
             Kind::Title(title) => section(title),
             Kind::Separator => element("div", "section").holding([element("div", "rule")]),
             Kind::Space(pixels) => sized(element("div", ""), (*pixels as i32, *pixels as i32)),
@@ -336,6 +337,7 @@ impl Measures<'_> {
                 self.picture(widget, (size.0.min(width), size.1), width)
             }
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
+            Kind::Face { .. } => self.picture(widget, FACE, width),
             Kind::FurniView { .. } => self.picture(widget, FURNI_VIEW, width),
             Kind::Slot(look) => self.slot(id, look),
             Kind::Canvas(look) => {
@@ -347,7 +349,7 @@ impl Measures<'_> {
             Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => self.whole(widget, width),
             Kind::Row(inside) | Kind::Column(inside) => self.held(inside, &widget.kind, width),
             Kind::Grid { columns, cells } => self.grid(*columns, cells, width),
-            Kind::List { height, rows } => {
+            Kind::List { height, rows } | Kind::ListFromBottom { height, rows } => {
                 let inside = self.all(rows, width - LIST_BAR);
                 self.list(Name::Rows(id).to_string(), (width, *height as i32), inside)
             }

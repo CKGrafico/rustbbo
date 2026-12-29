@@ -13,6 +13,7 @@ mod palette;
 mod pictures;
 mod popover;
 mod question;
+mod search_menu;
 mod seat;
 mod shares;
 mod slot;
@@ -41,6 +42,7 @@ use self::popover::{Anchor, Bar, Popover};
 pub use self::question::{Answer, Asker, Purpose, Writes};
 use self::stretching::Stretching;
 use self::strip::Lean;
+pub use self::search_menu::keep_searching;
 pub use self::tidy::{shorten, tidy, touch_pictures};
 use super::cover::Cover;
 use super::running::Running;
@@ -186,8 +188,9 @@ impl PluginWindow {
         }
         let mut window = Self::blank(ctx, plugin, action, Shape { title, size, is_resizable });
         window.board.show(ctx, plugin, widgets);
-        let root = window.compose(ctx, plugin)?;
+        let mut root = window.compose(ctx, plugin)?;
         window.board.measure_canvases(&root);
+        Board::keep_scroll(&mut ui::layout::Node::default(), &mut root, &window.board);
         let panel = Panel::of(ctx, Window::new(root));
         window.frame = match at {
             Some(at) => panel.at((at.x, at.y)),
@@ -213,8 +216,9 @@ impl PluginWindow {
             card.board.be_a_bar();
         }
         card.board.show(ctx, plugin, widgets);
-        let root = card.compose(ctx, plugin)?;
+        let mut root = card.compose(ctx, plugin)?;
         card.board.measure_canvases(&root);
+        Board::keep_scroll(&mut ui::layout::Node::default(), &mut root, &card.board);
         card.frame = Panel::of(ctx, Window::new(root).in_context(Context::Widgets)).anchored();
         card.unfolded = card.size().0;
         card.leave_the_corner_empty();
@@ -404,6 +408,10 @@ impl PluginWindow {
         Board::keep_scroll(&mut old, &mut root, &self.board);
         self.board.measure_canvases(&root);
         self.frame.window.replace_root(root);
+        self.frame.window.arrange();
+        if Board::keep_rows_in_place(&old, &mut self.frame.window.root, &self.board) {
+            self.frame.window.arrange();
+        }
         self.frame.window.set_scalable(self.is_resizable);
         self.frame.resettle();
         self.leave_the_corner_empty();
@@ -511,6 +519,10 @@ impl PluginWindow {
         window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten()
     }
 
+    pub fn searching(&self) -> Option<&str> {
+        self.board.searching()
+    }
+
     pub fn key(&self, ctx: &Ctx, shortcut: Shortcut) -> Option<Touch> {
         let (x, y) = ctx.state.ui.mouse;
         let is_over = |window: &Window| window.accepts(&ctx.state.ui, x, y);
@@ -560,7 +572,8 @@ impl PluginWindow {
     }
 
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Outcome> {
-        self.left.take().map(Outcome::Left).or_else(|| self.board.typed(ctx).map(Outcome::Touched))
+        let typed = self.left.take().map(Outcome::Left).or_else(|| self.board.typed(ctx).map(Outcome::Touched));
+        typed.or_else(|| self.board.reached_top(&self.frame.window.root).map(Outcome::Touched))
     }
 
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {

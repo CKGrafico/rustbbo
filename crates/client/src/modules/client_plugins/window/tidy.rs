@@ -31,7 +31,7 @@ pub fn tidy(widgets: &mut Vec<Widget>) {
 
 pub fn touch_pictures(widgets: &mut [Widget]) {
     for widget in widgets {
-        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
+        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
         if let Some(inside) = widget.kind.inside_mut() {
             touch_pictures(inside);
         }
@@ -58,7 +58,7 @@ impl Room {
 
     fn words(&mut self, kind: &mut Kind) {
         match kind {
-            Kind::Text { text, .. } | Kind::Title(text) | Kind::Link(text) => self.text(text),
+            Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Link(text) => self.text(text),
             Kind::Button { label, question } => [label, question].into_iter().for_each(|text| self.text(text)),
             Kind::Input { label, value, placeholder, .. } => [label, value, placeholder].into_iter().for_each(|text| self.text(text)),
             Kind::Choice { label, options, .. } | Kind::Radio { label, options, .. } => {
@@ -78,7 +78,7 @@ impl Room {
                 self.text(label)
             }
             Kind::Group { title, .. } => self.text(title),
-            Kind::Avatar { figure, .. } => self.text(figure),
+            Kind::Avatar { figure, .. } | Kind::Face { figure } => self.text(figure),
             Kind::Furni { name } | Kind::FurniView { name, .. } => self.text(name),
             Kind::Badge { code } => self.text(code),
             Kind::Canvas(look) => (look.width, look.height) = (look.width.clamp(1, LONGEST_CANVAS), look.height.clamp(1, LONGEST_CANVAS)),
@@ -102,7 +102,19 @@ impl Room {
                     }
                 }
             }
-            Kind::Separator | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
+            Kind::Separator
+            | Kind::Frame(_)
+            | Kind::Fade(_)
+            | Kind::Key(_)
+            | Kind::Space(_)
+            | Kind::Image(_)
+            | Kind::Row(_)
+            | Kind::Column(_)
+            | Kind::Grid { .. }
+            | Kind::List { .. }
+            | Kind::ListFromBottom { .. }
+            | Kind::Popup(_)
+            | Kind::RightClick => {}
         }
     }
 }
@@ -126,7 +138,7 @@ fn trim(widgets: &mut Vec<Widget>, room: &mut Room) {
             }
             Kind::Space(pixels) => *pixels = (*pixels).min(MOST_SPACE),
             Kind::Input { lines, .. } => *lines = (*lines).min(MOST_LINES),
-            Kind::List { height, .. } => *height = (*height).min(TALLEST),
+            Kind::List { height, .. } | Kind::ListFromBottom { height, .. } => *height = (*height).min(TALLEST),
             Kind::Progress { part, .. } => *part = if part.is_finite() { part.clamp(0.0, 1.0) } else { 0.0 },
             _ => {}
         }

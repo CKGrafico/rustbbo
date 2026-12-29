@@ -44,6 +44,33 @@ fn a_widget_changes_the_value_it_was_given() {
 }
 
 #[test]
+fn a_list_can_start_at_the_bottom_with_the_same_rows() {
+    let shown = Ui::draw(&mut Memory::default(), None, |ui| {
+        ui.list(120, |ui| {
+            ui.text("first");
+        });
+        ui.list(80, |ui| {
+            ui.text("older");
+            ui.text("newer");
+        })
+        .from_bottom();
+    });
+    assert!(matches!(&shown[0].kind, Kind::List { height: 120, rows } if rows.len() == 1));
+    assert!(matches!(&shown[1].kind, Kind::ListFromBottom { height: 80, rows } if rows.len() == 2));
+}
+
+#[test]
+fn a_face_and_a_leaning_text_keep_what_they_show() {
+    let look = crate::looks::Look { figure: "hd-180-1".to_owned(), ..Default::default() };
+    let shown = Ui::draw(&mut Memory::default(), None, |ui| {
+        ui.avatar(&look).face();
+        ui.text("psst").italic().bold();
+    });
+    assert!(matches!(&shown[0].kind, Kind::Face { figure } if figure == "hd-180-1"));
+    assert!(matches!(&shown[1].kind, Kind::ItalicText { text, look } if text == "psst" && look.is_bold));
+}
+
+#[test]
 fn only_the_open_tab_is_drawn_and_it_stays_open() {
     let mut memory = Memory::default();
     let mut drawn = Vec::new();

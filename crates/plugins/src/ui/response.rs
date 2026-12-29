@@ -15,6 +15,7 @@ pub mod about {
     pub struct Avatar;
     pub struct Picture;
     pub struct Pick;
+    pub struct List;
 
     /// What can be in the middle of its line.
     pub trait Centred {}
@@ -82,7 +83,7 @@ impl<'u, About> Response<'u, About> {
     pub fn clicked(self) -> bool {
         let is_picture = matches!(
             self.widget.kind,
-            Kind::Image(_) | Kind::Avatar { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
+            Kind::Image(_) | Kind::Avatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
         );
         self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_));
         self.is_touched
@@ -118,8 +119,16 @@ impl Response<'_, about::Text> {
         self.look(|look| look.color = Some(color))
     }
 
+    /// Leaning, as the history of the chat writes its times.
+    pub fn italic(self) -> Self {
+        if let Kind::Text { text, look } = &mut self.widget.kind {
+            self.widget.kind = Kind::ItalicText { text: std::mem::take(text), look: *look };
+        }
+        self
+    }
+
     fn look(self, change: impl FnOnce(&mut super::TextLook)) -> Self {
-        if let Kind::Text { look, .. } = &mut self.widget.kind {
+        if let Kind::Text { look, .. } | Kind::ItalicText { look, .. } = &mut self.widget.kind {
             change(look);
         }
         self
@@ -210,6 +219,23 @@ impl Response<'_, about::Slider> {
     }
 }
 
+impl Response<'_, about::List> {
+    /// Opens it at its end, and keeps it there as rows arrive, until the player scrolls up: for a chat or a log, with the newest
+    /// at the bottom.
+    pub fn from_bottom(self) -> Self {
+        if let Kind::List { height, rows } = &mut self.widget.kind {
+            self.widget.kind = Kind::ListFromBottom { height: *height, rows: std::mem::take(rows) };
+        }
+        self
+    }
+
+    /// The player has just scrolled a list that starts at the bottom up to its top: the moment to put older rows above, which
+    /// appear without moving what the player reads.
+    pub fn reached_top(self) -> bool {
+        self.is_touched
+    }
+}
+
 impl Response<'_, about::Avatar> {
     /// Where it looks.
     pub fn facing(self, to: Direction) -> Self {
@@ -223,6 +249,14 @@ impl Response<'_, about::Avatar> {
     pub fn head(self) -> Self {
         if let Kind::Avatar { is_head, .. } = &mut self.widget.kind {
             *is_head = true;
+        }
+        self
+    }
+
+    /// Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log.
+    pub fn face(self) -> Self {
+        if let Kind::Avatar { figure, .. } = &mut self.widget.kind {
+            self.widget.kind = Kind::Face { figure: std::mem::take(figure) };
         }
         self
     }

@@ -120,6 +120,9 @@ impl Goals {
 All of them take `.tip("…")`, a text for when the pointer is over them. All the ones that can be touched have
 `.clicked()` or `.changed()`. The [reference](reference/interface.md) has the details.
 
+A menu of 10 options or more opens with a field to search them and shows 10 at a time, with a bar to scroll the rest.
+Enter picks the first one found and Esc closes it.
+
 A control for an enum of the client needs nothing else:
 
 ```rust
@@ -443,7 +446,8 @@ ui.tab("Keys", |ui| {
 
 ## Lists
 
-`ui.list(height, …)` is a box that scrolls. When its rows can change, wrap each one in `ui.id` with something that is
+`ui.list(height, …)` is a box that scrolls, with the wheel, its bar, or by holding a row and dragging it. A press that
+dragged the rows is not a click. When its rows can change, wrap each one in `ui.id` with something that is
 always the same for it. Without it, a click could go to the row that took its place. It gives back what is inside, so a row can still be asked:
 `if ui.id(user.id, |ui| ui.row(|ui| …)).clicked()`.
 
@@ -483,6 +487,38 @@ impl Shopping {
 ```
 
 A row cannot be removed while the list is being drawn. Keep which one it was and remove it afterwards, as here.
+
+A chat or a log reads with the newest line at the bottom. `.from_bottom()` opens the list at its end and keeps it there as
+rows arrive. When the player scrolls up to read, it stays where they left it, and it follows the new rows again once they
+scroll back to the end:
+
+```rust
+let lines = ["Pip enters", "Pip: hello", "Ann: hi Pip"];
+ui.list(300, |ui| {
+    for line in lines {
+        ui.text(line);
+    }
+})
+.from_bottom();
+```
+
+To load older rows as the player scrolls up, ask `.reached_top()`. It is true once when they get to the top. Draw the older
+rows above the ones there were: the row they were reading stays where it was, so the list seems to go on forever. Each row
+in `ui.id` keeps that place, as for any list that changes.
+
+```rust
+let mut shown = 50;
+let wants_older = ui.list(300, |ui| {
+    for number in 0..shown {
+        ui.id(number, |ui| ui.text(format!("Line {number}")));
+    }
+})
+.from_bottom()
+.reached_top();
+if wants_older {
+    shown += 50;
+}
+```
 
 ## Opening and closing it
 

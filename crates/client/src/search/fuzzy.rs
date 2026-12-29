@@ -144,6 +144,16 @@ impl Query {
     }
 }
 
+pub fn matching(items: &[String], typed: &str) -> Vec<usize> {
+    let mut query = Query::new(typed);
+    if query.is_empty() {
+        return (0..items.len()).collect();
+    }
+    let mut found: Vec<_> = items.iter().enumerate().filter_map(|(i, item)| query.find(item).map(|quality| (quality, i))).collect();
+    found.sort();
+    found.into_iter().map(|(_, i)| i).collect()
+}
+
 pub fn keep_best<T>(found: &mut Vec<(Match, T)>) {
     if found.iter().any(|(rank, _)| *rank != Match::Typo) {
         found.retain(|(rank, _)| *rank != Match::Typo);
@@ -156,6 +166,16 @@ mod tests {
 
     fn find(typed: &str, text: &str) -> Option<Match> {
         Query::new(typed).find(text)
+    }
+
+    #[test]
+    fn options_are_found_in_any_case_without_accents_and_the_closest_first() {
+        let groups: Vec<String> = ["Other World", "[OT] Maestría", "Cafetería", "Test", "Wired Test Zone"].map(String::from).to_vec();
+        assert_eq!(matching(&groups, ""), [0, 1, 2, 3, 4]);
+        assert_eq!(matching(&groups, "MAESTRIA"), [1]);
+        assert_eq!(matching(&groups, "test"), [3, 4]);
+        assert_eq!(matching(&groups, "zone wired"), [4]);
+        assert!(matching(&groups, "qqqq").is_empty());
     }
 
     #[test]

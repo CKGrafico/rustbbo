@@ -189,6 +189,20 @@ pub enum Kind {
     Key(Shortcut),
     /// It has no picture: the window fades to its new look when this is not the one of the last time.
     Fade(u32),
+    ListFromBottom {
+        height: u32,
+        #[serde(deserialize_with = "shallow")]
+        rows: Vec<Widget>,
+    },
+    /// The face of somebody, as the chat shows it beside what they say.
+    Face {
+        figure: String,
+    },
+    /// A text written leaning.
+    ItalicText {
+        text: String,
+        look: TextLook,
+    },
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -234,6 +248,7 @@ impl Kind {
             | Self::Column(inside)
             | Self::Grid { cells: inside, .. }
             | Self::List { rows: inside, .. }
+            | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Tabs { body: inside, .. }
             | Self::Popup(inside) => inside,
@@ -248,6 +263,7 @@ impl Kind {
             | Self::Column(inside)
             | Self::Grid { cells: inside, .. }
             | Self::List { rows: inside, .. }
+            | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Tabs { body: inside, .. }
             | Self::Popup(inside) => Some(inside),
