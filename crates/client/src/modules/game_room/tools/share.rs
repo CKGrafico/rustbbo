@@ -1,11 +1,13 @@
 use assets::gamedata::{Gamedata, Variables};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use crate::content::localization::fill;
+use crate::host::{Ctx, Focus};
+use crate::windows::path::has;
 
 const EMBED_SRC: &str = "navigator.embed.src";
-const EMBED_DIRECT: &str = "embed_src_direct_txt";
+pub(super) const EMBED_DIRECT: &str = "embed_src_direct_txt";
 const DIRECT_TEMPLATE: &str = "${url.prefix}/room/%roomId%";
 const URL_PREFIX: &str = "url.prefix";
 const USER_HASH: &str = "user.hash";
@@ -60,11 +62,80 @@ impl ShareWindow {
         window.center(screen);
         Self { window }
     }
+
+    pub fn press(&self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.window.accepts(&ctx.state.ui, x, y)
+            && self.window.hit(x, y).is_some_and(|path| has(&path, EMBED_DIRECT))
+            && !ctx.state.focus.as_ref().is_some_and(|focus| focus.is(ctx.module, EMBED_DIRECT))
+            && let Some(input) = self.window.root.find(EMBED_DIRECT)
+        {
+            ctx.state.focus = Some(Focus::new(ctx.module, EMBED_DIRECT, input.caption.clone()));
+        }
+    }
+
+    pub fn sync(&mut self, focus: Option<&Focus>) {
+        if let Some(focus) = focus {
+            self.window.write(&[EMBED_DIRECT], &focus.text, Caret::Shown);
+        } else {
+            self.window.amend(&[EMBED_DIRECT], |input| input.set_caret(Caret::Hidden));
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::RoomTools;
     use super::*;
+    use crate::engine::Engine;
+    use crate::host::Event;
+    use crate::modules::game_room::RoomView;
+    use framework::{Module, ModuleDef};
+    use ui::edit::Key;
+
+    #[test]
+    fn only_the_boxed_room_link_can_be_copied_and_temporarily_edited() {
+        let mut engine = Engine::new(Default::default(), |_| {});
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: RoomTools::MANIFEST.name };
+        ctx.state.room = Some(RoomView::new(42, "model_a".into()));
+        let template = crate::views::fixture(include_str!("views/share_room.html"));
+        let data = Gamedata {
+            variables: Variables::parse("url.prefix=https://example.test"),
+            texts: Variables::parse("navigator.embed.src=upper link"),
+            furnidata: Default::default(),
+            resources: Default::default(),
+            pets: Default::default(),
+        };
+        let room = EnteredRoom { flat_id: 42, official_pic: None };
+        let open = || ShareWindow::new(&template, &data, Some(&room), (1100, 720));
+        let share = open();
+        let press = |name| {
+            let rect = share.window.rect_of(name).unwrap();
+            Event::Press { x: (rect.x + 5) as f32, y: (rect.y + 8) as f32 }
+        };
+        let (upper, direct) = (press("embed_src_txt"), press(EMBED_DIRECT));
+        let mut tools = RoomTools { share: Some(share), ..Default::default() };
+        tools.event(&mut ctx, &upper);
+        assert!(ctx.state.focus.is_none());
+        tools.event(&mut ctx, &direct);
+        assert!(ctx.state.focus.as_ref().unwrap().selection.is_empty());
+        ctx.state.edit(Key::SelectAll, Default::default());
+        tools.event(&mut ctx, &direct);
+        assert_eq!(ctx.state.edit(Key::Copy, Default::default()).clipboard.as_deref(), Some("https://example.test/room/42"));
+        assert!(ctx.state.type_text("temporary"));
+        assert!(ctx.state.input.is_empty());
+        let share = tools.share.as_mut().unwrap();
+        share.sync(ctx.state.focus.as_ref());
+        ctx.state.focus = None;
+        share.sync(None);
+        assert_eq!(share.window.root.find("embed_src_txt").unwrap().caption, "upper link");
+        tools.event(&mut ctx, &direct);
+        assert_eq!(ctx.state.focus.as_ref().unwrap().text, "temporary");
+        tools.event(&mut ctx, &Event::RoomLeft);
+        assert!(ctx.state.focus.is_none() && tools.share.is_none());
+        tools.share = Some(open());
+        tools.event(&mut ctx, &direct);
+        assert_eq!(ctx.state.focus.as_ref().unwrap().text, "https://example.test/room/42");
+    }
 
     #[test]
     fn embed_data_fills_the_localization_or_the_template() {
