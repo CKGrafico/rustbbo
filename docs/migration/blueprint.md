@@ -461,6 +461,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] a plugin gives colour to its bar over the chat with the same `ui.frame` of its windows, fades to another look (`ui.fade_on_change`) and reads one value of the wired by its name (`wired_value`), such as the state they use, which is not what the furni draws
 - [x] the changelog of a release is in English from the commits and in Spanish from `changelog/<version>.es.md`, and the client shows the one of the language of the player
 - [x] a key runs one plugin: the one the player chose it for, then the client, then the plugin installed first; the one left without it is told once with a notification that opens its page
+- [x] the bytes a plugin reads, writes, sends and hears (`Storage`, `Packets.send`, the packets and the replies of the web) are copied whole and not one by one, with the same format as before: a file of several MB fits in the work of one message
 - [ ] first list published (needs a published client with plugins and the public repository)
 
 The deviations that came with them are in [deviations.md](../deviations.md#plugins). `user.way_to`, `Room.way` and `user.walk_ahead` say and show the way of anybody in the room, and `Page::unlock` opens the windows that have conditions. `Wired.set_value`, `Wired.can_edit`, `Room.floor_height` and `class.shape` are what a plugin needs to arrange wired stacks. `Furniture.carry_like` places a furni turned, painted and in a state, `ui.furni_view` shows it so, and `ui.popup` opens a small menu from a slot.
