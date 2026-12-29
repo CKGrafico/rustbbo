@@ -4,7 +4,7 @@ use ui::tag;
 use ui::window::{Context, Window};
 
 use super::own::Button;
-use crate::widgets::context_menu::buttons;
+use crate::widgets::context_menu::buttons::{self, Membership};
 
 const SIGNS_GRID: &str = "signs_grid";
 const NAME_DEFAULT: &str = "0xffffff";
@@ -62,11 +62,7 @@ pub fn apply_buttons(window: &mut Window, shown: &[Button]) {
         item.visible = spec.is_some();
         let (Some(spec), Some(button)) = (spec, item.children.iter_mut().find(|c| &*c.name == "button")) else { continue };
         button.state = if spec.enabled { State::Default } else { State::Disabled };
-        if spec.vip
-            && let Some(icon) = button.children.iter_mut().find(|c| &*c.name == "icon_vip")
-        {
-            icon.visible = true;
-        }
+        buttons::mark_club(button, if spec.vip { Membership::Lacking } else { Membership::Enough });
     }
 }
 

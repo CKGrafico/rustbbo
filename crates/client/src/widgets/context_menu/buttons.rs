@@ -10,7 +10,7 @@ const ICON_COLOR: u32 = 0xFFFFFF;
 const BORDER: &str = "border";
 const BUTTON: &str = "button";
 const LABEL: &str = "label";
-const ICON_VIP: &str = "icon_vip";
+const LACKS_CLUB: &str = "lacks_club";
 const ARROW_LEFT: &str = "arrow_left";
 const ARROW_RIGHT: &str = "arrow_right";
 const ARROW_MARGIN: i32 = 8;
@@ -25,6 +25,12 @@ const BUTTON_HOVER_MODERATE: u32 = 0x993300;
 const LABEL_ENABLED: &str = "0xffffff";
 const LABEL_DISABLED: &str = "0x585553";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Membership {
+    Enough,
+    Lacking,
+}
+
 fn button_of(item: &mut Node) -> Option<&mut Node> {
     item.children.iter_mut().find(|c| &*c.name == BUTTON)
 }
@@ -36,10 +42,16 @@ pub fn paint_button(button: &mut Node) {
         State::Hovering | State::Pressed => BUTTON_HOVER,
         _ => BUTTON_DEFAULT,
     });
-    let vip = button.children.iter().any(|c| &*c.name == ICON_VIP && c.visible);
-    let label = if button.state == State::Disabled || vip { LABEL_DISABLED } else { LABEL_ENABLED };
+    let label = if button.state == State::Disabled || button.has_tag(LACKS_CLUB) { LABEL_DISABLED } else { LABEL_ENABLED };
     if let Some(text) = button.find_mut(LABEL) {
         text.set_text_color(label);
+    }
+}
+
+pub fn mark_club(button: &mut Node, membership: Membership) {
+    button.tags.retain(|tag| &**tag != LACKS_CLUB);
+    if membership == Membership::Lacking {
+        button.tags.push(LACKS_CLUB.into());
     }
 }
 
@@ -147,6 +159,24 @@ mod tests {
         assert_eq!(clicked_button(&path(&["", "border", "buttons", "friend", "button", "label"])), Some("friend"));
         assert_eq!(clicked_button(&path(&["buttons", "relationship_grid", "relationship_heart", "button"])), Some("relationship_heart"));
         assert_eq!(clicked_button(&path(&["buttons"])), None);
+    }
+
+    #[test]
+    fn only_who_lacks_the_club_sees_grey_what_carries_its_icon() {
+        let label = Node { name: LABEL.into(), kind: "label".into(), ..Node::default() };
+        let icon = Node { name: "icon_vip".into(), ..Node::default() };
+        let mut button = Node { name: BUTTON.into(), children: vec![label, icon], ..Node::default() };
+        let mut color = |membership, state| {
+            button.state = state;
+            mark_club(&mut button, membership);
+            paint_button(&mut button);
+            assert!(button.children[1].visible, "the icon is always there");
+            button.children[0].var("text_color").map(str::to_owned)
+        };
+        let (white, grey) = (Some(LABEL_ENABLED.to_owned()), Some(LABEL_DISABLED.to_owned()));
+        assert_eq!(color(Membership::Lacking, State::Hovering), grey);
+        assert_eq!(color(Membership::Enough, State::Default), white, "it is white as soon as they join");
+        assert_eq!(color(Membership::Enough, State::Disabled), grey);
     }
 
     #[test]
