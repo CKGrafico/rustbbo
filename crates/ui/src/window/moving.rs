@@ -1,4 +1,6 @@
 use super::{Context, Window, press};
+use crate::layout::Node;
+use crate::param::BOUND_TO_PARENT;
 use crate::scrollbar;
 use crate::target;
 
@@ -14,12 +16,16 @@ impl Moving {
     }
 }
 
+fn slides_inside(root: &Node, pressed: &[usize], target: &[usize]) -> bool {
+    !target.is_empty() && target == pressed && scrollbar::at_path(root, target).params & BOUND_TO_PARENT != 0
+}
+
 impl Window {
     pub(super) fn begin_move(&self, pressed: &[usize], mouse: (i32, i32)) -> Option<Moving> {
         if self.anchored {
             return None;
         }
-        let target = target::drag_target(&self.root, pressed).filter(|at| !scrollbar::is_lift(scrollbar::at_path(&self.root, at)))?;
+        let target = target::drag_target(&self.root, pressed).filter(|at| !slides_inside(&self.root, pressed, at))?;
         let target = if self.context == Context::Modal { target } else { Vec::new() };
         let at = press::rect_at(&self.root, self.origin, &target)?;
         Some(Moving { target, grab: (mouse.0 - at.x, mouse.1 - at.y) })
@@ -95,6 +101,24 @@ mod tests {
         assert_eq!((window.take_move(), window.take_move()), (Some((50, 30)), None));
         drag(&mut window, (75, 85), &[(200, 200)]);
         assert_eq!((window.bounds().x, window.bounds().y), (60, 40), "a button does not drag");
+    }
+
+    #[test]
+    fn the_handle_of_a_slider_leaves_its_window_where_it_is() {
+        let slider = r#"<layout><window><container x="0" y="50" width="100" height="20" params="1" style="0" name="slider"><children>
+            <container_button x="0" y="0" width="20" height="20" params="33073" style="0" name="slider_button"/>
+            </children></container></window></layout>"#;
+        let mut frame = frame_node();
+        frame.children.push(Layout::parse(slider, |_| None).unwrap().root);
+        let mut window = Window::new(frame.clone());
+        drag(&mut window, (15, 65), &[(60, 75)]);
+        assert_eq!((window.origin, window.take_move()), ((0, 0), None));
+        drag(&mut window, (20, 15), &[(50, 25)]);
+        assert_eq!(window.origin, (30, 10), "its title still drags it");
+        let backdrop = Node { rect: Rect::new(0, 0, 300, 200), children: vec![frame], ..Node::default() };
+        let mut modal = Window::new(backdrop).in_context(Context::Modal);
+        drag(&mut modal, (15, 65), &[(60, 75)]);
+        assert_eq!((modal.root.children[0].rect.x, modal.root.children[0].rect.y), (10, 10));
     }
 
     #[test]

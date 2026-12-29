@@ -15,10 +15,6 @@ pub fn is_scrollbar(node: &Node) -> bool {
     &*node.kind == VERTICAL
 }
 
-pub fn is_lift(node: &Node) -> bool {
-    matches!(&*node.kind, "scrollbar_slider_bar_vertical" | "scrollbar_slider_bar_horizontal")
-}
-
 pub fn is_scrollable(node: &Node) -> bool {
     node.kind.starts_with("itemlist") || node.kind.starts_with("itemgrid")
 }

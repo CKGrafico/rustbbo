@@ -288,6 +288,8 @@ it only says what a click means, with the path of names that `Window::hit` or `w
 - `windows::path::{has, is_close}` ask whether a click went through an element, or through the close button.
 - `Window::is_moving` and `Window::take_move` tell a module that has something beside its window (a list, a bubble) to close
   it or to move it too.
+- An element inside the window with `mouse_dragging_trigger`, `mouse_dragging_target` and `bound_to_parent_rect`, such as the
+  handle of a slider, never drags the window: its module moves it inside its track.
 - `WindowPainter::dressed_when_lit` paints again what depends on the element that is lit, such as the buttons of a menu.
 - A window that takes another look at once (another style, another page) calls `window.crossfade()` before it is painted again:
   what it showed stays over it until the new pictures are ready, and then fades.
