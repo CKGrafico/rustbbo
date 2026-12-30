@@ -1,8 +1,10 @@
 use plugins::limits::LONGEST_CANVAS;
-use plugins::ui::{Kind, PartValue, SlotPicture, Widget};
+use plugins::ui::{CellLook, Kind, PartValue, SlotPicture, TableLook, Widget};
 
 const MOST_WIDGETS: usize = 1_500;
 const MOST_VIEWS: usize = 20;
+const MOST_COLUMNS: usize = 12;
+const MOST_CELLS: usize = 3_000;
 const MOST_OPTIONS: usize = 300;
 const MOST_OPTIONS_TOGETHER: usize = 6_000;
 const LONGEST_TEXT: usize = 10_000;
@@ -17,6 +19,7 @@ struct Room {
     views: usize,
     options: usize,
     letters: usize,
+    cells: usize,
 }
 
 fn finite(number: &mut f64) {
@@ -26,7 +29,7 @@ fn finite(number: &mut f64) {
 }
 
 pub fn tidy(widgets: &mut Vec<Widget>) {
-    trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS });
+    trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS, cells: MOST_CELLS });
 }
 
 pub fn touch_pictures(widgets: &mut [Widget]) {
@@ -56,12 +59,28 @@ impl Room {
         options.iter_mut().for_each(|option| self.text(option));
     }
 
+    fn table(&mut self, look: &mut TableLook) {
+        look.columns.truncate(MOST_COLUMNS.min(self.widgets));
+        self.widgets -= look.columns.len();
+        let count = look.columns.len();
+        look.rows.truncate(self.cells.checked_div(count).unwrap_or_default());
+        self.cells -= look.rows.len() * count;
+        look.columns.iter_mut().for_each(|column| self.text(&mut column.title));
+        for row in &mut look.rows {
+            row.resize_with(count, CellLook::default);
+            row.iter_mut().for_each(|cell| self.text(&mut cell.text));
+        }
+        if let Some(height) = &mut look.height {
+            *height = (*height).min(TALLEST);
+        }
+    }
+
     fn words(&mut self, kind: &mut Kind) {
         match kind {
             Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Link(text) => self.text(text),
-            Kind::Button { label, question } => [label, question].into_iter().for_each(|text| self.text(text)),
+            Kind::Button { label, question } | Kind::DressedButton { label, question, .. } => [label, question].into_iter().for_each(|text| self.text(text)),
             Kind::Input { label, value, placeholder, .. } => [label, value, placeholder].into_iter().for_each(|text| self.text(text)),
-            Kind::Choice { label, options, .. } | Kind::Radio { label, options, .. } => {
+            Kind::Choice { label, options, .. } | Kind::Radio { label, options, .. } | Kind::Segments { label, options, .. } => {
                 self.text(label);
                 self.options(options);
             }
@@ -77,7 +96,11 @@ impl Room {
             | Kind::Progress { label, .. } => {
                 self.text(label)
             }
-            Kind::Group { title, .. } => self.text(title),
+            Kind::Group { title, .. } | Kind::Fold { title, .. } => self.text(title),
+            Kind::Item { look, .. } => [&mut look.title, &mut look.detail].into_iter().for_each(|text| self.text(text)),
+            Kind::Noted { look, .. } => self.text(&mut look.text),
+            Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.text(text)),
+            Kind::Table(look) => self.table(look),
             Kind::Avatar { figure, .. } | Kind::Face { figure } => self.text(figure),
             Kind::Furni { name } | Kind::FurniView { name, .. } => self.text(name),
             Kind::Badge { code } => self.text(code),
@@ -114,6 +137,7 @@ impl Room {
             | Kind::List { .. }
             | Kind::ListFromBottom { .. }
             | Kind::Popup(_)
+            | Kind::Sortable(_)
             | Kind::RightClick => {}
         }
     }
@@ -198,6 +222,18 @@ mod tests {
         let mut widgets = vec![widget(Kind::View { file: "a.html".into(), parts: Vec::new() }); 100];
         tidy(&mut widgets);
         assert_eq!(widgets.iter().filter(|widget| matches!(widget.kind, Kind::View { .. })).count(), MOST_VIEWS);
+    }
+
+    #[test]
+    fn a_table_has_a_limit_and_every_row_has_all_its_cells() {
+        let columns = vec![plugins::ui::ColumnLook::default(); 40];
+        let look = TableLook { columns, rows: vec![vec![CellLook::default(); 3]; 9_000], height: Some(u32::MAX), ..TableLook::default() };
+        let mut widgets = vec![widget(Kind::Table(look.clone())), widget(Kind::Table(look)), widget(Kind::Table(TableLook::default()))];
+        tidy(&mut widgets);
+        let Kind::Table(look) = &widgets[0].kind else { panic!("a table") };
+        assert_eq!((look.columns.len(), look.rows.len() * MOST_COLUMNS, look.height), (MOST_COLUMNS, MOST_CELLS, Some(TALLEST)));
+        assert!(look.rows.iter().all(|row| row.len() == MOST_COLUMNS));
+        assert!(matches!(&widgets[1].kind, Kind::Table(look) if look.rows.is_empty()), "the cells are for the whole window");
     }
 
     #[test]

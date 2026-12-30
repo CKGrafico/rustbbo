@@ -1,25 +1,31 @@
 //! The interface of a plugin. A view is a method that draws it from top to bottom, and runs again when something changes.
 
 mod arrange;
+mod button;
 mod canvas;
 mod choice;
 mod controls;
 mod icon;
+mod item;
 mod named;
+mod note;
 mod number;
 mod response;
 mod slot;
+mod sortable;
+mod table;
 mod view;
 mod widget;
 
-use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::rc::Rc;
 
 use self::canvas::Shelf;
+
 #[doc(hidden)]
 pub use self::canvas::Layer;
+pub use self::button::{ButtonLook, Weight};
 pub use self::canvas::{Canvas, CanvasLook, CanvasTouch, Drawn, Figure, Gesture, Point, Shape, Sight, Sketch, Whole};
 #[cfg(any(not(target_family = "wasm"), feature = "host"))]
 #[doc(hidden)]
@@ -28,10 +34,13 @@ pub use self::choice::Choice;
 pub use self::icon::Icon;
 #[doc(hidden)]
 pub use self::choice::words;
+pub use self::item::ItemLook;
 pub use self::named::Named;
+pub use self::note::{NoteLook, Tone};
 pub use self::number::Number;
 pub use self::response::{Response, Tab, about};
 pub use self::slot::{Slot, SlotTouch};
+pub use self::table::{Cell, CellLook, ColumnLook, Sorted, Table, TableLook, Tabled};
 #[doc(hidden)]
 pub use self::view::Parts;
 pub use self::view::{ButtonPart, CanvasPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
@@ -45,6 +54,8 @@ const SCOPED: u32 = 1 << 31;
 #[derive(Debug, Default)]
 pub struct Memory {
     tabs: BTreeMap<u32, u32>,
+    open_folds: BTreeSet<u32>,
+    sorted: BTreeMap<u32, Sorted>,
     canvases: Shelf,
 }
 
@@ -61,7 +72,7 @@ fn seed(of: impl Hash) -> u32 {
 }
 
 #[derive(Debug, Clone, Default)]
-struct Scopes(Rc<Cell<Scope>>);
+struct Scopes(Rc<std::cell::Cell<Scope>>);
 
 impl Scopes {
     fn next(&self) -> u32 {

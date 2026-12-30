@@ -1,4 +1,5 @@
 use super::*;
+use crate::color::Color;
 use crate::prelude::Sound;
 
 fn touch(id: u32, change: Change) -> Option<Touch> {
@@ -208,4 +209,126 @@ fn a_fade_is_told_only_when_its_value_is_another_one() {
     assert!(matches!(fade("songs"), Kind::Fade(_)));
     assert_eq!(fade("songs"), fade("songs"));
     assert_ne!(fade("songs"), fade("friends"));
+}
+
+#[test]
+fn a_button_keeps_its_words_and_its_question_however_it_is_dressed() {
+    let shown = Ui::draw(&mut Memory::default(), touch(1, Change::Clicked), |ui| {
+        assert!(!ui.button("Delete").confirm("Sure?").danger().icon(Image::own("bin.png")).clicked());
+        assert!(ui.button("Save").main().clicked());
+    });
+    let Kind::DressedButton { label, question, look } = &shown[0].kind else { panic!("no button") };
+    assert_eq!((label.as_str(), question.as_str(), look.weight), ("Delete", "Sure?", Weight::Danger));
+    assert_eq!(look.icon.as_ref().map(Image::file), Some("bin.png"));
+}
+
+#[test]
+fn a_busy_button_cannot_be_clicked() {
+    let shown = Ui::draw(&mut Memory::default(), touch(0, Change::Clicked), |ui| {
+        assert!(!ui.button("Save").main().busy(true).clicked());
+        assert!(!ui.button("Load").busy(false).clicked());
+    });
+    assert_eq!([shown[0].is_enabled, shown[1].is_enabled], [false, true]);
+}
+
+#[test]
+fn an_item_has_its_controls_and_can_be_clicked_whole() {
+    let mut memory = Memory::default();
+    let mut draw = |touched| {
+        let (mut is_used, mut is_whole) = (false, false);
+        let shown = Ui::draw(&mut memory, touched, |ui| {
+            let item = ui.item("Garden", |ui| is_used = ui.button("Use").clicked());
+            is_whole = item.detail("41 furni").icon(Icon::furni("throne")).active(true).clicked();
+        });
+        (is_used, is_whole, shown)
+    };
+    let (is_used, is_whole, shown) = draw(touch(1, Change::Clicked));
+    assert_eq!((is_used, is_whole, shown[0].is_whole), (true, false, true));
+    let Kind::Item { look, controls } = &shown[0].kind else { panic!("no item") };
+    assert_eq!((look.title.as_str(), look.detail.as_str(), look.is_active, controls.len()), ("Garden", "41 furni", true, 1));
+    assert_eq!(look.picture, Some(SlotPicture::Furni("throne".into())));
+    assert!(draw(touch(0, Change::Clicked)).1);
+}
+
+#[test]
+fn a_line_under_a_control_does_not_take_anything_from_it() {
+    let (mut memory, mut name) = (Memory::default(), "Garden".to_owned());
+    let shown = Ui::draw(&mut memory, touch(0, Change::Text("Cafe".into())), |ui| {
+        let field = ui.input("Name", &mut name).help("Up to 20 letters").error_if(true, "Taken").error_if(false, "Long");
+        assert!(field.placeholder("My preset").longest(20).changed());
+    });
+    assert_eq!(name, "Cafe");
+    let Kind::Noted { look, inside } = &shown[0].kind else { panic!("no help") };
+    assert_eq!((look.text.as_str(), look.is_wrong), ("Up to 20 letters", false));
+    let Kind::Noted { look, inside } = &inside[0].kind else { panic!("no error") };
+    assert_eq!((look.text.as_str(), look.is_wrong), ("Taken", true));
+    assert!(matches!(&inside[0].kind, Kind::Input { placeholder, longest: 20, .. } if placeholder == "My preset"));
+}
+
+#[test]
+fn a_section_opens_and_closes_and_its_fields_do_not_change_place() {
+    let mut memory = Memory::default();
+    let mut after = |touched| {
+        let shown = Ui::draw(&mut memory, touched, |ui| {
+            ui.fold("Advanced", |ui| _ = ui.text("Inside"));
+            ui.text("After");
+        });
+        (shown[0].kind.inside().len(), shown[1].id)
+    };
+    assert_eq!([after(None), after(touch(0, Change::Clicked)), after(None)], [(0, 1), (1, 1), (1, 1)]);
+    assert_eq!(after(touch(0, Change::Clicked)), (0, 1));
+}
+
+#[test]
+fn a_row_goes_where_it_is_dragged_and_its_things_go_on_working() {
+    let mut memory = Memory::default();
+    let mut steps = vec![("a", false), ("b", false), ("c", false)];
+    let mut draw = |steps: &mut Vec<(&'static str, bool)>, touched| {
+        let mut is_changed = false;
+        let shown = Ui::draw(&mut memory, touched, |ui| {
+            is_changed = ui.sortable(steps, |ui, (name, is_on)| _ = ui.toggle(*name, is_on)).changed();
+        });
+        (is_changed, shown)
+    };
+    let names = |steps: &[(&'static str, bool)]| steps.iter().map(|(name, _)| *name).collect::<String>();
+    assert!(draw(&mut steps, touch(0, Change::Moved { from: 0, to: 2 })).0);
+    assert_eq!(names(&steps), "bca");
+    for (from, to) in [(1, 1), (0, 3), (9, 0)] {
+        assert!(!draw(&mut steps, touch(0, Change::Moved { from, to })).0, "{from} to {to}");
+    }
+    let shown = draw(&mut steps, None).1;
+    let second = shown[0].kind.inside()[1].kind.inside()[0].id;
+    draw(&mut steps, touch(second, Change::Clicked));
+    assert_eq!(steps, [("b", false), ("c", true), ("a", false)]);
+}
+
+#[test]
+fn a_table_is_put_in_order_by_its_heads_and_says_which_row_is_clicked() {
+    let sales = [("throne", 120, -2), ("Lamp", 45, 4), ("rug", 9, 0)];
+    let mut memory = Memory::default();
+    let mut draw = |touched| {
+        let mut clicked = None;
+        let shown = Ui::draw(&mut memory, touched, |ui| {
+            clicked = ui
+                .table(&sales, |table| {
+                    table.column("Furni", |sale| sale.0);
+                    table.column("Price", |sale| sale.1);
+                    table.column("Today", |sale| Cell::from(sale.2).reads(format!("{:+}", sale.2)).color(Color::RED));
+                })
+                .height(90)
+                .clicked();
+        });
+        let Kind::Table(look) = shown[0].kind.clone() else { panic!("no table") };
+        let names: Vec<String> = look.rows.iter().map(|row| row[0].text.clone()).collect();
+        (names.join(" "), clicked, look)
+    };
+    let (names, _, look) = draw(None);
+    assert_eq!((names.as_str(), look.sorted, look.height, look.is_clickable), ("throne Lamp rug", None, Some(90), true));
+    assert_eq!(look.columns.iter().map(|column| column.is_right).collect::<Vec<_>>(), [false, true, true]);
+    assert_eq!((look.rows[1][2].text.as_str(), look.rows[1][2].color), ("+4", Some(Color::RED)));
+    assert_eq!(draw(touch(0, Change::Picked(1))).0, "rug Lamp throne", "by number and not by letters");
+    assert_eq!(draw(touch(0, Change::Picked(1))).0, "throne Lamp rug");
+    assert_eq!(draw(touch(0, Change::Picked(0))).0, "Lamp rug throne", "capitals do not count");
+    assert_eq!(draw(touch(0, Change::Picked(3))).1, Some(1), "the lamp is the second one of the plugin");
+    assert_eq!(draw(touch(0, Change::Picked(9))).1, None);
 }

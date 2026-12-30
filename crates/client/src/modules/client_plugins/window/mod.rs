@@ -1,13 +1,16 @@
 mod board;
+mod buttons;
 mod canvas;
 mod coat;
 mod elements;
 mod embedded;
 mod folding;
+mod items;
 mod letters;
 mod markup;
 mod measures;
 mod names;
+mod notes;
 mod page;
 mod palette;
 mod pictures;
@@ -15,11 +18,13 @@ mod popover;
 mod question;
 mod search_menu;
 mod seat;
+mod segments;
 mod shares;
 mod slot;
 mod stretching;
 mod strip;
 mod style;
+mod tables;
 mod tabs;
 mod tidy;
 
@@ -495,7 +500,7 @@ impl PluginWindow {
         let left = Touch { id: popover.id, change: Change::Clicked };
         match *event {
             Event::Press { x, y } => match popover.path_at(ctx, (x as i32, y as i32)) {
-                Some(path) => return Some(self.board.press(&popover.frame.window, &path, x as i32).map_or(Step::Nothing, Step::Did)),
+                Some(path) => return Some(self.board.press(&popover.frame.window, &path, (x as i32, y as i32)).map_or(Step::Nothing, Step::Did)),
                 None if !popover.frame.window.contains(x as i32, y as i32) => self.left = Some(left),
                 None => {}
             },
@@ -600,7 +605,7 @@ impl PluginWindow {
             let window = &self.frame.window;
             if window.accepts(&ctx.state.ui, x, y)
                 && let Some(path) = window.hit(x, y)
-                && let Some(outcome) = self.board.press(window, &path, x)
+                && let Some(outcome) = self.board.press(window, &path, (x, y))
             {
                 return Step::Did(outcome);
             }
@@ -643,6 +648,7 @@ impl PluginWindow {
                 self.board.write_fields(ctx, root);
             }
             self.board.paint_slots(root);
+            self.board.place_rows(root, ctx.state.ui.mouse.1);
             self.board.paint_quiet_fields(ctx, root);
             if turns_cursor {
                 self.board.point_at_canvases(root);

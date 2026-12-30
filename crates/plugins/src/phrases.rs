@@ -160,7 +160,7 @@ impl Phrases {
             self.change(&mut widget.tip);
             match &mut widget.kind {
                 Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Link(text) => self.change(text),
-                Kind::Button { label, question } => {
+                Kind::Button { label, question } | Kind::DressedButton { label, question, .. } => {
                     self.change(label);
                     self.change(question);
                 }
@@ -168,7 +168,7 @@ impl Phrases {
                     self.change(label);
                     self.change(placeholder);
                 }
-                Kind::Choice { label, options, .. } | Kind::Radio { label, options, .. } => {
+                Kind::Choice { label, options, .. } | Kind::Radio { label, options, .. } | Kind::Segments { label, options, .. } => {
                     self.change(label);
                     options.iter_mut().for_each(|option| *option = self.say_choice(option));
                 }
@@ -179,7 +179,14 @@ impl Phrases {
                 | Kind::Progress { label, .. } => {
                     self.change(label);
                 }
-                Kind::Group { title, .. } => self.change(title),
+                Kind::Group { title, .. } | Kind::Fold { title, .. } => self.change(title),
+                Kind::Item { look, .. } => [&mut look.title, &mut look.detail].into_iter().for_each(|text| self.change(text)),
+                Kind::Noted { look, .. } => self.change(&mut look.text),
+                Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.change(text)),
+                Kind::Table(look) => {
+                    look.columns.iter_mut().for_each(|column| self.change(&mut column.title));
+                    look.rows.iter_mut().flatten().for_each(|cell| self.change(&mut cell.text));
+                }
                 Kind::Tabs { heads, .. } => {
                     for head in heads {
                         self.change(&mut head.title);

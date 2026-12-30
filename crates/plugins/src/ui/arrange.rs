@@ -37,6 +37,18 @@ impl Ui<'_> {
         self.hold(view, |inside| Kind::Group { title: title.to_string(), inside });
     }
 
+    /// A section that is closed until the player clicks its title, for what is seldom needed: `ui.fold("Advanced", |ui| …)`. What it
+    /// has inside only runs while it is open.
+    pub fn fold(&mut self, title: impl ToString, view: impl FnOnce(&mut Self)) {
+        let (id, change) = self.touched();
+        if change.is_some() && !self.memory.open_folds.remove(&id) {
+            self.memory.open_folds.insert(id);
+        }
+        let is_open = self.memory.open_folds.contains(&id);
+        let inside = if is_open { self.scoped(id, |ui| ui.inside(view)) } else { Vec::new() };
+        self.put::<()>(id, Kind::Fold { title: title.to_string(), is_open, inside }, false);
+    }
+
     /// A tab of `Panel::Bottom` that is behind the one of `ui.group`, which is the open one: `if ui.tab_behind("Walls").clicked() { … }`. Draw
     /// each one in its place, before or after the group. Elsewhere it is a row with its name.
     pub fn tab_behind(&mut self, name: impl ToString) -> Response<'_> {

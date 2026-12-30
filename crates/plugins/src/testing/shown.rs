@@ -2,12 +2,14 @@
 
 use crate::color::Color;
 use crate::keys::Shortcut;
-use crate::ui::{CanvasLook, Kind, Part, PartValue, Shape, SlotLook, Widget};
+use crate::ui::{CanvasLook, Kind, Part, PartValue, Shape, SlotLook, TableLook, Widget};
 
 /// What can be done with something of a window.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Use {
     Click { question: String },
+    /// A click on one of the parts of something: the title of a column or a row of a table.
+    ClickPart { index: u32 },
     Toggle { is_on: bool },
     Write { value: String },
     Slide { value: f64, least: f64, most: f64 },
@@ -21,7 +23,7 @@ pub enum Use {
 impl Use {
     fn name(&self) -> &'static str {
         match self {
-            Self::Click { .. } => "button",
+            Self::Click { .. } | Self::ClickPart { .. } => "button",
             Self::Toggle { .. } => "switch",
             Self::Write { .. } => "field",
             Self::Slide { .. } => "slider",
@@ -77,7 +79,7 @@ fn click() -> Use {
 
 fn thing_of(widget: &Widget) -> Option<Thing> {
     let (label, does) = match &widget.kind {
-        Kind::Button { label, question } => (label, Use::Click { question: question.clone() }),
+        Kind::Button { label, question } | Kind::DressedButton { label, question, .. } => (label, Use::Click { question: question.clone() }),
         Kind::Link(label) => (label, click()),
         Kind::Toggle { label, is_on } => (label, Use::Toggle { is_on: *is_on }),
         Kind::Input { label, value, .. } => (label, Use::Write { value: value.clone() }),
@@ -85,11 +87,13 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
         Kind::Number { label, value, least, most, decimals, .. } => {
             (label, Use::Count { value: *value, least: *least, most: *most, decimals: *decimals })
         }
-        Kind::Choice { label, options, chosen } | Kind::Radio { label, options, chosen } => {
+        Kind::Choice { label, options, chosen } | Kind::Radio { label, options, chosen } | Kind::Segments { label, options, chosen } => {
             (label, Use::Pick { options: options.clone(), chosen: *chosen })
         }
         Kind::Color { label, value } => (label, Use::Paint { value: *value }),
         Kind::Badge { code } => (code, click()),
+        Kind::Fold { title, .. } => (title, click()),
+        Kind::Alert { button, .. } if !button.is_empty() => (button, click()),
         Kind::Slot(look) => {
             let label = look.number.to_string();
             return Some(Thing { label, ..thing(widget.id, widget.is_enabled, Use::Slot { look: look.clone() }) });
@@ -103,6 +107,9 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
         Kind::Image(image) => {
             let label = image.file().to_owned();
             return Some(Thing { what: "picture", label, ..thing(widget.id, widget.is_enabled, click()) });
+        }
+        Kind::Item { look, .. } if widget.is_whole => {
+            return Some(Thing { what: ROW, label: look.title.clone(), ..thing(widget.id, widget.is_enabled, click()) });
         }
         Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => {
             let label = Shown::of(widget.kind.inside()).texts().next().unwrap_or_default().to_owned();
@@ -182,6 +189,19 @@ pub fn right_click_on(widgets: &[Widget], text: &str) -> Option<u32> {
     })
 }
 
+/// The list the player can put in order that has a row where this is read, and the place of that row.
+pub fn row_to_move(widgets: &[Widget], text: &str) -> Option<(u32, u32, u32)> {
+    widgets.iter().find_map(|widget| {
+        let inside = widget.kind.inside();
+        let found = if let Kind::Sortable(rows) = &widget.kind {
+            rows.iter().position(|row| Shown::of(std::slice::from_ref(row)).says(text))
+        } else {
+            None
+        };
+        found.map(|from| (widget.id, from as u32, inside.len() as u32)).or_else(|| row_to_move(inside, text))
+    })
+}
+
 /// What a key of the window touches, when it can be used.
 pub fn key_of(widgets: &[Widget], shortcut: Shortcut) -> Option<u32> {
     widgets.iter().find_map(|widget| match &widget.kind {
@@ -229,9 +249,24 @@ impl Shown {
         Some(self.rows.len() - 1)
     }
 
+    fn table(&mut self, id: u32, is_enabled: bool, look: &TableLook, around: Option<usize>) {
+        let part = |what, label: &str, index| Thing { what, label: label.to_owned(), ..thing(id, is_enabled, Use::ClickPart { index }) };
+        let heads = self.begin(around, false);
+        for (index, column) in (0..).zip(&look.columns) {
+            self.thing(part("button", &column.title, index), heads);
+        }
+        for (index, line) in (look.columns.len() as u32..).zip(&look.rows) {
+            let row = self.begin(around, false);
+            if let Some(first) = line.first().filter(|_| look.is_clickable) {
+                self.entries.push(Entry { what: What::Thing(part(ROW, &first.text, index)), row });
+            }
+            line.iter().for_each(|cell| self.text(&cell.text, row));
+        }
+    }
+
     fn add(&mut self, widgets: &[Widget], Spot { row: around, is_line }: Spot) {
         for widget in widgets {
-            let is_together = matches!(widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Group { .. });
+            let is_together = matches!(widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } | Kind::Item { .. });
             let row = if is_together { self.begin(around, is_line && matches!(widget.kind, Kind::Column(_))) } else { around };
             if let Some(thing) = thing_of(widget) {
                 if thing.what == ROW {
@@ -249,6 +284,12 @@ impl Shown {
                         }
                     }
                 }
+                Kind::Item { look, .. } => {
+                    [&look.title, &look.detail].into_iter().filter(|text| !text.is_empty()).for_each(|text| self.text(text, row));
+                }
+                Kind::Alert { text, .. } => self.text(text, row),
+                Kind::Noted { look, .. } => self.text(&look.text, row),
+                Kind::Table(look) => self.table(widget.id, widget.is_enabled, look, around),
                 Kind::Progress { label, .. } => self.text(label, row),
                 Kind::Tabs { heads, .. } => self.tabs.push((widget.id, heads.iter().map(|head| head.title.clone()).collect())),
                 Kind::View { parts, .. } => {
@@ -268,7 +309,7 @@ impl Shown {
                 }
                 _ => {}
             }
-            self.add(widget.kind.inside(), Spot { row, is_line: matches!(widget.kind, Kind::Row(_)) });
+            self.add(widget.kind.inside(), Spot { row, is_line: matches!(widget.kind, Kind::Row(_) | Kind::Item { .. }) });
         }
     }
 

@@ -11,6 +11,8 @@ pub enum Name {
     Rows(u32),
     View(u32),
     Held(u32),
+    Grip(u32, u32),
+    Sorted(u32, u32),
 }
 
 const WIDGET: &str = "widget";
@@ -22,6 +24,8 @@ const FIELD: &str = "field";
 const ROWS: &str = "rows";
 const VIEW: &str = "view";
 const HELD: &str = "held";
+const GRIP: &str = "grip";
+const SORTED: &str = "sorted";
 
 impl fmt::Display for Name {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -35,16 +39,20 @@ impl fmt::Display for Name {
             Self::Rows(id) => write!(f, "{ROWS}-{id}"),
             Self::View(id) => write!(f, "{VIEW}-{id}"),
             Self::Held(id) => write!(f, "{HELD}-{id}"),
+            Self::Grip(id, index) => write!(f, "{GRIP}-{id}-{index}"),
+            Self::Sorted(id, index) => write!(f, "{SORTED}-{id}-{index}"),
         }
     }
 }
 
 impl Name {
-    fn parse(name: &str) -> Option<Self> {
+    pub fn parse(name: &str) -> Option<Self> {
         let mut words = name.split('-');
         let (kind, id) = (words.next()?, words.next()?.parse().ok()?);
         Some(match (kind, words.next()) {
             (OPTION, Some(index)) => Self::Option(id, index.parse().ok()?),
+            (GRIP, Some(index)) => Self::Grip(id, index.parse().ok()?),
+            (SORTED, Some(index)) => Self::Sorted(id, index.parse().ok()?),
             (WIDGET, None) => Self::Widget(id),
             (SLIDE, None) => Self::Slide(id),
             (PICTURE, None) => Self::Picture(id),
@@ -58,7 +66,7 @@ impl Name {
 
     pub fn touched(path: &[String]) -> Option<Self> {
         let mut names = path.iter().rev().filter_map(|name| Self::parse(name));
-        names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_) | Self::Held(_)))
+        names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_) | Self::Held(_) | Self::Sorted(..)))
     }
 
     pub fn held(path: &[String]) -> Option<u32> {
@@ -72,7 +80,7 @@ mod tests {
 
     #[test]
     fn a_node_says_which_widget_it_shows() {
-        for name in [Name::Widget(7), Name::Option(9, 2), Name::Slide(1), Name::Field(u32::MAX), Name::Picture(4), Name::Rows(3), Name::Held(2)] {
+        for name in [Name::Widget(7), Name::Option(9, 2), Name::Slide(1), Name::Field(u32::MAX), Name::Picture(4), Name::Rows(3), Name::Held(2), Name::Grip(5, 1), Name::Sorted(5, 0)] {
             assert_eq!(Name::parse(&name.to_string()), Some(name));
         }
         let path = |names: &[&str]| -> Vec<String> { names.iter().map(|name| (*name).to_owned()).collect() };

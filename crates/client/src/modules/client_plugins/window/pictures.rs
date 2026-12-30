@@ -5,7 +5,7 @@ use assets::gamedata::{base_class, color_index};
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
 use plugins::color::Color;
-use plugins::ui::{Direction, Kind, SlotLook, SlotPicture, Widget};
+use plugins::ui::{ButtonLook, Direction, Kind, SlotLook, SlotPicture, Weight, Widget};
 use proto::messages::StuffValues;
 use render::{Clip, Quad, TexRect};
 
@@ -27,6 +27,10 @@ const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
 pub const FACE: (i32, i32) = (25, 25);
 pub const ICON: i32 = 40;
+pub const BUSY: i32 = 14;
+const BUSY_DOTS: [(f32, f32); 8] = [(6.0, 0.0), (10.0, 2.0), (12.0, 6.0), (10.0, 10.0), (6.0, 12.0), (2.0, 10.0), (0.0, 6.0), (2.0, 2.0)];
+const BUSY_TURNS: f64 = 1.25;
+const BUSY_INK: [u32; 2] = [0x44_44_44, 0xff_ff_ff];
 pub const FURNI_VIEW: (i32, i32) = (130, 110);
 const CELL_EDGE: f32 = 2.0;
 const PLAIN_WRAPPING: (i32, i32) = (0, 0);
@@ -47,6 +51,7 @@ pub enum Subject<'t> {
     Client(Cow<'t, str>),
     ImagePart(Cow<'t, str>, [i32; 4]),
     ClientPart(Cow<'t, str>, [i32; 4]),
+    Busy(Weight),
 }
 
 fn client_image(ui: &UiContent, assets: &mut AssetStore, name: &str) -> Option<TexRect> {
@@ -176,6 +181,16 @@ impl Painter {
                 let image = client_image(&boot.content.ui, &mut state.assets, name).and_then(|image| part_of(image, *area));
                 out.extend(image.map(|image| Quad::sprite(image, 0.0, 0.0, false)));
             }
+            Subject::Busy(weight) => {
+                let ink = BUSY_INK[usize::from(*weight != Weight::Usual)];
+                let count = BUSY_DOTS.len();
+                let first = (state.ui.time * BUSY_TURNS * count as f64) as usize % count;
+                out.extend(BUSY_DOTS.iter().enumerate().map(|(index, &(x, y))| {
+                    let behind = (first + count - index) % count;
+                    let alpha = u8::MAX - (behind * 28) as u8;
+                    Quad::sprite(state.screen.white, x, y, false).scaled(2.0, 2.0).tint(ink, alpha)
+                }));
+            }
             Subject::Badge(code) if !self.may_get(code) => {}
             Subject::Badge(code) => {
                 let ui = &boot.content.ui;
@@ -194,15 +209,27 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
         Kind::Furni { name } => Subject::Furni(name.clone().into(), None),
         Kind::FurniView { name, look } => Subject::FurniView(name.clone().into(), *look, Side::Full),
         Kind::Badge { code } => Subject::Badge(code.clone().into()),
-        Kind::Slot(look) => match look.picture.clone()? {
-            SlotPicture::Image(image) => Subject::Centred(image.file().to_owned().into()),
-            SlotPicture::Furni(class) => Subject::Furni(class.into(), look.color),
-            SlotPicture::FurniView(class, look) => Subject::FurniView(class.into(), look, Side::Half),
-            SlotPicture::Badge(code) => Subject::Badge(code.into()),
-            SlotPicture::Head(figure) => Subject::SmallHead(figure.into()),
-        },
+        Kind::Slot(look) => small(look.picture.clone()?, look.color),
+        Kind::Item { look, .. } => small(look.picture.clone()?, None),
         _ => return None,
     })
+}
+
+fn small(picture: SlotPicture, color: Option<Color>) -> Subject<'static> {
+    match picture {
+        SlotPicture::Image(image) => Subject::Centred(image.file().to_owned().into()),
+        SlotPicture::Furni(class) => Subject::Furni(class.into(), color),
+        SlotPicture::FurniView(class, look) => Subject::FurniView(class.into(), look, Side::Half),
+        SlotPicture::Badge(code) => Subject::Badge(code.into()),
+        SlotPicture::Head(figure) => Subject::SmallHead(figure.into()),
+    }
+}
+
+fn mark_of(look: &ButtonLook) -> Option<Subject<'static>> {
+    if look.is_busy {
+        return Some(Subject::Busy(look.weight));
+    }
+    look.icon.as_ref().map(|icon| Subject::Image(icon.file().to_owned().into()))
 }
 
 #[derive(Default)]
@@ -223,6 +250,11 @@ impl Pictures {
         }
         if let Kind::Slot(SlotLook { mark: Some(mark), .. }) = &widget.kind {
             self.put(Name::TabIcon(widget.id, 0).to_string(), Subject::Image(mark.file().to_owned().into()), true);
+        }
+        if let Kind::DressedButton { look, .. } = &widget.kind
+            && let Some(mark) = mark_of(look)
+        {
+            self.put(Name::TabIcon(widget.id, 0).to_string(), mark, widget.is_enabled || look.is_busy);
         }
         if let Kind::Tabs { heads, .. } = &widget.kind {
             for (index, head) in (0..).zip(heads) {

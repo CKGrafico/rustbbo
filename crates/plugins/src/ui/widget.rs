@@ -5,8 +5,12 @@ use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::Direction;
+use super::button::ButtonLook;
 use super::canvas::{CanvasLook, CanvasTouch, Gesture, Sight};
+use super::item::ItemLook;
+use super::note::{NoteLook, Tone};
 use super::slot::SlotTouch;
+use super::table::TableLook;
 use crate::color::Color;
 use crate::keys::Shortcut;
 use crate::room::FurniLook;
@@ -203,6 +207,43 @@ pub enum Kind {
         text: String,
         look: TextLook,
     },
+    /// A button that stands out, has a picture or is busy.
+    DressedButton {
+        label: String,
+        question: String,
+        look: ButtonLook,
+    },
+    Item {
+        look: ItemLook,
+        #[serde(deserialize_with = "shallow")]
+        controls: Vec<Widget>,
+    },
+    /// Rows the player puts in another order by dragging them.
+    Sortable(#[serde(deserialize_with = "shallow")] Vec<Widget>),
+    Table(TableLook),
+    /// A control with a line under it.
+    Noted {
+        look: NoteLook,
+        #[serde(deserialize_with = "shallow")]
+        inside: Vec<Widget>,
+    },
+    Alert {
+        tone: Tone,
+        text: String,
+        /// What its button says. It has none when this is empty.
+        button: String,
+    },
+    Fold {
+        title: String,
+        is_open: bool,
+        #[serde(deserialize_with = "shallow")]
+        inside: Vec<Widget>,
+    },
+    Segments {
+        label: String,
+        options: Vec<String>,
+        chosen: Option<u32>,
+    },
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -251,6 +292,10 @@ impl Kind {
             | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Tabs { body: inside, .. }
+            | Self::Item { controls: inside, .. }
+            | Self::Sortable(inside)
+            | Self::Noted { inside, .. }
+            | Self::Fold { inside, .. }
             | Self::Popup(inside) => inside,
             _ => &[],
         }
@@ -266,6 +311,10 @@ impl Kind {
             | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Tabs { body: inside, .. }
+            | Self::Item { controls: inside, .. }
+            | Self::Sortable(inside)
+            | Self::Noted { inside, .. }
+            | Self::Fold { inside, .. }
             | Self::Popup(inside) => Some(inside),
             _ => None,
         }
@@ -323,6 +372,11 @@ pub enum Change {
     Seen(Sight),
     /// Only for a key of a window.
     Key,
+    /// Only for the rows of `ui.sortable`: the one in this place has been dragged to that one.
+    Moved {
+        from: u32,
+        to: u32,
+    },
 }
 
 impl Touch {

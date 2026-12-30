@@ -130,6 +130,13 @@ impl Ui<'_> {
         self.put(id, Kind::Radio { label: label.to_string(), options, chosen }, is_touched)
     }
 
+    /// Shows a few values of an enum side by side, as one button in parts: `ui.segments("View", &mut self.view)`. It is for two to
+    /// four with short names, that the player changes often.
+    pub fn segments<T: Choice>(&mut self, label: impl ToString, value: &mut T) -> Response<'_> {
+        let (id, options, chosen, is_touched) = self.chosen(value);
+        self.put(id, Kind::Segments { label: label.to_string(), options, chosen }, is_touched)
+    }
+
     fn chosen<T: Choice>(&mut self, value: &mut T) -> (u32, Vec<String>, Option<u32>, bool) {
         let (id, change) = self.touched();
         let is_touched = pick(change, value, T::OPTIONS);

@@ -16,6 +16,8 @@ pub mod about {
     pub struct Picture;
     pub struct Pick;
     pub struct List;
+    pub struct Item;
+    pub struct Alert;
 
     /// What can be in the middle of its line.
     pub trait Centred {}
@@ -23,13 +25,22 @@ pub mod about {
     impl Centred for Text {}
     impl Centred for Avatar {}
     impl Centred for Picture {}
+
+    /// What can have a line under it.
+    pub trait Noted {}
+
+    impl Noted for Any {}
+    impl Noted for Input {}
+    impl Noted for Slider {}
+    impl Noted for Number {}
+    impl Noted for Pick {}
 }
 
 /// A widget that has just been drawn: what else it has, and what the user did with it.
 #[derive(Debug)]
 pub struct Response<'u, About = about::Any> {
-    widget: &'u mut Widget,
-    is_touched: bool,
+    pub(super) widget: &'u mut Widget,
+    pub(super) is_touched: bool,
     about: PhantomData<About>,
 }
 
@@ -85,7 +96,7 @@ impl<'u, About> Response<'u, About> {
             self.widget.kind,
             Kind::Image(_) | Kind::Avatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
         );
-        self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_));
+        self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Item { .. });
         self.is_touched
     }
 
@@ -138,7 +149,7 @@ impl Response<'_, about::Text> {
 impl Response<'_, about::Button> {
     /// Asks the user this question first. It only counts as clicked when they say yes.
     pub fn confirm(self, text: impl ToString) -> Self {
-        if let Kind::Button { question, .. } = &mut self.widget.kind {
+        if let Kind::Button { question, .. } | Kind::DressedButton { question, .. } = &mut self.widget.kind {
             *question = text.to_string();
         }
         self

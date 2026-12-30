@@ -53,11 +53,13 @@ impl Embedded {
     }
 
     pub fn node(&mut self, ctx: &Ctx) -> Option<(&Node, u32)> {
-        if self.board.turns_field(ctx) {
+        let (turns_field, turns_rows) = (self.board.turns_field(ctx), self.board.is_sorting());
+        if let Some(node) = self.node.as_mut().filter(|_| turns_field || turns_rows) {
             self.revision += 1;
-            if let Some(node) = self.node.as_mut() {
+            if turns_field {
                 self.board.write_fields(ctx, node);
             }
+            self.board.place_rows(node, ctx.state.ui.mouse.1);
         }
         self.node.as_ref().map(|node| (node, self.revision))
     }
@@ -68,7 +70,7 @@ impl Embedded {
             return if let Reply::Told(touch) = reply { Some(Outcome::Touched(touch)) } else { None };
         }
         let node = self.node.as_ref()?;
-        self.board.press(&Touched { node, name, at }, &[name.to_owned()], x)
+        self.board.press(&Touched { node, name, at }, &[name.to_owned()], (x, ctx.state.ui.mouse.1))
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, name: &str, at: Rect) -> Option<Outcome> {

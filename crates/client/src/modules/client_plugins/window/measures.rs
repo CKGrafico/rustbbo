@@ -16,6 +16,7 @@ const MOST_SHORT: u32 = 24;
 const LETTER: i32 = 6;
 pub const ARROWS_WIDTH: i32 = 14;
 pub const LEAST_LABEL: i32 = 70;
+pub const SWITCH_WIDTH: i32 = 38;
 pub const MENU_WIDTH: i32 = 166;
 pub const SLIDER_WIDTH: i32 = 140 + 44 + GAP;
 
@@ -33,6 +34,7 @@ pub struct Measures<'a> {
     pub view: &'a dyn Fn(u32) -> Option<PageShape>,
     pub is_part: bool,
     pub is_bare: bool,
+    pub is_in_card: bool,
     pub held: Vec<u32>,
     pub ground: Ground,
     pub coat: Coat,
@@ -43,6 +45,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
     !matches!(
         kind,
         Kind::Button { .. }
+            | Kind::DressedButton { .. }
             | Kind::Link(_)
             | Kind::Image(_)
             | Kind::Avatar { .. }
@@ -57,6 +60,10 @@ pub fn is_flexible(kind: &Kind) -> bool {
 }
 
 impl Measures<'_> {
+    pub fn is_bare_switch(&self, kind: &Kind) -> bool {
+        self.is_in_card && matches!(kind, Kind::Toggle { label, .. } if label.is_empty())
+    }
+
     pub fn width_of(&mut self, text: &str, size: &str, is_bold: bool) -> i32 {
         text_width(self.ui, self.text, &self.ground.words(text, size, is_bold))
     }
@@ -76,6 +83,10 @@ impl Measures<'_> {
     pub fn least(&mut self, widget: &Widget) -> i32 {
         match &widget.kind {
             Kind::Button { label, .. } => self.button_width(label),
+            Kind::DressedButton { label, look, .. } => self.dressed_width(label, look),
+            kind if self.is_bare_switch(kind) => SWITCH_WIDTH,
+            Kind::Segments { label, options, .. } if label.is_empty() => self.segments_width(options),
+            Kind::Noted { inside, .. } => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
             Kind::Link(label) => self.width_of(label, "12", false) + 6,
             Kind::Text { text, look } | Kind::ItalicText { text, look } => self.word_room(text, look).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
@@ -162,6 +173,8 @@ impl Measures<'_> {
                 let gaps = GAP * (inside.len() as i32 - 1);
                 inside.iter().try_fold(gaps, |sum, widget| Some(sum + self.wanted(widget)?))
             }
+            kind if self.is_bare_switch(kind) => Some(SWITCH_WIDTH),
+            Kind::Segments { label, options, .. } if label.is_empty() => Some(self.segments_width(options)),
             kind if is_flexible(kind) => None,
             _ => Some(self.least(widget)),
         }

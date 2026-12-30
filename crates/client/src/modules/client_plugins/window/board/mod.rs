@@ -1,6 +1,7 @@
 mod fields;
 mod popup;
 mod slots;
+mod sorting;
 mod spin;
 
 use std::collections::BTreeSet;
@@ -18,6 +19,7 @@ use ui::window::Window;
 use self::fields::{Draft, Marked, fields};
 use self::popup::Popup;
 use self::slots::Lifted;
+use self::sorting::Sorting;
 use self::spin::Spin;
 use super::coat::Coat;
 use super::canvas::{Canvases, Reply, take_drawings};
@@ -111,6 +113,7 @@ pub struct Board {
     over_field: Option<u32>,
     marked: Marked,
     lists_at_top: BTreeSet<u32>,
+    sorting: Option<Sorting>,
 }
 
 fn rows_of(items: &Node) -> &[Node] {
@@ -202,6 +205,7 @@ impl Board {
             over_field: None,
             marked: Marked::default(),
             lists_at_top: BTreeSet::new(),
+            sorting: None,
         }
     }
 
@@ -242,6 +246,7 @@ impl Board {
                 }
             }
         });
+        self.forget_rows();
         self.right_clicks = right_clicks(&self.widgets);
         self.fields = fields(&self.widgets).iter().map(|field| field.id).collect();
     }
@@ -282,6 +287,7 @@ impl Board {
             view: &view,
             is_part: false,
             is_bare: false,
+            is_in_card: false,
             held: self.right_clicks.iter().map(|&(held, _)| held).collect(),
             ground,
             coat: self.coat(),
@@ -447,7 +453,7 @@ impl Board {
         let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
         let mut from_bottom = Vec::new();
         visit(&widgets.widgets, &mut |widget| match widget.kind {
-            Kind::List { .. } => names.push(Name::Rows(widget.id).to_string()),
+            Kind::List { .. } | Kind::Table(_) => names.push(Name::Rows(widget.id).to_string()),
             Kind::ListFromBottom { .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
             _ => {}
         });
@@ -563,11 +569,15 @@ impl Board {
         self.canvases.point(root);
     }
 
-    pub fn press(&mut self, places: &dyn Places, path: &[String], x: i32) -> Option<Outcome> {
+    pub fn press(&mut self, places: &dyn Places, path: &[String], (x, y): (i32, i32)) -> Option<Outcome> {
         let id = match Name::touched(path)? {
             Name::Slide(id) => id,
             Name::Option(id, arrow) => {
                 self.hold(id, arrow);
+                return None;
+            }
+            Name::Grip(id, row) => {
+                self.hold_row(places, (id, row), y);
                 return None;
             }
             _ => return None,
@@ -585,9 +595,10 @@ impl Board {
     pub fn follow(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Outcome> {
         match *event {
             Event::Hover { x, .. } => return self.slide(x as i32),
-            Event::Release { .. } => {
+            Event::Release { y, .. } => {
                 self.sliding = None;
                 self.let_go();
+                return self.leave_row(y as i32);
             }
             Event::Click { x, y } => {
                 let popup = self.popup.take()?;
@@ -687,7 +698,7 @@ impl Board {
                         self.focus(ctx, id);
                         None
                     }
-                    Kind::Button { question, .. } if !question.is_empty() => {
+                    Kind::Button { question, .. } | Kind::DressedButton { question, .. } if !question.is_empty() => {
                         Some(Outcome::Asked { question: question.clone(), touch: clicked(id) })
                     }
                     Kind::Choice { .. } => {
@@ -703,7 +714,7 @@ impl Board {
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }
-            Name::Slide(_) | Name::Picture(_) | Name::TabIcon(..) | Name::Rows(_) | Name::View(_) | Name::Held(_) => None,
+            Name::Slide(_) | Name::Picture(_) | Name::TabIcon(..) | Name::Rows(_) | Name::View(_) | Name::Held(_) | Name::Grip(..) | Name::Sorted(..) => None,
         }
     }
 

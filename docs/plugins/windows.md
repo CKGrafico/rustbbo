@@ -97,17 +97,23 @@ impl Goals {
 | `ui.title("…")`, `ui.separator()`, `ui.space(8)` | to separate things |
 | `ui.frame(Color::BLUE)` | paints the frame of your window. In `Panel::Bottom` it paints the whole bar, with its tabs, its buttons and its menus, and what is written is dark when the colour is light |
 | `ui.fade_on_change(&self.page)` | when the value changes, the window passes from how it was to how it is now with a short fade |
-| `ui.button("…")`, `ui.link("…")` | `.clicked()`. A button can ask first with `.confirm("…")` |
+| `ui.button("…")`, `ui.link("…")` | `.clicked()`. A button can ask first with `.confirm("…")`. `.main()` paints it green, for what the player comes to do, and `.danger()` red. `.icon(image!("icon.png"))` puts a picture in it, and `.busy(true)` says that it is working |
 | `ui.toggle("…", &mut bool)` | a switch |
 | `ui.input("…", &mut String)` | a field. `.placeholder("…")`, `.longest(20)`, `.lines(3)`, `.password()` |
 | `ui.slider("…", &mut number, 0..=100)` | `.step(5.0)` |
 | `ui.number("…", &mut number, 0..=100)` | a field for a number, which changes with Enter or when it is left. `.decimals(1)`, and `.step(1.0)` for two arrows inside |
 | `ui.choice("…", &mut value)`, `ui.radio("…", &mut value)` | one of an enum, in a menu or all at once |
+| `ui.segments("…", &mut value)` | one of two to four of an enum, side by side |
 | `ui.pick("…", &mut Option<Effect>, &Effect::all())` | one of some things with a name, or none: effects, users, friends, texts… `.none("As usual")` says how none reads |
 | `ui.pick_text("…", &mut String, &list)` | one of some texts, always one |
 | `ui.color("…", &mut Color)` | a colour |
 | `ui.icon("…", &mut Option<Icon>, &[image!("icon.png")])` | an icon among yours, any furni that they drag there, or none |
 | `ui.progress("…", 0.5)` | a bar, from 0 to 1 |
+| `ui.alert(Tone::Warning, "…")` | a box of colour with something to read: `Tone::Info`, `Good`, `Warning` or `Danger`. `.button("…")` adds a button, and then it answers `.clicked()` |
+| `ui.item("…", \|ui\| …)` | one thing of a list, with its buttons on the right: `.detail("…")`, `.icon(…)`, `.head(&look)`, `.active(true)`. See [Lists](#lists) |
+| `ui.sortable(&mut list, \|ui, thing\| …)` | a list the player puts in order by dragging its rows |
+| `ui.table(&list, \|table\| …)` | a table, put in order by the title of any column: see [Tables](#tables) |
+| `ui.fold("…", \|ui\| …)` | a section that opens when its title is clicked |
 | `ui.image(image!("icon.png"))` | a picture of yours |
 | `ui.avatar(&look)` | an avatar. `.head()`, `.facing(Direction::South)` |
 | `ui.furni_icon("…")`, `ui.badge("…")` | by their code |
@@ -120,6 +126,15 @@ impl Goals {
 
 All of them take `.tip("…")`, a text for when the pointer is over them. All the ones that can be touched have
 `.clicked()` or `.changed()`. The [reference](reference/interface.md) has the details.
+
+A control with a value can have a line under it. `.help("…")` is always there and says how to use it. `.error_if(condition, "…")`
+paints the control red while the condition is true, and says what is wrong and how to put it right:
+
+```rust
+let mut name = String::from("Garden");
+let is_taken = name == "Garden";
+ui.input("Name", &mut name).longest(20).error_if(is_taken, "There is one with this name. Choose another");
+```
 
 A menu of 10 options or more opens with a field to search them and shows 10 at a time, with a bar to scroll the rest.
 Enter picks the first one found and Esc closes it.
@@ -521,6 +536,91 @@ if wants_older {
     shown += 50;
 }
 ```
+
+### One thing in each row
+
+`ui.item` draws a thing of a list as the client does: its picture, its name, a line about it, and on the right what can be done
+with it. `ui.sortable` lets the player drag the rows to put them in another order, and changes the order of your list. It says
+`.changed()` when it does:
+
+```rust
+#[plugin]
+struct Rounds {
+    rooms: Vec<String>,
+    open: String,
+}
+
+#[actions]
+impl Rounds {
+    /// Opens the rooms of the round.
+    #[window("Rounds", width = 300)]
+    #[command("rounds")]
+    fn panel(&mut self, ui: &mut Ui) {
+        for room in &self.rooms {
+            let is_open = *room == self.open;
+            let mut is_chosen = false;
+            ui.item(room, |ui| is_chosen = ui.button("Choose").clicked()).detail("On the round").active(is_open);
+            if is_chosen {
+                self.open = room.clone();
+            }
+        }
+        ui.fold("Order", |ui| {
+            ui.sortable(&mut self.rooms, |ui, room| {
+                ui.text(room);
+            });
+        });
+    }
+}
+```
+
+What the closure of `ui.sortable` draws goes side by side. In an item and in these rows, `ui.toggle("", …)` without a name is only
+the switch.
+
+## Tables
+
+Say what each column has for a row. The player clicks a title to put the rows in order by it, and once more to turn it round. The
+numbers go on the right.
+
+```rust
+#[derive(Clone)]
+struct Sale {
+    name: &'static str,
+    price: i32,
+    change: i32,
+}
+
+#[plugin]
+struct Prices {
+    #[skip]
+    sales: Vec<Sale>,
+    #[skip]
+    chosen: Option<usize>,
+}
+
+#[actions]
+impl Prices {
+    /// Opens the prices.
+    #[window("Prices", width = 300)]
+    #[command("prices")]
+    fn panel(&mut self, ui: &mut Ui) {
+        let clicked = ui
+            .table(&self.sales, |table| {
+                table.column("Furni", |sale| sale.name);
+                table.column("Price", |sale| sale.price);
+                table.column("Today", |sale| Cell::from(sale.change).reads(format!("{:+}", sale.change)));
+            })
+            .height(200)
+            .clicked();
+        if clicked.is_some() {
+            self.chosen = clicked;
+        }
+    }
+}
+```
+
+`.height(200)` makes the rows scroll under the titles when they do not fit. `.clicked()` says which one of your list was clicked,
+wherever it is shown. A `Cell` can have a `.color(…)`, and with `.reads("…")` it is read in another way and keeps its place in the
+order.
 
 ## Opening and closing it
 

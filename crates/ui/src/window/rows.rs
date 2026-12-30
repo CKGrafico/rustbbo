@@ -19,6 +19,9 @@ fn rows_under(root: &Node, pressed: &[usize]) -> Option<Vec<usize>> {
     let (mut node, mut drags, mut found) = (root, root.var(DRAGS_ROWS) == Some("true"), None);
     for (depth, &i) in pressed.iter().enumerate() {
         node = node.children.get(i)?;
+        if node.var(DRAGS_ROWS) == Some("false") {
+            return None;
+        }
         drags |= node.var(DRAGS_ROWS) == Some("true");
         if drags && viewport(node) && node.extent > node.rect.h {
             found = Some(pressed[..=depth].to_vec());
@@ -100,5 +103,12 @@ mod tests {
         assert!(!frame.completes_click(20, 20), "a drag is not a click");
         assert_eq!(drag(&mut window, &mut frame, (20, 20), &[30, 50]), 0, "and down, as far as the first row");
         assert_eq!(drag(&mut list(false), &mut frame, (20, 50), &[40, 20]), 0, "other lists scroll only with the wheel and the bar");
+    }
+
+    #[test]
+    fn what_is_dragged_by_itself_does_not_drag_the_rows() {
+        let mut window = list(true);
+        window.root.find_mut("row2").expect("a row").write_var(DRAGS_ROWS, "false");
+        assert_eq!(drag(&mut window, &mut Frame::default(), (20, 50), &[40, 20]), 0);
     }
 }

@@ -105,11 +105,12 @@ A window of the plugin that is open. Its things are named by what the user reads
 |---|---|
 | `row(text: &str) -> Window` | Only the row where this is read, to use what is in it: `window.row("Pip").click("Remove")`. A row is what a `ui.row`, a `ui.column`, a `ui.group` or a line of a `ui.grid` has inside. |
 | `toggle(label: &str) -> &mut Self` | Turns a switch on or off. |
-| `click(label: &str) -> &mut Self` | Clicks on a button, a link or a picture. If it asks first, `client.say_yes()` goes on. |
+| `click(label: &str) -> &mut Self` | Clicks on a button, a link, a picture, the title of a `ui.fold`, or the title of a column or a row of a table. If it asks first, `client.say_yes()` goes on. |
 | `write(label: &str, text: &str) -> &mut Self` | Writes a text in a field, instead of the one it has. |
 | `click_slot(number: u32) -> &mut Self` | Clicks a slot, by its number. |
 | `right_click_slot(number: u32) -> &mut Self` | Clicks a slot with the right button, by its number. |
 | `right_click(text: &str) -> &mut Self` | Clicks with the right button where this is read, for what asks `ui.right_clicked()`. |
+| `move_row(text: &str, to: u32) -> &mut Self` | Drags the row of a `ui.sortable` where this is read to another place, where the first one is 0. |
 | `press(shortcut: impl Into<Shortcut>) -> &mut Self` | Presses a key with the pointer over the window, for what asks `ui.key(…)`. |
 | `drop_on_slot(number: u32, what: Carried) -> &mut Self` | Leaves something on a slot, as if it went with the pointer. |
 | `move_slot(from: u32, to: u32) -> &mut Self` | Drags a slot to another one, by their numbers. |

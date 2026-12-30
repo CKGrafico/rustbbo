@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What a method with `ui: &mut Ui` or `over: &mut Overlay` can use.
 
-[Ui](#ui) · [Response](#response) · [Tab](#tab) · [TextPart](#textpart) · [ButtonPart](#buttonpart) · [FieldPart](#fieldpart) · [TogglePart](#togglepart) · [MenuPart](#menupart) · [ImagePart](#imagepart) · [SectionPart](#sectionpart) · [Image](#image) · [Opener](#opener) · [Overlay](#overlay) · [Place](#place) · [Shown](#shown) · [Anchor](#anchor)
+[Ui](#ui) · [Response](#response) · [Tone](#tone) · [Table](#table) · [Cell](#cell) · [Tabled](#tabled) · [Tab](#tab) · [TextPart](#textpart) · [ButtonPart](#buttonpart) · [FieldPart](#fieldpart) · [TogglePart](#togglepart) · [MenuPart](#menupart) · [ImagePart](#imagepart) · [SectionPart](#sectionpart) · [Image](#image) · [Opener](#opener) · [Overlay](#overlay) · [Place](#place) · [Shown](#shown) · [Anchor](#anchor)
 
 ## Ui
 
@@ -17,6 +17,7 @@ Where a view draws.
 | `grid(columns: u32, view: impl FnOnce(&mut Self))` | Puts what it draws in rows of so many equal columns. |
 | `list(height: u32, view: impl FnOnce(&mut Self)) -> Response<'_, about::List>` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
 | `group(title: impl ToString, view: impl FnOnce(&mut Self))` | A box with a title around what it draws. |
+| `fold(title: impl ToString, view: impl FnOnce(&mut Self))` | A section that is closed until the player clicks its title, for what is seldom needed: `ui.fold("Advanced", \|ui\| …)`. What it has inside only runs while it is open. |
 | `tab_behind(name: impl ToString) -> Response` | A tab of `Panel::Bottom` that is behind the one of `ui.group`, which is the open one: `if ui.tab_behind("Walls").clicked() { … }`. Draw each one in its place, before or after the group. Elsewhere it is a row with its name. |
 | `popup(is_open: &mut bool, view: impl FnOnce(&mut Self))` | A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the player clicks elsewhere: `ui.popup(&mut self.is_open, \|ui\| …)`. In the settings, it is drawn in its place. |
 | `right_clicked() -> bool` | Whether the player has just clicked with the right button what is drawn just before it, or something inside of it: `ui.group("Page 1", \|ui\| …); if ui.right_clicked() { … }`. A slot says it in `touched()`. In the settings, it is never true. |
@@ -39,6 +40,7 @@ Where a view draws.
 | `number(label: impl ToString, value: &mut N, range: RangeInclusive<N>) -> Response<'_, about::Number>` | A field to write a number between two others. It changes when the user presses Enter or leaves the field, and not with each digit. |
 | `choice(label: impl ToString, value: &mut T) -> Response` | A menu to pick one of an enum: yours with `#[derive(Choice)]`, or one of the client such as `Sound`. |
 | `radio(label: impl ToString, value: &mut T) -> Response` | Shows every value of an enum at once, to pick one. For more than four, `choice` is shorter. |
+| `segments(label: impl ToString, value: &mut T) -> Response` | Shows a few values of an enum side by side, as one button in parts: `ui.segments("View", &mut self.view)`. It is for two to four with short names, that the player changes often. |
 | `pick_text(label: impl ToString, value: &mut String, options: &[String]) -> Response` | A menu to pick one of some texts that are only known while it runs, such as names. The value is the text. |
 | `pick(label: impl ToString, value: &mut Option<T>, things: &[T]) -> Response<'_, about::Pick>` | A menu to pick one of some things that have a name, or none: `ui.pick("Effect", &mut self.effect, &Effect::all())`. |
 | `color(label: impl ToString, value: &mut Color) -> Response` | A colour the user can change. |
@@ -51,14 +53,45 @@ Where a view draws.
 | `furni_view(name: impl ToString, look: FurniLook) -> Response` | A furni by its name in the furni list, as it is in the room: `ui.furni_view("throne", FurniLook::default())`. |
 | `badge(code: impl ToString) -> Response` | A badge by its code, which can be clicked. |
 | `icon(label: impl ToString, value: &mut Option<Icon>, icons: &[T]) -> Response` | An icon the player chooses, or none: `ui.icon("Icon", &mut self.icon, &[image!("star.png"), image!("heart.png")])`. The first square is for none, and for any furni that they drag to it. |
+| `item(title: impl ToString, controls: impl FnOnce(&mut Self)) -> Response<'_, about::Item>` | One thing of a list: its name, a line about it, a picture, and on the right what can be done with it. `ui.item(&room.name, \|ui\| if ui.button("Go").clicked() { … }).detail("12 users").icon(image!("door.png"))`. It can be clicked whole, as a row. |
+| `alert(tone: Tone, text: impl ToString) -> Response<'_, about::Alert>` | A box of colour with something the player should read: `ui.alert(Tone::Warning, "You are missing 3 furni")`. |
+| `sortable(things: &mut Vec<T>, row: impl FnMut(&mut Self, &mut T)) -> Response` | Draws a list whose rows the player puts in another order by dragging them, and changes the order of yours: `ui.sortable(&mut self.steps, \|ui, step\| { ui.text(&step.name); })`. What the closure draws goes side by side, as in a row. It says `.changed()` when the order is another. |
+| `table(rows: &'t [T], columns: impl FnOnce(&mut Table<'t, T>)) -> Tabled` | A table with a row for each thing, that the player puts in order by any column: `ui.table(&self.sales, \|table\| { table.column("Furni", \|sale\| &sale.name); table.column("Price", \|sale\| sale.price); })`. |
 | `view(fill: impl FnOnce(&mut V) -> R) -> R` | Draws a view of the plugin written in HTML: `ui.view(\|panel: &mut Panel\| panel.name.input(&mut self.name));`. |
 
 ## Response
 
 A widget that has just been drawn: what else it has, and what the user did with it.
 
+Only for `button`:
+
 | Method | What it does |
 |---|---|
+| `main() -> Self` | In green, for what the player comes to do in this window. One is enough: `ui.button("Save").main()`. |
+| `danger() -> Self` | In red, for what cannot be undone. It goes well with `.confirm("…")`. |
+| `icon(image: Image) -> Self` | Puts a small picture before its words, of up to 20 by 20. Without words it is a small square, and needs a `.tip("…")`: `ui.button("").icon(image!("trash.png")).tip("Delete")`. |
+| `busy(is_busy: bool) -> Self` | While it is true, it says that it is working and cannot be clicked: `ui.button("Save").busy(self.is_saving)`. |
+| `confirm(text: impl ToString) -> Self` | Asks the user this question first. It only counts as clicked when they say yes. |
+
+Only for `item`:
+
+| Method | What it does |
+|---|---|
+| `detail(text: impl ToString) -> Self` | A line under its name, with small letters. |
+| `icon(icon: impl Into<Option<Icon>>) -> Self` | A picture before its name: an image of yours of up to 40 by 40, `Icon::furni("throne")` or `Icon::badge("ADM")`. |
+| `head(look: &Look) -> Self` | The head of somebody before its name. |
+| `active(is_active: bool) -> Self` | Lights it up, for the one that is chosen or in use. |
+
+Only for `alert`:
+
+| Method | What it does |
+|---|---|
+| `button(label: impl ToString) -> Self` | A button inside of it, for what can be done about it: `if ui.alert(Tone::Danger, "…").button("Try again").clicked() { … }`. |
+
+| Method | What it does |
+|---|---|
+| `help(text: impl ToString) -> Self` | A line under it, always there, that says how to use it: `ui.number("Pause", …).help("In milliseconds")`. |
+| `error_if(condition: bool, text: impl ToString) -> Self` | While the condition is true, paints it red and says under it what is wrong and how to put it right: `ui.input("Name", &mut self.name).error_if(is_taken, "There is one with this name. Choose another")`. |
 | `tip(text: impl ToString) -> Self` | Shows this text while the mouse is over it. |
 | `clicked() -> bool` | The user has just clicked it. A row or a column that is asked this is one thing: a click on its texts and pictures is one on it, and its buttons, links, fields and switches go on being clicked on their own. |
 | `changed() -> bool` | The user has just changed its value. |
@@ -77,6 +110,10 @@ Only for `button`:
 
 | Method | What it does |
 |---|---|
+| `main() -> Self` | In green, for what the player comes to do in this window. One is enough: `ui.button("Save").main()`. |
+| `danger() -> Self` | In red, for what cannot be undone. It goes well with `.confirm("…")`. |
+| `icon(image: Image) -> Self` | Puts a small picture before its words, of up to 20 by 20. Without words it is a small square, and needs a `.tip("…")`: `ui.button("").icon(image!("trash.png")).tip("Delete")`. |
+| `busy(is_busy: bool) -> Self` | While it is true, it says that it is working and cannot be clicked: `ui.button("Save").busy(self.is_saving)`. |
 | `confirm(text: impl ToString) -> Self` | Asks the user this question first. It only counts as clicked when they say yes. |
 
 Only for `input`:
@@ -121,6 +158,43 @@ Only for `avatar`:
 | `facing(to: Direction) -> Self` | Where it looks. |
 | `head() -> Self` | Only the head. |
 | `face() -> Self` | Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log. |
+
+## Tone
+
+What a box of `ui.alert` is about, which gives it its colour.
+
+| One of | What it is |
+|---|---|
+| `Info` | Something to know or to do, in blue. |
+| `Good` | Something that has gone well, in green. |
+| `Warning` | Something to be careful with, in yellow. |
+| `Danger` | Something that is wrong, in red. |
+
+## Table
+
+The columns of a table: `table.column("Price", |sale| sale.price)`.
+
+| Method | What it does |
+|---|---|
+| `column(title: impl ToString, cell: impl Fn(&'t T) -> C)` | Adds a column with this title, and says what it has for each row: a text, a number or a `Cell`. The player clicks the title to put the rows in order. |
+
+## Cell
+
+What a column says of a row: a text or a number. A number goes on the right, and the rows are put in order by it.
+
+| Method | What it does |
+|---|---|
+| `color(color: Color) -> Self` | With this colour: `Cell::from(sale.change).color(Color::RED)`. |
+| `reads(text: impl ToString) -> Self` | Reads as this text and keeps its place in the order: `Cell::from(3).reads("+3")`. |
+
+## Tabled
+
+A table that has just been drawn.
+
+| Method | What it does |
+|---|---|
+| `height(pixels: u32) -> Self` | Its rows take this height together and scroll under the titles. |
+| `clicked() -> Option<usize>` | The place, in the list you gave, of the row the player has just clicked: `if let Some(at) = ui.table(…).clicked() { … }`. |
 
 ## Tab
 

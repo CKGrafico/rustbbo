@@ -6,7 +6,7 @@ use ui::window::DRAGS_ROWS;
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
 use super::letters::{Ground, darken};
-use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, is_flexible};
+use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, SWITCH_WIDTH, is_flexible};
 use super::names::Name;
 use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size};
 use super::shares::{Asked, columns as columns_of, shares};
@@ -24,7 +24,6 @@ pub const SCROLL: &str = "plugin_scroll";
 pub const ROWS: &str = "plugin_rows";
 pub const OWNER: &str = "plugin_owner";
 
-const SWITCH_WIDTH: i32 = 38;
 const SWATCH_WIDTH: i32 = 44;
 const FIELD_WIDTH: i32 = 190;
 const LONGEST_NUMBER: u32 = 16;
@@ -80,7 +79,7 @@ fn line_at(class: &str, size: (i32, i32)) -> Element {
 }
 
 impl Measures<'_> {
-    fn setting(&self, label: &str, control: Element, taken: i32, width: i32) -> Element {
+    pub(super) fn setting(&self, label: &str, control: Element, taken: i32, width: i32) -> Element {
         let has_room = label.is_empty() || width - ROW_PADDING - taken - 8 >= LEAST_LABEL;
         if has_room {
             return element("ui-border", "setting skin-15").holding([name_of(label), control]);
@@ -106,7 +105,7 @@ impl Measures<'_> {
         words.saying(text)
     }
 
-    fn button(&mut self, id: u32, label: &str, width: i32) -> Element {
+    pub(super) fn button(&mut self, id: u32, label: &str, width: i32) -> Element {
         let label = self.shortened(label, "13", width - BUTTON_PADDING);
         let room = self.button_width(&label).max(70).min(width);
         wide(named(element("button", "push skin-3 button-shiny-regular"), Name::Widget(id)), room).saying(&label)
@@ -194,7 +193,7 @@ impl Measures<'_> {
         named(element("ui-border", "tall skin-15"), Name::Widget(id)).holding([element("div", "line").holding(words), bar])
     }
 
-    fn row(&mut self, widgets: &[Widget], width: i32) -> Element {
+    pub(super) fn row(&mut self, widgets: &[Widget], width: i32) -> Element {
         let mut lines: Vec<(i32, Vec<(&Widget, i32)>)> = Vec::new();
         for widget in widgets {
             let least = self.least(widget).min(width);
@@ -210,7 +209,7 @@ impl Measures<'_> {
         for (_, line) in lines {
             let asked: Vec<Asked> = line
                 .iter()
-                .map(|(widget, least)| Asked { least: *least, wanted: self.wanted(widget), can_grow: widget.is_centred || is_flexible(&widget.kind) })
+                .map(|(widget, least)| Asked { least: *least, wanted: self.wanted(widget), can_grow: widget.is_centred || (is_flexible(&widget.kind) && !self.is_bare_switch(&widget.kind)) })
                 .collect();
             let rooms = shares(&asked, width - GAP * (asked.len() as i32 - 1));
             let cells =
@@ -301,6 +300,14 @@ impl Measures<'_> {
             Kind::Separator => element("div", "section").holding([element("div", "rule")]),
             Kind::Space(pixels) => sized(element("div", ""), (*pixels as i32, *pixels as i32)),
             Kind::Button { label, .. } => self.button(id, label, width),
+            Kind::DressedButton { label, look, .. } => self.dressed_button(widget, label, look, width),
+            Kind::Item { look, controls } => self.item(widget, look, controls, width),
+            Kind::Sortable(rows) => self.sortable(id, rows, width),
+            Kind::Table(look) => self.table(id, look, width),
+            Kind::Noted { look, inside } => self.noted(look, inside, width),
+            Kind::Alert { tone, text, button } => self.alert(widget, (*tone, text, button), width),
+            Kind::Fold { title, is_open, inside } => self.fold(id, (title, *is_open), inside, width),
+            Kind::Segments { label, options, chosen } => self.segments(id, label, options, (*chosen, width)),
             Kind::Link(label) => {
                 let words = element("p", "link skin-3 underline").saying(label).with("params", "");
                 let room = (self.width_of(label, "12", false) + 6).min(width);
@@ -308,7 +315,7 @@ impl Measures<'_> {
             }
             Kind::Toggle { label, .. } => {
                 let switch = named(element("input", "switch skin-100"), Name::Widget(id)).with("type", "checkbox");
-                self.setting(label, switch, SWITCH_WIDTH, width)
+                if self.is_bare_switch(&widget.kind) { switch } else { self.setting(label, switch, SWITCH_WIDTH, width) }
             }
             Kind::Input { label, lines, is_secret, longest, .. } => {
                 let look = InputLook { lines: *lines, is_secret: *is_secret, longest: *longest, has_arrows: false };

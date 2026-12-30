@@ -62,6 +62,31 @@ pub const STYLE: &str = "
 .cell-count { position: absolute; top: 2px; height: 12px; background-color: #ffffffff; }
 .cell-digits { color: #2f6982; }
 .cell-gone { color: #c0392b; }
+.rim { padding: 1px 1px 2px 1px; }
+.rim-ground { width: 100%; }
+.item { padding: 5px 8px; }
+.item-picture { width: 40px; height: 40px; flex-shrink: 0; }
+.firm { flex-shrink: 0; }
+.sortable { gap: 4px; }
+.sorted { padding: 3px 8px 3px 5px; min-height: 24px; }
+.grip { width: 14px; height: 13px; flex-shrink: 0; }
+.grip-dot { position: absolute; width: 2px; height: 2px; background-color: #9a9a94ff; }
+.alert { padding: 5px 8px; }
+.under { padding: 0px 10px 2px 10px; }
+.wrong { --color: #f6d2cb00; }
+.wrong-words { color: #a8301c; }
+.fold { --color: #e3e3e300; }
+.fold-head { min-height: 30px; padding: 4px 10px; }
+.fold-inside { padding: 2px 8px 8px 8px; }
+.triangle { width: 7px; height: 7px; flex-shrink: 0; }
+.triangle-line { position: absolute; background-color: #444444ff; }
+.segments { flex-direction: row; height: 26px; }
+.table { padding: 1px; background-color: #c4c4bdff; }
+.table-line { flex-direction: row; background-color: #ffffffff; }
+.table-other { background-color: #f3f3efff; }
+.table-head { background-color: #d5dfe3ff; }
+.table-cell { flex-direction: row; align-items: center; gap: 5px; height: 22px; padding: 0px 8px; }
+.cell-words { height: 17px; }
 .plate { position: absolute; left: 7px; top: -31px; width: 24px; height: 24px; --color: #a9c9d700; }
 ";
 
@@ -95,6 +120,14 @@ pub const CARD_STYLE: &str = "
 .quiet-pen { position: absolute; top: 1px; }
 .arrow-ground { background-color: #3a3a3aff; }
 .write { font-size: 9px; color: #ffffff; }
+.wrong { --color: #7a352b00; }
+.wrong-words { color: #ff9a8c; }
+.fold { --color: #66666600; }
+.triangle-line { background-color: #d0d0d0ff; }
+.table { background-color: #6b6b6bff; }
+.table-line { background-color: #3a3a3aff; }
+.table-other { background-color: #444444ff; }
+.table-head { background-color: #555555ff; }
 ";
 pub const CARD_LETTERS: &str = "9";
 

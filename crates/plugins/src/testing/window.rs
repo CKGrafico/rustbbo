@@ -1,6 +1,6 @@
 use std::panic::Location;
 
-use super::shown::{Shown, Thing, Use, key_of, right_click_on};
+use super::shown::{Shown, Thing, Use, key_of, right_click_on, row_to_move};
 use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
@@ -126,10 +126,15 @@ impl<'c, P: Program> Window<'c, P> {
         self
     }
 
-    /// Clicks on a button, a link or a picture. If it asks first, `client.say_yes()` goes on.
+    /// Clicks on a button, a link, a picture, the title of a `ui.fold`, or the title of a column or a row of a table. If it asks first,
+    /// `client.say_yes()` goes on.
     #[track_caller]
     pub fn click(&mut self, label: &str) -> &mut Self {
-        let thing = self.usable("button", label, |does| matches!(does, Use::Click { .. }));
+        let thing = self.usable("button", label, |does| matches!(does, Use::Click { .. } | Use::ClickPart { .. }));
+        if let Use::ClickPart { index } = thing.does {
+            self.touch(thing.id, Change::Picked(index));
+            return self;
+        }
         let touch = Touch { id: thing.id, change: Change::Clicked };
         match thing.does {
             Use::Click { question } if !question.is_empty() => {
@@ -176,6 +181,18 @@ impl<'c, P: Program> Window<'c, P> {
             panic!("nothing with \"{text}\" waits for a right click. {}", self.whole_story());
         };
         self.touch(id, Change::Clicked);
+        self
+    }
+
+    /// Drags the row of a `ui.sortable` where this is read to another place, where the first one is 0.
+    #[track_caller]
+    pub fn move_row(&mut self, text: &str, to: u32) -> &mut Self {
+        let given = self.given();
+        let Some((id, from, count)) = row_to_move(&self.client.view(self.action, given, None), text) else {
+            panic!("there is no row with \"{text}\" that can be dragged. {}", self.whole_story());
+        };
+        assert!(to < count, "there are {count} rows and the first one is 0: \"{text}\" cannot be moved to {to}");
+        self.touch(id, Change::Moved { from, to });
         self
     }
 
@@ -419,9 +436,9 @@ impl<'c, P: Program> Window<'c, P> {
     /// What a field, a slider or a menu has now, as the user reads it.
     #[track_caller]
     pub fn value(&mut self, label: &str) -> String {
-        let valued = |does: &Use| !matches!(does, Use::Click { .. });
+        let valued = |does: &Use| !matches!(does, Use::Click { .. } | Use::ClickPart { .. });
         match self.find("thing with a value", label, valued).does {
-            Use::Click { .. } | Use::Canvas { .. } => String::new(),
+            Use::Click { .. } | Use::ClickPart { .. } | Use::Canvas { .. } => String::new(),
             Use::Toggle { is_on } => if is_on { "on" } else { "off" }.to_owned(),
             Use::Write { value } => value,
             Use::Slide { value, .. } => value.to_string(),
