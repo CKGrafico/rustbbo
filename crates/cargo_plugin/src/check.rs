@@ -43,12 +43,14 @@ fn unexplained(actions: &[Action]) -> Vec<String> {
     commands.map(|(action, _)| format!("`{}` needs a line with /// that says what its command does", action.name)).collect()
 }
 
+const WITHOUT_ROOM: [Page; 3] = [Page::Camera, Page::SafetyBook, Page::RuleBook];
+
 fn misplaced(actions: &[Action]) -> Vec<String> {
     let tabs = places(actions).filter_map(|(action, place)| match place {
-        Place::Tab { at, .. } if *at != Page::Settings => Some((action, at)),
+        Place::Tab { at, .. } if WITHOUT_ROOM.contains(at) => Some((action, at)),
         _ => None,
     });
-    tabs.map(|(action, at)| format!("`{}` is a page of {}, and only the settings take pages of plugins", action.name, at.name())).collect()
+    tabs.map(|(action, at)| format!("`{}` is a panel of {}, which has no room for one", action.name, at.name())).collect()
 }
 
 fn about_itself(package: &Package) -> Vec<String> {
@@ -374,8 +376,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_settings_take_a_page() {
+    fn every_window_takes_a_panel_but_those_without_room() {
         let tab = |at| Place::Tab { at, label: "Mine".into() };
-        assert_eq!(misplaced(&[action("a", "", vec![tab(Page::Settings)]), action("b", "", vec![tab(Page::Help)])]).len(), 1);
+        assert_eq!(misplaced(&[action("a", "", vec![tab(Page::Settings), tab(Page::Friends)]), action("b", "", vec![tab(Page::Camera)])]).len(), 1);
     }
 }
