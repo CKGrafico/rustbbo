@@ -9,6 +9,8 @@ use crate::content::localization::Params;
 use crate::search::fuzzy::Query;
 
 const BETWEEN: &str = " · ";
+const UPDATES: &str = "updates";
+const HINT: &str = "hint";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Group {
@@ -45,7 +47,7 @@ impl Sight<'_> {
         }
         let is_idle = news.iter().filter_map(|installed| installed.id()).any(|id| !self.is_busy_with(id));
         let every = is_idle.then(|| parts::button(&Click::UpdateAll, texts.update_all, Push::Main));
-        Some(parts::strip(&texts.updates.fill_param("count", &names.len().to_string()), &names.join(BETWEEN), every))
+        Some(parts::strip(&texts.updates.fill_param("count", &names.len().to_string()), &names.join(BETWEEN), every).with("id", UPDATES))
     }
 
     fn installed_row(&self, content: &mut Content, installed: &Installed) -> Element {
@@ -100,7 +102,7 @@ impl Sight<'_> {
                 content.elements.push(row);
             }
         }
-        content.elements.push(parts::paragraph(if self.shelf.is_for_developers() { texts.folder_detail } else { texts.drop_file }));
+        content.elements.push(parts::paragraph(if self.shelf.is_for_developers() { texts.folder_detail } else { texts.drop_file }).with("id", HINT));
         content
     }
 

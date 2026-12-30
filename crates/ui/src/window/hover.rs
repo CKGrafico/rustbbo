@@ -44,7 +44,7 @@ fn show(node: &mut Node, over: Option<&[usize]>) {
 impl Window {
     pub(super) fn track_hover(&mut self, frame: &Frame) {
         let (x, y) = frame.mouse;
-        self.light(frame.receives(self.id, x, y).then_some((x, y)));
+        self.light((self.travel.is_none() && frame.receives(self.id, x, y)).then_some((x, y)));
     }
 
     pub fn light_in(&mut self, area: Rect, frame: &Frame) {

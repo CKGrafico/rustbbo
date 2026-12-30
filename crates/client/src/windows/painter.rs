@@ -123,6 +123,7 @@ impl<'a> WindowPainter<'a> {
         window.added_height = if window.visible && is_framed(&window.root) { frame.guests.make(window.id()) } else { 0 };
         let floor = if window.added_height > 0 { frame.guests.floor } else { 0 };
         let composed_at = window.origin;
+        window.travel(frame.time * 1000.0);
         window.pointer(frame);
         if let Some(dress) = self.dress.filter(|_| window.take_relit()) {
             dress(window);

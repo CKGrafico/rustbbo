@@ -14,7 +14,7 @@ use crate::windows::lists;
 
 const VIEW: &str = "plugins_window";
 const PAGE: &str = "plugin_page";
-const ROWS: &str = "rows";
+pub const ROWS: &str = "rows";
 const HINT: &str = "finder_hint";
 const NAVIGATION: &str = "navigation";
 const PAGE_TEMPLATE: &str = "page_template";

@@ -43,6 +43,16 @@ pub struct Content {
     pub sort: usize,
 }
 
+impl Content {
+    pub fn turned_since(&self, before: &Self) -> Option<String> {
+        let turned = |one: &Self, other: &Self| one.on.iter().find(|name| !other.on.contains(name)).cloned();
+        match Click::of(&[turned(self, before).or_else(|| turned(before, self))?])? {
+            Click::Switch(id) => Some(id),
+            _ => None,
+        }
+    }
+}
+
 pub struct Sight<'a> {
     pub shelf: &'a Shelf,
     pub shop: &'a Shop,
@@ -573,6 +583,14 @@ mod tests {
         let has = |click: Click| page.contains(&format!("\"{}\"", click.name()));
         assert!(has(Click::Discard("b.plugin".into())) && has(Click::Discard("c.plugin".into())));
         assert!(!has(Click::Discard("a.plugin".into())) && !has(Click::Remove("bell".into())));
+    }
+
+    #[test]
+    fn the_plugin_that_was_turned_on_or_off_is_the_one_that_goes_over_the_others() {
+        let with = |ids: &[&str]| Content { on: ids.iter().map(|id| Click::Switch((*id).into()).name()).collect(), ..Content::default() };
+        assert_eq!(with(&["bell"]).turned_since(&with(&["bell", "lamp"])).as_deref(), Some("lamp"));
+        assert_eq!(with(&["bell", "lamp"]).turned_since(&with(&["lamp"])).as_deref(), Some("bell"));
+        assert_eq!(with(&["bell"]).turned_since(&with(&["bell"])), None);
     }
 
     #[test]

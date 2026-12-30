@@ -1,5 +1,5 @@
 use crate::bitmap::BitmapFit;
-use crate::layout::Node;
+use crate::layout::{Height, Node};
 use crate::param::{FORCE_CLIPPING, PARENT_CONTEXT};
 use crate::property::DISPLAY_AS_PASSWORD;
 
@@ -144,7 +144,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         if !node.visible {
             return;
         }
-        let mut effect = inherited.effect;
+        let mut effect = inherited.effect.fade(1.0 - f32::from(node.going.hidden) / 255.0);
         let mut style = inherited.style;
         if let Some(own) = node.dynamic {
             effect = effect.then(Effect::of(own, Role::Owner, node.state));
@@ -157,7 +157,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         let loading = self.skeletons && (inherited.loading || node.is_loading()) && !node.kind.starts_with("button");
         let unblended = effect;
         let effect = effect.fade(node.blend);
-        let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
+        let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + node.going.down + effect.dy, node.rect.w, node.rect.h);
         let own_context = node.params & PARENT_CONTEXT == 0;
         if own_context && inherited.viewport.is_some_and(|view| view.intersect(rect).is_empty()) {
             return;
@@ -293,7 +293,9 @@ impl<'a, S: Skins> Painter<'a, S> {
         let inside = around.map_or(local, |around| Effect { dx: 0, dy: 0, ..around.fade(node.blend) });
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..around.unwrap_or(unblended) } } else { inside };
         let passed = Inherited { clip, around: outer, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
-        for child in &node.children {
+        let highest = node.children.iter().map(|child| child.going.height).max().unwrap_or_default();
+        let heights = Height::ALL.into_iter().take_while(|height| *height <= highest);
+        for child in heights.flat_map(|height| node.children.iter().filter(move |child| child.going.height == height)) {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);
             } else {

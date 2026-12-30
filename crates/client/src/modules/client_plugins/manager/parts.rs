@@ -105,7 +105,7 @@ fn beside(words: Words, controls: Vec<Element>) -> Vec<Element> {
 }
 
 pub fn section(title: &str) -> Element {
-    part("plugin-section", &[("title", title)], Vec::new())
+    part("plugin-section", &[("id", &format!("section:{title}")), ("title", title)], Vec::new())
 }
 
 pub fn row(words: Words, controls: Vec<Element>) -> Element {

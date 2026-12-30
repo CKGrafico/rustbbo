@@ -13,6 +13,7 @@ pub struct Icons {
 #[derive(Debug)]
 struct Icon {
     id: String,
+    png: Option<Box<[u8]>>,
     asset: Option<String>,
 }
 
@@ -22,6 +23,9 @@ impl Icons {
     }
 
     pub fn show(&mut self, assets: &mut AssetStore, id: &str, png: Option<&[u8]>) {
+        if self.kept.iter().any(|icon| icon.id == id && icon.png.as_deref() == png) {
+            return;
+        }
         self.forget(assets, id);
         let image = png
             .filter(|png| picture_size(png).is_ok())
@@ -32,7 +36,7 @@ impl Icons {
             assets.keep(&asset, Decoded::Image(image));
             asset
         });
-        self.kept.push(Icon { id: id.into(), asset });
+        self.kept.push(Icon { id: id.into(), png: png.map(Into::into), asset });
     }
 
     pub fn forget(&mut self, assets: &mut AssetStore, id: &str) {

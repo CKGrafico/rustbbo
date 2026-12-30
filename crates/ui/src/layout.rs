@@ -21,6 +21,25 @@ pub struct Highlight {
     pub scroll_v: usize,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Height {
+    #[default]
+    Ground,
+    Above,
+    Top,
+}
+
+impl Height {
+    pub const ALL: [Self; 3] = [Self::Ground, Self::Above, Self::Top];
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Going {
+    pub down: i32,
+    pub hidden: u8,
+    pub height: Height,
+}
+
 #[derive(Debug, Clone)]
 pub struct Node {
     pub kind: Box<str>,
@@ -51,6 +70,7 @@ pub struct Node {
     pub margins: [i32; 4],
     pub worded: Vec<Worded>,
     pub height_with_text: Option<i32>,
+    pub going: Going,
 }
 
 impl Default for Node {
@@ -84,6 +104,7 @@ impl Default for Node {
             margins: [0; 4],
             worded: Vec::new(),
             height_with_text: None,
+            going: Going::default(),
         }
     }
 }
@@ -187,6 +208,7 @@ impl Node {
             margins,
             worded: _,
             height_with_text: _,
+            going,
         } = self;
         (kind, name, rect, params, style, visible, caption, color, alpha).hash(h);
         let entries = vars.iter().fold(0u64, |sum, entry| {
@@ -195,7 +217,7 @@ impl Node {
             sum.wrapping_add(one.finish())
         });
         (vars.len(), entries, tags, dynamic, blend.to_bits(), background, clipping, state).hash(h);
-        (scroll, extent, scrolled, items, selection, width_limits, height_limits, margins).hash(h);
+        (scroll, extent, scrolled, items, selection, width_limits, height_limits, margins, going).hash(h);
         if let Some(range) = highlight {
             (range.selection, range.scroll.to_bits(), range.scroll_v).hash(h);
         }
@@ -287,6 +309,7 @@ impl Node {
             margins,
             worded,
             height_with_text: None,
+            going: Going::default(),
         }
     }
 

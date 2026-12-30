@@ -25,7 +25,7 @@ use ui::layout::Node;
 use ui::skin::Rect;
 use ui::window::Window;
 
-use self::click::Tab;
+use self::click::{Click, Tab};
 use self::gallery::Gallery;
 use self::icons::Icons;
 pub use self::in_bar::InBar;
@@ -342,7 +342,12 @@ impl Manager {
         let Some(view) = &mut self.view else { return };
         view.navigate(navigation);
         if content != self.written {
+            let before = (self.page == Page::Installed).then(|| view.window.places(window::ROWS));
             view.fill(ctx, &content);
+            if let Some(before) = before {
+                let turned = content.turned_since(&self.written).map(|id| Click::Card(id).name());
+                view.window.travel_from(window::ROWS, &before, turned.as_deref());
+            }
             self.written = content;
         }
         if let Some(scroll) = self.scroll.take() {

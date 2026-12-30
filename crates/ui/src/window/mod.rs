@@ -17,6 +17,7 @@ use lift::{Hit, LiftDrag};
 use moving::Moving;
 use rows::RowsDrag;
 use scale::ScaleDrag;
+use travel::Travel;
 
 mod crossfade;
 mod hit;
@@ -27,10 +28,12 @@ mod press;
 mod routes;
 mod rows;
 mod scale;
+mod travel;
 mod tree;
 mod typing;
 
 pub use rows::DRAGS_ROWS;
+pub use travel::Places;
 pub use tree::{Print, Tree};
 
 pub const CLOSE_BUTTON: &str = "header_button_close";
@@ -149,6 +152,7 @@ pub struct Window {
     scratch: Vec<usize>,
     settled: Option<(Print, u64)>,
     worded: Option<(Print, u32)>,
+    travel: Option<Travel>,
 }
 
 fn claim_parts(node: &Node, at: (i32, i32), frame: &mut Frame) {
@@ -197,6 +201,7 @@ impl Window {
             scratch: Vec::new(),
             settled: None,
             worded: None,
+            travel: None,
         }
     }
 
@@ -238,6 +243,7 @@ impl Window {
         self.lift = None;
         self.moving = self.moving.take().filter(Moving::is_of_the_window);
         self.pressed = None;
+        self.travel = None;
     }
 
     pub fn node_mut(&mut self, name: &str) -> Option<&mut Node> {
