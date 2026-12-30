@@ -38,7 +38,7 @@ Change your look, motto, dance, gestures and home room.
 
 Calls: [`Looks.ask_wardrobe`](calls.md#looks), [`Looks.save`](calls.md#looks), [`Me.wear`](calls.md#me), [`Me.change_motto`](calls.md#me), [`Me.dance`](calls.md#me), [`Me.express`](calls.md#me), [`Me.hold_sign`](calls.md#me), [`Me.rest`](calls.md#me), [`Me.change_home_room`](calls.md#me), [`Me.drop_hand_item`](calls.md#me), [`Me.use_effect`](calls.md#me).
 
-Events: [wear](events.md#wear), [wardrobe](events.md#wardrobe).
+Events: [wear](events.md#wear), [wardrobe](events.md#wardrobe), [development_look_saved](events.md#development_look_saved).
 
 ## speak
 
@@ -206,7 +206,7 @@ Events: [web_page](events.md#web_page), [web_reply](events.md#web_reply).
 
 Read and change everything the client and the hotel say to each other, private messages too, and act in your name. It cannot sign in for you, see your account or spend your money.
 
-Calls: [`Packets.send`](calls.md#packets), [`Packets.block`](calls.md#packets), [`Packets.unblock`](calls.md#packets).
+Calls: [`Packets.send`](calls.md#packets), [`Packets.block`](calls.md#packets), [`Packets.unblock`](calls.md#packets), [`Packets.inject`](calls.md#packets).
 
 Events: [packet_in](events.md#packet_in), [packet_out](events.md#packet_out).
 

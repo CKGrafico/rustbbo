@@ -239,7 +239,7 @@ The keyboard.
 
 ## Looks
 
-The clothes and the wardrobe.
+The clothes, the wardrobe and a local development editor.
 
 | Call | What it does | Permission |
 |---|---|---|
@@ -248,6 +248,9 @@ The clothes and the wardrobe.
 | `Looks.ask_wardrobe()` | Asks the hotel for the looks saved in your wardrobe. They arrive later at the event `wardrobe`. | [look](permissions.md#look) |
 | `Looks.save(place: u32, look: &Look)` | Saves a look in a place of your wardrobe, from 1 to 10. | [look](permissions.md#look) |
 | `Looks.open()` | Opens the window to change your look. |  |
+| `Looks.open_development_editor(look: &Look)` | Opens a separate editor with a look, exposing every wearable item without membership checks. |  |
+| `Looks.development_look() -> Option<Look>` | The look currently selected in the development editor, or its last selection after closing. |  |
+| `Looks.development_editor_is_open() -> bool` | Whether the development editor is open. |  |
 
 ## Market
 
@@ -338,6 +341,7 @@ The messages between the client and the hotel. Use it only for what the rest of 
 | `Packets.send(name: Outgoing, body: &[u8])` | Sends a message, already written. `Outgoing::LookTo.send((4, 7))` is easier. | [packets](permissions.md#packets) |
 | `Packets.block(name: PacketName)` | Stops a message while the plugin runs. `Incoming::PromoArticles.block()` does the same. | [packets](permissions.md#packets) |
 | `Packets.unblock(name: PacketName)` | Lets it through again. | [packets](permissions.md#packets) |
+| `Packets.inject(name: Incoming, body: &[u8])` | Delivers a message to client modules as if it had arrived from the hotel, without sending it to the hotel or back through plugin packet interceptors. | [packets](permissions.md#packets) |
 
 ## Pets
 
@@ -360,6 +364,11 @@ The pointer of the mouse.
 | `Pointer.tile() -> Option<Tile>` | The tile under it, when it is over the floor. |  |
 | `Pointer.held() -> Held` | The keys that are held now: Ctrl, Alt and Shift. |  |
 | `Pointer.click_tile(tile: impl Into<Tile>)` | Clicks a tile, like you would. `tile.click()` does the same. | [click](permissions.md#click) |
+| `Pointer.turn_on_walk_behind_users()` | Enables walk-behind clicks on users while keeping them selectable for their infostand. |  |
+| `Pointer.turn_off_walk_behind_users()` | Restores the room's click behaviour for users. |  |
+| `Pointer.user_chooser_wired_click() -> bool` | Whether selecting a user in the User Chooser sends the click-user wired interaction. |  |
+| `Pointer.set_user_chooser_wired_click(is_on: bool)` | Changes whether selecting a user in the User Chooser sends the click-user wired interaction. |  |
+| `Pointer.reset_user_chooser_wired_click()` | Restores the default User Chooser click behaviour. |  |
 
 ## Progress
 
@@ -606,7 +615,7 @@ The wired of the room.
 
 ## Client
 
-The settings of the client. The player keeps theirs, and changing one in its window wins over the plugin.
+Client settings and behaviours. Changes the player makes to settings win over plugin overrides.
 
 | Call | What it does | Permission |
 |---|---|---|

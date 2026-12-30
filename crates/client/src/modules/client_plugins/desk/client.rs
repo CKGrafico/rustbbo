@@ -45,6 +45,8 @@ mod tests {
     fn a_plugin_reaches_every_switch_of_the_settings_but_those_only_the_player_decides() {
         let known: Vec<Switch> = ClientSetting::ALL.iter().filter_map(|&setting| switch_of(setting)).collect();
         let wanted: Vec<Switch> = Switch::ALL.into_iter().filter(|switch| !ONLY_THE_PLAYER.contains(switch)).collect();
-        assert_eq!((known.len(), known), (ClientSetting::ALL.len(), wanted));
+        let separate: Vec<ClientSetting> = ClientSetting::ALL.iter().copied().filter(|&setting| switch_of(setting).is_none()).collect();
+        assert_eq!(known, wanted);
+        assert!(separate.is_empty());
     }
 }

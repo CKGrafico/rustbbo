@@ -130,6 +130,8 @@ pub enum Event {
     WiredStyleChanged,
     WiredEditorReset,
     OpenAvatarEditor,
+    OpenAvatarDevelopmentEditor { figure: String, gender: String },
+    AvatarDevelopmentLookSaved { figure: String, gender: plugins::objects::Gender },
     OpenAvatarEffects,
     OpenOwnProfile,
     EditFurniClothes(crate::modules::game_avatar::editor::clothes::FurniClothes),

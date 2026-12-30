@@ -1,5 +1,5 @@
 choices! {
-    /// Something the player turns on and off in the settings of the client.
+    /// A setting the player can toggle in the client settings, although plugins can also override it.
     ClientSetting {
         /// The pictures wait for the monitor, so that they are not cut when something moves.
         VerticalSync,
@@ -42,7 +42,7 @@ impl ClientSetting {
     }
 }
 
-/// The settings of the client. The player keeps theirs, and changing one in its window wins over the plugin.
+/// Client settings and behaviours. Changes the player makes to settings win over plugin overrides.
 #[plugin_macros::calls(Client)]
 pub trait ClientHost {
     /// Whether a setting is on now. `ClientSetting::FollowAvatar.is_on()` does the same.
