@@ -14,6 +14,7 @@ use super::slot::SlotTouch;
 use super::table::TableLook;
 use crate::color::Color;
 use crate::keys::Shortcut;
+use crate::looks::{Garment, Look, LookPart};
 use crate::room::FurniLook;
 
 /// A picture of a plugin.
@@ -252,6 +253,31 @@ pub enum Kind {
     /// A field that is told when the user presses Enter in it, and goes on being written.
     Submits(#[serde(deserialize_with = "shallow")] Vec<Widget>),
     Code(String),
+    /// An avatar at twice its size, with its shadow.
+    LargeAvatar {
+        figure: String,
+        facing: Direction,
+    },
+    /// The band at the top of a window, which the tabs that come next are joined to.
+    Header {
+        title: String,
+        /// The one of the frame, darker, when there is none.
+        color: Option<Color>,
+        #[serde(deserialize_with = "shallow")]
+        inside: Vec<Widget>,
+    },
+    /// The clothes of a part of a look, to choose one.
+    Garments {
+        part: LookPart,
+        look: Look,
+        height: u32,
+    },
+    /// The colours of what a look wears in a part, one palette for each area that can be coloured.
+    GarmentColors {
+        part: LookPart,
+        look: Look,
+        height: u32,
+    },
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -299,6 +325,7 @@ impl Kind {
             | Self::List { rows: inside, .. }
             | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
+            | Self::Header { inside, .. }
             | Self::Tabs { body: inside, .. }
             | Self::Item { controls: inside, .. }
             | Self::Sortable(inside)
@@ -319,6 +346,7 @@ impl Kind {
             | Self::List { rows: inside, .. }
             | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
+            | Self::Header { inside, .. }
             | Self::Tabs { body: inside, .. }
             | Self::Item { controls: inside, .. }
             | Self::Sortable(inside)
@@ -389,6 +417,8 @@ pub enum Change {
     },
     /// Only for a field that asks for it: Enter, with what is written.
     Submitted(String),
+    /// Only for the clothes and their colours: what the look wears now in that part.
+    Worn(Option<Garment>),
 }
 
 impl Touch {

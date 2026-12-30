@@ -2,11 +2,13 @@ mod accent;
 mod board;
 mod buttons;
 mod canvas;
+mod clothes;
 mod coat;
 mod code;
 mod elements;
 mod embedded;
 mod folding;
+mod header;
 mod items;
 mod letters;
 mod markup;
@@ -661,6 +663,7 @@ impl PluginWindow {
                 self.board.write_fields(ctx, root);
             }
             self.board.paint_slots(root);
+            self.board.watch_clothes(root);
             self.board.place_rows(root, ctx.state.ui.mouse.1);
             self.board.point_at_links(root);
             self.board.paint_quiet_fields(ctx, root);

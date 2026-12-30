@@ -16,6 +16,7 @@ Where a view draws.
 | `column(view: impl FnOnce(&mut Self)) -> Response` | Puts what it draws one below another, to use it inside a row. It can be clicked whole, as a row. |
 | `grid(columns: u32, view: impl FnOnce(&mut Self))` | Puts what it draws in rows of so many equal columns. |
 | `list(height: u32, view: impl FnOnce(&mut Self)) -> Response<'_, about::List>` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
+| `header(title: impl ToString, view: impl FnOnce(&mut Self)) -> Response<'_, about::Header>` | A dark band at the top of the window, from side to side, with a large title and, on its right, what it draws: `ui.header("My wardrobe", \|ui\| { … })`. It has to be the first thing of the window. When its tabs come next they are joined to the band, and one without a title shows only its picture, of up to 40 by 28. |
 | `group(title: impl ToString, view: impl FnOnce(&mut Self))` | A box with a title around what it draws. |
 | `fold(title: impl ToString, view: impl FnOnce(&mut Self))` | A section that is closed until the player clicks its title, for what is seldom needed: `ui.fold("Advanced", \|ui\| …)`. What it has inside only runs while it is open. |
 | `tab_behind(name: impl ToString) -> Response` | A tab of `Panel::Bottom` that is behind the one of `ui.group`, which is the open one: `if ui.tab_behind("Walls").clicked() { … }`. Draw each one in its place, before or after the group. Elsewhere it is a row with its name. |
@@ -26,6 +27,8 @@ Where a view draws.
 | `id(key: impl Hash, view: impl FnOnce(&mut Self) -> R) -> R` | Tells apart the things of a list that can change, by something of each one that does not: `for user in Users.all() { ui.id(user.id, \|ui\| …); }`. It gives back what is drawn last, such as a row to ask `.clicked()`. |
 | `open_tab(title: impl ToString)` | Goes to the tab with this title, among the ones that are drawn after it. |
 | `tab(title: impl ToString, view: impl FnOnce(&mut Self)) -> Tab` | A tab. Those written one after another go together, and only the open one is drawn. When a window has only tabs and they do not fit in one line, they go in a column on the left that stays in its place. |
+| `garments(part: LookPart, look: &mut Look) -> Response<'_, about::Clothes>` | Every garment of a part, as in the editor of the client, to put one on a look: `ui.garments(LookPart::Hat, &mut self.look)`. All of them can be chosen, also those of the club and those that are sold, which have their mark. Only the look you give changes: what your avatar wears stays as it is. |
+| `garment_colors(part: LookPart, look: &mut Look) -> Response<'_, about::Clothes>` | The colours for what a look wears in a part, to change them: `ui.garment_colors(LookPart::Hat, &mut self.look)`. There is one palette for each area that can be coloured, and nothing when it has none. |
 | `text(text: impl ToString) -> Response` | A paragraph. |
 | `code(text: impl ToString)` | Code, or anything whose letters have to be in columns, with letters of the same width in a dark box. Long lines go on below: `ui.code("cargo plugin dev")`. It is never translated. |
 | `title(text: impl ToString)` | The title of a section. |
@@ -76,6 +79,12 @@ Only for `button`:
 | `busy(is_busy: bool) -> Self` | While it is true, it says that it is working and cannot be clicked: `ui.button("Save").busy(self.is_saving)`. |
 | `confirm(text: impl ToString) -> Self` | Asks the user this question first. It only counts as clicked when they say yes. |
 
+Only for `clothes`:
+
+| Method | What it does |
+|---|---|
+| `height(pixels: u32) -> Self` | How tall it is, in pixels. What does not fit is reached with the wheel or its bar. |
+
 Only for `item`:
 
 | Method | What it does |
@@ -99,6 +108,12 @@ Only for `alert`:
 | `clicked() -> bool` | The user has just clicked it. A row or a column that is asked this is one thing: a click on its texts and pictures is one on it, and its buttons, links, fields and switches go on being clicked on their own. |
 | `changed() -> bool` | The user has just changed its value. |
 | `centred() -> Self` | In the middle of its line, for a text, an avatar or another picture. |
+
+Only for `header`:
+
+| Method | What it does |
+|---|---|
+| `color(color: Color) -> Self` | The colour of the band, instead of the one of the frame but darker. |
 
 Only for `text`:
 
@@ -161,6 +176,7 @@ Only for `avatar`:
 |---|---|
 | `facing(to: Direction) -> Self` | Where it looks. |
 | `head() -> Self` | Only the head. |
+| `large() -> Self` | Twice as large and with its shadow, as in the editor of looks. |
 | `face() -> Self` | Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log. |
 
 ## Rich

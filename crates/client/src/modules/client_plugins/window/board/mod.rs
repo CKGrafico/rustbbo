@@ -26,6 +26,7 @@ use self::spin::Spin;
 use super::accent::Accent;
 use super::coat::Coat;
 use super::canvas::{Canvases, Reply, take_drawings};
+use super::clothes::Clothes;
 use super::letters::Ground;
 use super::markup::{BODY, OWNER, ROWS, SCROLL, USUAL_FRAME, scroll_name};
 use super::measures::Measures;
@@ -121,6 +122,7 @@ pub struct Board {
     sorting: Option<Sorting>,
     lines: Lines,
     submits: BTreeSet<u32>,
+    clothes: Clothes,
 }
 
 fn rows_of(items: &Node) -> &[Node] {
@@ -215,6 +217,7 @@ impl Board {
             sorting: None,
             lines: Lines::default(),
             submits: BTreeSet::new(),
+            clothes: Clothes::default(),
         }
     }
 
@@ -257,6 +260,13 @@ impl Board {
                 }
             }
         });
+        let mut clothes = Vec::new();
+        visit(&self.widgets, &mut |widget| {
+            if matches!(widget.kind, Kind::Garments { .. } | Kind::GarmentColors { .. }) {
+                clothes.push(widget);
+            }
+        });
+        self.clothes.show(ctx.state, &clothes);
         self.forget_rows();
         self.right_clicks = right_clicks(&self.widgets);
         self.fields = fields(&self.widgets).iter().map(|field| field.id).collect();
@@ -470,13 +480,14 @@ impl Board {
         if let Some(body) = root.find_mut(BODY) {
             settle(body);
         }
+        self.clothes.fill(root);
     }
 
     pub fn keep_scroll(old: &mut Node, new: &mut Node, widgets: &Board) {
         let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
         let mut from_bottom = Vec::new();
         visit(&widgets.widgets, &mut |widget| match widget.kind {
-            Kind::List { .. } | Kind::Table(_) => names.push(Name::Rows(widget.id).to_string()),
+            Kind::List { .. } | Kind::Table(_) | Kind::Garments { .. } | Kind::GarmentColors { .. } => names.push(Name::Rows(widget.id).to_string()),
             Kind::ListFromBottom { .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
             _ => {}
         });
@@ -587,6 +598,10 @@ impl Board {
 
     pub fn turns_cursor(&mut self) -> bool {
         self.canvases.turns_cursor()
+    }
+
+    pub fn watch_clothes(&mut self, root: &Node) {
+        self.clothes.watch(root);
     }
 
     pub fn point_at_canvases(&self, root: &mut Node) {
@@ -703,7 +718,8 @@ impl Board {
             }
             Name::Option(id, index) => {
                 self.find(id).filter(|widget| widget.is_enabled && !matches!(widget.kind, Kind::Number { .. }))?;
-                Some(Outcome::Touched(Touch { id, change: Change::Picked(index) }))
+                let change = self.clothes.picked(id, index).map_or(Change::Picked(index), Change::Worn);
+                Some(Outcome::Touched(Touch { id, change }))
             }
             Name::Widget(id) => {
                 let part = self.widgets_part(id);
@@ -744,7 +760,7 @@ impl Board {
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }
-            Name::Slide(_) | Name::Picture(_) | Name::TabIcon(..) | Name::Rows(_) | Name::View(_) | Name::Held(_) | Name::Grip(..) | Name::Sorted(..) => None,
+            Name::Slide(_) | Name::Picture(_) | Name::TabIcon(..) | Name::Rows(_) | Name::View(_) | Name::Held(_) | Name::Grip(..) | Name::Sorted(..) | Name::Clothes(_) => None,
         }
     }
 
@@ -765,7 +781,8 @@ impl Board {
         self.pictures.draw(ctx.state, plugin);
         self.canvases.paint(ctx.state, plugin);
         self.lines.paint(&mut ctx.state.text);
-        let pictures = self.pictures.bitmaps().chain(self.canvases.bitmaps()).chain(self.lines.bitmaps());
+        self.clothes.paint(ctx.state);
+        let pictures = self.pictures.bitmaps().chain(self.canvases.bitmaps()).chain(self.lines.bitmaps()).chain(self.clothes.bitmaps());
         Painted { pictures: pictures.collect(), prints: self.canvases.prints().collect() }
     }
 

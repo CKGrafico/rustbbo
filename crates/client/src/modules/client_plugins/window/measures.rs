@@ -4,7 +4,7 @@ use super::accent::Accent;
 use super::coat::Coat;
 use super::letters::Ground;
 use super::markup::{PEN, QUIET_EDGES};
-use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size};
+use super::pictures::{FACE, FURNI_VIEW, ICON, LARGE_AVATAR, avatar_size};
 use super::slot::{SLOT, SLOT_GAP};
 use super::style::{BUTTON_PADDING, GAP, LIST_BAR, ROW_PADDING, WHOLE_PADDING};
 use crate::content::UiContent;
@@ -51,6 +51,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::Link(_)
             | Kind::Image(_)
             | Kind::Avatar { .. }
+            | Kind::LargeAvatar { .. }
             | Kind::Face { .. }
             | Kind::Furni { .. }
             | Kind::FurniView { .. }
@@ -97,6 +98,7 @@ impl Measures<'_> {
             Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Fade(_) | Kind::Key(_) => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
+            Kind::LargeAvatar { .. } => LARGE_AVATAR.0,
             Kind::Face { .. } => FACE.0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,
             Kind::FurniView { .. } => FURNI_VIEW.0,

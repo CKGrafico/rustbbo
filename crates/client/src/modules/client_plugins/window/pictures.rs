@@ -16,7 +16,7 @@ use crate::engine::assets::AssetStore;
 use crate::host::State;
 use crate::imaging::badge_display::badge_url;
 use crate::imaging::furni_image::{FurniImages, FurniLook, IconLook, Posed, Side};
-use crate::imaging::portrait::Faces;
+use crate::imaging::portrait::{Faces, SHADOW, SHADOW_ALPHA, SHADOW_LIBRARY};
 use crate::imaging::product_icon::centred_image;
 use crate::imaging::recolor_palette::recoloured;
 use crate::modules::client_plugins::cover::Cover;
@@ -25,6 +25,9 @@ use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
+pub const LARGE_AVATAR: (i32, i32) = (125, 210);
+const LARGE: f32 = 2.0;
+const FEET_ON_SHADOW: f32 = 5.0;
 pub const FACE: (i32, i32) = (25, 25);
 pub const ICON: i32 = 40;
 pub const BUSY: i32 = 14;
@@ -42,6 +45,7 @@ pub enum Subject<'t> {
     Image(Cow<'t, str>),
     Owner,
     Avatar { figure: Cow<'t, str>, facing: Direction, is_head: bool },
+    LargeAvatar(Cow<'t, str>, Direction),
     Furni(Cow<'t, str>, Option<Color>),
     FurniView(Cow<'t, str>, plugins::room::FurniLook, Side),
     Badge(Cow<'t, str>),
@@ -54,7 +58,7 @@ pub enum Subject<'t> {
     Busy(Weight),
 }
 
-fn client_image(ui: &UiContent, assets: &mut AssetStore, name: &str) -> Option<TexRect> {
+pub fn client_image(ui: &UiContent, assets: &mut AssetStore, name: &str) -> Option<TexRect> {
     let sprite = ui.sprite(name);
     let sheet = sprite.map_or(name, |sprite| &*sprite.sheet);
     let image = assets.image(sheet, || ui.url(sheet))?;
@@ -122,6 +126,24 @@ impl Painter {
                 let size = avatar_size(*is_head);
                 let center = [(size.0 / 2) as f32, (size.1 / 2) as f32];
                 faces.cropped(&mut self.composer, &parse_figure(figure), portrait, center, out);
+            }
+            Subject::LargeAvatar(figure, facing) => {
+                let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+                let portrait = Portrait { scale: Scale::Large, dir: *facing as u8, head_only: false };
+                let middle = [LARGE_AVATAR.0 as f32 / 2.0 / LARGE, LARGE_AVATAR.1 as f32 / 2.0 / LARGE];
+                faces.cropped(&mut self.composer, &parse_figure(figure), portrait, middle, out);
+                let feet = out.iter().map(|quad| quad.origin[1] + quad.axis_y[1]).fold(0.0, f32::max);
+                let body = state.assets.peek(SHADOW_LIBRARY);
+                let shadow = body.and_then(|body| Some((body.sprite(SHADOW)?.0, body.sheet?))).map(|(shadow, _)| {
+                    let at = [middle[0], feet - FEET_ON_SHADOW];
+                    centred_image(shadow, at).tint(0xFF_FF_FF, SHADOW_ALPHA)
+                });
+                out.splice(0..0, shadow);
+                for quad in out.iter_mut() {
+                    let (width, height) = (quad.axis_x[0] * LARGE, quad.axis_y[1] * LARGE);
+                    quad.origin = quad.origin.map(|side| side.round() * LARGE);
+                    *quad = quad.scaled(width, height);
+                }
             }
             Subject::Furni(name, paint) => {
                 let values = paint.map(painted);
@@ -205,6 +227,7 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
     Some(match kind {
         Kind::Image(image) => Subject::Image(image.file().to_owned().into()),
         Kind::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.clone().into(), facing: *facing, is_head: *is_head },
+        Kind::LargeAvatar { figure, facing } => Subject::LargeAvatar(figure.clone().into(), *facing),
         Kind::Face { figure } => Subject::Face(figure.clone().into()),
         Kind::Furni { name } => Subject::Furni(name.clone().into(), None),
         Kind::FurniView { name, look } => Subject::FurniView(name.clone().into(), *look, Side::Full),

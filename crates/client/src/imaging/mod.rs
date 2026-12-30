@@ -3,6 +3,7 @@ pub mod effect_library;
 pub mod badge_display;
 pub mod badge_slots;
 pub mod canvas;
+pub mod clothes;
 pub mod figure_container;
 pub mod furni_image;
 pub mod group_badge;

@@ -7,6 +7,7 @@ const MOST_WIDGETS: usize = 1_500;
 const MOST_VIEWS: usize = 20;
 const MOST_COLUMNS: usize = 12;
 const MOST_CELLS: usize = 3_000;
+const MOST_CLOTHES: usize = 12;
 const MOST_OPTIONS: usize = 300;
 const MOST_OPTIONS_TOGETHER: usize = 6_000;
 const LONGEST_TEXT: usize = 10_000;
@@ -22,6 +23,7 @@ struct Room {
     options: usize,
     letters: usize,
     cells: usize,
+    clothes: usize,
 }
 
 fn finite(number: &mut f64) {
@@ -31,12 +33,12 @@ fn finite(number: &mut f64) {
 }
 
 pub fn tidy(widgets: &mut Vec<Widget>) {
-    trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS, cells: MOST_CELLS });
+    trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS, cells: MOST_CELLS, clothes: MOST_CLOTHES });
 }
 
 pub fn touch_pictures(widgets: &mut [Widget]) {
     for widget in widgets {
-        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
+        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::LargeAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
         if let Some(inside) = widget.kind.inside_mut() {
             touch_pictures(inside);
         }
@@ -114,7 +116,7 @@ impl Room {
             | Kind::Progress { label, .. } => {
                 self.text(label)
             }
-            Kind::Group { title, .. } | Kind::Fold { title, .. } => self.text(title),
+            Kind::Group { title, .. } | Kind::Header { title, .. } | Kind::Fold { title, .. } => self.text(title),
             Kind::Item { look, .. } => [&mut look.title, &mut look.detail].into_iter().for_each(|text| self.text(text)),
             Kind::Noted { look, .. } => self.text(&mut look.text),
             Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.text(text)),
@@ -124,7 +126,13 @@ impl Room {
                 self.options -= pieces.len();
                 pieces.iter_mut().for_each(|piece| self.text(&mut piece.text));
             }
-            Kind::Avatar { figure, .. } | Kind::Face { figure } => self.text(figure),
+            Kind::Avatar { figure, .. } | Kind::LargeAvatar { figure, .. } | Kind::Face { figure } => self.text(figure),
+            Kind::Garments { .. } | Kind::GarmentColors { .. } if self.clothes == 0 => *kind = Kind::Separator,
+            Kind::Garments { look, height, .. } | Kind::GarmentColors { look, height, .. } => {
+                self.clothes -= 1;
+                *height = (*height).min(TALLEST);
+                self.text(&mut look.figure);
+            }
             Kind::Furni { name } | Kind::FurniView { name, .. } => self.text(name),
             Kind::Badge { code } => self.text(code),
             Kind::Canvas(look) => (look.width, look.height) = (look.width.clamp(1, LONGEST_CANVAS), look.height.clamp(1, LONGEST_CANVAS)),

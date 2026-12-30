@@ -112,6 +112,7 @@ A window of the plugin that is open. Its things are named by what the user reads
 | `right_click_slot(number: u32) -> &mut Self` | Clicks a slot with the right button, by its number. |
 | `right_click(text: &str) -> &mut Self` | Clicks with the right button where this is read, for what asks `ui.right_clicked()`. |
 | `move_row(text: &str, to: u32) -> &mut Self` | Drags the row of a `ui.sortable` where this is read to another place, where the first one is 0. |
+| `wear(garment: Garment) -> &mut Self` | Puts a garment on in `ui.garments(…)`, or changes its colours in `ui.garment_colors(…)`. |
 | `press(shortcut: impl Into<Shortcut>) -> &mut Self` | Presses a key with the pointer over the window, for what asks `ui.key(…)`. |
 | `drop_on_slot(number: u32, what: Carried) -> &mut Self` | Leaves something on a slot, as if it went with the pointer. |
 | `move_slot(from: u32, to: u32) -> &mut Self` | Drags a slot to another one, by their numbers. |

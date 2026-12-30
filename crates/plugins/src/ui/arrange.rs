@@ -32,6 +32,15 @@ impl Ui<'_> {
         self.put(id, Kind::List { height, rows }, change.is_some())
     }
 
+    /// A dark band at the top of the window, from side to side, with a large title and, on its right, what it draws:
+    /// `ui.header("My wardrobe", |ui| { … })`. It has to be the first thing of the window. When its tabs come next they are joined to
+    /// the band, and one without a title shows only its picture, of up to 40 by 28.
+    pub fn header(&mut self, title: impl ToString, view: impl FnOnce(&mut Self)) -> Response<'_, about::Header> {
+        let id = self.scope.next();
+        let inside = self.inside(view);
+        self.put(id, Kind::Header { title: title.to_string(), color: None, inside }, false)
+    }
+
     /// A box with a title around what it draws.
     pub fn group(&mut self, title: impl ToString, view: impl FnOnce(&mut Self)) {
         self.hold(view, |inside| Kind::Group { title: title.to_string(), inside });

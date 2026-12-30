@@ -135,6 +135,50 @@ impl Closet {
 }
 ```
 
+## Try clothes on
+
+A fitting room: every garment and every colour, also those of the club and those that are sold. `look` is only a copy, so your avatar
+stays as it is until you do something with it, such as `Me.wear(&self.look)` or `Looks.save(1, &self.look)`, which need the permission
+`look`.
+
+```rust
+#[plugin]
+struct FittingRoom {
+    #[skip]
+    look: Look,
+}
+
+const PAGES: [(&str, LookPart); 4] =
+    [("Hair", LookPart::Hair), ("Hats", LookPart::Hat), ("Shirts", LookPart::Shirt), ("Trousers", LookPart::Trousers)];
+
+#[actions]
+impl FittingRoom {
+    /// Opens the fitting room.
+    #[window("Fitting room", width = 500)]
+    #[command("try")]
+    fn room(&mut self, ui: &mut Ui) {
+        ui.header("Try it on", |ui| {
+            if ui.button("My clothes").clicked()
+                && let Some(me) = Me.user()
+            {
+                self.look = me.look;
+            }
+        });
+        for (title, part) in PAGES {
+            ui.tab(title, |ui| {
+                ui.row(|ui| {
+                    ui.column(|ui| {
+                        ui.garments(part, &mut self.look);
+                        ui.garment_colors(part, &mut self.look);
+                    });
+                    ui.avatar(&self.look).large();
+                });
+            });
+        }
+    }
+}
+```
+
 ## Ring when they say a word
 
 ```rust

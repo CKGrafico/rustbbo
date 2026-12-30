@@ -3,69 +3,28 @@ use std::hash::{Hash, Hasher};
 use ahash::{AHashMap, AHasher};
 use assets::gamedata::Gamedata;
 use avatar::compose::{Composer, EffectPose, Gesture, Placed, Portrait, Pose, Posture, Scale};
-use avatar::figure::{FigureEntry, FigureMap, FigurePart, LibraryId, SetGender, parse_figure};
-use avatar::kind;
+use avatar::figure::{FigureEntry, SetGender, parse_figure};
 use avatar::kind::PartKind;
 use render::{Blend, ComposeKind, DrawList, Filter, Quad, TexRect};
 
 use crate::content::{AvatarContent, UiContent};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
-use crate::imaging::portrait::StoreSource;
+use crate::imaging::clothes::{Absence, DOWNLOAD_ICON, Drawn, Garment, bounds, draw_garment};
+use crate::imaging::portrait::{SHADOW, SHADOW_ALPHA, SHADOW_LIBRARY, StoreSource};
 use crate::imaging::effect_library::EffectLibrary;
 use crate::modules::game_avatar::actions::UnitActions;
 use crate::modules::game_avatar::render::{over_tint, tint_matrix};
 
-pub const DOWNLOAD_ICON: &str = "avatar_editor_avatar_editor_download_icon";
 pub const REMOVE_ICON: &str = "avatar_editor_generic_remove_selection";
 pub const GET_MORE_ICON: &str = "camera_zoom_in";
 const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
-const THUMB_DIRECTIONS: [u8; 6] = [2, 6, 0, 4, 3, 1];
 const FACE_DIRECTION: u8 = 2;
 const SMILE: i32 = 1;
 const DISABLED_ALPHA: f32 = 0.2;
-const SHADOW_LIBRARY: &str = "hh_human_body";
-const SHADOW: &str = "h_std_sd_1_0_0";
 const SHADOW_OFFSET: (i32, i32) = (-17, -7);
-const SHADOW_ALPHA: u8 = 50;
 pub const PREVIEW_ZOOM: i32 = 2;
 const PREVIEW_OFFSET: (i32, i32) = (-65, -30);
-const DRAW_ORDER: [PartKind; 33] = [
-    kind!("mcu"),
-    kind!("li"),
-    kind!("lh"),
-    kind!("ls"),
-    kind!("lc"),
-    kind!("mcl"),
-    kind!("ptl"),
-    kind!("bd"),
-    kind!("sh"),
-    kind!("lg"),
-    kind!("ch"),
-    kind!("ca"),
-    kind!("cc"),
-    kind!("cp"),
-    kind!("mc"),
-    kind!("pt"),
-    kind!("wa"),
-    kind!("rh"),
-    kind!("rs"),
-    kind!("rc"),
-    kind!("mcr"),
-    kind!("ptr"),
-    kind!("hd"),
-    kind!("fc"),
-    kind!("ey"),
-    kind!("hr"),
-    kind!("hrb"),
-    kind!("fa"),
-    kind!("ea"),
-    kind!("ha"),
-    kind!("he"),
-    kind!("ri"),
-    kind!("mco"),
-];
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Source {
     Part { kind: PartKind, set: u32, colors: Vec<Option<u32>>, use_colors: bool, disabled: bool },
@@ -92,28 +51,6 @@ enum EffectLayer {
 enum Dep {
     Library(TexRect),
     Image(TexRect),
-}
-
-struct PartAsset {
-    tex: TexRect,
-    rect: [i32; 4],
-    flip: bool,
-    library: Box<str>,
-    sheet: TexRect,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Thumb {
-    Loading,
-    Missing,
-    Drawn,
-}
-
-struct PartRequest<'a> {
-    kind: PartKind,
-    set: u32,
-    colors: &'a [Option<u32>],
-    use_colors: bool,
 }
 
 struct Composite {
@@ -178,31 +115,8 @@ fn hash_of(source: &Source, size: Size) -> u64 {
     h.finish()
 }
 
-fn set_libraries(map: &FigureMap, parts: &[FigurePart]) -> Vec<LibraryId> {
-    let mut libraries = Vec::new();
-    for library in parts.iter().flat_map(|part| map.libraries(part.kind, part.id)) {
-        if !libraries.contains(&library) {
-            libraries.push(library);
-        }
-    }
-    libraries
-}
-
 fn alpha(disabled: bool) -> u8 {
     if disabled { (DISABLED_ALPHA * 255.0).round() as u8 } else { u8::MAX }
-}
-
-fn bounds(rects: impl Iterator<Item = [i32; 4]>) -> Option<[i32; 4]> {
-    rects.filter(|r| r[2] > 0 && r[3] > 0).fold(None, |acc: Option<[i32; 4]>, r| {
-        Some(match acc {
-            None => r,
-            Some(a) => {
-                let (x0, y0) = (a[0].min(r[0]), a[1].min(r[1]));
-                let (x1, y1) = ((a[0] + a[2]).max(r[0] + r[2]), (a[1] + a[3]).max(r[1] + r[3]));
-                [x0, y0, x1 - x0, y1 - y0]
-            }
-        })
-    })
 }
 
 fn centered(size: Size, w: i32, h: i32) -> (i32, i32) {
@@ -278,12 +192,17 @@ impl Images {
         match source {
             Source::Icon { asset, disabled } => Self::icon(paint, asset, size, alpha(*disabled), &mut entry),
             Source::Part { kind, set, colors, use_colors, disabled } => {
-                let request = PartRequest { kind: *kind, set: *set, colors, use_colors: *use_colors };
-                let outcome = self.part(paint, &request, size, alpha(*disabled), &mut entry);
-                if outcome != Thumb::Drawn {
-                    entry = Self::empty(key);
-                    Self::icon(paint, DOWNLOAD_ICON, size, alpha(*disabled), &mut entry);
-                    entry.ready &= outcome == Thumb::Missing;
+                let garment = Garment { kind: *kind, set: *set, colors: use_colors.then_some(colors) };
+                match draw_garment(paint.avatar, paint.gamedata, paint.assets, garment) {
+                    Ok(Drawn { quads, size: area, sheets }) => {
+                        entry.deps.extend(sheets.into_iter().map(|(library, sheet)| (library, Dep::Library(sheet))));
+                        self.finish(&mut entry, quads, centered(size, area.0, area.1), area, alpha(*disabled), size);
+                        entry.ready = true;
+                    }
+                    Err(absence) => {
+                        Self::icon(paint, DOWNLOAD_ICON, size, alpha(*disabled), &mut entry);
+                        entry.ready &= absence == Absence::Missing;
+                    }
                 }
             }
             Source::Face { figure, disabled } => {
@@ -308,93 +227,6 @@ impl Images {
         entry.out.push(Quad::sprite(tex, x as f32, y as f32, false).tint(0xFFFFFF, alpha));
         entry.deps.push((asset.into(), Dep::Image(tex)));
         entry.ready = true;
-    }
-
-    fn asset(paint: &mut Paint, part: &FigurePart, libraries: &[LibraryId], direction: u8) -> Option<PartAsset> {
-        let map = &paint.avatar.map;
-        let name = format!("h_std_{}_{}_{}_0", part.kind, part.id, direction);
-        for &lib in libraries {
-            let library = map.name(lib);
-            let Some(loaded) = paint.assets.peek(library) else { continue };
-            let (Some(frame), Some(sheet)) = (loaded.library.asset(&name), loaded.sheet) else { continue };
-            let Some(tex) = sheet.sub(frame.x, frame.y, frame.w, frame.h) else { continue };
-            let (left, top) = frame.draw_offset();
-            return Some(PartAsset {
-                tex,
-                rect: [left, top, frame.w as i32, frame.h as i32],
-                flip: frame.flip_h,
-                library: library.into(),
-                sheet,
-            });
-        }
-        None
-    }
-
-    fn request_libraries(paint: &mut Paint, parts: &[FigurePart]) -> bool {
-        let (map, gamedata) = (&paint.avatar.map, paint.gamedata);
-        let mut ready = true;
-        for part in parts {
-            for lib in map.libraries(part.kind, part.id) {
-                let (name, rev) = (map.name(lib), map.revision(lib));
-                if paint.assets.library(name, || gamedata.figure_url(name, rev)).is_none() && !paint.assets.is_failed(name) {
-                    ready = false;
-                }
-            }
-        }
-        ready
-    }
-
-    fn part(&mut self, paint: &mut Paint, request: &PartRequest, size: Size, alpha: u8, entry: &mut Entry) -> Thumb {
-        let Some((_, figure_set)) = paint.avatar.figure.set(request.kind, request.set) else { return Thumb::Missing };
-        let parts = figure_set.parts.clone();
-        if parts.is_empty() {
-            return Thumb::Missing;
-        }
-        if !Self::request_libraries(paint, &parts) {
-            return Thumb::Loading;
-        }
-        let libraries = set_libraries(&paint.avatar.map, &parts);
-        let mut direction = None;
-        let mut rects = Vec::with_capacity(parts.len());
-        for part in &parts {
-            let found = match direction {
-                Some(d) => Self::asset(paint, part, &libraries, d),
-                None => THUMB_DIRECTIONS.iter().find_map(|&d| Self::asset(paint, part, &libraries, d).map(|a| (d, a))).map(|(d, a)| {
-                    direction = Some(d);
-                    a
-                }),
-            };
-            if let Some(asset) = found {
-                rects.push(asset.rect);
-            }
-        }
-        let Some(area) = bounds(rects.into_iter()) else { return Thumb::Missing };
-        let mut sorted = parts;
-        sorted.sort_by_key(|p| (DRAW_ORDER.iter().position(|k| *k == p.kind).map_or(-1, |i| i as i32), p.index));
-        let mut direction = None;
-        let mut quads = Vec::new();
-        for part in &sorted {
-            let found = match direction {
-                Some(d) => Self::asset(paint, part, &libraries, d),
-                None => THUMB_DIRECTIONS.iter().find_map(|&d| Self::asset(paint, part, &libraries, d).map(|a| (d, a))).map(|(d, a)| {
-                    direction = Some(d);
-                    a
-                }),
-            };
-            let Some(asset) = found else { continue };
-            let tint = if request.use_colors && part.color_index > 0 {
-                request.colors.get(part.color_index as usize - 1).copied().flatten().unwrap_or(0xFFFFFF)
-            } else {
-                0xFFFFFF
-            };
-            let (x, y) = ((asset.rect[0] - area[0]) as f32, (asset.rect[1] - area[1]) as f32);
-            quads.push(Quad::sprite(asset.tex, x, y, asset.flip).tint(tint, u8::MAX));
-            entry.deps.push((asset.library, Dep::Library(asset.sheet)));
-        }
-        let (x, y) = centered(size, area[2], area[3]);
-        self.finish(entry, quads, (x, y), (area[2], area[3]), alpha, size);
-        entry.ready = true;
-        Thumb::Drawn
     }
 
     fn finish(&mut self, entry: &mut Entry, quads: Vec<Quad>, at: (i32, i32), area: (i32, i32), alpha: u8, size: Size) {
@@ -586,21 +418,6 @@ mod tests {
         assert!(smiles(1, 0.0) && smiles(1, 3000.0));
         assert!(!smiles(1, 3001.0));
         assert!(smiles(2, 3100.0) && !smiles(2, 6101.0));
-    }
-
-    #[test]
-    fn the_back_of_a_hair_is_looked_for_where_its_front_is() {
-        let map = FigureMap::parse(r#"<map><lib id="hair" revision="1"><part id="5" type="hr"/><part id="6" type="hr"/></lib></map>"#).unwrap();
-        let part = |kind, id| FigurePart { kind, id, color_index: 0, index: 0 };
-        let parts = [part(kind!("hrb"), 5), part(kind!("hr"), 5), part(kind!("hr"), 6)];
-        assert_eq!(set_libraries(&map, &parts), [map.find("hair").unwrap()]);
-        assert!(set_libraries(&map, &parts[..1]).is_empty());
-    }
-
-    #[test]
-    fn bounds_skip_empty_rectangles() {
-        assert_eq!(bounds([[0, 0, 0, 0], [-3, -4, 10, 10], [2, 2, 10, 2]].into_iter()), Some([-3, -4, 15, 10]));
-        assert_eq!(bounds([[1, 1, 0, 5]].into_iter()), None);
     }
 
     #[test]

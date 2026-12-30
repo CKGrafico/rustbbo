@@ -2,6 +2,7 @@
 
 use crate::color::Color;
 use crate::keys::Shortcut;
+use crate::looks::LookPart;
 use crate::ui::{CanvasLook, Kind, Part, PartValue, Shape, SlotLook, TableLook, Widget};
 
 /// What can be done with something of a window.
@@ -103,7 +104,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
             return Some(Thing { hint, ..thing(widget.id, widget.is_enabled, Use::Canvas { look: look.clone() }) });
         }
         Kind::Furni { name } | Kind::FurniView { name, .. } => (name, click()),
-        Kind::Avatar { figure, .. } | Kind::Face { figure } => (figure, click()),
+        Kind::Avatar { figure, .. } | Kind::LargeAvatar { figure, .. } | Kind::Face { figure } => (figure, click()),
         Kind::Image(image) => {
             let label = image.file().to_owned();
             return Some(Thing { what: "picture", label, ..thing(widget.id, widget.is_enabled, click()) });
@@ -131,7 +132,7 @@ fn what(kind: &Kind) -> Option<&'static str> {
         Kind::Link(_) => "link",
         Kind::Badge { .. } => "badge",
         Kind::Furni { .. } | Kind::FurniView { .. } => "furni",
-        Kind::Avatar { .. } | Kind::Face { .. } => "avatar",
+        Kind::Avatar { .. } | Kind::LargeAvatar { .. } | Kind::Face { .. } => "avatar",
         _ => return None,
     })
 }
@@ -205,6 +206,16 @@ pub fn row_to_move(widgets: &[Widget], text: &str) -> Option<(u32, u32, u32)> {
 /// Whether a field is told when the user presses Enter in it.
 pub fn takes_enter(widgets: &[Widget], id: u32) -> bool {
     widgets.iter().any(|widget| (widget.id == id && matches!(widget.kind, Kind::Submits(_))) || takes_enter(widget.kind.inside(), id))
+}
+
+/// The clothes of a part, or their colours, when they can be used.
+pub fn clothes_of(widgets: &[Widget], part: LookPart) -> Option<u32> {
+    widgets.iter().find_map(|widget| match &widget.kind {
+        Kind::Garments { part: known, .. } | Kind::GarmentColors { part: known, .. } if *known == part && widget.is_enabled => {
+            Some(widget.id)
+        }
+        kind => clothes_of(kind.inside(), part),
+    })
 }
 
 /// What a key of the window touches, when it can be used.
@@ -281,7 +292,7 @@ impl Shown {
                 }
             }
             match &widget.kind {
-                Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Code(text) | Kind::Group { title: text, .. } => self.text(text, row),
+                Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Code(text) | Kind::Group { title: text, .. } | Kind::Header { title: text, .. } => self.text(text, row),
                 Kind::Canvas(look) => {
                     for figure in &look.figures() {
                         if let Shape::Text { text, .. } = &figure.shape {

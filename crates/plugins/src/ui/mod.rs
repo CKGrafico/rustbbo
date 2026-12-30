@@ -4,6 +4,7 @@ mod arrange;
 mod button;
 mod canvas;
 mod choice;
+mod clothes;
 mod controls;
 mod icon;
 mod item;

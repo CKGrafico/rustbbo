@@ -14,6 +14,9 @@ use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
 
 pub const ICON_SIZE: i32 = 50;
+pub const SHADOW_LIBRARY: &str = "hh_human_body";
+pub const SHADOW: &str = "h_std_sd_1_0_0";
+pub const SHADOW_ALPHA: u8 = 50;
 const CIRCLE_RADIUS: f32 = 20.0;
 const NOTICE_RADIUS: f32 = 22.0;
 

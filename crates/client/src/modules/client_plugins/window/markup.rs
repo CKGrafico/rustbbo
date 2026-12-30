@@ -8,13 +8,13 @@ use super::elements::{element, name_of, named, section, shape, sized, style, wid
 use super::letters::{Ground, darken};
 use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, SWITCH_WIDTH, is_flexible};
 use super::names::Name;
-use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size};
+use super::pictures::{FACE, FURNI_VIEW, ICON, LARGE_AVATAR, avatar_size};
 use super::shares::{Asked, columns as columns_of, shares};
 use super::slot::{SLOT, SLOT_GAP};
 use super::style::{
     BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, LIST_BAR, ROW_PADDING, STYLE, WHOLE_PADDING,
 };
-use super::tabs::Tabs;
+use super::header::{TOP_GAP, first_tabs, only_tabs, open_tab, split};
 use crate::widgets::slider;
 
 pub const FRAME: &str = "plugin_window";
@@ -347,6 +347,7 @@ impl Measures<'_> {
                 self.picture(widget, (size.0.min(width), size.1), width)
             }
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
+            Kind::LargeAvatar { .. } => self.picture(widget, LARGE_AVATAR, width),
             Kind::Face { .. } => self.picture(widget, FACE, width),
             Kind::FurniView { .. } => self.picture(widget, FURNI_VIEW, width),
             Kind::Slot(look) => self.slot(id, look),
@@ -363,6 +364,10 @@ impl Measures<'_> {
                 let inside = self.all(rows, width - LIST_BAR);
                 self.list(Name::Rows(id).to_string(), (width, *height as i32), inside)
             }
+            Kind::Header { title, inside, .. } => {
+                let title = (!title.is_empty()).then(|| section(title));
+                element("div", "tight").holding(title.into_iter().chain(self.all(inside, width)))
+            }
             Kind::Group { title, inside } => {
                 let inside = element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING));
                 let title = (!title.is_empty()).then(|| section(title));
@@ -371,6 +376,7 @@ impl Measures<'_> {
             Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
             Kind::Rich(pieces) => self.rich(widget, pieces, width),
             Kind::Code(text) => self.code(id, text, width),
+            Kind::Garments { height, .. } | Kind::GarmentColors { height, .. } => self.clothes(id, (width, *height as i32)),
             Kind::Submits(inside) => element("div", "tight").holding(self.all(inside, width)),
             Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
@@ -446,12 +452,22 @@ impl Measures<'_> {
     }
 
     fn framed(&mut self, (title, color): (&str, u32), (width, height): (i32, Option<i32>), widgets: &[Widget], mark: Vec<Element>) -> Vec<Element> {
+        let mut own = String::from(STYLE);
         let frame = element("ui-window", "skin-3").with("id", FRAME).with("theme", "classic").with("title", title).with("draggable", "");
         let room = width - FRAME_PADDING;
-        let inside = match (widgets, height) {
-            ([Widget { id, kind: Kind::Tabs { heads, chosen, body }, .. }], _) => {
-                self.tabbed(widgets, &Tabs { id: *id, heads, chosen: *chosen, body }, room, height)
-            }
+        if let (Some(header), below) = split(widgets) {
+            let (tabs, after) = first_tabs(below).map_or((None, below), |(tabs, after)| (Some(tabs), after));
+            let taken = header.height(tabs.is_some());
+            let height = height.map(|height| (height - taken).max(LEAST_LIST));
+            let inside = self.under_header((tabs.as_ref().map_or(&[], |tabs| tabs.body), after), (room, height), scroll_name(widgets));
+            let band = self.header(&header, tabs.as_ref(), width);
+            let space = element("div", "").with("style", format!("height: {}px", taken - TOP_GAP));
+            let main = element("main", "room").with("id", BODY).holding(std::iter::once(space).chain(inside));
+            let _ = write!(own, "#{FRAME} {{ width: {width}px; --color: #{color:06x}ff; }}");
+            return vec![frame.holding([main, band].into_iter().chain(mark)), style(&own)];
+        }
+        let inside = match (only_tabs(widgets), height) {
+            (Some(tabs), _) => self.tabbed(widgets, &tabs, room, height),
             (_, Some(height)) => {
                 let inside = self.all(widgets, room - LIST_BAR);
                 vec![self.list(scroll_name(widgets), (room, height), inside)]
@@ -459,15 +475,11 @@ impl Measures<'_> {
             (_, None) => self.all(widgets, room),
         };
         let frame = frame.holding([element("main", "room").with("id", BODY).holding(inside)].into_iter().chain(mark));
-        let mut own = String::from(STYLE);
         let _ = write!(own, "#{FRAME} {{ width: {width}px; --color: #{color:06x}ff; }}");
         vec![frame, style(&own)]
     }
 }
 
 pub fn scroll_name(widgets: &[Widget]) -> String {
-    match widgets {
-        [Widget { kind: Kind::Tabs { chosen, .. }, .. }] => format!("{SCROLL}_{chosen}"),
-        _ => SCROLL.to_owned(),
-    }
+    open_tab(widgets).map_or_else(|| SCROLL.to_owned(), |open| format!("{SCROLL}_{open}"))
 }

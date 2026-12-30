@@ -1,10 +1,11 @@
 use std::panic::Location;
 
-use super::shown::{Shown, Thing, Use, key_of, right_click_on, row_to_move, takes_enter};
+use super::shown::{Shown, Thing, Use, clothes_of, key_of, right_click_on, row_to_move, takes_enter};
 use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
 use crate::keys::Shortcut;
+use crate::looks::Garment;
 use crate::program::Program;
 use crate::belongings::Carried;
 use crate::room::Held;
@@ -206,6 +207,17 @@ impl<'c, P: Program> Window<'c, P> {
         };
         assert!(to < count, "there are {count} rows and the first one is 0: \"{text}\" cannot be moved to {to}");
         self.touch(id, Change::Moved { from, to });
+        self
+    }
+
+    /// Puts a garment on in `ui.garments(…)`, or changes its colours in `ui.garment_colors(…)`.
+    #[track_caller]
+    pub fn wear(&mut self, garment: Garment) -> &mut Self {
+        let given = self.given();
+        let Some(id) = clothes_of(&self.client.view(self.action, given, None), garment.part) else {
+            panic!("the window has no clothes for {:?}. {}", garment.part, self.whole_story());
+        };
+        self.touch(id, Change::Worn(Some(garment)));
         self
     }
 

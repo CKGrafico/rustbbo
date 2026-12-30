@@ -97,6 +97,7 @@ impl Goals {
 | `ui.text("…")` | a paragraph. `.bold()`, `.small()`, `.centred()`, `.color(…)` |
 | `ui.code("…")` | code, with letters of the same width in a dark box |
 | `ui.title("…")`, `ui.separator()`, `ui.space(8)` | to separate things |
+| `ui.header("…", \|ui\| …)` | a dark band at the top of the window with a large title and, on its right, what you draw. The tabs that come next are joined to it, and one without a title shows only its picture. `.color(…)` |
 | `ui.frame(Color::BLUE)` | paints the frame of your window. In `Panel::Bottom` it paints the whole bar, with its tabs, its buttons and its menus, and what is written is dark when the colour is light |
 | `ui.accent(Color::of(0xC13270))` | gives the window a colour of its own: its frame, its open tab, its titles, its links and its main button |
 | `ui.fade_on_change(&self.page)` | when the value changes, the window passes from how it was to how it is now with a short fade |
@@ -118,7 +119,9 @@ impl Goals {
 | `ui.table(&list, \|table\| …)` | a table, put in order by the title of any column: see [Tables](#tables) |
 | `ui.fold("…", \|ui\| …)` | a section that opens when its title is clicked |
 | `ui.image(image!("icon.png"))` | a picture of yours |
-| `ui.avatar(&look)` | an avatar. `.head()`, `.facing(Direction::South)` |
+| `ui.avatar(&look)` | an avatar. `.head()`, `.large()`, `.facing(Direction::South)` |
+| `ui.garments(LookPart::Hat, &mut look)` | every garment of a part, as in the editor of the client, to put one on a look. `.height(200)`. See [Try clothes on](recipes.md#try-clothes-on) |
+| `ui.garment_colors(LookPart::Hat, &mut look)` | the colours of what the look wears in that part |
 | `ui.furni_icon("…")`, `ui.badge("…")` | by their code |
 | `ui.furni_view("…", look)` | a furni as it is in the room, turned, with a state and painted as its `FurniLook` says |
 | `ui.slot(1)` | a square for one thing, which can be clicked, dragged to another and receive what goes with the pointer: `.furni("…")`, `.color(…)`, `.furni_view("…", look)`, `.image(…)`, `.badge("…")`, `.head(&look)`, `.label("1")`, `.count(3)`, `.active(true)`. It answers `touched()` |

@@ -19,6 +19,8 @@ pub mod about {
     pub struct Item;
     pub struct Alert;
     pub struct Rich;
+    pub struct Clothes;
+    pub struct Header;
 
     /// What can be in the middle of its line.
     pub trait Centred {}
@@ -97,7 +99,7 @@ impl<'u, About> Response<'u, About> {
     pub fn clicked(self) -> bool {
         let is_picture = matches!(
             self.widget.kind,
-            Kind::Image(_) | Kind::Avatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
+            Kind::Image(_) | Kind::Avatar { .. } | Kind::LargeAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
         );
         self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Item { .. });
         self.is_touched
@@ -113,6 +115,16 @@ impl<About: about::Centred> Response<'_, About> {
     /// In the middle of its line, for a text, an avatar or another picture.
     pub fn centred(self) -> Self {
         self.widget.is_centred = true;
+        self
+    }
+}
+
+impl Response<'_, about::Header> {
+    /// The colour of the band, instead of the one of the frame but darker.
+    pub fn color(self, color: Color) -> Self {
+        if let Kind::Header { color: chosen, .. } = &mut self.widget.kind {
+            *chosen = Some(color);
+        }
         self
     }
 }
@@ -266,7 +278,7 @@ impl Response<'_, about::List> {
 impl Response<'_, about::Avatar> {
     /// Where it looks.
     pub fn facing(self, to: Direction) -> Self {
-        if let Kind::Avatar { facing, .. } = &mut self.widget.kind {
+        if let Kind::Avatar { facing, .. } | Kind::LargeAvatar { facing, .. } = &mut self.widget.kind {
             *facing = to;
         }
         self
@@ -276,6 +288,14 @@ impl Response<'_, about::Avatar> {
     pub fn head(self) -> Self {
         if let Kind::Avatar { is_head, .. } = &mut self.widget.kind {
             *is_head = true;
+        }
+        self
+    }
+
+    /// Twice as large and with its shadow, as in the editor of looks.
+    pub fn large(self) -> Self {
+        if let Kind::Avatar { figure, facing, .. } = &mut self.widget.kind {
+            self.widget.kind = Kind::LargeAvatar { figure: std::mem::take(figure), facing: *facing };
         }
         self
     }

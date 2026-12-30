@@ -947,6 +947,14 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: selecting a user sends `WiredClickUser`; it has no separate control for the User Chooser.
 - **Code**: `Pointer`, `game_wired::environment`.
 
+### A plugin has the clothes of the editor in its windows
+
+- **Here**: `ui.garments` and `ui.garment_colors` show every garment and colour of a part as the editor of looks draws them, also
+  what is of the club or is sold, with its mark. They change a copy of a look, never the avatar. `ui.header` is the band of that
+  window. The editor of the client is as in the reference.
+- **Reference**: it has no plugins.
+- **Code**: `imaging::clothes`, `client_plugins::window::{clothes, header}`.
+
 ### A plugin delivers a message as if it came from the hotel
 
 - **Here**: `Incoming::….inject(…)` gives a message to the client without telling the hotel nor the other plugins. When it opens a

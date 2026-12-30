@@ -5,6 +5,7 @@ use super::letters::Ground;
 
 const FACE: u32 = 0x41_8D_B0;
 const EDGE: u32 = 0x23_50_61;
+const BAND: u32 = 0x10_3E_51;
 const PALE: u32 = 0xC3_D8_DF;
 const PALEST: u32 = 0xE4_F1_F6;
 const WORDS: u32 = 0x39_7A_91;
@@ -56,6 +57,10 @@ impl Accent {
 
     pub fn edge(self) -> u32 {
         self.or(EDGE, |color| towards(color, 0, 7))
+    }
+
+    pub fn band(self) -> u32 {
+        self.or(BAND, |color| towards(color, 0, 9))
     }
 
     pub fn pale(self) -> u32 {

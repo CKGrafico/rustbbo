@@ -144,6 +144,8 @@ fn touched(change: &Change) -> String {
             let on = touch.id.map(|id| format!(" on {id}")).unwrap_or_default();
             format!("{:?} at {}, {}{on}", touch.gesture, touch.at.x, touch.at.y)
         }
+        Change::Worn(Some(garment)) => format!("wears {garment}"),
+        Change::Worn(None) => "taken off".to_owned(),
         Change::Color(color) => format!("painted #{:06X}", color.number()),
     }
 }

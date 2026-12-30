@@ -13,6 +13,7 @@ pub enum Name {
     Held(u32),
     Grip(u32, u32),
     Sorted(u32, u32),
+    Clothes(u32),
 }
 
 const WIDGET: &str = "widget";
@@ -26,6 +27,7 @@ const VIEW: &str = "view";
 const HELD: &str = "held";
 const GRIP: &str = "grip";
 const SORTED: &str = "sorted";
+const CLOTHES: &str = "clothes";
 
 impl fmt::Display for Name {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -41,6 +43,7 @@ impl fmt::Display for Name {
             Self::Held(id) => write!(f, "{HELD}-{id}"),
             Self::Grip(id, index) => write!(f, "{GRIP}-{id}-{index}"),
             Self::Sorted(id, index) => write!(f, "{SORTED}-{id}-{index}"),
+            Self::Clothes(id) => write!(f, "{CLOTHES}-{id}"),
         }
     }
 }
@@ -60,13 +63,14 @@ impl Name {
             (ROWS, None) => Self::Rows(id),
             (VIEW, None) => Self::View(id),
             (HELD, None) => Self::Held(id),
+            (CLOTHES, None) => Self::Clothes(id),
             _ => return None,
         })
     }
 
     pub fn touched(path: &[String]) -> Option<Self> {
         let mut names = path.iter().rev().filter_map(|name| Self::parse(name));
-        names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_) | Self::Held(_) | Self::Sorted(..)))
+        names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_) | Self::Held(_) | Self::Sorted(..) | Self::Clothes(_)))
     }
 
     pub fn held(path: &[String]) -> Option<u32> {
@@ -80,7 +84,7 @@ mod tests {
 
     #[test]
     fn a_node_says_which_widget_it_shows() {
-        for name in [Name::Widget(7), Name::Option(9, 2), Name::Slide(1), Name::Field(u32::MAX), Name::Picture(4), Name::Rows(3), Name::Held(2), Name::Grip(5, 1), Name::Sorted(5, 0)] {
+        for name in [Name::Widget(7), Name::Option(9, 2), Name::Slide(1), Name::Field(u32::MAX), Name::Picture(4), Name::Rows(3), Name::Held(2), Name::Grip(5, 1), Name::Sorted(5, 0), Name::Clothes(6)] {
             assert_eq!(Name::parse(&name.to_string()), Some(name));
         }
         let path = |names: &[&str]| -> Vec<String> { names.iter().map(|name| (*name).to_owned()).collect() };
