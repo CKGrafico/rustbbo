@@ -112,18 +112,18 @@
           <div name="splitter" class="skin-3 container16" params="use_parent_graphic_context relative_horizontal_scale_move">
             <ui-border name="bg" class="skin-15 border-5 border10" params="use_parent_graphic_context relative_vertical_scale_strech"/>
           </div>
-          <ui-itemlist class="skin-3 itemlist2" params="use_parent_graphic_context on_resize_align_bottom" resize_on_item_update="true" spacing="-3">
+          <ui-itemlist id="premium_labels" class="skin-3" params="use_parent_graphic_context on_resize_align_bottom" resize_on_item_update="true" spacing="-3">
             <span name="title" class="skin-3 weight-bold wrap static-bitmap text6" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.rewards.premium}</span>
             <span name="desc" class="skin-3 wrap text-3 text7" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.rewards.premium.info}</span>
           </ui-itemlist>
         </div>
-        <img src="reward_track_premium_track" class="skin-3 static-bitmap10" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        <img id="premium_image" src="reward_track_premium_track" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
       </ui-border>
       <ui-region id="previous_btn" class="skin-3 dynamic-button">
-        <img src="icons_back" class="skin-3 static-bitmap11" tags="#icon" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        <img src="icons_back" class="skin-3 static-bitmap10" tags="#icon" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
       </ui-region>
       <ui-region id="next_btn" class="skin-3 dynamic-button">
-        <img src="icons_forward" class="skin-3 static-bitmap12" tags="#icon" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        <img src="icons_forward" class="skin-3 static-bitmap11" tags="#icon" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
       </ui-region>
       <ui-border id="previous_unclaimed_indicator" class="skin-7 border-6" params="on_resize_align_right" hidden>
         <span id="previous_unclaimed_count" class="skin-100 weight-bold il-regular-white" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">2</span>
@@ -136,24 +136,24 @@
   <div id="body" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
     <ui-border id="task_list" class="skin-15 border-7" params="use_parent_graphic_context relative_vertical_scale_strech">
       <div name="header" class="skin-3 container17" params="use_parent_graphic_context relative_horizontal_scale_strech">
-        <img src="reward_track_task_list" class="skin-3 static-bitmap13" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
-        <span class="skin-3 weight-bold text-4 text8" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks}</span>
+        <img src="reward_track_task_list" class="skin-3 static-bitmap12" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        <span id="tasks_title" class="skin-3 weight-bold text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks}</span>
         <span id="tasks_completion_txt" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.progress}</span>
         <ui-itemlist-horizontal id="tab_selection" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="7">
           <ui-region name="tab_button_template" class="skin-3 region3" params="input_event_processor use_parent_graphic_context">
             <button name="selected_view" class="skin-3 button-shiny-regular frame button1" tags="RECOLORABLE_DARK" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children"/>
             <ui-shape name="notselected_shape" class="skin-3 shape-2 shape9" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden radius="4" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2"/>
-            <span name="button_text" class="skin-3 weight-bold text9" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.tab.all_tasks}</span>
+            <span name="button_text" class="skin-3 weight-bold text8" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.tab.all_tasks}</span>
           </ui-region>
           <ui-region name="tab_button_template" class="skin-3 region4" params="input_event_processor use_parent_graphic_context">
             <button name="selected_view" class="skin-3 button-shiny-regular frame button2" tags="RECOLORABLE_DARK" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children" hidden/>
             <ui-shape name="notselected_shape" class="skin-3 shape-2 shape10" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="4" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2"/>
-            <span name="button_text" class="skin-3 weight-bold text-5 text10" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.tab.in_progress}</span>
+            <span name="button_text" class="skin-3 weight-bold text-5 text9" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.tab.in_progress}</span>
           </ui-region>
           <ui-region name="tab_button_template" class="skin-3 region5" params="input_event_processor use_parent_graphic_context">
             <button name="selected_view" class="skin-3 button-shiny-regular frame button3" tags="RECOLORABLE_DARK" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children" hidden/>
             <ui-shape name="notselected_shape" class="skin-3 shape-2 shape11" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="4" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2"/>
-            <span name="button_text" class="skin-3 weight-bold text-5 text11" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.tab.completed}</span>
+            <span name="button_text" class="skin-3 weight-bold text-5 text10" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.tasks.tab.completed}</span>
           </ui-region>
         </ui-itemlist-horizontal>
       </div>
@@ -161,7 +161,7 @@
         <ui-region id="task_template" class="skin-3" params="input_event_processor use_parent_graphic_context">
           <ui-border id="task_border" class="skin-15 border-7" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
             <span id="task_name" class="skin-3 weight-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Visit Rooms</span>
-            <span id="task_description" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Explore rooms made by other players</span>
+            <span id="task_description" class="skin-3 wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Explore rooms made by other players</span>
             <div name="loading_bar" class="skin-3 container18" params="">
               <ui-shape name="bg" class="skin-3 shape-3 shape12" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="5" shape="round_rectangle" stroke_color="0xff777777" stroke_thickness="1"/>
               <div name="progress" class="skin-3 container19" params="use_parent_graphic_context">
@@ -170,7 +170,7 @@
               </div>
             </div>
             <span id="task_progress_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">3 / 5</span>
-            <ui-border class="skin-15 border-7 border11" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right">
+            <ui-border id="task_reward" class="skin-15 border-7" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right">
               <ui-itemlist-horizontal class="skin-3 itemlist-horizontal3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" spacing="5">
                 <span id="track_reward_txt" class="skin-3 weight-bold text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">30</span>
                 <img id="track_reward_icon" src="reward_track_point_small" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
@@ -179,19 +179,19 @@
             <img id="task_image" src="reward_track_tasks_dance" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
           </ui-border>
         </ui-region>
+        <ui-border class="skin-15 border-7 border11" params="use_parent_graphic_context"/>
         <ui-border class="skin-15 border-7 border12" params="use_parent_graphic_context"/>
         <ui-border class="skin-15 border-7 border13" params="use_parent_graphic_context"/>
         <ui-border class="skin-15 border-7 border14" params="use_parent_graphic_context"/>
-        <ui-border class="skin-15 border-7 border15" params="use_parent_graphic_context"/>
       </ui-scrollable-itemlist-vertical>
       <ui-border id="reward_info" class="skin-15" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
-        <img src="reward_track_reward_gift" class="skin-3 static-bitmap14" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
-        <span class="skin-3 wrap text12" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.tasks.tip}</span>
-        <img src="reward_track_frank_and_piccolo" class="skin-3 static-bitmap15" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        <img src="reward_track_reward_gift" class="skin-3 static-bitmap13" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        <span class="skin-3 wrap text11" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.tasks.tip}</span>
+        <img src="reward_track_frank_and_piccolo" class="skin-3 static-bitmap14" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
       </ui-border>
       <ui-border id="reward_info_not_premium" class="skin-15 border-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
-        <img src="reward_track_reward_gift_premium" class="skin-3 static-bitmap16" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
-        <span class="skin-3 wrap text13" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.tasks.tip_upgrade}</span>
+        <img src="reward_track_reward_gift_premium" class="skin-3 static-bitmap15" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        <span id="premium_tip" class="skin-3 wrap" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.tasks.tip_upgrade}</span>
         <button id="get_premium_btn" class="skin-3 button-shiny-bold-white" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${reward_track.tasks.tip_upgrade.button}</button>
       </ui-border>
     </ui-border>
@@ -206,7 +206,7 @@
       <div id="task_levels" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
         <div name="spacer" class="skin-3 container20" params="use_parent_graphic_context"/>
         <div id="levels_title_bg" class="skin-3" params="use_parent_graphic_context">
-          <span class="skin-3 weight-bold text14" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" etching_color="0xffffffff" etching_position="bottom-right" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.levels.title}</span>
+          <span class="skin-3 weight-bold text12" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" etching_color="0xffffffff" etching_position="bottom-right" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.levels.title}</span>
         </div>
         <ui-scrollable-itemlist-vertical id="levels" class="skin-100" params="use_parent_graphic_context" spacing="9">
           <ui-region id="level_template" class="skin-3" params="input_event_processor use_parent_graphic_context">
@@ -222,7 +222,7 @@
               <span id="level_progress_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">3 / 5</span>
               <ui-itemlist-horizontal class="skin-3 itemlist-horizontal4" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" spacing="10">
                 <img id="completed_icon" src="reward_track_checkmark" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true"/>
-                <img name="locked_icon" src="reward_track_locked_small" class="skin-3 static-bitmap17" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+                <img name="locked_icon" src="reward_track_locked_small" class="skin-3 static-bitmap16" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
                 <ui-itemlist-horizontal id="reward_container" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" spacing="5">
                   <span id="level_reward_txt" class="skin-3 weight-bold text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">30</span>
                   <img id="level_reward_icon" src="reward_track_point_small" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
@@ -230,16 +230,16 @@
               </ui-itemlist-horizontal>
             </ui-border>
           </ui-region>
-          <ui-border class="skin-15 border16" params="use_parent_graphic_context"/>
-          <ui-border class="skin-15 border-8 border17" params="use_parent_graphic_context"/>
-          <ui-border class="skin-15 border-7 border18" params="use_parent_graphic_context"/>
+          <ui-border class="skin-15 border15" params="use_parent_graphic_context"/>
+          <ui-border class="skin-15 border-8 border16" params="use_parent_graphic_context"/>
+          <ui-border class="skin-15 border-7 border17" params="use_parent_graphic_context"/>
         </ui-scrollable-itemlist-vertical>
       </div>
       <ui-border id="task_hint_border" class="skin-14" params="use_parent_graphic_context relative_vertical_scale_move">
-        <span class="skin-3 weight-bold text15" params="use_parent_graphic_context" auto_size="left" etching_position="bottom-right" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.levels.tip}</span>
+        <span class="skin-3 weight-bold text13" params="use_parent_graphic_context" auto_size="left" etching_position="bottom-right" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.levels.tip}</span>
         <span id="task_hint_text" class="skin-3 wrap" params="use_parent_graphic_context" etching_position="bottom-right" leading="0" mouse_wheel_enabled="false" spacing="0">Use the navigator to find cool rooms!</span>
         <button id="hint_redirect_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">Open Navigator</button>
-        <img src="reward_track_frank_tips" class="skin-3 static-bitmap18" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        <img src="reward_track_frank_tips" class="skin-3 static-bitmap17" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
       </ui-border>
     </ui-border>
   </div>
@@ -375,25 +375,25 @@
 }
 
 .container4 {
-  left: 87px;
+  left: 78px;
   top: -1px;
-  width: 175px;
+  width: 184px;
   height: 124px;
 }
 
 #track_info {
   top: 26px;
-  width: 160px;
+  width: 173px;
   height: 73px;
 }
 
 #track_title_region {
-  width: 160px;
+  width: 173px;
   height: 24px;
 }
 
 #track_title_txt {
-  width: 160px;
+  width: 173px;
   height: 24px;
   font-size: 18px;
 }
@@ -406,13 +406,13 @@
 
 #track_desc_txt {
   top: 28px;
-  width: 160px;
+  width: 173px;
   height: 16px;
 }
 
 #track_instructions_txt {
   top: 45px;
-  width: 157px;
+  width: 173px;
   height: 28px;
 }
 
@@ -868,7 +868,7 @@
   height: 91px;
 }
 
-.itemlist2 {
+#premium_labels {
   top: 47px;
   width: 100px;
   height: 30px;
@@ -887,7 +887,7 @@
   height: 16px;
 }
 
-.static-bitmap10 {
+#premium_image {
   left: 24px;
   top: 4px;
   width: 58px;
@@ -901,7 +901,7 @@
   height: 34px;
 }
 
-.static-bitmap11 {
+.static-bitmap10 {
   width: 33px;
   height: 34px;
 }
@@ -913,7 +913,7 @@
   height: 34px;
 }
 
-.static-bitmap12 {
+.static-bitmap11 {
   width: 33px;
   height: 34px;
 }
@@ -960,14 +960,14 @@
   height: 95px;
 }
 
-.static-bitmap13 {
+.static-bitmap12 {
   left: 19px;
   top: 17px;
   width: 19px;
   height: 25px;
 }
 
-.text8 {
+#tasks_title {
   left: 46px;
   top: 11px;
   width: 83px;
@@ -1004,7 +1004,7 @@
   height: 29px;
 }
 
-.text9 {
+.text8 {
   left: 5px;
   top: 5px;
   width: 78px;
@@ -1028,7 +1028,7 @@
   height: 29px;
 }
 
-.text10 {
+.text9 {
   left: 5px;
   top: 6px;
   width: 78px;
@@ -1051,7 +1051,7 @@
   height: 29px;
 }
 
-.text11 {
+.text10 {
   left: 5px;
   top: 6px;
   width: 78px;
@@ -1078,14 +1078,14 @@
 #task_name {
   left: 67px;
   top: 7px;
-  width: 202px;
+  width: 252px;
   height: 17px;
 }
 
 #task_description {
   left: 67px;
   top: 23px;
-  width: 202px;
+  width: 252px;
   height: 16px;
 }
 
@@ -1125,7 +1125,7 @@
   height: 16px;
 }
 
-.border11 {
+#task_reward {
   left: 331px;
   top: 15px;
   width: 62px;
@@ -1159,25 +1159,25 @@
   height: 50px;
 }
 
-.border12 {
+.border11 {
   top: 66px;
   width: 406px;
   height: 61px;
 }
 
-.border13 {
+.border12 {
   top: 132px;
   width: 406px;
   height: 61px;
 }
 
-.border14 {
+.border13 {
   top: 198px;
   width: 406px;
   height: 61px;
 }
 
-.border15 {
+.border14 {
   top: 264px;
   width: 406px;
   height: 57px;
@@ -1191,21 +1191,21 @@
   --color: #f5e1b900;
 }
 
-.static-bitmap14 {
+.static-bitmap13 {
   left: 8px;
   top: 7px;
   width: 41px;
   height: 36px;
 }
 
-.text12 {
+.text11 {
   left: 57px;
   top: 9px;
   width: 265px;
   height: 30px;
 }
 
-.static-bitmap15 {
+.static-bitmap14 {
   left: 329px;
   top: 7px;
   width: 88px;
@@ -1219,14 +1219,14 @@
   height: 48px;
 }
 
-.static-bitmap16 {
+.static-bitmap15 {
   left: 8px;
   top: 7px;
   width: 41px;
   height: 36px;
 }
 
-.text13 {
+#premium_tip {
   left: 57px;
   top: 9px;
   width: 227px;
@@ -1301,7 +1301,7 @@
   background-color: #f0f0f0ff;
 }
 
-.text14 {
+.text12 {
   left: 3px;
   width: 44px;
   height: 18px;
@@ -1382,7 +1382,7 @@
   height: 15px;
 }
 
-.static-bitmap17 {
+.static-bitmap16 {
   left: 27px;
   top: 6px;
   width: 13px;
@@ -1409,20 +1409,20 @@
   height: 14px;
 }
 
-.border16 {
+.border15 {
   top: 53px;
   width: 582px;
   height: 44px;
   --color: #bdd6ef00;
 }
 
-.border17 {
+.border16 {
   top: 106px;
   width: 582px;
   height: 44px;
 }
 
-.border18 {
+.border17 {
   top: 159px;
   width: 582px;
   height: 46px;
@@ -1436,7 +1436,7 @@
   --color: #e9e9e900;
 }
 
-.text15 {
+.text13 {
   left: 76px;
   top: 10px;
   width: 27px;
@@ -1462,7 +1462,7 @@
   height: 30px;
 }
 
-.static-bitmap18 {
+.static-bitmap17 {
   left: 15px;
   top: 7px;
   width: 52px;

@@ -38,10 +38,10 @@ pub struct Scroll {
     pub max: i32,
 }
 
-impl Scroll {
-    pub fn up_to(max: i32) -> Self {
-        Self { min: 0, max }
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fit {
+    Between(Scroll),
+    Screen(i32),
 }
 
 pub struct Layouter<'a, E: Env> {

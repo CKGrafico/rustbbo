@@ -36,6 +36,7 @@ use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::client_demo::picnic::SHOW;
 use crate::modules::client_login::hotel::environment;
 use crate::modules::game_avatar::{Unit, own_unit};
+use crate::session::spectator::Show as Seen;
 
 const SIGNS_UNTIL: f64 = 4_500.0;
 const SIGNS_LEAVE: f64 = 7_150.0;
@@ -62,6 +63,7 @@ pub struct YearShow {
     rehearsal: Option<(Stop, f64)>,
     running: Option<Running>,
     announced: Option<i64>,
+    was_away: bool,
     ms: f64,
     found: Found,
     marks: Vec<Mark>,
@@ -140,6 +142,9 @@ impl YearShow {
     }
 
     fn ask_the_time(&mut self, ctx: &mut Ctx) {
+        if std::mem::replace(&mut self.was_away, !ctx.state.screen.focused) && ctx.state.screen.focused {
+            self.clock.resume();
+        }
         self.rehearse(ctx);
         if self.rehearsal.is_none()
             && ctx.state.me.is_some()
@@ -189,6 +194,7 @@ impl YearShow {
     }
 
     fn finish(&mut self, state: &mut State) {
+        state.spectator.show(Seen::Off);
         if self.running.take().is_some_and(|running| running.approach == Approach::Near) {
             state.leave_approach();
         }
@@ -203,6 +209,9 @@ impl Module<Client> for YearShow {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::Authenticated { .. } = event {
+            self.clock = HotelClock::default();
+        }
         if event.ends_room() {
             return self.finish(ctx.state);
         }
@@ -228,6 +237,7 @@ impl Module<Client> for YearShow {
         let room = ctx.state.room.as_ref().map_or(0, |room| room.room_id);
         let running = self.running.get_or_insert_with(|| Running::new(stop, room));
         running.seconds = ms / 1000.0;
+        ctx.state.spectator.show(Seen::On);
         running.gather(ctx.state);
         running.notice_signs(ctx.state, ms);
         running.offer_a_sign(ctx, ms);

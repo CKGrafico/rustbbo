@@ -1,5 +1,5 @@
 use render::{DrawList, Quad};
-use ui::edit::{FieldLayout, Selection};
+use ui::edit::{Breaks, FieldLayout, Selection};
 use ui::layout::Node;
 use ui::paint::TextSpec;
 use ui::skin::Rect;
@@ -37,16 +37,18 @@ fn field_lines<'t>(
         .collect()
 }
 
+type Lines<'l, 't> = (&'l [(usize, f32, std::borrow::Cow<'t, str>)], Breaks);
+
 fn measure_field(
     cache: &mut TextCache,
     layout: &mut FieldLayout,
     style: Style,
     field: (f32, f32, f32, f32),
-    lines: &[(usize, f32, std::borrow::Cow<str>)],
+    (lines, breaks): Lines,
 ) {
     let line_height = cache.line_height(style);
     let mut stops = std::mem::take(&mut cache.field.stops);
-    layout.begin(field);
+    layout.begin(field, breaks);
     let mut y = field.1 + GUTTER;
     for (start, x, line) in lines {
         cache.stops(style, line, &mut stops);
@@ -56,7 +58,7 @@ fn measure_field(
     cache.field.stops = stops;
 }
 
-fn record_field(cache: &mut TextCache, style: Style, field: (f32, f32, f32, f32), lines: &[(usize, f32, std::borrow::Cow<str>)]) {
+fn record_field(cache: &mut TextCache, style: Style, field: (f32, f32, f32, f32), lines: Lines) {
     let mut layout = std::mem::take(&mut cache.field.layout);
     measure_field(cache, &mut layout, style, field, lines);
     cache.field.layout = layout;
@@ -84,7 +86,7 @@ fn draw_selection_and_caret(cache: &TextCache, out: &mut DrawList, selection: Se
 
 pub fn draw_edited_line(cache: &mut TextCache, out: &mut DrawList, style: Style, field: (f32, f32, f32, f32), shown: &str) {
     let lines = [(0, field.0 + GUTTER, std::borrow::Cow::Borrowed(shown))];
-    record_field(cache, style, field, &lines);
+    record_field(cache, style, field, (&lines, Breaks::Written));
     cache.field.resolve(shown);
     let selection = cache.field.selection.clamp(shown.chars().count());
     cache.field.layout.scroll_to(selection.caret);
@@ -209,14 +211,15 @@ pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, 
         })
         .collect();
     let field = (rect.x as f32, rect.y as f32, rect.w as f32, rect.h as f32);
+    let breaks = if spec.wrap { Breaks::AtTheEdge } else { Breaks::Written };
     let mut inactive = FieldLayout::default();
     let (layout, selection) = if let Some(range) = spec.highlight {
-        measure_field(cache, &mut inactive, style, field, &lines);
+        measure_field(cache, &mut inactive, style, field, (&lines, breaks));
         inactive.scroll = range.scroll;
         inactive.scroll_v = range.scroll_v;
         (&mut inactive, range.selection)
     } else {
-        record_field(cache, style, field, &lines);
+        record_field(cache, style, field, (&lines, breaks));
         cache.field.set_rules(spec);
         cache.field.resolve(text);
         (&mut cache.field.layout, cache.field.selection)

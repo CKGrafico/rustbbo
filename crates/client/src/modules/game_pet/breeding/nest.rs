@@ -1,6 +1,9 @@
 use crate::content::localization::Params;
 use proto::messages::{CancelPetBreeding, ConfirmBreedingRequest, ConfirmPetBreeding, PetFigure, RarityCategory};
 use ui::layout::Node;
+use ui::param::PARENT_CONTEXT;
+use ui::skin::Rect;
+use ui::tag;
 use ui::window::{CLOSE_BUTTON, Caret, Window};
 
 use crate::host::{Focus, State};
@@ -8,13 +11,19 @@ use crate::imaging::pet_image::pet_figure;
 use crate::modules::game_avatar::Unit;
 use crate::modules::game_pet::preview::{PetSubject, Preview, Subject};
 use crate::modules::game_pet::{fill, fit, index_of, room_pet, titled};
-use crate::windows::dialog::Dialog;
+use crate::windows::dialog::{Dialog, fit_to_content};
 
 const INPUT: &str = "puppy.name.input";
 const BUTTONS: [&str; 2] = ["save_button", "cancel_button"];
 const LISTS: [&str; 2] = ["pet1_itemlist", "pet2_itemlist"];
 const PREVIEWS: [&str; 2] = ["preview_image", "preview_image2"];
 const PREVIEW_SIZE: (i32, i32) = (140, 70);
+const SCROLL_VIEW: &str = "breeding_scroll";
+const ELEMENTS: &str = "element_list";
+const BUTTON_LIST: &str = "button_list";
+const SCROLL_WIDTH: i32 = 9;
+const OVER_THE_BUTTONS: i32 = 10;
+const LEAST_TOP: i32 = 100;
 const BREED_COLOR: &str = "FFFFFF";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +40,8 @@ pub struct NestDialog {
     indexes: [i32; 2],
     pet_ids: [i32; 2],
     name: String,
+    buttons_top: i32,
+    desktop: i32,
 }
 
 pub fn classify(path: &[String]) -> Option<Answer> {
@@ -61,7 +72,7 @@ fn list_breeds(window: &mut Window, template: &Node, pet_type: i32, categories: 
         list.children.clear();
         for &breed in &category.breeds {
             let name = format!("breed.{breed}");
-            list.children.push(Node { name: name.as_str().into(), ..template.clone() });
+            list.children.push(Node { name: name.as_str().into(), params: template.params | PARENT_CONTEXT, ..template.clone() });
             previews.push(Preview::new(name, size, Some(Subject::Pet(PetSubject::standing(breed_figure(pet_type, breed))))));
         }
     }
@@ -92,9 +103,39 @@ impl NestDialog {
                 info.level = pet.level;
             }
         }
+        let bar = state.instantiate(SCROLL_VIEW)?;
+        if let Some(content) = window.root.children.iter_mut().find(|child| child.has_tag(tag::CONTENT)) {
+            let top = content.find(ELEMENTS).map_or(0, |list| list.rect.y);
+            let rect = Rect::new(content.rect.w - SCROLL_WIDTH, top, SCROLL_WIDTH, bar.rect.h);
+            content.children.push(Node { rect, ..bar });
+        }
+        let buttons_top = window.root.find(BUTTON_LIST).map_or(0, |buttons| buttons.rect.y);
         fit(&mut window, state);
         let pet_ids = [request.pets[0].pet_id, request.pets[1].pet_id];
-        Some(Self { dialog: Dialog::new(window), previews, nest_id: request.nest_id, indexes, pet_ids, name: String::new() })
+        Some(Self { dialog: Dialog::new(window), previews, nest_id: request.nest_id, indexes, pet_ids, name: String::new(), buttons_top, desktop: 0 })
+    }
+
+    pub fn fit(&mut self, desktop: i32) {
+        if std::mem::replace(&mut self.desktop, desktop) == desktop {
+            return;
+        }
+        let window = &mut self.dialog.window;
+        window.arrange();
+        let Some(content) = window.root.children.iter_mut().find(|child| child.has_tag(tag::CONTENT)) else { return };
+        let above = content.rect.y;
+        let Some(buttons) = content.find_mut(BUTTON_LIST) else { return };
+        let top = self.buttons_top.min(LEAST_TOP.max(desktop - above - buttons.rect.h));
+        buttons.rect.y = top;
+        let Some(list) = content.find_mut(ELEMENTS) else { return };
+        let height = list.extent.min(top - list.rect.y - OVER_THE_BUTTONS);
+        list.rect.h = height;
+        let is_cut = list.extent > height;
+        if let Some(bar) = content.find_mut(SCROLL_VIEW) {
+            bar.resize(bar.rect.w, height);
+            bar.visible = is_cut;
+        }
+        fit_to_content(window);
+        window.arrange();
     }
 
     pub fn enable(&mut self) {

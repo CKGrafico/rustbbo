@@ -1,6 +1,7 @@
 mod bar;
 mod confirmation;
 mod details;
+mod fit;
 mod prize_layout;
 mod prizes;
 mod tasks;

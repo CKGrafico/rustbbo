@@ -9,49 +9,51 @@
       </ui-region>
     </div>
   </div>
-  <ui-border id="navigation" class="skin-109" params="use_parent_graphic_context relative_vertical_scale_strech">
-    <span class="skin-3 weight-bold wrap text text1" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.navigation.yours}</span>
-    <ui-region id="navigation_0" class="skin-3" params="input_event_processor use_parent_graphic_context">
-      <ui-border name="selection" class="skin-109 border border1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="group_groups_small_icon" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span name="label" class="skin-3 wrap text-2 text2" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.0}</span>
-    </ui-region>
-    <ui-region id="navigation_1" class="skin-3" params="input_event_processor use_parent_graphic_context">
-      <ui-border name="selection" class="skin-109 border border2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="newnavigator_icon_group_owner" class="skin-3 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span name="label" class="skin-3 wrap text-2 text3" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.1}</span>
-    </ui-region>
-    <ui-region id="navigation_2" class="skin-3" params="input_event_processor use_parent_graphic_context">
-      <ui-border name="selection" class="skin-109 border border3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="newnavigator_icon_group_admin" class="skin-3 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span name="label" class="skin-3 wrap text-2 text4" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.2}</span>
-    </ui-region>
-    <ui-region id="navigation_3" class="skin-3" params="input_event_processor use_parent_graphic_context">
-      <ui-border name="selection" class="skin-109 border border4" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="group_groups_invites_icon" class="skin-3 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span name="label" class="skin-3 wrap text-2 text5" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.3}</span>
-      <ui-border id="invitation_count_badge" class="skin-109" params="use_parent_graphic_context on_resize_align_right" hidden>
-        <span id="invitation_count" class="skin-3 weight-bold text-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
-      </ui-border>
-    </ui-region>
-    <ui-region id="navigation_4" class="skin-3" params="input_event_processor use_parent_graphic_context">
-      <ui-border name="selection" class="skin-109 border5" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="group_groups_trending_icon" class="skin-3 static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span name="label" class="skin-3 weight-bold wrap text-3 text6" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.4}</span>
-    </ui-region>
-    <ui-region id="navigation_5" class="skin-3" params="input_event_processor use_parent_graphic_context">
-      <ui-border name="selection" class="skin-109 border border6" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="group_groups_new_icon" class="skin-3 static-bitmap8" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span name="label" class="skin-3 wrap text-2 text7" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.5}</span>
-    </ui-region>
-    <span class="skin-3 weight-bold wrap text text8" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.navigation.discover}</span>
-    <div class="skin-3 container2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-    <ui-region id="create_group" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
-      <ui-border id="create_group_background" class="skin-109 border" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
-      <img src="wired_add" class="skin-3 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
-      <span class="skin-3 wrap text-2 text9" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.create}</span>
-    </ui-region>
-  </ui-border>
+  <ui-scrollable-itemlist-vertical id="navigation_scroll" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-border id="navigation" class="skin-109" params="use_parent_graphic_context">
+      <span class="skin-3 weight-bold wrap text text1" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.navigation.yours}</span>
+      <ui-region id="navigation_0" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="selection" class="skin-109 border border1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="group_groups_small_icon" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="label" class="skin-3 wrap text-2 text2" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.0}</span>
+      </ui-region>
+      <ui-region id="navigation_1" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="selection" class="skin-109 border border2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="newnavigator_icon_group_owner" class="skin-3 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="label" class="skin-3 wrap text-2 text3" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.1}</span>
+      </ui-region>
+      <ui-region id="navigation_2" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="selection" class="skin-109 border border3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="newnavigator_icon_group_admin" class="skin-3 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="label" class="skin-3 wrap text-2 text4" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.2}</span>
+      </ui-region>
+      <ui-region id="navigation_3" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="selection" class="skin-109 border border4" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="group_groups_invites_icon" class="skin-3 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="label" class="skin-3 wrap text-2 text5" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.3}</span>
+        <ui-border id="invitation_count_badge" class="skin-109" params="use_parent_graphic_context on_resize_align_right" hidden>
+          <span id="invitation_count" class="skin-3 weight-bold text-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
+        </ui-border>
+      </ui-region>
+      <ui-region id="navigation_4" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="selection" class="skin-109 border5" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="group_groups_trending_icon" class="skin-3 static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="label" class="skin-3 weight-bold wrap text-3 text6" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.4}</span>
+      </ui-region>
+      <ui-region id="navigation_5" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="selection" class="skin-109 border border6" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="group_groups_new_icon" class="skin-3 static-bitmap8" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="label" class="skin-3 wrap text-2 text7" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.5}</span>
+      </ui-region>
+      <span class="skin-3 weight-bold wrap text text8" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.navigation.discover}</span>
+      <div class="skin-3 container2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <ui-region id="create_group" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+        <ui-border id="create_group_background" class="skin-109 border" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        <img src="wired_add" class="skin-3 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span class="skin-3 wrap text-2 text9" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.create}</span>
+      </ui-region>
+    </ui-border>
+  </ui-scrollable-itemlist-vertical>
   <div id="content" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
     <button id="reject_all" class="skin-5 button-shiny-regular-white" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children" hidden>${groups.invitation.reject_all}</button>
     <ui-border id="search_border" class="skin-105" params="use_parent_graphic_context relative_horizontal_scale_strech">
@@ -172,9 +174,14 @@
   height: 18px;
 }
 
-#navigation {
+#navigation_scroll {
   left: 13px;
   top: 97px;
+  width: 180px;
+  height: 495px;
+}
+
+#navigation {
   width: 170px;
   height: 495px;
   --color: #e3e4ddff;

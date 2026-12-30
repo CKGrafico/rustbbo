@@ -16,7 +16,6 @@ use crate::windows::{WindowPainter, copying};
 
 const AVATAR_DEFAULT_FIGURE: &str = "hd-180-1.ch-210-66.lg-270-82.sh-290-81";
 const AVATAR_PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: 3, head_only: false };
-const SCROLL_HEIGHT_DIVISOR: f32 = 1.8;
 
 impl Wired {
     pub(super) fn paint(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
@@ -26,8 +25,8 @@ impl Wired {
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
         let screen = state.screen.size();
-        let screen_resolution = state.screen.resolution();
-        let rebuild = self.dirty || self.window.is_none();
+        let rebuild = self.dirty || self.window.is_none() || self.fitted_to != screen;
+        self.fitted_to = screen;
         let avatars: Vec<(ControlId, String)> = editor
             .form
             .controls
@@ -54,8 +53,7 @@ impl Wired {
                 .with_scroll_list(&ui.wired_scroll_list.root)
                 .with_hierarchy(&ui.hierarchical_dropdown.root);
             let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
-            let scroll = editor.scrolling().then(|| layout::Scroll::up_to((screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32));
-            let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), scroll);
+            let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), Some(layout::Fit::Screen(screen.1)));
             let backdrop = layouter.backdrop.take();
             let origin = match (self.window.as_ref(), self.saved_position) {
                 (Some(w), _) => w.origin,

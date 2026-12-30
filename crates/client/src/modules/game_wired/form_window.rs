@@ -3,7 +3,7 @@ use ui::window::Window;
 
 use super::form::{Caption, Control, ControlId, Form, Pick};
 use super::hit::Hit;
-use super::layout::{Layouter, Scroll};
+use super::layout::{Fit, Layouter};
 use super::style::WiredStyle;
 use super::{ClientEnv, scroll_offset, set_scroll_offset};
 use crate::host::{Ctx, Focus, Frame};
@@ -23,7 +23,7 @@ pub struct FormWindow {
     owner: &'static str,
     field: &'static str,
     width: i32,
-    scroll: Option<Scroll>,
+    scroll: Option<Fit>,
     window: Option<Window>,
     menu: Option<(ControlId, Window)>,
     focused: Option<ControlId>,
@@ -40,7 +40,7 @@ pub enum Start {
 }
 
 impl FormWindow {
-    pub fn new(form: Form, (owner, field): (&'static str, &'static str), width: i32, scroll: Option<Scroll>) -> Self {
+    pub fn new(form: Form, (owner, field): (&'static str, &'static str), width: i32, scroll: Option<Fit>) -> Self {
         Self {
             form,
             title: Caption::Raw(String::new()),

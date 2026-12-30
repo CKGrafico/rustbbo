@@ -4,6 +4,7 @@ use proto::wire::Reader;
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::State as Look;
+use ui::tag;
 
 use crate::content::localization::fill;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
@@ -22,6 +23,7 @@ const CYCLE_MS: f64 = 24_000.0;
 const SCALE: i32 = 64;
 const ZOOM: i32 = 2;
 const PERCH: i32 = 18;
+const LEAST_CONTENT: i32 = 100;
 const DISABLED_BLEND: f32 = 0.5;
 
 struct Dragon {
@@ -93,6 +95,7 @@ struct Scene {
     panel: Panel,
     pets: Vec<Option<LivePet>>,
     opened: f64,
+    whole: i32,
 }
 
 #[derive(Default)]
@@ -141,7 +144,8 @@ impl DragonAdoption {
                 preview.kind = "bitmap".into();
             }
             let pets = DRAGONS.iter().map(|dragon| LivePet::new(&boot.gamedata, dragon.figure, dragon.direction)).collect();
-            self.scene = Some(Scene { panel, pets, opened: ctx.time() });
+            let whole = panel.window.root.rect.h;
+            self.scene = Some(Scene { panel, pets, opened: ctx.time(), whole });
         }
         self.refresh(ctx);
     }
@@ -239,6 +243,14 @@ impl Module<Client> for DragonAdoption {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         if self.scene.is_none() {
             return;
+        }
+        if let Some(scene) = self.scene.as_mut() {
+            let window = &mut scene.panel.window;
+            let content = window.root.children.iter().find(|child| child.has_tag(tag::CONTENT)).map_or(0, |content| content.rect.y);
+            if window.fit_height(scene.whole, content + LEAST_CONTENT, ctx.state.screen.size().1) {
+                scene.panel.resettle();
+            }
+            scene.panel.settle(ctx.state);
         }
         self.paint(ctx);
         if let Some(scene) = self.scene.as_mut() {

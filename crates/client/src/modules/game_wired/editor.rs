@@ -204,10 +204,6 @@ impl Editor {
         self.element.width_modifier().unwrap_or(self.spec.width_modifier)
     }
 
-    pub fn scrolling(&self) -> bool {
-        self.spec.scrolling
-    }
-
     pub fn selection_mode(&self) -> bool {
         self.def.input_sources.allow_furni_selection() || self.spec.furni_selection()
     }

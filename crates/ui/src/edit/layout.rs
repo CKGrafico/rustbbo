@@ -50,10 +50,19 @@ pub struct FieldLayout {
     field_height: f32,
     pub scroll: f32,
     pub scroll_v: usize,
+    breaks: Breaks,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Breaks {
+    #[default]
+    Written,
+    AtTheEdge,
 }
 
 impl FieldLayout {
-    pub fn begin(&mut self, field: (f32, f32, f32, f32)) {
+    pub fn begin(&mut self, field: (f32, f32, f32, f32), breaks: Breaks) {
+        self.breaks = breaks;
         self.lines.clear();
         self.stops.clear();
         (self.field_left, self.field_top, self.field_width, self.field_height) = field;
@@ -168,9 +177,16 @@ impl FieldLayout {
         Some(((line.left + self.stop(line, offset)).round(), line))
     }
 
+    fn within(&self, x: f32) -> f32 {
+        match self.breaks {
+            Breaks::Written => x,
+            Breaks::AtTheEdge => x.min((self.field_left + self.field_width - GUTTER_RIGHT).floor()),
+        }
+    }
+
     pub fn caret_rect(&self, index: usize) -> CaretRect {
         match self.caret_layout_x(index) {
-            Some((x, line)) => CaretRect { x: (x - self.scroll).round(), y: (line.top - self.offset_y()).round(), height: line.height },
+            Some((x, line)) => CaretRect { x: self.within((x - self.scroll).round()), y: (line.top - self.offset_y()).round(), height: line.height },
             None => CaretRect { x: self.field_left + GUTTER_LEFT, y: self.field_top + GUTTER_TOP, height: 1.0 },
         }
     }
@@ -180,7 +196,7 @@ impl FieldLayout {
         if number == 0 {
             return self.line_start(index);
         }
-        let x = self.caret_rect(index).x + self.scroll;
+        let x = self.caret_layout_x(index).map_or(0.0, |(x, _)| x);
         self.caret_in_line(&self.lines[number - 1], x)
     }
 
@@ -189,7 +205,7 @@ impl FieldLayout {
         if number + 1 >= self.lines.len() {
             return self.line_end(index, len);
         }
-        let x = self.caret_rect(index).x + self.scroll;
+        let x = self.caret_layout_x(index).map_or(0.0, |(x, _)| x);
         self.caret_in_line(&self.lines[number + 1], x)
     }
 
@@ -227,7 +243,7 @@ impl FieldLayout {
             scroll = high;
         }
         let max = (self.text_width() - visible).max(0.0).ceil();
-        self.scroll = scroll.clamp(0.0, max).trunc();
+        self.scroll = if self.breaks == Breaks::AtTheEdge { 0.0 } else { scroll.clamp(0.0, max).trunc() };
         self.scroll_v_to(index);
     }
 

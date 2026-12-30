@@ -3,7 +3,9 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ChangeQueue, Membership, QueueTarget, RoomQueueStatus};
 use proto::wire::Reader;
-use ui::window::Window;
+use ui::layout::{Node, TOOL_TIP_CAPTION};
+use ui::tag;
+use ui::window::{CLOSE_BUTTON, Window};
 
 use crate::content::localization::Params;
 use crate::host::{Client, Ctx, Event, Frame};
@@ -15,6 +17,10 @@ const VIEW: &str = "room_queue";
 const INFO: &str = "info_text";
 const CANCEL: &str = "cancel_button";
 const CHANGE: &str = "change_button";
+const INFO_TOP: i32 = 13;
+const UNDER_THE_INFO: i32 = 9;
+const FROM_THE_LEFT: i32 = 10;
+const FROM_THE_BOTTOM: i32 = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Waiting {
@@ -46,6 +52,7 @@ pub struct RoomQueues {
     session: Option<i32>,
     window: Option<Window>,
     target: Option<QueueTarget>,
+    usual: Option<(Node, (i32, i32))>,
 }
 
 impl ModuleDef<Client> for RoomQueues {
@@ -71,12 +78,43 @@ impl RoomQueues {
         let (Some(window), Some(boot)) = (self.window.as_mut(), ctx.state.boot.as_ref()) else { return };
         let text = boot.gamedata.texts.get(waiting.key()).unwrap_or_default();
         self.target = Some(waiting.target);
+        if let Some((root, origin)) = self.usual.take() {
+            window.replace_root(root);
+            window.origin = origin;
+        }
         window.caption(INFO, text.fill_param("position", &waiting.position.to_string()));
         autosize(window, &boot.content.ui, &mut ctx.state.text);
     }
 
     fn close(&mut self) {
         self.window = None;
+        self.usual = None;
+    }
+
+    fn step_aside(&mut self, (width, height): (i32, i32), for_a_show: bool) {
+        let Some(window) = self.window.as_mut() else { return };
+        if !for_a_show {
+            if let Some((root, origin)) = self.usual.take() {
+                window.replace_root(root);
+                window.origin = origin;
+            }
+            return;
+        }
+        if self.usual.is_none() {
+            self.usual = Some((window.root.clone().into_node(), window.origin));
+            let cancel = window.root.find(CANCEL).map(|cancel| cancel.caption.clone()).unwrap_or_default();
+            window.show(CANCEL, false);
+            if let Some(close) = window.node_mut(CLOSE_BUTTON) {
+                close.vars.insert(TOOL_TIP_CAPTION.into(), cancel.into());
+            }
+            window.node_mut(INFO).into_iter().for_each(|info| info.rect.y = INFO_TOP);
+        }
+        let top = window.root.children.iter().find(|child| child.has_tag(tag::CONTENT)).map_or(0, |content| content.rect.y);
+        let bottom = window.root.find(INFO).map_or(0, |info| info.rect.y + info.rect.h);
+        let own_width = window.root.rect.w;
+        window.resize(own_width, top + bottom + UNDER_THE_INFO);
+        let across = (width - own_width).clamp(0, FROM_THE_LEFT);
+        window.origin = (across, (height - FROM_THE_BOTTOM - window.root.rect.h).max(0));
     }
 }
 
@@ -126,6 +164,8 @@ impl Module<Client> for RoomQueues {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let for_a_show = ctx.state.spectator.sees_a_show();
+        self.step_aside(ctx.state.screen.size(), for_a_show);
         let state = &mut *ctx.state;
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);

@@ -76,8 +76,9 @@ pub fn wrap_paragraph<'a>(text: &'a str, width: f32, spaces: Spaces, mut measure
     let (mut start, mut end) = (0, 0);
     for (token_start, token_end, space) in tokens(text) {
         let mut p = token_start;
+        let hangs_at_the_end = spaces == Spaces::Kept && text[token_start..token_end].bytes().all(|letter| letter == b' ');
         while p < token_end {
-            if measure(&text[start..token_end]) <= width {
+            if hangs_at_the_end || measure(&text[start..token_end]) <= width {
                 end = token_end;
                 break;
             }
@@ -137,7 +138,8 @@ mod tests {
     fn words_move_to_the_next_line_keeping_their_spaces() {
         assert_eq!(wrap("aa bb cc", 24.0), ["aa ", "bb ", "cc"]);
         assert_eq!(wrap("aa bb cc", 36.0), ["aa bb ", "cc"]);
-        assert_eq!(wrap("aa bb cc", 30.0), ["aa bb", " cc"]);
+        assert_eq!(wrap("aa bb cc", 30.0), ["aa bb ", "cc"]);
+        assert_eq!(wrap("aa bb    ", 30.0), ["aa bb    "]);
     }
 
     #[test]

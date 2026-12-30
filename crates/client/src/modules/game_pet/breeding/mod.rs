@@ -321,6 +321,7 @@ impl Module<Client> for PetBreedings {
             paint(ctx, frame, painter, &mut open.dialog, &mut open.previews);
         }
         if let Some(open) = self.nest.as_mut() {
+            open.fit(ctx.state.screen.size().1);
             paint(ctx, frame, painter, &mut open.dialog, &mut open.previews);
         }
         if let Some(open) = self.success.as_mut() {

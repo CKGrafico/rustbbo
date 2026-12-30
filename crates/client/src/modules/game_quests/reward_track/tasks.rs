@@ -7,9 +7,9 @@ use super::bar::{Motion, TaskBar};
 use super::theme::Theme;
 use crate::windows::lists;
 
-const PREMIUM_OFFER: &str = "reward_info_not_premium";
-const LIST: &str = "tasks";
-const TABS: &str = "tab_selection";
+pub(super) const PREMIUM_OFFER: &str = "reward_info_not_premium";
+pub(super) const LIST: &str = "tasks";
+pub(super) const TABS: &str = "tab_selection";
 const TAB_PREFIX: &str = "filter_";
 const ROW_PREFIX: &str = "task_row_";
 const BORDER: &str = "task_border";
@@ -60,14 +60,6 @@ pub fn target(path: &[String]) -> Option<Target> {
         }
         name.strip_prefix(ROW_PREFIX)?.parse().ok().map(Target::Row)
     })
-}
-
-pub fn clear_premium_button(root: &mut Node) -> bool {
-    let Some(offer) = root.find_mut(PREMIUM_OFFER) else { return false };
-    let Some(button) = offer.find("get_premium_btn").map(|button| button.rect.x) else { return false };
-    let Some(tip) = offer.children.iter_mut().find(|child| &*child.kind == "text" && child.rect.x + child.rect.w > button) else { return false };
-    tip.rect.w = button - tip.rect.x;
-    true
 }
 
 pub fn progress_text(task: &RewardTrackTask, required: i32) -> String {

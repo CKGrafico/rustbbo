@@ -28,6 +28,11 @@ pub struct HotelClock {
 }
 
 impl HotelClock {
+    pub fn resume(&mut self) {
+        self.question = None;
+        self.next = 0.0;
+    }
+
     pub fn question(&mut self, now: f64) -> Option<String> {
         if self.is_over || now < self.next {
             return None;
@@ -88,6 +93,8 @@ mod tests {
         assert_eq!(clock.time(100.0), Some(ASKED_ABOUT - 90_000_000));
         assert_eq!(clock.time(50.0), Some(ASKED_ABOUT - 90_000_000), "it never goes back");
         assert_eq!((clock.question(20_000.0), clock.question(700_000.0).as_deref()), (None, Some("2027-01-02 00:01")));
+        clock.resume();
+        assert_eq!(clock.question(700_001.0).as_deref(), Some("2027-01-02 00:02"), "coming back to the game asks at once");
     }
 
     #[test]

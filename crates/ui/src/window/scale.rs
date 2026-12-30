@@ -46,6 +46,15 @@ fn grip(root: &Node, at: &mut Vec<usize>) -> Option<ScaleDrag> {
 }
 
 impl Window {
+    pub fn fit_height(&mut self, whole: i32, least: i32, room: i32) -> bool {
+        let height = whole.min(least.max(room));
+        let (width, now) = (self.root.rect.w, self.root.rect.h);
+        if height != now {
+            self.resize(width, height);
+        }
+        height != now
+    }
+
     pub fn scale_to(&mut self, (width, height): (i32, i32)) {
         let Some(mut drag) = grip(&self.root, &mut Vec::new()).filter(|_| self.scale.is_none()) else { return };
         let node = scrollbar::at_path(&self.root, &drag.target);

@@ -34,6 +34,10 @@ const IDLE_TEXT: &str = "0x45463e";
 const SEARCH_WIDTH: i32 = 498;
 const SEARCH_WIDTH_BESIDE_REJECT: i32 = 392;
 const SPARE_WIDTH: i32 = 10;
+const LEAST_HEIGHT: i32 = 360;
+const NAVIGATION_AREA: &str = "navigation";
+const NAVIGATION_SCROLL: &str = "navigation_scroll";
+const UNDER_THE_SECTIONS: i32 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -117,6 +121,7 @@ pub struct OverviewWindow {
     section: GroupSection,
     hovered: Option<Hovered>,
     dirty: bool,
+    whole: i32,
 }
 
 fn disable(window: &mut Window, name: &str, disabled: bool) {
@@ -142,6 +147,7 @@ impl OverviewWindow {
         let items = lists::items_mut(&mut window.root, LIST)?;
         let template = items.children.drain(..).next()?;
         Some(Self {
+            whole: window.root.rect.h,
             dialog: Dialog::new(window),
             template,
             badges: BadgeSlots::default(),
@@ -288,9 +294,24 @@ impl OverviewWindow {
         self.dialog.window.show(PLACEHOLDER, search.is_empty());
     }
 
+    fn fit_navigation(&mut self) {
+        let root = &mut self.dialog.window.root;
+        let shown = root.find(NAVIGATION_SCROLL).map_or(0, |scroll| scroll.rect.h);
+        let create = root.find(CREATE).map_or(0, |create| create.rect.h);
+        let sections = GroupSection::ALL.iter().filter_map(|&section| root.find(&navigation(section)));
+        let bottom = sections.map(|section| section.rect.y + section.rect.h).max().unwrap_or(0);
+        if let Some(navigation) = root.find_mut(NAVIGATION_AREA) {
+            navigation.resize(navigation.rect.w, shown.max(bottom + create + UNDER_THE_SECTIONS));
+        }
+    }
+
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         if !self.is_shown() {
             return;
+        }
+        if self.dialog.window.fit_height(self.whole, LEAST_HEIGHT, ctx.state.screen.size().1) {
+            self.fit_navigation();
+            self.dirty = true;
         }
         self.dialog.place(ctx);
         self.badges.load(ctx, &mut self.dialog.window.root);

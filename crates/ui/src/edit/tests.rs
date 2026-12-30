@@ -4,7 +4,7 @@ const ADVANCE: f32 = 6.0;
 
 fn line_layout(lines: &[(usize, usize)]) -> FieldLayout {
     let mut layout = FieldLayout::default();
-    layout.begin((0.0, 0.0, 200.0, 100.0));
+    layout.begin((0.0, 0.0, 200.0, 100.0), Breaks::Written);
     for (row, &(start, len)) in lines.iter().enumerate() {
         let stops: Vec<f32> = (0..=len).map(|i| i as f32 * ADVANCE).collect();
         layout.push_line(start, 2.0, 2.0 + row as f32 * 12.0, 12.0, &stops);
@@ -218,7 +218,7 @@ fn selection_rects_cover_each_line_and_the_view_follows_the_caret() {
     ]);
     assert_eq!(layout.caret_rect(8), CaretRect { x: 2.0, y: 14.0, height: 12.0 });
     let mut long = FieldLayout::default();
-    long.begin((0.0, 0.0, 40.0, 14.0));
+    long.begin((0.0, 0.0, 40.0, 14.0), Breaks::Written);
     let stops: Vec<f32> = (0..=20).map(|i| i as f32 * ADVANCE).collect();
     long.push_line(0, 2.0, 2.0, 12.0, &stops);
     long.scroll_to(20);
@@ -239,9 +239,19 @@ fn selections_clamp_after_outside_edits() {
 }
 
 #[test]
+fn the_spaces_beyond_the_edge_of_a_wrapped_field_keep_the_caret_inside() {
+    let mut layout = FieldLayout::default();
+    layout.begin((0.0, 0.0, 40.0, 40.0), Breaks::AtTheEdge);
+    let stops: Vec<f32> = (0..=10).map(|i| i as f32 * ADVANCE).collect();
+    layout.push_line(0, 2.0, 2.0, 12.0, &stops);
+    layout.scroll_to(10);
+    assert_eq!((layout.scroll, layout.caret_rect(10).x, layout.caret_rect(3).x), (0.0, 38.0, 20.0));
+}
+
+#[test]
 fn multiline_fields_scroll_the_caret_line_into_view() {
     let mut layout = FieldLayout::default();
-    layout.begin((0.0, 0.0, 200.0, 40.0));
+    layout.begin((0.0, 0.0, 200.0, 40.0), Breaks::Written);
     for row in 0..6 {
         let stops: Vec<f32> = (0..=4).map(|i| i as f32 * ADVANCE).collect();
         layout.push_line(row * 5, 2.0, 2.0 + row as f32 * 12.0, 12.0, &stops);

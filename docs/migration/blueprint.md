@@ -19,18 +19,18 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **99.5%** of the original client: the messages and the windows that are done, out of all of them. It says that they are there,
+Overall: **100%** of the original client: the messages and the windows that are done, out of all of them. It says that they are there,
 not that every detail of them is finished. Both are those of the release of the official hotels (151) without the ones
 its own client never uses: the [dead messages](dead-messages.md) and the [dead windows](dead-windows.md). Recompute with `python tools/progress.py` and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled (40 more are dead) | 613 | 617 | 99.4 |
-| outgoing messages sent (54 more are dead) | 582 | 585 | 99.5 |
-| protocol | 1195 | 1202 | 99.4 |
-| interfaces (window layouts the reference uses, ported as views) | 562 | 564 | 99.6 |
-| port (overall: messages and windows) | 1757 | 1766 | 99.5 |
-| roadmap items checked (only what has been planned so far) | 313 | 332 | 94.3 |
+| incoming messages handled (40 more are dead) | 617 | 617 | 100 |
+| outgoing messages sent (54 more are dead) | 585 | 585 | 100 |
+| protocol | 1202 | 1202 | 100 |
+| interfaces (window layouts the reference uses, ported as views) | 564 | 564 | 100 |
+| port (overall: messages and windows) | 1766 | 1766 | 100 |
+| roadmap items checked (only what has been planned so far) | 316 | 333 | 94.9 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -244,7 +244,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] furniture dialogs, second half: friendship furni, rentable spaces, effect boxes, room and internal links, teleport relinking, video windows, placeholder and crafting (demo `--var demo.furni_activities=1`)
 - [x] JPEG thumbnails of YouTube furni and external images (assets::image::jpeg on zune-jpeg, at most 8 MiB and 4096 px a side)
 - [x] behaviours of the reference copied as they were that give a bad experience, replaced (in [deviations.md](../deviations.md))
-- [ ] wired editor palettes (dark, midnight, twilight, forest, rose, frost, crimson and the holidays header): only in the Flash client since its version 53, waiting for the HTML5 client to bring them
+- [x] wired editor palettes (dark, midnight, twilight, forest, rose, frost, crimson and the holidays header), brought by the HTML5 client in release 149 (`game_wired::shades`)
 - [ ] to decide: SnowWar checksum of large user ids (the reference never matches; wrapping the sum to 32 bits fixes it but changes a golden scenario)
 - [ ] to decide: what to show after leaving SnowWar until the server answers
 - [x] achievement resolution windows (demo `:resolution`, `:resolved`)
@@ -338,9 +338,10 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] protocol audit: every message still unhandled is dead or unreachable in the reference, needs the website's scripts or belongs to the items below; the dead ones are listed with their reason in `docs/migration/dead-messages.md`
 - [x] `PerformanceLog` (game_tracking::performance), off unless `client.tells.performance=true`
 - [x] release 149: the styles of the wired window (`game_wired::shades`, seven palettes with their layouts, controls and skins, `game_wired::holidays` for the animated banner), offered in every hotel. It has no new messages; `CheckUserName` can carry one more optional value, for the name change of the hotel merge. The pictures, layouts and skins of the client come from this release: the other bundles are the same as in 147
-- [ ] release 148, in every official hotel since 151: the switch between the avatars of an account (4 incoming and 3 outgoing messages, named in `151.json`, `avatar_switcher`, `avatar_switcher_tile`)
+- [x] release 148, in every official hotel since 151: the switch between the avatars of an account (`game_avatar::switcher`, opened from the account page of the settings when the hotel offers it): choosing, creating with a starter look and a checked name, and entering again with the ticket of the other avatar (`Exit::SwitchAvatar`)
+- [ ] the creation of an avatar in the whole screen (`classic.avatar.creation.fullscreen.enabled`), which no hotel turns on: the window is used
 - [x] release 151: the show of the end of the year in the picnic room of each hotel (`game_room::year_show`): one minute around midnight of 38 cities, with the time asked to the hotel (`GetSecondsUntil`), the camera that comes closer in the cinematic mode with its button to skip, the lights over the lamps, blankets, boards and heart signs of the room, the faces of the users in the fireworks (`scene::darkroom` reads the pixels of each head), the button to raise a heart and the notice of the five minutes before (`game_notifications::visit`). `demo.year.show=<city>@<second>` rehearses it in the demo hotel. The pictures, layouts and settings of the client come from this release
-- [ ] release 151: the premium part and the new layout of the tasks of the reward track (`reward_track_main`), and the two other windows whose layout is not the one of 149 (`groups_overview`, `cursed_dragon_adoption`), found with `layout_views`
+- [x] release 151, compared with 149 method by method: the windows that are higher than the screen shrink and scroll (reward track, groups, dragon adoption, nest breeding and every wired window, `layout::Fit::Screen`), the reward track with its tabs, long tasks and premium labels (`reward_track::fit`), the queue sign that steps aside during the show and the spaces at the end of a line of a wrapped field (`edit::Breaks`). Its command `:picnicshow` is only of the staff and is left out
 - [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card. With a fast one it is not worth it yet: 8 to 10 % of the sprites are covered in a full room and working out the furni costs little in a release build; with 20 to 60 layers of furni 43 % are, and sending the frame takes 8 to 15 % less
 - [x] mirrored room (:flip, :iddqd), its use in the cinematic camera and speeches, and the :shake command
 - [x] `:screenshot` and `:ss` (game_chat::screenshot, scene::screenshot) with all the options of the reference: background, view, avatars, own avatar, shadows and crop

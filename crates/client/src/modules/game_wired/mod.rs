@@ -112,6 +112,7 @@ pub struct Wired {
     window: Option<Window>,
     dirty: bool,
     saved_position: Option<(i32, i32)>,
+    fitted_to: (i32, i32),
     focused: Option<ControlId>,
     detached: Vec<Option<Window>>,
     placements: Vec<Option<Placement>>,

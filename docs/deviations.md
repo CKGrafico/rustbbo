@@ -46,6 +46,12 @@ To add one, write its entry in the area it belongs to, in the same commit as the
 - **Reference**: windows can end outside the screen.
 - **Code**: `WindowPainter::window`, `Window::keep_inside`.
 
+### The breeds of a nest stay in their list
+
+- **Here**: on a low screen, the pictures of the breeds are cut where the list ends, like its texts.
+- **Reference**: they are drawn over the buttons under the list.
+- **Code**: `list_breeds` in `game_pet::breeding::nest`.
+
 ### The edge of the bubbles of the Ubuntu style
 
 - **Here**: the pieces of the border meet, with the size they have in the picture.

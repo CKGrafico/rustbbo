@@ -9,7 +9,7 @@ use super::super::holidays::{Backdrop, Names};
 use super::super::shades::{Shade, restyle_scrollbar};
 use super::super::style::{self as s, StyleKind};
 use super::nodes::{arrange_subtree, at, container, margins, name_parts, row, share_context, stack};
-use super::{Env, Layouter, SCROLL_VIEW, SCROLLBAR_MARGIN, SCROLLBAR_WIDTH, Scroll};
+use super::{Env, Fit, Layouter, SCROLL_VIEW, SCROLLBAR_MARGIN, SCROLLBAR_WIDTH, Scroll};
 
 const HEADER_BG: &str = "wired_header_bg";
 const INNER_BORDER: &str = "inner_border";
@@ -23,10 +23,10 @@ fn with_menu(mut frame: Node) -> Node {
 }
 
 impl<'a, E: Env> Layouter<'a, E> {
-    pub fn frame(&mut self, blocks: &[Block], width_modifier: f32, scroll: Option<Scroll>) -> Node {
+    pub fn frame(&mut self, blocks: &[Block], width_modifier: f32, fit: Option<Fit>) -> Node {
         let frame = with_menu(self.style.frame());
         let width = (frame.rect.w as f32 * width_modifier) as i32;
-        self.sized_frame(frame, blocks, width, scroll)
+        self.sized_frame(frame, blocks, width, fit)
     }
 
     pub fn detached(&mut self, detached: &Detached) -> Node {
@@ -36,10 +36,10 @@ impl<'a, E: Env> Layouter<'a, E> {
         frame
     }
 
-    pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {
+    pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, fit: Option<Fit>) -> Node {
         let mut frame = self.style.frame();
         frame.set_caption(title);
-        self.sized_frame(frame, blocks, width, scroll)
+        self.sized_frame(frame, blocks, width, fit)
     }
 
     fn scroll_content(&mut self, middle: &[&Block], width: i32, header: bool, footer: bool) -> Vec<Node> {
@@ -116,17 +116,31 @@ impl<'a, E: Env> Layouter<'a, E> {
         (items, header_height)
     }
 
-    fn sized_frame(&mut self, mut frame: Node, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {
+    fn sized_frame(&mut self, mut frame: Node, blocks: &[Block], width: i32, fit: Option<Fit>) -> Node {
         let [left, top, right, bottom] = margins(&frame);
         let inner = width - left - right;
         let shown: Vec<&Block> = blocks.iter().filter(|b| !self.form.is_hidden(b)).collect();
-        let (mut items, header_height) = match scroll {
-            _ if self.style.m.use_inner_border => self.inner_border_items(&shown, inner),
-            Some(limits) => self.scrolled_items(&shown, inner, limits),
-            None => self.spaced_items(&shown, inner),
-        };
         let spacing = if self.style.m.use_inner_border { self.style.m.generic_horizontal_spacing } else { 0 };
-        let height = stack(&mut items, spacing);
+        let marks = (self.glows.len(), self.headers.len());
+        let (mut items, mut header_height) = match fit {
+            Some(Fit::Between(limits)) if !self.style.m.use_inner_border => self.scrolled_items(&shown, inner, limits),
+            _ if self.style.m.use_inner_border => self.inner_border_items(&shown, inner, None),
+            _ => self.spaced_items(&shown, inner),
+        };
+        let mut height = stack(&mut items, spacing);
+        if let Some(Fit::Screen(screen)) = fit
+            && let excess = height + top + bottom - screen
+            && excess > 0
+        {
+            self.glows.truncate(marks.0);
+            self.headers.truncate(marks.1);
+            (items, header_height) = if self.style.m.use_inner_border {
+                self.inner_border_items(&shown, inner, Some(excess))
+            } else {
+                self.scrolled_items(&shown, inner, Scroll { min: 0, max: screen - top - bottom })
+            };
+            height = stack(&mut items, spacing);
+        }
         frame.color = Some(self.style.m.frame_color);
         ui::expand::setup_scaling(&mut frame);
         frame.resize(width, height + top + bottom);
@@ -161,7 +175,21 @@ impl<'a, E: Env> Layouter<'a, E> {
         (items, header_height)
     }
 
-    fn inner_border_items(&mut self, shown: &[&Block], inner: i32) -> (Vec<Node>, Option<i32>) {
+    fn border_body(&mut self, blocks: &[&Block], width: i32) -> (Vec<Node>, i32) {
+        let mut body = Vec::new();
+        for (i, block) in blocks.iter().enumerate() {
+            self.no_splitter = i == 0 && matches!(block, Block::Section(_));
+            body.push(self.block(block, width));
+            self.no_splitter = false;
+            if i > 0 {
+                body.push(self.spacer_after(block, width));
+            }
+        }
+        let height = stack(&mut body, 0);
+        (body, height)
+    }
+
+    fn inner_border_items(&mut self, shown: &[&Block], inner: i32, excess: Option<i32>) -> (Vec<Node>, Option<i32>) {
         let header = shown.iter().position(|b| matches!(b, Block::Header { .. }));
         let footer = shown.iter().position(|b| matches!(b, Block::Footer { .. })).unwrap_or(shown.len());
         let body_start = header.map_or(shown.len(), |h| h + 1).min(footer);
@@ -177,17 +205,20 @@ impl<'a, E: Env> Layouter<'a, E> {
         if footer < shown.len() {
             let (left, top) = (INNER_BORDER_PADDING.0, INNER_BORDER_PADDING.1);
             let width = inner - 2 * left;
-            let mut body = Vec::new();
-            for (i, block) in shown[body_start..footer].iter().enumerate() {
-                self.no_splitter = i == 0 && matches!(block, Block::Section(_));
-                body.push(self.block(block, width));
-                self.no_splitter = false;
-                if i > 0 {
-                    body.push(self.spacer_after(block, width));
+            let body = &shown[body_start..footer];
+            let marks = (self.glows.len(), self.headers.len());
+            let (mut nodes, mut body_h) = self.border_body(body, width);
+            let mut list = match excess {
+                None => container(width, body_h, nodes),
+                Some(excess) => {
+                    let room = (body_h - excess).max(0);
+                    self.glows.truncate(marks.0);
+                    self.headers.truncate(marks.1);
+                    (nodes, _) = self.border_body(body, width - SCROLLBAR_WIDTH - SCROLLBAR_MARGIN);
+                    body_h = room;
+                    self.scroll_view(nodes, width - SCROLLBAR_MARGIN, room, 0)
                 }
-            }
-            let body_h = stack(&mut body, 0);
-            let mut list = container(width, body_h, body);
+            };
             list.background = true;
             list.color = Some(self.style.m.background_color);
             let mut border = self.style.element(INNER_BORDER);

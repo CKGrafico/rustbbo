@@ -9,6 +9,7 @@ use super::super::locale::Locale;
 use super::super::nodes::{caption, show};
 use super::bar::Motion;
 use super::details::Details;
+use super::fit::{self, Room};
 use super::prizes::{NEXT, PREVIOUS, PrizeTrack, Turn, prize_of};
 use super::tasks::{Filter, Target, TaskList, target};
 use super::theme::Theme;
@@ -89,6 +90,8 @@ pub struct TrackWindow {
     composer: Composer,
     dirty: bool,
     placed: bool,
+    whole: i32,
+    desktop: i32,
 }
 
 fn show_rewards(root: &mut Node, track: &RewardTrack, locale: &Locale) {
@@ -125,6 +128,7 @@ impl TrackWindow {
         let tasks = TaskList::new(&mut root, track, theme, &locale, context.task_icon, context.now)?;
         let mut prizes = PrizeTrack::new(&mut root, track)?;
         prizes.show_page(&mut root, track, &context.catalogue, context.now);
+        let whole = root.rect.h;
         let mut view = Self {
             track: track.id.clone(),
             window: Window::new(root),
@@ -135,6 +139,8 @@ impl TrackWindow {
             composer: Composer::default(),
             dirty: true,
             placed: false,
+            whole,
+            desktop: 0,
         };
         view.show_selected(track, context);
         Some(view)
@@ -229,6 +235,22 @@ impl TrackWindow {
         self.prizes.advance(root, now);
     }
 
+    fn fit(&mut self, ui: &UiContent, state: &mut State) {
+        self.window.fit_height(self.whole, fit::LEAST_HEIGHT, self.desktop - 2 * fit::MARGIN);
+        let room = if self.window.root.rect.h < self.whole { Room::Low } else { Room::Whole };
+        autosize(&mut self.window, ui, &mut state.text);
+        fit::premium_tip(&mut self.window.root);
+        fit::hint(&mut self.window.root);
+        autosize(&mut self.window, ui, &mut state.text);
+        let root = &mut self.window.root;
+        fit::premium_tip(root);
+        fit::premium(root);
+        fit::rows(root, super::tasks::LIST, ui, &mut state.text);
+        fit::tasks(root, room, ui, &mut state.text);
+        fit::details(root, room);
+        self.window.arrange();
+    }
+
     fn draw_avatar(&mut self, state: &mut State) {
         self.avatar.clear();
         let (Some(boot), Some(me)) = (state.boot.as_ref(), state.me.as_ref()) else { return };
@@ -246,11 +268,10 @@ impl TrackWindow {
         if !self.window.visible {
             return;
         }
-        if std::mem::take(&mut self.dirty) {
-            autosize(&mut self.window, ui, &mut state.text);
-            if super::tasks::clear_premium_button(&mut self.window.root) {
-                autosize(&mut self.window, ui, &mut state.text);
-            }
+        let desktop = state.screen.size().1;
+        if std::mem::take(&mut self.dirty) || desktop != self.desktop {
+            self.desktop = desktop;
+            self.fit(ui, state);
             if self.details.reveal_active_level(&mut self.window.root) {
                 self.window.arrange();
             }

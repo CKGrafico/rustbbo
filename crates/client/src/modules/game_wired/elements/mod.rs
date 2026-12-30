@@ -81,7 +81,6 @@ pub struct Spec {
     pub force_hide_pick_furni: bool,
     pub force_furni_selection: bool,
     pub no_delay: bool,
-    pub scrolling: bool,
 }
 
 const SAYS_CHAT_TYPE_ALL: i32 = 2;

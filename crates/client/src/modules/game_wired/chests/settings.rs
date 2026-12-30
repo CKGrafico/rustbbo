@@ -8,7 +8,7 @@ use crate::modules::game_wired::form::{
     section,
 };
 use crate::modules::game_wired::form_window::{FormEvent, FormWindow};
-use crate::modules::game_wired::layout::Scroll;
+use crate::modules::game_wired::layout::{Fit, Scroll};
 use crate::modules::game_wired::style::StyleKind;
 
 const SETTINGS_WIDTH: i32 = 300;
@@ -56,8 +56,8 @@ fn sections(form: &Form, items: Vec<Block>) -> Block {
     Block::List(List::vertical(items).spaced(form.metrics().section_spacing))
 }
 
-fn scroll(ctx: &Ctx, min: i32) -> Scroll {
-    Scroll { min, max: (ctx.state.screen.resolution().1 as f32 / SCROLL_DIVISOR) as i32 }
+fn scroll(ctx: &Ctx, min: i32) -> Fit {
+    Fit::Between(Scroll { min, max: (ctx.state.screen.resolution().1 as f32 / SCROLL_DIVISOR) as i32 })
 }
 
 fn check(form: &Form, id: ControlId, option: i32) -> bool {

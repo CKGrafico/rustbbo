@@ -1,6 +1,14 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Spectator {
     flat_id: Option<i32>,
+    show: Show,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Show {
+    #[default]
+    Off,
+    On,
 }
 
 impl Spectator {
@@ -18,6 +26,14 @@ impl Spectator {
 
     pub fn clear(&mut self) {
         self.flat_id = None;
+    }
+
+    pub fn show(&mut self, show: Show) {
+        self.show = show;
+    }
+
+    pub fn sees_a_show(self) -> bool {
+        self.is_watching() && self.show == Show::On
     }
 
     pub fn is_watching(self) -> bool {

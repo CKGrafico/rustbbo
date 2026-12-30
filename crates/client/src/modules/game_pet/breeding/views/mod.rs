@@ -1,6 +1,7 @@
 use framework::View;
 
 pub const VIEWS: &[View] = framework::views![
+    "breeding_scroll",
     "breed_pet_menu",
     "breed_pets_confirmation",
     "breed_pets_result",

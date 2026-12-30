@@ -16,7 +16,7 @@ use crate::modules::game_wired::ClientEnv;
 use crate::modules::game_wired::controls::TextInput;
 use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, Form, Ink, List, Text, collapsible, section};
 use crate::modules::game_wired::hit::Hit;
-use crate::modules::game_wired::layout::{Layouter, Scroll};
+use crate::modules::game_wired::layout::{Fit, Layouter};
 use crate::modules::game_wired::style::{StyleKind, WiredStyle};
 use crate::windows::WindowPainter;
 use crate::windows::path::has;
@@ -27,8 +27,6 @@ const DIALOG_WIDTH: i32 = 400;
 const KEYBOARD_WIDTH: i32 = 460;
 const CUTSCENE_WIDTH: i32 = 580;
 const DESKTOP_MARGIN: i32 = 24;
-const MIN_SCROLL_HEIGHT: i32 = 160;
-const SCROLL_MARGIN: i32 = 80;
 const WINDOW_ID_LENGTH: usize = 64;
 const RESTRICT: &str = "a-zA-Z_0-9 ";
 
@@ -142,10 +140,6 @@ impl Ui {
         }
     }
 
-    fn scroll(&self, desktop: (i32, i32)) -> Option<i32> {
-        matches!(self.kind, UI_KEYBOARD | UI_CUTSCENE).then(|| MIN_SCROLL_HEIGHT.max(desktop.1 - SCROLL_MARGIN))
-    }
-
     fn enabled(&self, id: ControlId) -> bool {
         self.form.enabled_controls().contains(&id)
     }
@@ -153,6 +147,7 @@ impl Ui {
 
 #[derive(Default)]
 pub struct Configuration {
+    desktop: (i32, i32),
     requested: i32,
     saving: i32,
     editing: Option<WiredUiConfiguration>,
@@ -460,7 +455,8 @@ impl Configuration {
         let content = &boot.content.ui;
         let state = &mut *ctx.state;
         let desktop = state.screen.size();
-        if self.dirty || ui.window.is_none() {
+        if self.dirty || self.desktop != desktop || ui.window.is_none() {
+            self.desktop = desktop;
             self.dirty = false;
             let template = StyleKind::Ubuntu.template(&content.wired_styles);
             let style = || {
@@ -470,7 +466,6 @@ impl Configuration {
             };
             let title = boot.gamedata.texts.get(&format!("wired.ui.configuration.title.{}", ui.kind)).unwrap_or_default();
             let width = ui.width(desktop);
-            let scroll = ui.scroll(desktop).map(Scroll::up_to);
             let chat = boot.gamedata.texts.get("wired.ui.keyboard.chat_shortcut").unwrap_or_default();
             let mut root = None;
             for _ in 0..2 {
@@ -493,7 +488,7 @@ impl Configuration {
                     pending: false,
                 };
                 let mut layouter = Layouter::new(style(), &mut env, &ui.form, self.focused);
-                let built = layouter.titled(&title, &ui.form.blocks, width, scroll);
+                let built = layouter.titled(&title, &ui.form.blocks, width, Some(Fit::Screen(desktop.1)));
                 let embed = match &ui.editor {
                     Editor::Keyboard(e) => Some(e.embed_id()),
                     _ => None,
