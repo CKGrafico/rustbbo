@@ -8,7 +8,16 @@
   }
  },
  "151_classic-js-5940d061df32": {
+  "incoming": {
+   "AvatarCreated": 3201,
+   "AvatarManagementState": 3549,
+   "AvatarRoster": 3858,
+   "AvatarSwitchResult": 134
+  },
   "outgoing": {
+   "CreateAvatar": 2367,
+   "GetAvatarRoster": 3670,
+   "SwitchAvatar": 1581,
    "WiredCinematicSkip": 3109
   }
  }

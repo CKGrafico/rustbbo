@@ -89,11 +89,14 @@ fn sync_discovers_a_release_writes_the_protocol_and_updates_the_manifest() {
     assert_eq!(manifest.releases["300"], base_release);
     assert_eq!(manifest.releases["301"], next_release);
     assert_eq!(manifest.protocols, vec!["300", "301"]);
+    assert_eq!(manifest.unnamed, BTreeMap::from([("301".to_string(), 2)]));
     std::fs::write(out_dir.join("overrides.json"), format_json(&json!({ next_release: { "incoming": { "NewEvent": 50 } } })).expect("json"))
         .expect("write");
     let second = synchronize(&http, &options, &mut log).expect("sync");
     assert_eq!(second.written, vec!["301".to_string()]);
-    assert!(!second.manifest_changed);
+    let manifest: Versions = read_json(&out_dir.join("versions.json")).expect("json").expect("manifest");
+    assert!(second.manifest_changed);
+    assert_eq!(manifest.unnamed["301"], 1, "one of them has a name now");
     let protocols = read_protocols(&out_dir).expect("protocols");
     assert_eq!(protocols["301"].incoming["New"], 50);
     std::fs::remove_dir_all(&dir).ok();

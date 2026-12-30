@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -9,6 +9,7 @@ use crate::error::Error;
 use crate::files::{OVERRIDES, VERSIONS, Versions, read_json, read_protocols, versions_data, write_json_if_changed};
 use crate::http::{CDN, Fetcher, Found, HOTELS, discover_one, launcher_url, valid_hotel};
 use crate::matching::{Overrides, OverridesSection, build_protocol};
+use crate::protocol::MessageEntry;
 
 #[derive(Debug, Clone)]
 pub struct SyncOptions {
@@ -62,6 +63,15 @@ fn load_launcher<F: Fetcher>(http: &F, cache_dir: &Path, release: &str, memory: 
     Ok(code)
 }
 
+fn without_name<'e>(
+    kind: &'e str,
+    table: &'e [MessageEntry],
+    named: &BTreeMap<String, u16>,
+) -> impl Iterator<Item = String> + use<'e> {
+    let known: HashSet<u16> = named.values().copied().collect();
+    table.iter().filter(move |entry| !known.contains(&entry.id)).map(move |entry| format!("{kind} {}", entry.id))
+}
+
 pub fn synchronize<F: Fetcher, L: FnMut(&str)>(http: &F, options: &SyncOptions, log: &mut L) -> Result<SyncResult, Error> {
     let mut protocols = read_protocols(&options.out_dir)?;
     let previous: Versions = read_json::<Versions>(&options.out_dir.join(VERSIONS))?.unwrap_or_default();
@@ -106,6 +116,7 @@ pub fn synchronize<F: Fetcher, L: FnMut(&str)>(http: &F, options: &SyncOptions, 
     targets.sort_by_key(|(number, _, _)| *number);
     let mut memory = HashMap::new();
     let mut written = Vec::new();
+    let mut unnamed = previous.unnamed.clone();
     for (major_number, major, release) in targets {
         let current = protocols.get(&major).is_some_and(|protocol| protocol.release.build == release);
         let section: Option<&OverridesSection> = overrides.as_ref().and_then(|overrides| overrides.section(&release));
@@ -143,6 +154,13 @@ pub fn synchronize<F: Fetcher, L: FnMut(&str)>(http: &F, options: &SyncOptions, 
                 log(&format!("{major}: {kind} messages told apart by where they are created {}, by their neighbours {}", counts.usage, counts.order));
             }
         }
+        let nameless = without_name("incoming", &target_extract.events, &built.protocol.incoming)
+            .chain(without_name("outgoing", &target_extract.composers, &built.protocol.outgoing))
+            .collect::<Vec<_>>();
+        if !nameless.is_empty() {
+            log(&format!("warning: {major}: messages without a name: {}", nameless.join(", ")));
+        }
+        unnamed.insert(major.clone(), nameless.len());
         log(&format!(
             "{major}: {release} incoming {} outgoing {} new {}{}",
             built.protocol.incoming.len(),
@@ -161,7 +179,7 @@ pub fn synchronize<F: Fetcher, L: FnMut(&str)>(http: &F, options: &SyncOptions, 
                 .insert(hotel.clone(), Found { release: previous.releases.get(major).cloned().unwrap_or_default(), major: major.clone() });
         }
     }
-    let manifest = versions_data(&manifest_hotels, &options.hotels, &protocols);
+    let manifest = versions_data(&manifest_hotels, &options.hotels, &protocols, unnamed);
     let manifest_changed = write_json_if_changed(&options.out_dir.join(VERSIONS), &manifest)?;
     log(&format!(
         "protocols: {}; manifest {}",

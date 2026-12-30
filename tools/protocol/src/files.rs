@@ -89,13 +89,20 @@ pub struct Versions {
     pub releases: BTreeMap<String, String>,
     #[serde(default)]
     pub protocols: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub unnamed: BTreeMap<String, usize>,
 }
 
 fn numeric(major: &str) -> u64 {
     major.parse::<u64>().unwrap_or(u64::MAX)
 }
 
-pub fn versions_data(hotels: &BTreeMap<String, Found>, hotel_order: &[String], protocols: &BTreeMap<String, ProtocolFile>) -> Versions {
+pub fn versions_data(
+    hotels: &BTreeMap<String, Found>,
+    hotel_order: &[String],
+    protocols: &BTreeMap<String, ProtocolFile>,
+    unnamed: BTreeMap<String, usize>,
+) -> Versions {
     let mut hotel_map = BTreeMap::new();
     for hotel in hotel_order {
         if let Some(found) = hotels.get(hotel) {
@@ -109,5 +116,6 @@ pub fn versions_data(hotels: &BTreeMap<String, Found>, hotel_order: &[String], p
         let key = (**major).as_str();
         releases.insert(key.to_string(), protocols[key].release.build.clone());
     }
-    Versions { hotels: hotel_map, releases, protocols: majors.iter().map(|major| (**major).clone()).collect() }
+    let unnamed = unnamed.into_iter().filter(|(major, count)| *count > 0 && protocols.contains_key(major)).collect();
+    Versions { hotels: hotel_map, releases, protocols: majors.iter().map(|major| (**major).clone()).collect(), unnamed }
 }

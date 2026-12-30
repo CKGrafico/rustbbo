@@ -17,7 +17,8 @@ project and does not connect to a game server.
    readable identifiers do not matter), then by a signature that keeps readable names for count mismatches, and finally
    by an order-preserving similarity pass for small structural changes.
 5. If a message cannot be matched safely, the run fails and writes no protocol file. Messages that are new in the
-   client are listed as unnamed and are left out until we add them.
+   client are listed as unnamed and are left out until we add them. `versions.json` says how many are left in each protocol,
+   so that the progress of the port counts them.
 
 The hello composer is matched by its containing the release id, so its changing release string does not break the
 match.

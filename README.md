@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-100.0%25-blue" alt="Port progress 100.0%">
-  <img src="https://img.shields.io/badge/protocol-1195%2F1195-blue" alt="Protocol 1195 of 1195 messages">
-  <img src="https://img.shields.io/badge/interfaces-562%2F562-blue" alt="Interfaces 562 of 562 layouts">
+  <img src="https://img.shields.io/badge/port-99.5%25-blue" alt="Port progress 99.5%">
+  <img src="https://img.shields.io/badge/protocol-1195%2F1202-blue" alt="Protocol 1195 of 1202 messages">
+  <img src="https://img.shields.io/badge/interfaces-562%2F564-blue" alt="Interfaces 562 of 564 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
@@ -81,11 +81,11 @@ they are written.
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 1195 | 1195 | 100.0 |
-| interfaces (window layouts of the original client) | 562 | 562 | 100.0 |
-| both together | 1757 | 1757 | 100.0 |
+| protocol (incoming and outgoing messages handled) | 1195 | 1202 | 99.4 |
+| interfaces (window layouts of the original client) | 562 | 564 | 99.6 |
+| both together | 1757 | 1766 | 99.5 |
 
-The messages are those of release 147, the one of the official hotels. It has 94 more messages and 85 more windows that its own
+The messages are those of release 151, the one of the official hotels. It has 94 more messages and 85 more windows that its own
 client never uses: they are listed with the reason ([messages](docs/migration/dead-messages.md),
 [windows](docs/migration/dead-windows.md)) and do not count. 100 % means that every one is there, not that every detail is finished.
 

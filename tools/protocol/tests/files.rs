@@ -31,7 +31,9 @@ fn manifest_lists_hotels_in_the_configured_order_and_protocols_by_number() {
         ("cc".to_string(), Found { release: "144_fixture-js-c".into(), major: "144".into() }),
     ]);
     let protocols = BTreeMap::from([("146".to_string(), protocol("146_fixture-js-b")), ("145".to_string(), protocol("145_fixture-js-a"))]);
-    let manifest = versions_data(&hotels, &["aa".to_string(), "bb".to_string(), "cc".to_string(), "dd".to_string()], &protocols);
+    let unnamed = BTreeMap::from([("145".to_string(), 0), ("146".to_string(), 7), ("150".to_string(), 1)]);
+    let manifest = versions_data(&hotels, &["aa".to_string(), "bb".to_string(), "cc".to_string(), "dd".to_string()], &protocols, unnamed);
+    assert_eq!(manifest.unnamed, BTreeMap::from([("146".to_string(), 7)]), "only the protocols there are, with something left");
     assert_eq!(manifest.hotels.len(), 3);
     assert_eq!(manifest.hotels["aa"], "145");
     assert_eq!(manifest.hotels["bb"], "146");

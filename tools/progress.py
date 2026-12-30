@@ -23,9 +23,8 @@ def names(text):
 
 def listed():
     text = DEAD.read_text(encoding="utf-8")
-    dead, later = text.split("## Not in the official release yet")
-    incoming, outgoing = dead.split("## Incoming")[1].split("## Outgoing")
-    return names(incoming), names(outgoing), names(later)
+    incoming, outgoing = text.split("## Incoming")[1].split("## Outgoing")
+    return names(incoming), names(outgoing)
 
 
 def dead_windows():
@@ -34,13 +33,15 @@ def dead_windows():
 
 
 def official():
-    release = json.loads((PROTOCOLS / "versions.json").read_text(encoding="utf-8"))["hotels"][OFFICIAL]
+    versions = json.loads((PROTOCOLS / "versions.json").read_text(encoding="utf-8"))
+    release = versions["hotels"][OFFICIAL]
+    unnamed = versions.get("unnamed", {}).get(release, 0)
     messages = json.loads((PROTOCOLS / f"{release}.json").read_text(encoding="utf-8"))
-    return release, set(messages["incoming"]), set(messages["outgoing"])
+    return release, unnamed, set(messages["incoming"]), set(messages["outgoing"])
 
 
 def protocol():
-    release, events, composers = official()
+    release, unnamed, events, composers = official()
     handled, sent = set(), set()
     for path in glob.glob(str(ROOT / "crates/**/*.rs"), recursive=True):
         text = Path(path).read_text(encoding="utf-8")
@@ -51,7 +52,7 @@ def protocol():
         parts = Path(path).relative_to(ROOT / "crates").parts
         if parts[0] in ("client", "proto") and "src" in parts and not any(name in Path(path).with_suffix("").parts for name in PRETEND):
             handled |= set(re.findall(r'"(\w+)"', TESTS.split(text)[0])) & events
-    return release, (handled, events), (sent, composers)
+    return release, unnamed, (handled, events), (sent, composers)
 
 
 def view_name(reference):
@@ -83,7 +84,7 @@ REPLACED = {
 }
 
 
-def interfaces(later=frozenset()):
+def interfaces():
     layouts, views = layout_names()
     referenced = set()
     for path in CODE.rglob("*.js"):
@@ -98,7 +99,7 @@ def interfaces(later=frozenset()):
     ported &= set(layouts)
     dead = dead_windows()
     complain(DEAD_WINDOWS, "window", {"unknown": dead - set(layouts), "already ported": dead & ported})
-    used = ((set(layouts) & referenced) | ported) - later - dead
+    used = ((set(layouts) & referenced) | ported) - dead
     bundles = {}
     for name in used:
         entry = bundles.setdefault(layouts[name], [0, 0, []])
@@ -138,13 +139,15 @@ def count(title, done, known, dead):
 def main():
     if not CODE.exists():
         sys.exit(f"missing {CODE}")
-    release, (handled, events), (sent, composers) = protocol()
-    dead_events, dead_composers, later = listed()
+    release, unnamed, (handled, events), (sent, composers) = protocol()
+    dead_events, dead_composers = listed()
     print(f"release {release}")
+    if unnamed:
+        print(f"  {unnamed} messages of this release have no name yet: see tools/protocol/README.md")
     incoming = count("incoming", handled, events, dead_events)
     outgoing = count("outgoing", sent, composers, dead_composers)
-    messages = (incoming[0] + outgoing[0], incoming[1] + outgoing[1])
-    ported, layouts, bundles = interfaces(later)
+    messages = (incoming[0] + outgoing[0], incoming[1] + outgoing[1] + unnamed)
+    ported, layouts, bundles = interfaces()
     done, items = roadmap()
     print(f"protocol {share(*messages)}")
     print(f"interfaces {share(ported, layouts)} ({len(dead_windows())} dead)")
