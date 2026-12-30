@@ -58,7 +58,7 @@ chat = { en = "To start when somebody says that there is tea" }
 | `description` | the line under its name, by language | 160 letters |
 | `permissions` | what it can do, in the words of the client, and [why](limits.md#say-why) in yours, by language. On its page and before installing | 120 letters each reason |
 | `icon` | its picture | 40 by 40 pixels, and 16 KB |
-| `category` | where it is in the menu of the shop: `chat`, `rooms`, `building`, `trading`, `people`, `looks`, `windows`, `sounds`, `games` or `tools` | one |
+| `category` | where it is in the list on the left of the shop: `chat`, `rooms`, `building`, `trading`, `people`, `looks`, `windows`, `sounds`, `games` or `tools` | one |
 | `details` | what its page says under "Description", by language. An empty line begins a paragraph, and a line with `- ` is one of a list | 2000 letters |
 | `news` | "New in version…", by language. Somebody who skipped versions reads the last three they missed | 500 letters each |
 | `page` | a button to your page or your code. The player sees the address and accepts before it opens | `https` only |

@@ -63,6 +63,13 @@ impl Transfer {
         self.fetch(url, limit, |_| Progress::Continue)
     }
 
+    pub async fn get_telling(&self, url: &str, limit: usize, mut tell: impl FnMut(usize)) -> Result<Vec<u8>, TransferError> {
+        self.fetch(url, limit, |got| {
+            tell(got);
+            Progress::Continue
+        })
+    }
+
     pub fn fetch(&self, url: &str, limit: usize, mut report: impl FnMut(usize) -> Progress) -> Result<Vec<u8>, TransferError> {
         let mut response = self.open(url)?;
         if response.body().content_length().is_some_and(|length| length > limit as u64) {

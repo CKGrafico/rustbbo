@@ -120,8 +120,8 @@ async fn sweep(folder: &Path) {
     }
 }
 
-pub async fn fetch(source: &Source, offer: &Offer, folder: &Path) -> Result<Fetched, Problem> {
-    let bytes = Transfer::new(source.reach).get(&source.file(&offer.file), offer.size).await?;
+pub async fn fetch(source: &Source, offer: &Offer, folder: &Path, tell: impl FnMut(usize)) -> Result<Fetched, Problem> {
+    let bytes = Transfer::new(source.reach).get_telling(&source.file(&offer.file), offer.size, tell).await?;
     inspect(offer, &bytes)?;
     Fetched::keep(&offer.about.id, offer.wants(), &bytes, folder).await
 }
@@ -255,10 +255,10 @@ mod tests {
         let offers = listing::read(1, &index(&[listed("night-light", "", b"good!")])).expect("a list").offers;
         for bytes in [&b"evil!"[..], b"short", b"much longer than the list says"] {
             bench.server.put("/night-light.plugin", bytes);
-            assert_eq!(block_on(fetch(&bench.source, &offers[0], &folder)), Err(Problem::Damaged));
+            assert_eq!(block_on(fetch(&bench.source, &offers[0], &folder, |_| ())), Err(Problem::Damaged));
         }
         bench.server.put("/night-light.plugin", b"good!");
-        assert_eq!(block_on(fetch(&bench.source, &offers[0], &folder)), Err(Problem::Damaged), "the right bytes, but not a plugin");
+        assert_eq!(block_on(fetch(&bench.source, &offers[0], &folder, |_| ())), Err(Problem::Damaged), "the right bytes, but not a plugin");
         assert!(!folder.exists());
     }
 }

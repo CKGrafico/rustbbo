@@ -1,17 +1,23 @@
 <template id="plugin-section">
   <div class="section" params="use_parent_graphic_context">
-    <div class="line short" params="use_parent_graphic_context"/>
     <p class="section_title skin-3 weight-bold" params="use_parent_graphic_context">${title}</p>
     <div class="line" params="use_parent_graphic_context"/>
   </div>
 </template>
 
+<template id="plugin-tile">
+  <ui-border class="tile ${size} skin-15" params="use_parent_graphic_context">
+    <img class="picture" src="${icon}" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+  </ui-border>
+</template>
+
 <template id="plugin-card">
-  <ui-region id="${id}" class="card dynamic-brightness-and-shadow-under" params="input_event_processor use_parent_graphic_context">
-    <ui-border name="card_back" class="back skin-15" tags="#bg" params="use_parent_graphic_context"/>
-    <div class="icon" params="use_parent_graphic_context"><img class="picture" src="${icon}" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/></div>
-    <slot/>
-    <img class="arrow" src="arrow_right_black_png" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+  <ui-region id="${id}" class="${shape} dynamic-brightness-and-shadow-under" params="input_event_processor use_parent_graphic_context">
+    <ui-border class="rim skin-15" params="use_parent_graphic_context">
+      <ui-border class="ground ${shape}_ground skin-15" tags="#bg" params="use_parent_graphic_context">
+        <slot/>
+      </ui-border>
+    </ui-border>
   </ui-region>
 </template>
 
@@ -23,8 +29,18 @@
   <button id="${id}" class="turn skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">${label}</button>
 </template>
 
+<template id="plugin-more">
+  <button id="${id}" class="more skin-3 button-shiny-regular" title="${tip}" params="input_event_processor use_parent_graphic_context">...</button>
+</template>
+
 <template id="plugin-switch">
   <input type="checkbox" id="${id}" class="switch skin-100" params="input_event_processor use_parent_graphic_context"/>
+</template>
+
+<template id="plugin-link">
+  <ui-region id="${id}" class="link" params="input_event_processor use_parent_graphic_context">
+    <p class="link_words skin-3 underline" params="use_parent_graphic_context">${label}</p>
+  </ui-region>
 </template>
 
 <template id="plugin-key">
@@ -35,14 +51,19 @@
   </ui-region>
 </template>
 
-<template id="plugin-search">
-  <div class="finder" params="use_parent_graphic_context">
-    <p class="about skin-3" params="use_parent_graphic_context">${label}</p>
-    <ui-border class="field skin-3" params="use_parent_graphic_context">
-      <input id="search" class="skin-3" max_chars="60" params="input_event_processor use_parent_graphic_context"/>
+<template id="plugin-dot">
+  <ui-region id="${id}" class="dot_room" params="input_event_processor use_parent_graphic_context">
+    <div class="dot ${look}" params="use_parent_graphic_context"/>
+  </ui-region>
+</template>
+
+<template id="plugin-tab">
+  <ui-region id="${id}" class="tab" params="input_event_processor use_parent_graphic_context">
+    <ui-border class="tab_face ${look} skin-15" params="use_parent_graphic_context">
+      <p class="tab_words ${look}_words skin-3 weight-bold" params="use_parent_graphic_context">${label}</p>
+      <slot/>
     </ui-border>
-    <slot/>
-  </div>
+  </ui-region>
 </template>
 
 <template id="plugin-settings">
@@ -53,14 +74,14 @@
 
 <style>
 #plugin_page {
-  width: 474px;
-  gap: 3px;
+  width: 504px;
+  gap: 6px;
 }
 
 .section {
   flex-direction: row;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   height: 21px;
 }
 
@@ -76,46 +97,81 @@
   background-color: #d6d5d3ff;
 }
 
-.short {
-  width: 10px;
-  flex-grow: 0;
+.rim {
+  padding: 1px 1px 2px 1px;
+  --color: #c4c4bd00;
 }
 
-.card, .row {
+.ground {
+  --color: #ffffff00;
+}
+
+.offer {
+  width: 248px;
+}
+
+.offer_ground {
+  height: 122px;
+  padding: 8px 8px 7px 8px;
+  gap: 5px;
+}
+
+.entry {
+  width: 504px;
+}
+
+.entry_ground {
   flex-direction: row;
   align-items: center;
   gap: 10px;
+  min-height: 56px;
+  padding: 6px 9px 6px 7px;
 }
 
-.card {
-  min-height: 56px;
-  padding: 6px 10px 6px 8px;
+.pair {
+  flex-direction: row;
+  gap: 8px;
+}
+
+.top, .foot, .beside {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.foot {
+  justify-content: space-between;
+}
+
+.tile {
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  --color: #e4edf000;
+}
+
+.usual {
+  width: 44px;
+  height: 44px;
+}
+
+.large {
+  width: 60px;
+  height: 60px;
+}
+
+.picture {
+  width: 40px;
+  height: 40px;
 }
 
 .row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
   --color: #e3e3e300;
   min-height: 39px;
   padding: 4px 10px 4px 12px;
-}
-
-.back {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 474px;
-  height: 56px;
-  --color: #e3e3e300;
-}
-
-.arrow {
-  width: 9px;
-  height: 12px;
-  flex-shrink: 0;
-}
-
-.icon, .picture {
-  width: 40px;
-  height: 40px;
 }
 
 .words {
@@ -129,7 +185,13 @@
   color: #000000;
 }
 
-.detail, .calm, .worry, .news {
+.big_name {
+  font-size: 20px;
+  height: 27px;
+  color: #000000;
+}
+
+.detail, .calm, .worry, .news, .good {
   font-size: 11px;
   color: #5a5a5a;
 }
@@ -142,8 +204,18 @@
   color: #397a91;
 }
 
+.good {
+  color: #16752b;
+}
+
 .about {
   font-size: 12px;
+  color: #333333;
+}
+
+.short {
+  height: 30px;
+  font-size: 11px;
   color: #333333;
 }
 
@@ -151,6 +223,29 @@
   width: 120px;
   height: 28px;
   flex-shrink: 0;
+}
+
+.offer .push {
+  width: 100px;
+  height: 26px;
+}
+
+.more {
+  width: 30px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.tag {
+  height: 17px;
+  padding: 0 5px;
+  --color: #d5dfe300;
+}
+
+.tag_words {
+  height: 16px;
+  font-size: 11px;
+  color: #235061;
 }
 
 .switch {
@@ -186,32 +281,6 @@
   height: 1px;
 }
 
-.finder {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 0 0 0 10px;
-}
-
-.field {
-  flex-grow: 1;
-  height: 28px;
-  padding: 5px 8px;
-  --color: #ffffff00;
-}
-
-#search {
-  height: 18px;
-  font-size: 12px;
-  color: #000000;
-}
-
-.categories {
-  width: 160px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
 .controls {
   gap: 4px;
   align-items: flex-end;
@@ -219,10 +288,37 @@
 }
 
 .mark {
-  width: 120px;
   font-size: 12px;
+  color: #16752b;
+}
+
+.fetching {
+  width: 120px;
+  gap: 2px;
+}
+
+.fetched_words {
+  font-size: 11px;
   color: #397a91;
-  text-align: center;
+  text-align: right;
+}
+
+.track {
+  width: 120px;
+  height: 7px;
+  padding: 1px;
+  background-color: #6b6b6bff;
+}
+
+.track_ground {
+  width: 118px;
+  height: 5px;
+  background-color: #ffffffff;
+}
+
+.fill {
+  height: 5px;
+  background-color: #00b83cff;
 }
 
 .box {
@@ -263,17 +359,198 @@
 
 .text {
   gap: 6px;
-  padding: 2px 12px 6px 12px;
+  padding: 2px 6px 6px 6px;
+}
+
+.heading_row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+
+.grown {
+  flex-grow: 1;
+}
+
+.sorts {
+  width: 150px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.feature {
+  flex-direction: row;
+  width: 504px;
+  height: 150px;
+  padding: 1px 1px 2px 1px;
+  background-color: #000000ff;
+}
+
+.feature_words {
+  width: 214px;
+  height: 147px;
+  padding: 11px;
+  gap: 6px;
+  background-color: #235061ff;
+}
+
+.feature_name {
+  font-size: 14px;
+  height: 20px;
+  color: #ffffff;
+}
+
+.feature_author {
+  font-size: 11px;
+  color: #c3d8df;
+}
+
+.feature_detail {
+  height: 46px;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.feature_view {
+  width: 288px;
+  height: 147px;
+  background-color: #1577a1ff;
+  overflow: hidden;
+}
+
+.seen {
+  position: absolute;
+}
+
+.dots {
+  flex-direction: row;
+}
+
+.dot_room {
+  width: 16px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background-color: #7fa3b0ff;
+}
+
+.lit {
+  background-color: #ffffffff;
+}
+
+.strip {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 5px 9px 5px 11px;
+}
+
+.strip_edge {
+  --color: #8fb9c900;
+}
+
+.strip_ground {
+  --color: #d6e8ef00;
+}
+
+.warn_edge {
+  --color: #dba79d00;
+}
+
+.warn_ground {
+  --color: #fbe3de00;
+}
+
+.warn_words {
+  font-size: 12px;
+  color: #8c2413;
+}
+
+.crumbs {
+  flex-direction: row;
+  gap: 5px;
+  height: 17px;
+}
+
+.link_words {
+  font-size: 11px;
+  color: #397a91;
+}
+
+.crumb {
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+.hero {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+}
+
+.facts {
+  flex-direction: row;
+  padding: 6px 0;
+  --color: #e3e3e300;
+}
+
+.fact {
+  width: 125px;
+  padding: 0 11px;
+}
+
+.between {
+  width: 1px;
+  background-color: #cdcdc8ff;
+}
+
+.fact_name {
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+.fact_value {
+  font-size: 12px;
+  color: #000000;
 }
 
 .gallery {
-  gap: 4px;
+  flex-direction: row;
+  gap: 8px;
 }
 
 .stage {
   align-items: center;
   justify-content: center;
   --color: #e3e3e300;
+}
+
+.thumbs {
+  width: 92px;
+  gap: 4px;
+}
+
+.thumb {
+  width: 92px;
+  padding: 1px;
+  background-color: #a9a9a3ff;
+}
+
+.thumb_chosen {
+  padding: 2px;
+  background-color: #418db0ff;
+}
+
+.thumb_view {
+  overflow: hidden;
+  background-color: #e3e3e3ff;
 }
 
 .turner {
@@ -295,10 +572,78 @@
   text-align: center;
 }
 
+.tabs {
+  height: 30px;
+}
+
+.tab_row {
+  flex-direction: row;
+  gap: 3px;
+}
+
+.tab_line {
+  height: 2px;
+  background-color: #418db0ff;
+}
+
+.tab_face {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+}
+
+.open_tab {
+  --color: #418db000;
+}
+
+.other_tab {
+  --color: #f0f0f000;
+}
+
+.tab_words {
+  height: 18px;
+  font-size: 12px;
+}
+
+.open_tab_words {
+  color: #ffffff;
+}
+
+.other_tab_words {
+  color: #235061;
+}
+
+.tally {
+  height: 16px;
+  padding: 0 4px;
+  --color: #7f949c00;
+}
+
+.tally_words {
+  height: 16px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.bone {
+  background-color: #e1e1ddff;
+}
+
 .empty {
   align-items: center;
-  padding: 30px 40px 20px 40px;
+  padding: 60px 40px 20px 40px;
   gap: 6px;
+}
+
+.empty .name, .empty .detail {
+  text-align: center;
+}
+
+.empty_picture {
+  width: 52px;
+  height: 88px;
 }
 
 .buttons {
@@ -309,5 +654,18 @@
 
 .buttons .push {
   width: 150px;
+}
+
+.tip {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.tip_picture {
+  width: 52px;
+  height: 72px;
+  flex-shrink: 0;
 }
 </style>

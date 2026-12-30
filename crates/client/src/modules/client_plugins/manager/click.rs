@@ -1,4 +1,29 @@
+use plugin_host::Category;
 use ui::window::CLOSE_BUTTON;
+
+const EVERY: &str = "all";
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Tab {
+    Settings,
+    #[default]
+    About,
+    Permissions,
+    News,
+}
+
+impl Tab {
+    pub const ALL: [Self; 4] = [Self::Settings, Self::About, Self::Permissions, Self::News];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Settings => "settings",
+            Self::About => "about",
+            Self::Permissions => "permissions",
+            Self::News => "news",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
@@ -6,6 +31,7 @@ pub enum Click {
     Back,
     Installed,
     Discover,
+    Settings,
     Catalogue,
     OpenFolder,
     AddFile,
@@ -14,10 +40,15 @@ pub enum Click {
     Develop,
     Workbench,
     Search,
-    Categories,
-    PreviousPicture,
-    NextPicture,
+    Sort,
+    ClearFilters,
+    UpdateAll,
     Enlarge,
+    Category(Option<Category>),
+    Feature(usize),
+    Picture(usize),
+    Tab(Tab),
+    More(String),
     Visit(String),
     Discard(String),
     Card(String),
@@ -39,6 +70,7 @@ impl Click {
             Self::Back => "back".into(),
             Self::Installed => "page_installed".into(),
             Self::Discover => "page_discover".into(),
+            Self::Settings => "page_settings".into(),
             Self::Catalogue => "page_catalogue".into(),
             Self::OpenFolder => "open_folder".into(),
             Self::AddFile => "add_file".into(),
@@ -47,10 +79,15 @@ impl Click {
             Self::Develop => "developer_mode".into(),
             Self::Workbench => "workbench".into(),
             Self::Search => "search".into(),
-            Self::Categories => "categories".into(),
-            Self::PreviousPicture => "picture_previous".into(),
-            Self::NextPicture => "picture_next".into(),
+            Self::Sort => "sort".into(),
+            Self::ClearFilters => "clear_filters".into(),
+            Self::UpdateAll => "update_all".into(),
             Self::Enlarge => "picture_enlarge".into(),
+            Self::Category(category) => format!("category:{}", category.map_or(EVERY, Category::name)),
+            Self::Feature(at) => format!("feature:{at}"),
+            Self::Picture(at) => format!("picture:{at}"),
+            Self::Tab(tab) => format!("tab:{}", tab.name()),
+            Self::More(id) => format!("more:{id}"),
             Self::Visit(id) => format!("visit:{id}"),
             Self::Discard(file) => format!("discard:{file}"),
             Self::Card(id) => format!("card:{id}"),
@@ -72,6 +109,7 @@ impl Click {
             Self::Back,
             Self::Installed,
             Self::Discover,
+            Self::Settings,
             Self::Catalogue,
             Self::OpenFolder,
             Self::AddFile,
@@ -80,21 +118,28 @@ impl Click {
             Self::Develop,
             Self::Workbench,
             Self::Search,
-            Self::Categories,
-            Self::PreviousPicture,
-            Self::NextPicture,
+            Self::Sort,
+            Self::ClearFilters,
+            Self::UpdateAll,
             Self::Enlarge,
         ];
         if let Some(click) = plain.into_iter().find(|click| click.name() == name) {
             return Some(click);
         }
         let (kind, rest) = name.split_once(':')?;
-        if kind == "discard" {
-            return Some(Self::Discard(rest.to_owned()));
+        match kind {
+            "discard" => return Some(Self::Discard(rest.to_owned())),
+            "category" if rest == EVERY => return Some(Self::Category(None)),
+            "category" => return Category::ALL.into_iter().find(|category| category.name() == rest).map(|found| Self::Category(Some(found))),
+            "tab" => return Tab::ALL.into_iter().find(|tab| tab.name() == rest).map(Self::Tab),
+            _ => {}
         }
         let (id, more) = rest.split_once(':').unwrap_or((rest, ""));
         let (id, slot) = (id.to_owned(), more.to_owned());
         Some(match kind {
+            "feature" => Self::Feature(id.parse().ok()?),
+            "picture" => Self::Picture(id.parse().ok()?),
+            "more" => Self::More(id),
             "visit" => Self::Visit(id),
             "card" => Self::Card(id),
             "switch" => Self::Switch(id),
@@ -127,6 +172,13 @@ mod tests {
             Click::Search,
             Click::Back,
             Click::Enlarge,
+            Click::Settings,
+            Click::Category(None),
+            Click::Category(Some(Category::Tools)),
+            Click::Feature(2),
+            Click::Picture(1),
+            Click::Tab(Tab::Permissions),
+            Click::More(id()),
             Click::Visit(id()),
             Click::Discard("a:b.plugin".into()),
             Click::Card(id()),

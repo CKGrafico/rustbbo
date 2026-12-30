@@ -5,6 +5,7 @@ use plugins::keys::Shortcut;
 
 use super::disk;
 use super::manager::handed::Handed;
+use super::manager::record::Wants;
 use super::manager::shelf::{Condition, Installed, Trouble, Trust};
 use super::manager::shop::{Fetched, News, Problem};
 use super::manager::{self, Answer, Order, Shown, Summary};
@@ -176,6 +177,14 @@ impl Plugins {
         self.listen(ctx);
     }
 
+    fn fetch(&mut self, id: &str, wants: &Wants) {
+        self.manager.tell_problem(id, None);
+        let is_the_same = self.shop.offer(id).is_some_and(|offer| offer.wants() == *wants);
+        if let Some(folder) = self.folder.as_deref().filter(|_| is_the_same) {
+            self.shop.fetch(id, folder);
+        }
+    }
+
     pub(super) fn obey(&mut self, ctx: &mut Ctx, order: Order) {
         match order {
             Order::TurnOn(id) => {
@@ -217,13 +226,8 @@ impl Plugins {
                     self.act(ctx, index, action, Argument::Nothing);
                 }
             }
-            Order::Install { id, wants } => {
-                self.manager.tell_problem(&id, None);
-                let is_the_same = self.shop.offer(&id).is_some_and(|offer| offer.wants() == wants);
-                if let Some(folder) = self.folder.as_deref().filter(|_| is_the_same) {
-                    self.shop.fetch(&id, folder);
-                }
-            }
+            Order::Install { id, wants } => self.fetch(&id, &wants),
+            Order::InstallAll(every) => every.iter().for_each(|(id, wants)| self.fetch(id, wants)),
             Order::Add(answer) => match (self.handed.take(), answer) {
                 (Some(handed), Answer::Yes) => self.install(handed.file),
                 (Some(handed), Answer::No) => self.files.discard(handed.file),

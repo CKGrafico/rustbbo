@@ -2,33 +2,37 @@ mod discover;
 mod guide;
 mod installed;
 mod plugin;
+mod settings;
 
 use markup::html::Element;
-use plugin_host::{About, Category, told};
+use plugin_host::{About, Category};
 use plugins::api::Method;
 use plugins::permission::Permission;
 use plugins::requests::METHODS;
 
-pub use self::discover::categories;
-use super::click::Click;
+pub use self::discover::{Sort, categories};
+use super::click::{Click, Tab};
 use super::gallery::Stage;
 use super::icons::Icons;
-use super::parts::{self, Ask, Mood, Push, Words};
+use super::parts::{self, Ask, Mood, Push};
 use super::record::Wants;
 use super::shelf::{Condition, Installed, Shelf, Trouble};
 use super::shop::{Fit, Offer, Problem, Shop};
+use super::showcase::Feature;
 use super::summary::Summary;
 use super::texts::Texts;
-use crate::content::dates;
 use crate::content::localization::Params;
 use crate::engine::keybinds::Shortcuts;
 use crate::modules::client_plugins::running::Running;
+
+const KILOBYTE: usize = 1024;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Page {
     #[default]
     Installed,
     Discover,
+    Settings,
     Plugin(String),
 }
 
@@ -36,7 +40,7 @@ pub enum Page {
 pub struct Content {
     pub elements: Vec<Element>,
     pub on: Vec<String>,
-    pub category: usize,
+    pub sort: usize,
 }
 
 pub struct Sight<'a> {
@@ -49,11 +53,15 @@ pub struct Sight<'a> {
     pub language: &'static str,
     pub search: &'a str,
     pub category: Option<Category>,
+    pub sort: Sort,
+    pub tab: Option<Tab>,
+    pub feature: Option<Feature>,
     pub stage: Option<Stage>,
     pub starting: Option<&'a str>,
     pub binding: Option<(&'a str, &'a str)>,
     pub problem: Option<(&'a str, Problem)>,
     pub now: f64,
+    pub is_from_the_shop: bool,
 }
 
 pub fn trouble(texts: &Texts, trouble: Trouble) -> &'static str {
@@ -90,23 +98,6 @@ impl<'a> Sight<'a> {
         (self.texts.from.fill_param("author", &about.authors.join(", ")), Mood::Calm)
     }
 
-    fn count(&self) -> String {
-        let installed = self.shelf.installed();
-        if installed.is_empty() {
-            return String::new();
-        }
-        let on = installed.iter().filter(|installed| self.shelf.condition(installed) == Condition::On).count();
-        self.texts.installed_count.fill_param("on", &on.to_string()).fill_param("all", &installed.len().to_string())
-    }
-
-    pub fn summary(&self, page: &Page) -> String {
-        match page {
-            Page::Installed => self.count(),
-            Page::Discover => self.texts.discover_note.into(),
-            Page::Plugin(id) => self.about(id).map(|about| self.author(about).0).unwrap_or_default(),
-        }
-    }
-
     pub fn about(&self, id: &str) -> Option<&'a About> {
         let installed = self.shelf.find(id).and_then(|installed| installed.summary.as_ref()).map(|summary| &summary.about);
         installed.or_else(|| self.shop.offer(id).map(|offer| &offer.about))
@@ -116,37 +107,13 @@ impl<'a> Sight<'a> {
         match page {
             Page::Installed => self.installed(),
             Page::Discover => self.discover(),
+            Page::Settings => self.settings(),
             Page::Plugin(id) => self.plugin(id),
         }
     }
 
-    fn introduction(&self, about: &About) -> Words {
-        let (author, mood) = self.author(about);
-        Words::titled(about.name_in(self.language)).note(&author, mood).detail(told(&about.description, self.language))
-    }
-
-    fn version_line(&self, version: &str, offer: Option<&Offer>) -> String {
-        let line = self.texts.version.fill_param("version", version);
-        let day = offer.filter(|offer| offer.about.version == version).and_then(|offer| offer.published);
-        let day = day.map(|day| dates::written((day.day().into(), day.month().into(), day.year().into())));
-        day.map_or_else(|| line.clone(), |day| format!("{line}, {day}"))
-    }
-
     fn problem_of(&self, id: &str) -> Option<&'static str> {
         self.problem.filter(|(about, _)| *about == id).map(|(_, why)| self::problem(self.texts, why))
-    }
-
-    fn note(&self, installed: &Installed) -> (String, Mood) {
-        let texts = self.texts;
-        if let Some(problem) = installed.id().and_then(|id| self.problem_of(id)) {
-            return (problem.into(), Mood::Worry);
-        }
-        match (self.shelf.condition(installed), self.shop.news(installed)) {
-            (Condition::Waiting, _) => (texts.waiting.into(), Mood::News),
-            (Condition::Paused(why) | Condition::Unusable(why), _) => (trouble(texts, why).into(), Mood::Worry),
-            (_, Some(offer)) => (texts.news.fill_param("version", &offer.about.version), Mood::News),
-            (Condition::On | Condition::Off, None) => (String::new(), Mood::Calm),
-        }
     }
 
     fn controls(&self, installed: &Installed, summary: &Summary) -> Vec<Element> {
@@ -164,19 +131,28 @@ impl<'a> Sight<'a> {
         self.update_button(installed).into_iter().chain(state).collect()
     }
 
-    fn discard_button(&self, installed: &Installed) -> Vec<Element> {
-        let file = installed.path.file_name().filter(|_| !installed.is_folder()).map(|file| file.to_string_lossy().into_owned());
-        file.map(|file| parts::button(&Click::Discard(file), self.texts.remove, Push::Other)).into_iter().collect()
+    pub(super) fn is_busy_with(&self, id: &str) -> bool {
+        self.shop.is_busy_with(id) || self.starting == Some(id)
     }
 
-    fn is_busy_with(&self, id: &str) -> bool {
-        self.shop.is_busy_with(id) || self.starting == Some(id)
+    fn fetching(&self, id: &str) -> Element {
+        let texts = self.texts;
+        let Some((got, whole)) = self.shop.progress(id).filter(|(got, _)| *got > 0) else { return parts::fetching(texts.installing, 0.0) };
+        let kilobytes = |bytes: usize| bytes.div_ceil(KILOBYTE).to_string();
+        let words = texts.got.fill_param("got", &kilobytes(got)).fill_param("all", &kilobytes(whole));
+        parts::fetching(&words, got as f32 / whole.max(1) as f32)
+    }
+
+    fn offer_control(&self, offer: &Offer) -> Option<Element> {
+        let id = &offer.about.id;
+        let is_new = self.shelf.find(id).is_none() && !self.is_busy_with(id) && offer.fit == Fit::Fits;
+        if is_new { Some(parts::button(&Click::Install(id.clone()), self.texts.install, Push::Other)) } else { self.install_control(offer) }
     }
 
     fn update_button(&self, installed: &Installed) -> Option<Element> {
         let id = &self.shop.news(installed)?.about.id;
         if self.is_busy_with(id) {
-            return Some(parts::mark(self.texts.installing));
+            return Some(self.fetching(id));
         }
         Some(parts::button(&Click::Install(id.clone()), self.texts.update, Push::Main))
     }
@@ -185,7 +161,7 @@ impl<'a> Sight<'a> {
         let id = &offer.about.id;
         let texts = self.texts;
         if self.is_busy_with(id) {
-            return Some(parts::mark(texts.installing));
+            return Some(self.fetching(id));
         }
         match self.shelf.find(id) {
             Some(installed) => self.update_button(installed).or_else(|| Some(parts::mark(texts.is_installed))),
@@ -343,12 +319,22 @@ mod tests {
             language: "en",
             search,
             category: None,
+            sort: Sort::default(),
+            tab: None,
+            feature: None,
             stage: None,
             starting: None,
             binding: None,
             problem: None,
             now: 0.0,
+            is_from_the_shop: true,
         })
+    }
+
+    fn shown_at(sight: &Sight, id: &str, tab: Tab) -> String {
+        let Sight { icons, stage, feature, .. } = sight;
+        let sight = Sight { tab: Some(tab), stage: stage.clone(), feature: feature.clone(), icons, ..*sight };
+        format!("{:?}", sight.content(&Page::Plugin(id.to_owned())).elements)
     }
 
     fn web(hosts: &[&str], methods: &[Method], headers: &[&str], (why, does): (&str, &str)) -> Reason {
@@ -393,7 +379,7 @@ mod tests {
         assert_eq!(ask.said, said);
         let asks = with_sight(&shelf, |sight| sight.asks(&bot.about, &bot.wants(), &Wants::default()));
         assert!(asks.len() == 2 && asks[0].is_danger() && asks[0].text.contains("example.com"), "signing in is read first: {asks:?}");
-        let page = with_sight(&shelf, |sight| format!("{:?}", sight.content(&Page::Plugin("bot".into())).elements));
+        let page = with_sight(&shelf, |sight| shown_at(sight, "bot", Tab::Permissions));
         let (internet, permissions) = (page.find("On the internet").expect("its own section"), page.find("Permissions").expect("the rest"));
         assert!(permissions < internet && page.find("Write in the chat").is_some_and(|speak| speak < internet), "{page}");
     }
@@ -413,8 +399,8 @@ mod tests {
         let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &more, &new, false)).expect("the web");
         assert_eq!((ask.text.as_str(), ask.mood), ("· Connect to the internet, only to: api.example.com (New), example.com", Mood::News));
         assert_eq!((&ask.lines[0].1, &ask.lines[2]), (&Mood::Calm, &("· Delete things on these sites (New)".to_owned(), Mood::News)));
-        let page = with_sight(&shelf, |sight| format!("{:?}", sight.content(&Page::Plugin("prices".into())).elements));
-        assert!(!page.contains("Permissions") && page.contains("On the internet"), "nothing else to tell: {page}");
+        let page = with_sight(&shelf, |sight| shown_at(sight, "prices", Tab::Permissions));
+        assert!(!page.contains("\"title\", \"Permissions\"") && page.contains("On the internet"), "nothing else to tell: {page}");
         assert!(with_sight(&shelf, |sight| sight.web_ask(&prices.about, &Wants::default(), &Wants::default(), false)).is_none());
     }
 
@@ -505,7 +491,7 @@ mod tests {
     #[test]
     fn a_player_sees_nothing_of_those_who_write_plugins() {
         let has = |shelf: &Shelf, click: Click| {
-            let pages = [Page::Installed, Page::Discover, Page::Plugin("night-light".into())];
+            let pages = [Page::Installed, Page::Discover, Page::Settings, Page::Plugin("night-light".into())];
             let content = with_sight(shelf, |sight| pages.map(|page| format!("{:?}", sight.content(&page).elements)).concat());
             content.contains(&format!("\"{}\"", click.name()))
         };
@@ -524,8 +510,19 @@ mod tests {
     }
 
     fn cards(content: &Content) -> Vec<String> {
-        let cards = content.elements.iter().filter(|element| &*element.tag == "plugin-card");
-        cards.filter_map(|card| card.attrs.iter().find(|(name, _)| &**name == "id").map(|(_, id)| id.to_string())).collect()
+        fn gather(element: &Element, found: &mut Vec<String>) {
+            if &*element.tag == "plugin-card" {
+                found.extend(element.attr("id").map(str::to_owned));
+            }
+            for child in &element.children {
+                if let markup::html::Content::Element(child) = child {
+                    gather(child, found);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        content.elements.iter().for_each(|element| gather(element, &mut found));
+        found
     }
 
     #[test]
@@ -541,6 +538,29 @@ mod tests {
         assert_eq!(shown("bell"), ["card:bell"]);
         assert_eq!(shown("pip bell"), ["card:bell"], "the author and the name together");
         assert_eq!(shown("zebra"), [""; 0]);
+        let by_name = with_shop(&Shelf::default(), &shop, "", |sight| cards(&Sight { sort: Sort::Name, stage: None, feature: None, ..*sight }.discover()));
+        assert_eq!(by_name, ["card:bell", "card:clock", "card:map", "card:lamp"]);
+    }
+
+    #[test]
+    fn a_word_written_wrong_finds_it_and_one_of_nobody_has_a_way_out() {
+        let shop = shop(&[("night-light", "")]);
+        let found = |search: &str| with_shop(&Shelf::default(), &shop, search, |sight| sight.discover());
+        assert_eq!(cards(&found("nigth")), ["card:night-light"]);
+        assert!(format!("{:?}", found("zebra")).contains(&Click::ClearFilters.name()));
+    }
+
+    #[test]
+    fn what_needs_the_player_goes_before_what_is_on_and_what_is_off() {
+        let mut shelf = shelf(["bell", "night-light"].map(|id| summary(id, &[])));
+        shelf.turn_off("bell");
+        shelf.arrive("map.plugin".into(), Ok(summary("map", &[])));
+        shelf.pause("map", Some(Trouble::Broken));
+        let content = with_sight(&shelf, |sight| sight.installed());
+        assert_eq!(cards(&content), ["card:map", "card:night-light", "card:bell"]);
+        assert_eq!(content.on, [Click::Switch("night-light".into()).name()]);
+        let found = with_shop(&shelf, &Shop::default(), "bell", |sight| cards(&sight.installed()));
+        assert_eq!(found, ["card:bell"], "the search is for the installed ones too");
     }
 
     #[test]
@@ -559,7 +579,7 @@ mod tests {
     fn categories_are_a_choice_when_there_are_two() {
         let of = |more: &[(&str, &str)]| categories(shop(more).offers());
         assert_eq!(of(&[("bell", r#""category":"sounds","#), ("clock", "")]), []);
-        assert_eq!(of(&[("bell", r#""category":"sounds","#), ("map", r#""category":"rooms","#)]), [Category::Rooms, Category::Sounds]);
+        assert_eq!(of(&[("bell", r#""category":"sounds","#), ("map", r#""category":"rooms","#)]), [(Category::Rooms, 1), (Category::Sounds, 1)]);
     }
 
     #[test]
@@ -571,16 +591,15 @@ mod tests {
         let texts = for_language(Language::English);
         assert_eq!(["bell", "night-light"].map(|id| page(id).contains(texts.places)), [false, true]);
         assert!(page("night-light").contains("Write :glow in the chat"));
-        let summaries = ["bell", "night-light"].map(|id| with_sight(&shelf, |sight| sight.summary(&Page::Plugin(id.into()))));
-        assert_eq!(summaries, [texts.no_author, "by Pip"]);
+        assert!(page("bell").contains(texts.no_author) && page("night-light").contains("by Pip"));
     }
 
     #[test]
     fn an_empty_window_says_what_to_do() {
         let shelf = Shelf::default();
-        let pages = with_sight(&shelf, |sight| [Page::Installed, Page::Discover].map(|page| sight.content(&page).elements));
-        for elements in pages {
-            assert!(format!("{elements:?}").contains("\"empty\""));
-        }
+        let [installed, discover] =
+            with_sight(&shelf, |sight| [Page::Installed, Page::Discover].map(|page| format!("{:?}", sight.content(&page).elements)));
+        assert!(installed.contains("\"empty\"") && installed.contains(&Click::Discover.name()));
+        assert!(discover.contains(for_language(Language::English).looking) && discover.contains("bone"), "the list has not arrived");
     }
 }

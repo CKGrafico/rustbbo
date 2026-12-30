@@ -33,6 +33,7 @@ pub enum Order {
         id: String,
         wants: Wants,
     },
+    InstallAll(Vec<(String, Wants)>),
     Add(Answer),
     Visit {
         name: String,

@@ -104,7 +104,7 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ### The cards of the plugins can be opened
 
-- **Here**: a card of the plugin window has an arrow, gets lighter under the pointer and shows the hand.
+- **Here**: a card of the plugin window gets lighter under the pointer and shows the hand.
 - **Reference**: it has no plugins.
 
 ### Escape closes the top window

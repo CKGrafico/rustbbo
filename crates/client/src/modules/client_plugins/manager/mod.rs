@@ -13,6 +13,7 @@ mod question;
 pub mod record;
 pub mod shelf;
 pub mod shop;
+mod showcase;
 mod summary;
 mod texts;
 pub mod views;
@@ -24,20 +25,22 @@ use ui::layout::Node;
 use ui::skin::Rect;
 use ui::window::Window;
 
+use self::click::Tab;
 use self::gallery::Gallery;
 use self::icons::Icons;
 pub use self::in_bar::InBar;
 pub use self::keys::{Bound, Claim, is_of_the_client, shown};
 pub use self::notices::{announce, tell_lost_keys, tell_stopped, tell_useless};
 pub use self::order::{Order, Shown};
-use self::pages::{Content, Page, Sight};
+use self::pages::{Content, Page, Sight, Sort, categories};
 pub use self::question::Answer;
 use self::question::Question;
 use self::shelf::Shelf;
 use self::shop::{List, Offer, Problem, Shop};
+use self::showcase::Showcase;
 pub use self::summary::Summary;
 use self::texts::Texts;
-use self::window::{DISCOVER_ICON, Heading, ManagerWindow};
+use self::window::{ManagerWindow, Navigation};
 use crate::additions::{Bitmap, touched};
 use crate::host::{Ctx, Event, Frame, State};
 use crate::modules::game_chat::translate::engine::Language;
@@ -59,6 +62,20 @@ impl Origin {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum MenuOf {
+    Sort,
+    Plugin { id: String, options: Vec<Extra> },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Extra {
+    Open(usize),
+    Settings,
+    InShop,
+    Remove,
+}
+
 struct Binding {
     id: String,
     slot: String,
@@ -72,8 +89,12 @@ pub struct Manager {
     scroll: Option<i32>,
     search: String,
     category: Option<Category>,
-    categories: Option<Window>,
+    sort: Sort,
+    tab: Option<Tab>,
+    menu: Option<(MenuOf, Window)>,
     gallery: Gallery,
+    showcase: Showcase,
+    downloaded: usize,
     starting: Option<String>,
     renewing: Option<String>,
     question: Option<Question>,
@@ -130,11 +151,15 @@ impl Manager {
             language: language(state).tag(),
             search: &self.search,
             category: self.category,
+            sort: self.sort,
+            tab: self.tab,
+            feature: self.showcase.feature(),
             stage: self.gallery.stage(),
             starting: self.starting.as_deref(),
             binding: self.binding.as_ref().map(|binding| (binding.id.as_str(), binding.slot.as_str())),
             problem: self.problem.as_ref().map(|(id, problem)| (id.as_str(), *problem)),
             now: self.drawn,
+            is_from_the_shop: self.origin.page == Page::Discover,
         }
     }
 
@@ -147,7 +172,7 @@ impl Manager {
         self.written = Content::default();
         self.page = if shown.shelf.installed().is_empty() { Page::Discover } else { Page::Installed };
         if let Some(view) = &mut self.view {
-            view.turn(&self.page, &self.page);
+            view.turn(&self.page);
         }
         self.outdate();
         look(shown.shop)
@@ -168,7 +193,7 @@ impl Manager {
         self.written = Content::default();
         if let Some(view) = &mut self.view {
             view.window.origin = origin;
-            view.turn(&self.page, self.origin.list(&self.page));
+            view.turn(self.origin.list(&self.page));
         }
         self.outdate();
     }
@@ -178,10 +203,12 @@ impl Manager {
         self.question = None;
         self.binding = None;
         self.problem = None;
-        self.categories = None;
+        self.menu = None;
         self.category = None;
+        self.tab = None;
         self.origin = Origin::default();
         self.gallery.clear(&mut ctx.state.assets);
+        self.showcase.clear(&mut ctx.state.assets);
         self.search.clear();
         self.leave_search(ctx);
     }
@@ -258,10 +285,11 @@ impl Manager {
         self.page = page;
         self.binding = None;
         self.problem = None;
-        self.categories = None;
+        self.menu = None;
+        self.tab = None;
         self.leave_search(ctx);
         if let Some(view) = &mut self.view {
-            view.turn(&self.page, self.origin.list(&self.page));
+            view.turn(self.origin.list(&self.page));
         }
         self.outdate();
     }
@@ -285,15 +313,22 @@ impl Manager {
         if self.is_outdated {
             let plugin = if let Page::Plugin(id) = &self.page { Some(id.as_str()) } else { None };
             self.gallery.turn_to(&mut ctx.state.assets, (shown.shop, shown.shelf), plugin);
+            self.showcase.turn_to(&mut ctx.state.assets, shown.shop.offers());
         }
         if self.gallery.follow(&mut ctx.state.assets, shown.shop) {
+            self.outdate();
+        }
+        if self.page == Page::Discover && self.showcase.follow(&mut ctx.state.assets, shown.shop) {
+            self.outdate();
+        }
+        if std::mem::replace(&mut self.downloaded, shown.shop.downloaded()) != self.downloaded {
             self.outdate();
         }
         if let Some(focus) = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, SEARCH))
             && focus.text != self.search
         {
             self.search.clone_from(&focus.text);
-            self.outdate();
+            self.show_what_is_searched();
         }
         let now = ctx.time();
         let is_measured = shown.shelf.is_for_developers() && now - self.drawn >= REDRAW;
@@ -303,16 +338,9 @@ impl Manager {
         self.drawn = now;
         let sight = self.sight(ctx.state, shown);
         let content = sight.content(&self.page);
-        let summary = sight.summary(&self.page);
-        let (icon, title) = match &self.page {
-            Page::Installed => (self.icons.of("").to_owned(), sight.texts.installed.to_owned()),
-            Page::Discover => (DISCOVER_ICON.to_owned(), sight.texts.discover.to_owned()),
-            Page::Plugin(id) => (self.icons.of(id).to_owned(), sight.name(id).to_owned()),
-        };
-        let status = if sight.shelf.is_for_developers() { sight.texts.folder_detail } else { sight.texts.drop_file };
-        let heading = Heading { icon: &icon, title: &title, summary: &summary, status };
+        let navigation = self.navigation(texts(ctx.state), shown);
         let Some(view) = &mut self.view else { return };
-        view.head(&heading);
+        view.navigate(navigation);
         if content != self.written {
             view.fill(ctx, &content);
             self.written = content;
@@ -320,6 +348,28 @@ impl Manager {
         if let Some(scroll) = self.scroll.take() {
             view.scroll_to(scroll);
         }
+    }
+
+    fn show_what_is_searched(&mut self) {
+        if !matches!(self.page, Page::Discover | Page::Installed) {
+            self.page = Page::Discover;
+            self.origin = Origin::default();
+            self.tab = None;
+            if let Some(view) = &mut self.view {
+                view.turn(&Page::Discover);
+            }
+        }
+        self.scroll = Some(0);
+        self.outdate();
+    }
+
+    fn navigation(&self, texts: &Texts, shown: Shown) -> Navigation {
+        let offers = shown.shop.offers();
+        let used = if *self.origin.list(&self.page) == Page::Discover { categories(offers) } else { Vec::new() };
+        let every = (!used.is_empty()).then_some(window::Shelf { category: None, name: texts.all_categories, count: None });
+        let own = used.into_iter().map(|(category, count)| window::Shelf { category: Some(category), name: texts.category(category), count: Some(count) });
+        let updates = shown.shelf.installed().iter().filter(|installed| shown.shop.news(installed).is_some()).count();
+        Navigation { shelves: every.into_iter().chain(own).collect(), chosen: self.category, updates }
     }
 
     pub fn open_plugin(&self) -> Option<&str> {
@@ -359,7 +409,7 @@ impl Manager {
         if let Some(view) = &mut self.view {
             painter.window(&mut view.window, &mut state.ui);
         }
-        for window in self.categories.as_mut().into_iter().chain(self.gallery.viewer_mut()) {
+        for window in self.menu.as_mut().map(|(_, window)| window).into_iter().chain(self.gallery.viewer_mut()) {
             painter.window(window, &mut state.ui);
         }
         if let Some(question) = &mut self.question {

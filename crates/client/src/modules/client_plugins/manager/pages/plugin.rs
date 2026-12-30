@@ -5,23 +5,24 @@ use platform::update::Version;
 use plugin_host::{About, told};
 use plugins::actions::Place;
 use plugins::hosts::SCHEME;
+use plugins::permission::Permission;
 
-use super::super::click::Click;
+use super::super::click::{Click, Tab};
 use super::super::in_bar::InBar;
-use super::super::parts::{self, Ask, Mood, Push, Words};
+use super::super::parts::{self, Ask, Mood, Push, TabHead, Words};
 use super::super::record::Wants;
 use super::super::shelf::{Condition, Installed};
 use super::super::shop::Offer;
 use super::super::summary::Summary;
 use super::super::texts::Texts;
 use super::{Content, Sight};
+use crate::content::dates;
 use crate::content::localization::Params;
 use crate::modules::client_plugins::roster::running_named;
 use crate::modules::client_plugins::running::Running;
 
 const LITTLE: Duration = Duration::from_micros(150);
 const MUCH: Duration = Duration::from_micros(1500);
-const KILOBYTE: u64 = 1024;
 
 enum Since<'a> {
     Only(&'a str),
@@ -38,71 +39,139 @@ impl Sight<'_> {
         }
     }
 
+    fn crumbs(&self, about: &About) -> Element {
+        let texts = self.texts;
+        let is_from_the_shop = self.is_from_the_shop;
+        let category = about.category.filter(|_| is_from_the_shop).map(|category| texts.category(category));
+        parts::crumbs(if is_from_the_shop { texts.discover } else { texts.installed }, category)
+    }
+
+    fn hero(&self, about: &About, note: (&str, Mood), controls: Vec<Element>) -> Element {
+        let author = self.author(about);
+        let visit = about.page.is_some().then(|| Click::Visit(about.id.clone()));
+        parts::hero(&self.told(about, (&author.0, author.1)), visit.as_ref(), note, controls)
+    }
+
+    fn facts(&self, about: &About, offer: Option<&Offer>, permissions: usize) -> Element {
+        let texts = self.texts;
+        let mut facts = vec![(texts.version_name, about.version.clone())];
+        if let Some(offer) = offer.filter(|offer| offer.about.version == about.version) {
+            let day = offer.published.map(|day| dates::written((day.day().into(), day.month().into(), day.year().into())));
+            facts.extend(day.map(|day| (texts.published, day)));
+            facts.push((texts.size, format!("{} KB", offer.size.div_ceil(super::KILOBYTE))));
+        }
+        facts.push((texts.can_do, permissions.to_string()));
+        parts::facts(&facts)
+    }
+
+    fn warning(&self, wants: &Wants) -> Option<Element> {
+        let told = [Permission::Automation, Permission::Floor].into_iter().find(|danger| wants.permissions.contains(danger))?;
+        let see = parts::link(&Click::Tab(Tab::Permissions), self.texts.accept);
+        Some(parts::warning(self.texts.permission(told), see))
+    }
+
+    fn tabs(&self, open: Tab, permissions: usize, first: Option<Tab>) -> Element {
+        let texts = self.texts;
+        let head = |tab| match tab {
+            Tab::Settings => TabHead { tab, label: texts.settings, count: None },
+            Tab::About => TabHead { tab, label: texts.details, count: None },
+            Tab::Permissions => TabHead { tab, label: texts.can_do, count: Some(permissions) },
+            Tab::News => TabHead { tab, label: texts.news_tab, count: None },
+        };
+        let heads: Vec<TabHead> = first.into_iter().chain([Tab::About, Tab::Permissions, Tab::News]).map(head).collect();
+        parts::tabs(&heads, open)
+    }
+
+    fn news(&self, about: &About, since: &Since) -> Vec<Element> {
+        let news = self.changes(about, since);
+        if news.is_empty() { vec![parts::text(self.texts.no_news)] } else { news }
+    }
+
+    fn about_page(&self, about: &About) -> Vec<Element> {
+        let details = told(&about.details, self.language);
+        let details = if details.trim().is_empty() { self.texts.no_details } else { details };
+        [parts::text(details)].into_iter().chain(self.page_of_author(about)).collect()
+    }
+
     fn offered(&self, offer: &Offer) -> Content {
         let about = &offer.about;
-        let (note, mood) = self.offer_note(offer);
-        let words = Words::titled(told(&about.description, self.language))
-            .note(&self.version_line(&about.version, Some(offer)), Mood::Calm)
-            .note(note, mood);
-        let mut elements = vec![parts::row(words, self.install_control(offer).into_iter().collect())];
+        let wants = offer.wants();
+        let count = wants.permissions.len();
+        let open = self.tab.filter(|tab| *tab != Tab::Settings).unwrap_or_default();
+        let mut elements = vec![
+            self.crumbs(about),
+            self.hero(about, self.offer_note(offer), self.install_control(offer).into_iter().collect()),
+            self.facts(about, Some(offer), count),
+        ];
         elements.extend(self.pictures());
-        elements.extend(self.details(about));
-        elements.extend(self.changes(about, &Since::Only(&about.version)));
-        elements.extend(self.permissions(about, &offer.wants(), &Wants::default()));
-        elements.extend(self.page_of_author(about));
+        elements.push(self.tabs(open, count, None));
+        elements.extend(self.warning(&wants).filter(|_| open != Tab::Permissions));
+        elements.extend(match open {
+            Tab::Settings | Tab::About => self.about_page(about),
+            Tab::Permissions => self.permissions(about, &wants, &Wants::default()),
+            Tab::News => self.news(about, &Since::Only(&about.version)),
+        });
         Content { elements, ..Content::default() }
     }
 
     fn own(&self, installed: &Installed, summary: &Summary, offer: Option<&Offer>) -> Content {
-        let texts = self.texts;
         let about = &summary.about;
-        let id = about.id.as_str();
+        let wants = summary.wants();
+        let count = wants.permissions.len();
+        let open = self.tab.unwrap_or(Tab::Settings);
         let mut content = Content::default();
         if self.shelf.condition(installed) == Condition::On {
-            content.on.push(Click::Switch(id.into()).name());
+            content.on.push(Click::Switch(about.id.clone()).name());
         }
         let (note, mood) = self.note(installed);
-        let words = Words::titled(told(&about.description, self.language))
-            .note(&self.version_line(&about.version, offer), Mood::Calm)
-            .note(&note, mood);
-        let rows = &mut content.elements;
-        rows.push(parts::row(words, self.controls(installed, summary)));
-        if let Some((news, had)) = self.shop.news(installed).zip(installed.version()) {
-            rows.extend(self.changes(&news.about, &Since::After(had)));
+        content.elements.extend([
+            self.crumbs(about),
+            self.hero(about, (&note, mood), self.controls(installed, summary)),
+            self.facts(about, offer, count),
+            self.tabs(open, count, Some(Tab::Settings)),
+        ]);
+        let news = self.shop.news(installed).zip(installed.version());
+        match open {
+            Tab::Settings => self.settings_page(&mut content, installed, summary),
+            Tab::About => {
+                content.elements.extend(self.pictures());
+                content.elements.extend(self.about_page(about));
+            }
+            Tab::Permissions => {
+                let new = self.shelf.decided(installed).map(|_| self.shelf.unaccepted(installed)).unwrap_or_default();
+                content.elements.extend(self.permissions(about, &wants, &new));
+            }
+            Tab::News => content.elements.extend(match news {
+                Some((news, had)) => self.news(&news.about, &Since::After(had)),
+                None => self.news(about, &Since::Only(&about.version)),
+            }),
         }
+        content
+    }
+
+    fn settings_page(&self, content: &mut Content, installed: &Installed, summary: &Summary) {
+        let (texts, about) = (self.texts, &summary.about);
+        let id = about.id.as_str();
+        let condition = self.shelf.condition(installed);
         let running = running_named(self.running, id).filter(|plugin| plugin.is_well());
-        let before = rows.len();
-        if matches!(self.shelf.condition(installed), Condition::On | Condition::Off) && InBar::of(&summary.actions).is_some() {
+        let rows = &mut content.elements;
+        if matches!(condition, Condition::On | Condition::Off) && InBar::of(&summary.actions).is_some() {
             let click = Click::Bar(id.into());
             if self.shelf.in_bar(id, &summary.actions).is_some() {
                 content.on.push(click.name());
             }
             rows.push(parts::row(Words::titled(texts.in_bar), vec![parts::switch(&click)]));
         }
-        if let Some(running) = running {
-            rows.extend(own_settings(running));
-        }
-        if rows.len() > before {
-            rows.insert(before, parts::section(texts.settings));
-        }
+        rows.extend(running.and_then(own_settings));
         rows.extend(self.guide(id, installed, summary));
-        rows.extend(self.details(about));
-        rows.extend(self.pictures());
-        if self.shop.news(installed).is_none() {
-            rows.extend(self.changes(about, &Since::Only(&about.version)));
-        }
         if let Some(running) = running.filter(|_| self.shelf.is_for_developers()) {
             rows.extend(load(texts, running.load()));
+            rows.extend(self.activity(about, Some(running)));
         }
-        let new = self.shelf.decided(installed).map(|_| self.shelf.unaccepted(installed)).unwrap_or_default();
-        rows.extend(self.permissions(about, &summary.wants(), &new));
-        rows.extend(self.activity(about, running.filter(|_| self.shelf.is_for_developers())));
-        rows.extend(self.page_of_author(about));
-        if !matches!(self.shelf.condition(installed), Condition::Paused(_)) {
+        if !matches!(condition, Condition::Paused(_)) {
             rows.push(parts::section(texts.remove));
             rows.push(self.removal(id, installed));
         }
-        content
     }
 
     fn removal(&self, id: &str, installed: &Installed) -> Element {
@@ -110,18 +179,13 @@ impl Sight<'_> {
         if installed.is_folder() {
             return parts::row(Words::default().detail(texts.needs_folder), self.folder_button());
         }
-        let saved = texts.saved.fill_param("size", &installed.saved.div_ceil(KILOBYTE).to_string());
+        let saved = texts.saved.fill_param("size", &installed.saved.div_ceil(super::KILOBYTE as u64).to_string());
         let words = Words::default().detail(texts.remove_detail).note(if installed.saved > 0 { &saved } else { "" }, Mood::Calm);
         parts::row(words, vec![parts::button(&Click::Remove(id.into()), texts.remove, Push::Other)])
     }
 
     fn pictures(&self) -> Option<Element> {
         self.stage.as_ref().map(|stage| parts::gallery(stage, self.texts.enlarge, self.texts.picture_lost))
-    }
-
-    fn details(&self, about: &About) -> Vec<Element> {
-        let details = told(&about.details, self.language);
-        if details.trim().is_empty() { Vec::new() } else { vec![parts::section(self.texts.details), parts::text(details)] }
     }
 
     fn changes(&self, about: &About, since: &Since) -> Vec<Element> {

@@ -3,6 +3,8 @@ pub mod listing;
 mod source;
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use assets::image::{Rgba, averaged};
 use crossbeam_channel::{Receiver, bounded};
@@ -37,6 +39,8 @@ pub enum News {
 
 struct Errand {
     id: String,
+    size: usize,
+    got: Arc<AtomicUsize>,
     done: Receiver<Result<Fetched, Problem>>,
 }
 
@@ -105,6 +109,15 @@ impl Shop {
         self.errands.iter().any(|errand| errand.id == id)
     }
 
+    pub fn progress(&self, id: &str) -> Option<(usize, usize)> {
+        let errand = self.errands.iter().find(|errand| errand.id == id)?;
+        Some((errand.got.load(Ordering::Relaxed), errand.size))
+    }
+
+    pub fn downloaded(&self) -> usize {
+        self.errands.iter().map(|errand| errand.got.load(Ordering::Relaxed)).sum()
+    }
+
     pub fn is_official(&self) -> bool {
         self.source.origin == Origin::Official
     }
@@ -131,8 +144,11 @@ impl Shop {
         }
         let Some(offer) = self.offer(id).filter(|offer| offer.fit == Fit::Fits).cloned() else { return };
         let (source, folder): (Source, PathBuf) = (self.source.clone(), folder.into());
-        self.errands
-            .push(Errand { id: id.into(), done: run("plugin-download", async move || counter::fetch(&source, &offer, &folder).await) });
+        let (size, got) = (offer.size, Arc::new(AtomicUsize::new(0)));
+        let told = got.clone();
+        let tell = move |bytes| told.store(bytes, Ordering::Relaxed);
+        let done = run("plugin-download", async move || counter::fetch(&source, &offer, &folder, tell).await);
+        self.errands.push(Errand { id: id.into(), size, got, done });
     }
 
     pub fn picture(&self, picture: &ListedPicture, times: u32) -> Receiver<Result<Rgba, Problem>> {
@@ -192,6 +208,26 @@ mod tests {
         assert_eq!(*shop.list(), List::Unknown);
         shop.look_daily(&mut Records { looks_daily: true, ..Records::default() });
         assert_eq!(*shop.list(), List::Looking);
+    }
+
+    #[test]
+    fn a_download_says_how_far_it_is_until_it_ends() {
+        let server = Server::start();
+        let bytes = vec![b'x'; 200_000];
+        server.put("/night-light.plugin", bytes.clone());
+        let mut shop = Shop::open(&[format!("client.plugins.url=http://{}", server.address), "client.plugins.key=k".into()]);
+        let list = index(&[super::listing::tests::listed("night-light", "", &bytes)]);
+        shop.list = List::Ready(listing::read(1, &list).expect("a list"));
+        assert_eq!(shop.progress("night-light"), None);
+        shop.fetch("night-light", &std::env::temp_dir().join(format!("plugin-progress-{}", std::process::id())));
+        let got = shop.errands[0].got.clone();
+        assert_eq!(shop.progress("night-light").map(|(_, whole)| whole), Some(bytes.len()));
+        let ended = (0..200).find_map(|_| {
+            std::thread::sleep(Duration::from_millis(10));
+            shop.poll(&mut Records::default())
+        });
+        assert!(matches!(ended, Some(News::Lost { problem: Problem::Damaged, .. })), "these bytes are not a plugin: {ended:?}");
+        assert_eq!((got.load(Ordering::Relaxed), shop.progress("night-light")), (bytes.len(), None));
     }
 
     #[test]

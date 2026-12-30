@@ -6,7 +6,7 @@ use super::roster::running_named;
 use super::window::Embedded;
 use crate::host::{Ctx, Event, Frame};
 
-const WIDTH: i32 = 474;
+const WIDTH: i32 = 504;
 
 impl Plugins {
     pub(super) fn settle_own_settings(&mut self, ctx: &mut Ctx) {

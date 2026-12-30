@@ -22,6 +22,10 @@ impl Transfer {
         http::transfer(url, limit, |arrived| self.reach.allows(arrived)).await
     }
 
+    pub async fn get_telling(&self, url: &str, limit: usize, _tell: impl FnMut(usize)) -> Result<Vec<u8>, TransferError> {
+        self.get(url, limit).await
+    }
+
     pub fn fetch(&self, _url: &str, _limit: usize, _report: impl FnMut(usize) -> Progress) -> Result<Vec<u8>, TransferError> {
         Err(TransferError::Transport(UNSUPPORTED.into()))
     }

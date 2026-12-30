@@ -1,26 +1,95 @@
+use plugins::actions::{Action, Place};
 use plugins::keys::Shortcut;
+use ui::layout::Node;
+use ui::skin::Rect;
 
-use super::click::Click;
-use super::pages::{Page, categories};
+use super::click::{Click, Tab};
+use super::pages::{Page, Sort};
 use super::question::{Answer, Asked, Question, Words};
-use super::shop::Shop;
-use super::{Binding, Manager, NAME, Order, SEARCH, Shown, Summary, look, texts};
+use super::record::Wants;
+use super::shelf::Condition;
+use super::texts::Texts;
+use super::{Binding, Extra, Manager, MenuOf, NAME, Order, Origin, SEARCH, Shown, Summary, look, texts};
 use crate::additions::CATALOGUE_LINK;
 use crate::host::{Ctx, Event, Focus};
 use crate::windows::{drop_list, dropdown, panel};
 
+fn opener_of(summary: &Summary) -> Option<usize> {
+    let has_window = |action: &Action| action.places.iter().any(|place| matches!(place, Place::Window { .. }));
+    summary.actions.iter().position(|action| action.parameters.is_empty() && has_window(action))
+}
+
+fn extras(shown: Shown, id: &str) -> Vec<Extra> {
+    let Some((installed, summary)) = shown.shelf.find(id).and_then(|installed| Some((installed, installed.summary.as_ref()?))) else {
+        return Vec::new();
+    };
+    let is_on = shown.shelf.condition(installed) == Condition::On;
+    let open = opener_of(summary).filter(|_| is_on).map(Extra::Open);
+    let in_shop = shown.shop.offer(id).map(|_| Extra::InShop);
+    let remove = (!installed.is_folder()).then_some(Extra::Remove);
+    open.into_iter().chain([Extra::Settings]).chain(in_shop).chain(remove).collect()
+}
+
+fn label(texts: &Texts, extra: Extra) -> &'static str {
+    match extra {
+        Extra::Open(_) => texts.open,
+        Extra::Settings => texts.settings,
+        Extra::InShop => texts.in_shop,
+        Extra::Remove => texts.remove,
+    }
+}
+
 impl Manager {
-    fn open_categories(&mut self, ctx: &mut Ctx) {
-        let menu = Click::Categories.name();
-        let Some(window) = self.view.as_ref().map(|view| &view.window) else { return };
-        let (Some(node), Some(at), Some(boot)) = (window.root.find(&menu), window.rect_of(&menu), ctx.state.boot.clone()) else { return };
-        let chosen = ui::dropmenu::selection(node);
-        self.categories = Some(drop_list(&boot.content.ui, &mut ctx.state.text, node, at, chosen, ctx.state.ui.desktop));
+    fn open_menu(&mut self, ctx: &mut Ctx, of: MenuOf, menu: &Node, at: Rect) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let chosen = if of == MenuOf::Sort { ui::dropmenu::selection(menu) } else { None };
+        self.menu = Some((of, drop_list(&boot.content.ui, &mut ctx.state.text, menu, at, chosen, ctx.state.ui.desktop)));
     }
 
-    fn choose_category(&mut self, shop: &Shop, option: usize) {
-        self.category = option.checked_sub(1).and_then(|at| categories(shop.offers()).get(at).copied());
+    fn open_sorts(&mut self, ctx: &mut Ctx) {
+        let name = Click::Sort.name();
+        let Some(window) = self.view.as_ref().map(|view| &view.window) else { return };
+        let (Some(node), Some(at)) = (window.root.find(&name).cloned(), window.rect_of(&name)) else { return };
+        self.open_menu(ctx, MenuOf::Sort, &node, at);
+    }
+
+    fn open_extras(&mut self, ctx: &mut Ctx, shown: Shown, id: String) {
+        let options = extras(shown, &id);
+        let labels = options.iter().map(|&extra| label(texts(ctx.state), extra).to_owned()).collect();
+        let opener = Click::More(id.clone()).name();
+        let Some((menu, at)) = self.view.as_ref().and_then(|view| view.more_menu(&opener, labels)) else { return };
+        self.open_menu(ctx, MenuOf::Plugin { id, options }, &menu, at);
+    }
+
+    fn picked(&mut self, ctx: &mut Ctx, shown: Shown, of: MenuOf, option: usize) -> Option<Order> {
         self.outdate();
+        match of {
+            MenuOf::Sort => self.sort = Sort::ALL.get(option).copied().unwrap_or_default(),
+            MenuOf::Plugin { id, options } => match *options.get(option)? {
+                Extra::Open(action) => return Some(Order::Run { id, action }),
+                Extra::Settings => self.visit_at(ctx, id, Tab::Settings),
+                Extra::InShop => self.visit_at(ctx, id, Tab::About),
+                Extra::Remove => return self.click(ctx, shown, Click::Remove(id)),
+            },
+        }
+        None
+    }
+
+    fn visit_at(&mut self, ctx: &mut Ctx, id: String, tab: Tab) {
+        self.visit(ctx, id);
+        self.tab = Some(tab);
+    }
+
+    fn updates(shown: Shown) -> Vec<(String, Wants)> {
+        let news = shown.shelf.installed().iter().filter_map(|installed| shown.shop.news(installed));
+        let wanted = news.map(|offer| (offer.about.id.clone(), offer.wants()));
+        wanted.filter(|(id, wants)| shown.shelf.has_accepted(id, wants) && !shown.shop.is_busy_with(id)).collect()
+    }
+
+    fn clear_filters(&mut self, ctx: &mut Ctx) {
+        self.search.clear();
+        self.category = None;
+        self.leave_search(ctx);
     }
 
     fn ask(&mut self, ctx: &mut Ctx, shown: Shown, asked: Asked) {
@@ -43,13 +112,30 @@ impl Manager {
         match click {
             Click::Close => self.close(ctx),
             Click::Back => self.back(ctx),
-            Click::Installed => self.turn(ctx, Page::Installed),
+            Click::Installed => {
+                self.clear_filters(ctx);
+                self.turn(ctx, Page::Installed);
+            }
+            Click::Settings => self.turn(ctx, Page::Settings),
             Click::Discover => {
-                self.search.clear();
-                self.category = None;
+                self.clear_filters(ctx);
                 self.turn(ctx, Page::Discover);
                 return look(shown.shop);
             }
+            Click::Category(category) => {
+                self.category = category;
+                self.origin = Origin::default();
+                self.turn(ctx, Page::Discover);
+            }
+            Click::ClearFilters => self.clear_filters(ctx),
+            Click::UpdateAll => return Some(Order::InstallAll(Self::updates(shown))),
+            Click::Feature(at) => self.showcase.show(at),
+            Click::Picture(at) => self.gallery.show(at),
+            Click::Tab(tab) => {
+                self.scroll = self.view.as_mut().map(|view| view.scroll());
+                self.tab = Some(tab);
+            }
+            Click::More(id) => self.open_extras(ctx, shown, id),
             Click::Catalogue => ctx.emit(Event::ClientLink(CATALOGUE_LINK.into())),
             Click::OpenFolder => return Some(Order::OpenFolder),
             Click::AddFile => return Some(Order::AddFile),
@@ -58,9 +144,7 @@ impl Manager {
             Click::Develop => return Some(Order::Develop),
             Click::Workbench => return Some(Order::Workbench),
             Click::Search => ctx.state.focus = Some(Focus::new(NAME, SEARCH, self.search.clone())),
-            Click::Categories => self.open_categories(ctx),
-            Click::PreviousPicture => self.gallery.previous(),
-            Click::NextPicture => self.gallery.next(),
+            Click::Sort => self.open_sorts(ctx),
             Click::Enlarge => {
                 if let Page::Plugin(id) = &self.page {
                     let title = self.sight(ctx.state, shown).name(id).to_owned();
@@ -133,19 +217,17 @@ impl Manager {
             return self.answer(answer);
         }
         if let Event::Click { x, y } = *event
-            && let Some(menu) = self.categories.take()
+            && let Some((of, menu)) = self.menu.take()
         {
-            if let Some(option) = dropdown::picked(&menu, x as i32, y as i32) {
-                self.choose_category(shown.shop, option);
-            }
-            return None;
+            let option = dropdown::picked(&menu, x as i32, y as i32)?;
+            return self.picked(ctx, shown, of, option);
         }
         if self.gallery.takes(ctx, event) {
             return None;
         }
         let view = self.view.as_mut()?;
         match *event {
-            Event::Wheel { .. } => self.categories = None,
+            Event::Wheel { .. } => self.menu = None,
             Event::Click { x, y } => {
                 let click = panel::clicked(&view.window, &ctx.state.ui, x as i32, y as i32).and_then(|path| Click::of(&path));
                 match click {

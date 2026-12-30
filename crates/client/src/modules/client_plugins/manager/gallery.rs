@@ -1,12 +1,13 @@
 use std::path::PathBuf;
 
-use assets::image::Rgba;
+use assets::image::{Rgba, averaged};
 use crossbeam_channel::Receiver;
 use plugin_host::{ListedPicture, PackedPicture};
 use ui::window::Window;
 
 use super::shelf::Shelf;
 use super::shop::{Problem, Shop, packed_picture};
+use super::showcase::{covering, times_to_cover};
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::host::{Ctx, Event, State};
 use crate::windows::panel::clicked;
@@ -14,7 +15,10 @@ use crate::windows::path::is_close;
 
 const VIEW: &str = "plugin_picture";
 const WHOLE: &str = "whole";
-const STAGE: (u32, u32) = (420, 250);
+const ALONE: (u32, u32) = (504, 250);
+const BESIDE: (u32, u32) = (404, 246);
+const THUMB_HEIGHT: i32 = 58;
+const THUMB_GAP: i32 = 4;
 const AROUND: (i32, i32) = (40, 80);
 const FRAME: (i32, i32) = (6, 40);
 
@@ -55,7 +59,7 @@ impl Print {
 enum Look {
     Unseen,
     Arriving(Arriving),
-    Here,
+    Here((u32, u32)),
     Lost,
 }
 
@@ -65,14 +69,29 @@ struct Shown {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Thumb {
+    pub height: i32,
+    pub asset: Option<String>,
+    size: (u32, u32),
+}
+
+impl Thumb {
+    pub const WIDTH: i32 = 92;
+
+    pub fn place(&self, (width, height): (i32, i32)) -> String {
+        covering(self.size, (width.max(0) as u32, height.max(0) as u32))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stage {
-    pub height: u32,
+    pub room: (u32, u32),
     pub size: (u32, u32),
     pub asset: Option<String>,
     pub is_lost: bool,
     pub is_reduced: bool,
     pub at: usize,
-    pub count: usize,
+    pub thumbs: Vec<Thumb>,
 }
 
 #[derive(Default)]
@@ -117,12 +136,24 @@ impl Gallery {
     pub fn follow(&mut self, assets: &mut AssetStore, shop: &Shop) -> bool {
         self.viewer.take_if(|viewer| !viewer.follow(assets));
         let arrived = (0..self.shown.len()).filter(|&at| self.receive(assets, at)).count();
-        if let Some(shown) = self.shown.get_mut(self.at)
-            && matches!(shown.look, Look::Unseen)
-        {
-            shown.look = Look::Arriving(shown.picture.get(shop, times(&shown.picture, STAGE)));
+        let room = self.room();
+        for shown in self.shown.iter_mut().filter(|shown| matches!(shown.look, Look::Unseen)) {
+            shown.look = Look::Arriving(shown.picture.get(shop, times(&shown.picture, room)));
         }
         arrived > 0
+    }
+
+    fn room(&self) -> (u32, u32) {
+        if self.shown.len() > 1 { BESIDE } else { ALONE }
+    }
+
+    fn thumb_height(&self) -> i32 {
+        let count = self.shown.len().max(1) as i32;
+        ((BESIDE.1 as i32 - THUMB_GAP * (count - 1)) / count).min(THUMB_HEIGHT)
+    }
+
+    fn small(&self, at: usize) -> String {
+        format!("{}/small", self.asset(at))
     }
 
     fn receive(&mut self, assets: &mut AssetStore, at: usize) -> bool {
@@ -130,41 +161,57 @@ impl Gallery {
         let Ok(result) = arriving.try_recv() else { return false };
         self.shown[at].look = match result {
             Ok(image) => {
+                let times = times_to_cover((image.width, image.height), (Thumb::WIDTH as u32, self.thumb_height() as u32));
+                let small = averaged(&image, times);
+                let size = (small.width, small.height);
+                if self.shown.len() > 1 {
+                    assets.keep(&self.small(at), Decoded::Image(small));
+                }
                 assets.keep(&self.asset(at), Decoded::Image(image));
-                Look::Here
+                Look::Here(size)
             }
             Err(_) => Look::Lost,
         };
         true
     }
 
+    fn thumbs(&self) -> Vec<Thumb> {
+        if self.shown.len() < 2 {
+            return Vec::new();
+        }
+        let thumb = |(at, shown): (usize, &Shown)| {
+            let size = if let Look::Here(size) = shown.look { Some(size) } else { None };
+            Thumb { height: self.thumb_height(), asset: size.map(|_| self.small(at)), size: size.unwrap_or_default() }
+        };
+        self.shown.iter().enumerate().map(thumb).collect()
+    }
+
     pub fn stage(&self) -> Option<Stage> {
         let shown = self.shown.get(self.at)?;
-        let sizes = self.shown.iter().map(|shown| size(&shown.picture, times(&shown.picture, STAGE)));
+        let room = self.room();
+        let times = times(&shown.picture, room);
+        let highest = self.shown.iter().map(|shown| size(&shown.picture, self::times(&shown.picture, room)).1).max()?;
         Some(Stage {
-            height: sizes.map(|(_, height)| height).max()?,
-            size: size(&shown.picture, times(&shown.picture, STAGE)),
-            asset: matches!(shown.look, Look::Here).then(|| self.asset(self.at)),
+            room: (room.0, if self.shown.len() > 1 { room.1 } else { (highest + 16).min(room.1) }),
+            size: size(&shown.picture, times),
+            asset: matches!(shown.look, Look::Here(_)).then(|| self.asset(self.at)),
             is_lost: matches!(shown.look, Look::Lost),
-            is_reduced: times(&shown.picture, STAGE) > 1,
+            is_reduced: times > 1,
             at: self.at,
-            count: self.shown.len(),
+            thumbs: self.thumbs(),
         })
     }
 
-    pub fn next(&mut self) {
-        self.at = (self.at + 1) % self.shown.len().max(1);
-    }
-
-    pub fn previous(&mut self) {
-        self.at = self.at.checked_sub(1).unwrap_or(self.shown.len().saturating_sub(1));
+    pub fn show(&mut self, at: usize) {
+        self.at = at.min(self.shown.len().saturating_sub(1));
     }
 
     pub fn clear(&mut self, assets: &mut AssetStore) {
         self.close_viewer(assets);
         for (at, shown) in self.shown.iter().enumerate() {
-            if matches!(shown.look, Look::Here) {
+            if matches!(shown.look, Look::Here(_)) {
                 assets.release(&self.asset(at));
+                assets.release(&self.small(at));
             }
         }
         *self = Self::default();
@@ -247,20 +294,20 @@ mod tests {
 
     #[test]
     fn a_picture_is_reduced_by_whole_times_until_it_fits() {
-        assert_eq!(times(&picture(300, 200), STAGE), 1, "a small one is shown as it is");
-        assert_eq!((times(&picture(1100, 720), STAGE), size(&picture(1100, 720), 3)), (3, (366, 240)));
-        assert_eq!(times(&picture(400, 1000), STAGE), 4);
+        assert_eq!(times(&picture(300, 200), BESIDE), 1, "a small one is shown as it is");
+        assert_eq!((times(&picture(1100, 720), BESIDE), size(&picture(1100, 720), 3)), (3, (366, 240)));
+        assert_eq!(times(&picture(400, 1000), BESIDE), 5);
     }
 
     #[test]
-    fn the_pictures_go_round() {
-        let shown = || Shown { picture: picture(9, 9), look: Look::Unseen };
-        let mut gallery = Gallery { shown: vec![shown(), shown()], ..Gallery::default() };
-        let mut go = |step: fn(&mut Gallery)| {
-            step(&mut gallery);
-            gallery.stage().map(|stage| stage.at)
+    fn several_pictures_leave_room_for_the_small_ones_and_one_alone_does_not() {
+        let gallery = |count: usize| {
+            let shown = (0..count).map(|_| Shown { picture: picture(400, 200), look: Look::Unseen }).collect();
+            Gallery { shown, ..Gallery::default() }.stage().expect("a picture")
         };
-        assert_eq!([go(Gallery::previous), go(Gallery::next), go(Gallery::next)], [Some(1), Some(0), Some(1)]);
-        assert_eq!(Gallery::default().stage(), None);
+        assert_eq!((gallery(1).room, gallery(1).thumbs.len()), ((ALONE.0, 216), 0));
+        let several = gallery(4);
+        assert_eq!((several.room, several.thumbs.len()), (BESIDE, 4));
+        assert!(several.thumbs.iter().map(|thumb| thumb.height + THUMB_GAP).sum::<i32>() - THUMB_GAP <= BESIDE.1 as i32);
     }
 }
