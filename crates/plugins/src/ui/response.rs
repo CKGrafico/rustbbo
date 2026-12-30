@@ -1,7 +1,9 @@
 use std::marker::PhantomData;
 
-use super::{AvatarSize, Direction, Image, Kind, TabHead, Widget};
+use super::{AvatarPose, AvatarSize, Direction, Image, Kind, TabHead, Widget};
+use crate::api::{Expression, Posture, Sign};
 use crate::color::Color;
+use crate::objects::Dance;
 
 /// Which widget a `Response` is about.
 #[doc(hidden)]
@@ -108,7 +110,7 @@ impl<'u, About> Response<'u, About> {
     pub fn clicked(self) -> bool {
         let is_picture = matches!(
             self.widget.kind,
-            Kind::Image(_) | Kind::Avatar { .. } | Kind::SizedAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
+            Kind::Image(_) | Kind::Avatar { .. } | Kind::PosedAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
         );
         self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Item { .. } | Kind::Box { .. });
         self.is_touched
@@ -287,7 +289,7 @@ impl Response<'_, about::List> {
 impl Response<'_, about::Avatar> {
     /// Where it looks.
     pub fn facing(self, to: Direction) -> Self {
-        if let Kind::Avatar { facing, .. } | Kind::SizedAvatar { facing, .. } = &mut self.widget.kind {
+        if let Kind::Avatar { facing, .. } | Kind::PosedAvatar { facing, .. } = &mut self.widget.kind {
             *facing = to;
         }
         self
@@ -301,21 +303,55 @@ impl Response<'_, about::Avatar> {
         self
     }
 
-    fn sized(self, size: AvatarSize) -> Self {
-        if let Kind::Avatar { figure, facing, .. } = &mut self.widget.kind {
-            self.widget.kind = Kind::SizedAvatar { figure: std::mem::take(figure), facing: *facing, size };
+    fn changed_by(self, change: impl FnOnce(&mut AvatarSize, &mut AvatarPose)) -> Self {
+        if let Kind::Avatar { figure, facing, is_head: false } = &mut self.widget.kind {
+            let (size, pose) = Default::default();
+            self.widget.kind = Kind::PosedAvatar { figure: std::mem::take(figure), facing: *facing, size, pose };
+        }
+        if let Kind::PosedAvatar { size, pose, .. } = &mut self.widget.kind {
+            change(size, pose);
         }
         self
     }
 
     /// Twice as large and with its shadow, as in the editor of looks.
     pub fn large(self) -> Self {
-        self.sized(AvatarSize::Large)
+        self.changed_by(|size, _| *size = AvatarSize::Large)
     }
 
     /// Half as large, as in a wardrobe or a list of many.
     pub fn small(self) -> Self {
-        self.sized(AvatarSize::Small)
+        self.changed_by(|size, _| *size = AvatarSize::Small)
+    }
+
+    /// With an effect, by its number: `ui.avatar(&look).effect(effect.number)`.
+    pub fn effect(self, number: u32) -> Self {
+        self.changed_by(|_, pose| pose.effect = Some(number).filter(|&number| number > 0))
+    }
+
+    /// With something in its hand, by its number: `ui.avatar(&look).holding(item.number)`.
+    pub fn holding(self, number: u32) -> Self {
+        self.changed_by(|_, pose| pose.hand_item = Some(number).filter(|&number| number > 0))
+    }
+
+    /// Dancing.
+    pub fn dancing(self, dance: Dance) -> Self {
+        self.changed_by(|_, pose| pose.dance = Some(dance).filter(|&dance| dance != Dance::Stop))
+    }
+
+    /// Holding up a sign.
+    pub fn sign(self, sign: Sign) -> Self {
+        self.changed_by(|_, pose| pose.sign = Some(sign))
+    }
+
+    /// Making a gesture, again and again.
+    pub fn expression(self, expression: Expression) -> Self {
+        self.changed_by(|_, pose| pose.expression = Some(expression))
+    }
+
+    /// Standing up or sitting down.
+    pub fn posture(self, posture: Posture) -> Self {
+        self.changed_by(|_, pose| pose.posture = Some(posture).filter(|&posture| posture != Posture::Stand))
     }
 
     /// Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log.

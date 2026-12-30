@@ -65,6 +65,7 @@ Where a view draws.
 | `scrollbar(bar: Scrollbar)` | The bar of everything in the window that is scrolled and does not have its own. |
 | `across(view: impl FnOnce(&mut Self)) -> Response<'_, about::Across>` | Puts what it draws side by side in one line, which is moved to the sides with its bar, the wheel or by dragging it when it does not fit: `ui.across(\|ui\| for look in &self.looks { ui.avatar(look); })`. |
 | `sortable(things: &mut Vec<T>, row: impl FnMut(&mut Self, &mut T)) -> Response` | Draws a list whose rows the player puts in another order by dragging them, and changes the order of yours: `ui.sortable(&mut self.steps, \|ui, step\| { ui.text(&step.name); })`. What the closure draws goes side by side, as in a row. It says `.changed()` when the order is another. |
+| `tab_style(style: impl Into<Style>)` | Paints every tab of the window as you say. `Style::chosen` is for the open one. |
 | `table(rows: &'t [T], columns: impl FnOnce(&mut Table<'t, T>)) -> Tabled` | A table with a row for each thing, that the player puts in order by any column: `ui.table(&self.sales, \|table\| { table.column("Furni", \|sale\| &sale.name); table.column("Price", \|sale\| sale.price); })`. |
 | `view(fill: impl FnOnce(&mut V) -> R) -> R` | Draws a view of the plugin written in HTML: `ui.view(\|panel: &mut Panel\| panel.name.input(&mut self.name));`. |
 
@@ -125,12 +126,14 @@ Only for `alert`:
 | `changed() -> bool` | The user has just changed its value. |
 | `centred() -> Self` | In the middle of its line, for a text, an avatar or another picture. |
 | `scrollbar(bar: Scrollbar) -> Self` | Gives it a bar of its own. |
+| `style(style: impl Into<Style>) -> Self` | Paints it as you say, instead of as the client does: `ui.button("Go").style(Style::new().color(Color::RED).ink(Color::WHITE))`. In a field it is its box, and in anything else all of it. |
 
 Only for `header`:
 
 | Method | What it does |
 |---|---|
 | `color(color: Color) -> Self` | The colour of the band, instead of the one of the frame but darker. |
+| `style(style: impl Into<Style>) -> Self` | Paints the band as you say, with its title in the colour of `Style::ink`. |
 
 Only for `text`:
 
@@ -195,6 +198,12 @@ Only for `avatar`:
 | `head() -> Self` | Only the head. |
 | `large() -> Self` | Twice as large and with its shadow, as in the editor of looks. |
 | `small() -> Self` | Half as large, as in a wardrobe or a list of many. |
+| `effect(number: u32) -> Self` | With an effect, by its number: `ui.avatar(&look).effect(effect.number)`. |
+| `holding(number: u32) -> Self` | With something in its hand, by its number: `ui.avatar(&look).holding(item.number)`. |
+| `dancing(dance: Dance) -> Self` | Dancing. |
+| `sign(sign: Sign) -> Self` | Holding up a sign. |
+| `expression(expression: Expression) -> Self` | Making a gesture, again and again. |
+| `posture(posture: Posture) -> Self` | Standing up or sitting down. |
 | `face() -> Self` | Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log. |
 
 | Method | What it does |
@@ -206,6 +215,14 @@ Only for `avatar`:
 | `changed() -> bool` | The user has just changed its value. |
 | `centred() -> Self` | In the middle of its line, for a text, an avatar or another picture. |
 | `scrollbar(bar: Scrollbar) -> Self` | Gives it a bar of its own. |
+| `style(style: impl Into<Style>) -> Self` | Paints it as you say, instead of as the client does: `ui.button("Go").style(Style::new().color(Color::RED).ink(Color::WHITE))`. In a field it is its box, and in anything else all of it. |
+
+Only for `header`:
+
+| Method | What it does |
+|---|---|
+| `color(color: Color) -> Self` | The colour of the band, instead of the one of the frame but darker. |
+| `style(style: impl Into<Style>) -> Self` | Paints the band as you say, with its title in the colour of `Style::ink`. |
 
 ## Rich
 

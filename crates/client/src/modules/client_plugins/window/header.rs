@@ -1,11 +1,12 @@
 use markup::html::Element;
 use plugins::color::Color;
-use plugins::ui::{Kind, TabHead, Widget};
+use plugins::ui::{Kind, Style, TabHead, Widget};
 
 use super::elements::{element, named, wide};
 use super::measures::Measures;
 use super::names::Name;
 use super::style::{FRAME_PADDING, GAP};
+use super::styled::dressed;
 use super::tabs::Tabs;
 
 const BLEED: (i32, i32) = (2, 3);
@@ -26,12 +27,15 @@ const OTHER_TAB: &str = "#7f918f";
 pub struct Header<'w> {
     title: &'w str,
     color: Option<Color>,
+    style: Option<&'w Style>,
     inside: &'w [Widget],
 }
 
 pub fn split(widgets: &[Widget]) -> (Option<Header<'_>>, &[Widget]) {
     match widgets {
-        [Widget { kind: Kind::Header { title, color, inside }, .. }, rest @ ..] => (Some(Header { title, color: *color, inside }), rest),
+        [Widget { kind: Kind::Header { title, color, style, inside }, .. }, rest @ ..] => {
+            (Some(Header { title, color: *color, style: style.as_deref(), inside }), rest)
+        },
         _ => (None, widgets),
     }
 }
@@ -90,11 +94,15 @@ impl Measures<'_> {
         for ((index, head), wanted) in (0..).zip(tabs.heads).zip(rooms) {
             let room = if whole > free { wanted * free / whole.max(1) } else { wanted };
             let is_chosen = index == tabs.chosen;
+            let paint = self.tab_paint(is_chosen);
             let color = if is_chosen { PAPER } else { OTHER_TAB };
             let height = if is_chosen { TAB + JOINT } else { TAB - 1 };
             let face = element("ui-border", "skin-15").with("name", "header_tab").with("params", "");
-            let mut inside = vec![face.with("style", at((0, 0), (room, height), &format!("--color: {color}00")))];
-            inside.push(element("div", "").with("style", at((0, height - 8), (room, 8), &format!("background-color: {color}ff"))));
+            let mut inside = Vec::new();
+            if paint.is_none() {
+                inside.push(face.with("style", at((0, 0), (room, height), &format!("--color: {color}00"))));
+                inside.push(element("div", "").with("style", at((0, height - 8), (room, 8), &format!("background-color: {color}ff"))));
+            }
             let picture = self.tab_picture(head);
             let mut from = TAB_PADDING / 2;
             if let Some((width, height)) = picture {
@@ -113,7 +121,7 @@ impl Measures<'_> {
                 inside.push(words.with("style", place).saying(&said));
             }
             let region = named(element("ui-region", ""), Name::Option(tabs.id, index));
-            let region = region.with("style", at((left, bottom - TAB), (room, height), "")).holding(inside);
+            let region = dressed(region.with("style", at((left, bottom - TAB), (room, height), "")).holding(inside), paint);
             let tip = if head.tip.is_empty() && said != head.title { &head.title } else { &head.tip };
             drawn.push(if tip.is_empty() { region } else { region.with("title", tip.as_str()) });
             left += room + TAB_GAP;
@@ -124,7 +132,8 @@ impl Measures<'_> {
     pub(super) fn header(&mut self, header: &Header, tabs: Option<&Tabs>, width: i32) -> Element {
         let (width, height) = (width - EDGES, header.height(tabs.is_some()));
         let color = header.color.map_or(self.accent.band(), Color::number);
-        let place = at((-BLEED.0, -BLEED.1), (width, height + BLEED.1), &format!("background-color: #{color:06x}ff"));
+        let ground = if header.style.is_some() { String::new() } else { format!("background-color: #{color:06x}ff") };
+        let place = at((-BLEED.0, -BLEED.1), (width, height + BLEED.1), &ground);
         let mut inside = Vec::new();
         if !header.title.is_empty() {
             let words = element("span", "skin-3 weight-bold").with("params", "").with("auto_size", "center");
@@ -141,7 +150,8 @@ impl Measures<'_> {
         if let Some(tabs) = tabs {
             inside.extend(self.joined_tabs(tabs, (height + BLEED.1, width)));
         }
-        element("div", "").with("id", "plugin_header").with("style", place).holding(inside)
+        let band = element("div", "").with("id", "plugin_header").with("style", place).holding(inside);
+        dressed(band, header.style.map(|style| self.paints.keep(style)))
     }
 
     pub(super) fn under_header(

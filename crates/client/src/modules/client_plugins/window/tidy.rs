@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use plugins::limits::LONGEST_CANVAS;
 use plugins::ui::{BarButtons, CellLook, Kind, Style, PartValue, Scrollbar, SlotPicture, TableLook, Widget};
@@ -36,7 +36,7 @@ fn finite(number: &mut f64) {
 }
 
 fn tidy_style(style: &mut Style) {
-    for look in style.looks_mut() {
+    for look in style.told_mut() {
         look.colors.truncate(MOST_COLORS);
         look.radii.iter_mut().for_each(|radius| *radius = (*radius).min(LONGEST_RADIUS));
         look.borders.iter_mut().flatten().for_each(|(_, pixels)| *pixels = (*pixels).min(MOST_SPACE));
@@ -62,11 +62,27 @@ pub fn tidy(widgets: &mut Vec<Widget>) {
 
 pub fn touch_pictures(widgets: &mut [Widget]) {
     for widget in widgets {
-        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::SizedAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
+        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::PosedAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
         if let Some(inside) = widget.kind.inside_mut() {
             touch_pictures(inside);
         }
     }
+}
+
+pub fn take_styles(widgets: &mut [Widget]) -> BTreeMap<u32, Style> {
+    let mut found = BTreeMap::new();
+    for widget in widgets {
+        while let Kind::Styled { style, inside } = &mut widget.kind
+            && let Some(inner) = inside.pop()
+        {
+            found.entry(inner.id).or_insert_with(|| std::mem::take(&mut **style));
+            *widget = inner;
+        }
+        if let Some(inside) = widget.kind.inside_mut() {
+            found.extend(take_styles(inside));
+        }
+    }
+    found
 }
 
 pub fn take_submits(widgets: &mut [Widget]) -> BTreeSet<u32> {
@@ -140,13 +156,18 @@ impl Room {
             | Kind::Progress { label, .. } => {
                 self.text(label)
             }
-            Kind::Group { title, .. } | Kind::Header { title, .. } | Kind::Fold { title, .. } => self.text(title),
+            Kind::Header { title, style, .. } => {
+                self.text(title);
+                style.iter_mut().for_each(|style| tidy_style(style));
+            }
+            Kind::Group { title, .. } | Kind::Fold { title, .. } => self.text(title),
             Kind::Box { look, .. } => {
                 tidy_style(&mut look.style);
                 look.padding = look.padding.min(MOST_SPACE);
                 [&mut look.width, &mut look.height].into_iter().flatten().for_each(|side| *side = (*side).clamp(1, TALLEST));
             }
             Kind::Scrollbar(bar) | Kind::Barred { bar, .. } => tidy_bar(bar),
+            Kind::Styled { style, .. } | Kind::TabStyle(style) => tidy_style(style),
             Kind::Item { look, .. } => [&mut look.title, &mut look.detail].into_iter().for_each(|text| self.text(text)),
             Kind::Noted { look, .. } => self.text(&mut look.text),
             Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.text(text)),
@@ -156,7 +177,7 @@ impl Room {
                 self.options -= pieces.len();
                 pieces.iter_mut().for_each(|piece| self.text(&mut piece.text));
             }
-            Kind::Avatar { figure, .. } | Kind::SizedAvatar { figure, .. } | Kind::Face { figure } => self.text(figure),
+            Kind::Avatar { figure, .. } | Kind::PosedAvatar { figure, .. } | Kind::Face { figure } => self.text(figure),
             Kind::Garments { .. } | Kind::GarmentColors { .. } if self.clothes == 0 => *kind = Kind::Separator,
             Kind::Garments { look, height, .. } | Kind::GarmentColors { look, height, .. } => {
                 self.clothes -= 1;
@@ -271,6 +292,17 @@ mod tests {
     }
 
     #[test]
+    fn a_style_is_taken_from_around_its_control() {
+        let button = Widget::new(7, Kind::Button { label: "Go".into(), question: String::new() });
+        let around = |inner: Widget, color| Widget::new(7, Kind::Styled { style: Box::new(Style::from(color)), inside: vec![inner] });
+        let row = Widget::new(1, Kind::Row(vec![around(around(button.clone(), Color::RED), Color::BLUE)]));
+        let mut widgets = vec![row];
+        let styles = take_styles(&mut widgets);
+        assert_eq!(styles.into_iter().collect::<Vec<_>>(), [(7, Style::from(Color::BLUE))], "the last one that was said");
+        assert_eq!(widgets[0].kind.inside(), [button]);
+    }
+
+    #[test]
     fn a_box_without_end_is_made_smaller() {
         let style = Style::from(Color::BLUE).round(u32::MAX).hovered(|style| style.inset(u32::MAX));
         let without_end = BoxLook { style, padding: u32::MAX, width: Some(u32::MAX), height: Some(0), is_in_the_middle: false };
@@ -278,8 +310,8 @@ mod tests {
         tidy(&mut widgets);
         let Kind::Box { look, .. } = &widgets[0].kind else { panic!("it is still a box") };
         assert_eq!((look.padding, look.width, look.height), (MOST_SPACE, Some(TALLEST), Some(1)));
-        assert!(look.style.looks().iter().all(|state| state.radii == [LONGEST_RADIUS; 4]));
-        assert_eq!(look.style.looks()[1].insets, [MOST_SPACE; 4]);
+        assert!(look.style.told().all(|state| state.radii == [LONGEST_RADIUS; 4]));
+        assert_eq!(look.style.looks().hovered.insets, [MOST_SPACE; 4]);
     }
 
     #[test]

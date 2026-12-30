@@ -1342,7 +1342,7 @@ Where an avatar is and where it looks.
 
 ## Style
 
-How a box or a part of a scroll bar is painted, with what CSS has: colours that pass one into another, a picture, borders, round corners, margins, a shadow, and how all that changes under the pointer. A colour or a picture alone is a style too: `.thumb(Color::RED)`, `.thumb(image!("thumb.png"))`. `Style::new().color(Color::RED).round(6).hovered(|style| style.color(Color::ORANGE))`
+How a box, a control or a part of a scroll bar is painted, with what CSS has: colours that pass one into another, a picture, borders, round corners, margins, a shadow, and how all that changes under the pointer. A colour or a picture alone is a style too: `.thumb(Color::RED)`, `.thumb(image!("thumb.png"))`. `Style::new().color(Color::RED).round(6).hovered(|style| style.color(Color::ORANGE))`
 
 | Method | What it does |
 |---|---|
@@ -1363,10 +1363,13 @@ How a box or a part of a scroll bar is painted, with what CSS has: colours that 
 | `inset(pixels: u32) -> Self` | The empty pixels around it. It can be clicked there too. |
 | `inset_each(pixels: [u32; 4]) -> Self` | The empty pixels on the left, at the top, on the right and at the bottom. |
 | `shadow(color: Color, right: i32, down: i32) -> Self` | A shadow this many pixels to the right and down. Leave room for it with `.inset(…)`. |
+| `ink(color: Color) -> Self` | The colour of what is written in it. |
 | `arrow(color: Color) -> Self` | The arrow of a button of a bar, which points where the button goes. |
 | `hovered(change: impl FnOnce(Self) -> Self) -> Self` | What changes while the pointer is over it. It starts from how it is so far, so say it at the end. |
 | `pressed(change: impl FnOnce(Self) -> Self) -> Self` | What changes while it is pressed or dragged. When you do not say it, it is as under the pointer. |
 | `disabled(change: impl FnOnce(Self) -> Self) -> Self` | What changes when there is nothing to do with it, as in a bar that has nothing to scroll. |
+| `focused(change: impl FnOnce(Self) -> Self) -> Self` | What changes in a field while it is being written. |
+| `chosen(change: impl FnOnce(Self) -> Self) -> Self` | What changes in the open tab, or in the row of a list that is `active`. When you do not say it, it is as under the pointer. |
 
 ## TabPaint
 

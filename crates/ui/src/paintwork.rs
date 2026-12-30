@@ -1,6 +1,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use crate::layout::Node;
 use crate::shape::inset;
 use crate::skin::{Rect, State};
 
@@ -65,6 +66,7 @@ pub struct Look {
     pub margins: [i32; 4],
     pub shadow: Option<Shadow>,
     pub arrow: Option<(u32, Toward)>,
+    pub ink: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
@@ -72,16 +74,26 @@ pub struct Paintwork {
     pub usual: Look,
     pub hovered: Look,
     pub pressed: Look,
+    pub focused: Look,
     pub disabled: Look,
 }
 
+fn has(node: &Node, state: State) -> bool {
+    node.visible && (node.state == state || node.children.iter().any(|child| has(child, state)))
+}
+
 impl Paintwork {
-    pub fn look(&self, state: State) -> &Look {
-        match state {
-            State::Hovering => &self.hovered,
-            State::Pressed => &self.pressed,
-            State::Disabled => &self.disabled,
-            _ => &self.usual,
+    pub fn look(&self, node: &Node) -> &Look {
+        if node.state == State::Disabled {
+            &self.disabled
+        } else if has(node, State::Pressed) {
+            &self.pressed
+        } else if self.focused != self.usual && node.shows_caret() {
+            &self.focused
+        } else if has(node, State::Hovering) {
+            &self.hovered
+        } else {
+            &self.usual
         }
     }
 }
@@ -308,6 +320,19 @@ mod tests {
 
     fn plain(color: u32) -> Look {
         Look { colors: vec![color], ..Look::default() }
+    }
+
+    #[test]
+    fn what_happens_inside_happens_to_what_is_around() {
+        let work = Paintwork { usual: plain(1), hovered: plain(2), pressed: plain(3), focused: plain(4), disabled: plain(5) };
+        let inside = |state| Node { children: vec![Node { state, ..Node::default() }], ..Node::default() };
+        let shown = |node: &Node| work.look(node).colors[0];
+        assert_eq!([State::Default, State::Hovering, State::Pressed].map(|state| shown(&inside(state))), [1, 2, 3]);
+        assert_eq!(shown(&Node { state: State::Disabled, ..inside(State::Pressed) }), 5);
+        let mut field = inside(State::Hovering);
+        field.children[0].kind = "input".into();
+        field.children[0].vars.insert(crate::property::CARET.into(), "true".into());
+        assert_eq!(shown(&field), 4);
     }
 
     #[test]

@@ -28,7 +28,7 @@ Every method you can write in `#[events] impl Events for …`. With `&mut` it ha
 
 **Navigator**: [found_rooms](#found_rooms), [room_search](#room_search), [navigator_results](#navigator_results)
 
-**Notifications**: [wardrobe](#wardrobe), [notification](#notification), [hotel_alert](#hotel_alert), [moderator_alert](#moderator_alert), [sound](#sound), [song_started](#song_started)
+**Notifications**: [wardrobe](#wardrobe), [notification](#notification), [hotel_alert](#hotel_alert), [moderator_alert](#moderator_alert), [sound](#sound), [song_started](#song_started), [collectible_looks](#collectible_looks), [featured_looks](#featured_looks)
 
 **Packets**: [packet_in](#packet_in), [packet_out](#packet_out)
 
@@ -980,6 +980,30 @@ A song starts in the room.
 
 It receives a [Song](things.md#song).
 
+### collectible_looks
+
+```
+fn collectible_looks(&mut self, collectibles: &CollectibleLooks)
+```
+
+Your collectible looks arrived, after `Looks.ask_collectibles()`. Permission: [look](permissions.md#look).
+
+| Field | What it is |
+|---|---|
+| `looks: Vec<CollectibleLook>` | The ones you have. |
+
+### featured_looks
+
+```
+fn featured_looks(&mut self, featured: &FeaturedLooks)
+```
+
+The looks that are worn the most arrived, after `Looks.ask_featured()`.
+
+| Field | What it is |
+|---|---|
+| `looks: Vec<Look>` | For both genders. `look.gender` says which one each is for. |
+
 ## Packets events
 
 ### packet_in
@@ -1919,6 +1943,15 @@ Some words of a text that can be clicked.
 |---|---|
 | `color(color: Color) -> &mut Self` | Gives another colour to their line and their light. |
 | `tip(tip: impl ToString) -> &mut Self` | Says something while the pointer is over them. |
+
+### CollectibleLook
+
+A collectible look of yours, which is worn whole.
+
+| Field | What it is |
+|---|---|
+| `id: String` | What it is called in the hotel, for `Looks.wear_collectible(&found.id)`. |
+| `look: Look` | The look. |
 
 ### GroupMember
 

@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use super::widget::Image;
+use super::response::about;
+use super::widget::{Image, Kind, Widget};
+use super::{Response, Ui};
 use crate::color::Color;
 
 /// A side of something.
@@ -39,9 +41,10 @@ pub struct StyleLook {
     pub insets: [u32; 4],
     pub shadow: Option<(Color, i32, i32)>,
     pub arrow: Option<Color>,
+    pub ink: Option<Color>,
 }
 
-/// How a box or a part of a scroll bar is painted, with what CSS has: colours that pass one into another, a picture, borders, round
+/// How a box, a control or a part of a scroll bar is painted, with what CSS has: colours that pass one into another, a picture, borders, round
 /// corners, margins, a shadow, and how all that changes under the pointer. A colour or a picture alone is a style too:
 /// `.thumb(Color::RED)`, `.thumb(image!("thumb.png"))`.
 ///
@@ -54,6 +57,10 @@ pub struct Style {
     pub hovered: Option<Box<StyleLook>>,
     #[doc(hidden)]
     pub pressed: Option<Box<StyleLook>>,
+    #[doc(hidden)]
+    pub focused: Option<Box<StyleLook>>,
+    #[doc(hidden)]
+    pub chosen: Option<Box<StyleLook>>,
     #[doc(hidden)]
     pub disabled: Option<Box<StyleLook>>,
 }
@@ -176,6 +183,12 @@ impl Style {
         self
     }
 
+    /// The colour of what is written in it.
+    pub fn ink(mut self, color: Color) -> Self {
+        self.usual.ink = Some(color);
+        self
+    }
+
     /// The arrow of a button of a bar, which points where the button goes.
     pub fn arrow(mut self, color: Color) -> Self {
         self.usual.arrow = Some(color);
@@ -204,15 +217,103 @@ impl Style {
         self
     }
 
-    #[doc(hidden)]
-    pub fn looks(&self) -> [&StyleLook; 4] {
-        let hovered = self.hovered.as_deref().unwrap_or(&self.usual);
-        [&self.usual, hovered, self.pressed.as_deref().unwrap_or(hovered), self.disabled.as_deref().unwrap_or(&self.usual)]
+    /// What changes in a field while it is being written.
+    pub fn focused(mut self, change: impl FnOnce(Self) -> Self) -> Self {
+        self.focused = self.state(change);
+        self
+    }
+
+    /// What changes in the open tab, or in the row of a list that is `active`. When you do not say it, it is as under the pointer.
+    pub fn chosen(mut self, change: impl FnOnce(Self) -> Self) -> Self {
+        self.chosen = self.state(change);
+        self
     }
 
     #[doc(hidden)]
-    pub fn looks_mut(&mut self) -> impl Iterator<Item = &mut StyleLook> {
-        let states = [&mut self.hovered, &mut self.pressed, &mut self.disabled];
+    pub fn looks(&self) -> Looks<'_> {
+        let hovered = self.hovered.as_deref().unwrap_or(&self.usual);
+        Looks {
+            usual: &self.usual,
+            hovered,
+            pressed: self.pressed.as_deref().unwrap_or(hovered),
+            focused: self.focused.as_deref().unwrap_or(&self.usual),
+            chosen: self.chosen.as_deref().unwrap_or(hovered),
+            disabled: self.disabled.as_deref().unwrap_or(&self.usual),
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn told(&self) -> impl Iterator<Item = &StyleLook> {
+        let states = [&self.hovered, &self.pressed, &self.focused, &self.chosen, &self.disabled];
+        std::iter::once(&self.usual).chain(states.into_iter().flatten().map(|look| &**look))
+    }
+
+    #[doc(hidden)]
+    pub fn told_mut(&mut self) -> impl Iterator<Item = &mut StyleLook> {
+        let states = [&mut self.hovered, &mut self.pressed, &mut self.focused, &mut self.chosen, &mut self.disabled];
         std::iter::once(&mut self.usual).chain(states.into_iter().flatten().map(|look| &mut **look))
+    }
+}
+
+/// How something is painted in each of its states.
+#[derive(Debug, Clone, Copy)]
+#[doc(hidden)]
+pub struct Looks<'s> {
+    pub usual: &'s StyleLook,
+    pub hovered: &'s StyleLook,
+    pub pressed: &'s StyleLook,
+    pub focused: &'s StyleLook,
+    pub chosen: &'s StyleLook,
+    pub disabled: &'s StyleLook,
+}
+
+/// What has a style.
+#[doc(hidden)]
+pub trait Styled {}
+
+impl Styled for about::Any {}
+impl Styled for about::Button {}
+impl Styled for about::Input {}
+impl Styled for about::Number {}
+impl Styled for about::Slider {}
+impl Styled for about::Pick {}
+impl Styled for about::Item {}
+impl Styled for about::Alert {}
+impl Styled for about::Avatar {}
+impl Styled for about::Picture {}
+impl Styled for about::List {}
+impl Styled for about::Clothes {}
+impl Styled for about::Across {}
+
+impl<About: Styled> Response<'_, About> {
+    /// Paints it as you say, instead of as the client does: `ui.button("Go").style(Style::new().color(Color::RED).ink(Color::WHITE))`.
+    /// In a field it is its box, and in anything else all of it.
+    pub fn style(self, style: impl Into<Style>) -> Self {
+        let Self { widget, is_touched, is_submitted, .. } = self;
+        let (id, is_enabled) = (widget.id, widget.is_enabled);
+        let around =
+            Widget { is_enabled, ..Widget::new(id, Kind::Styled { style: Box::new(style.into()), inside: Vec::with_capacity(1) }) };
+        let inner = std::mem::replace(widget, around);
+        let Kind::Styled { inside, .. } = &mut widget.kind else { unreachable!("it has just been put there") };
+        inside.push(inner);
+        Response { is_submitted, ..Response::new(&mut inside[0], is_touched) }
+    }
+}
+
+impl Response<'_, about::Header> {
+    /// Paints the band as you say, with its title in the colour of `Style::ink`.
+    pub fn style(self, style: impl Into<Style>) -> Self {
+        if let Kind::Header { style: chosen, .. } = &mut self.widget.kind {
+            *chosen = Some(Box::new(style.into()));
+        }
+        self
+    }
+}
+
+impl Ui<'_> {
+    /// Paints every tab of the window as you say. `Style::chosen` is for the open one.
+    pub fn tab_style(&mut self, style: impl Into<Style>) {
+        let id = self.scope.next();
+        self.put::<()>(id, Kind::TabStyle(Box::new(style.into())), false);
     }
 }

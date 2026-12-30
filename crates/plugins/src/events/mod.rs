@@ -45,7 +45,9 @@ pub use self::mood_light::Moods;
 pub use self::movement::{Moved, Posed, UserArrived, UserMoved};
 pub use self::my_room::{RoomBans, RoomRightsList};
 pub use self::navigator::{FoundRooms, NavigatorResults, RoomSearch};
-pub use self::notifications::{AlertSource, HotelAlert, ModeratorAlert, Notification, SavedLook, SoundPlay, Wardrobe};
+pub use self::notifications::{
+    AlertSource, CollectibleLook, CollectibleLooks, FeaturedLooks, HotelAlert, ModeratorAlert, Notification, SavedLook, SoundPlay, Wardrobe,
+};
 pub use self::packets::{PacketIn, PacketOut};
 pub use self::pets::{PetCare, PetOrders};
 pub use self::pointer::{Click, DoubleClick, Hover, KeyPress, KeyRelease, RightClick};
@@ -563,4 +565,11 @@ pub trait Events: OnlyOneEventsForEachStruct {
     /// You clicked a tab that the plugin added with `FriendBar.arrange(…)`. Nothing changes by itself: arrange the bar again, open a
     /// window or do what the tab is for.
     fn friend_bar_clicked(&mut self, click: &FriendBarClick) {}
+
+    /// Your collectible looks arrived, after `Looks.ask_collectibles()`.
+    #[needs(Look)]
+    fn collectible_looks(&mut self, collectibles: &CollectibleLooks) {}
+
+    /// The looks that are worn the most arrived, after `Looks.ask_featured()`.
+    fn featured_looks(&mut self, featured: &FeaturedLooks) {}
 }

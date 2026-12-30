@@ -37,6 +37,12 @@ fn bounds(parts: &[Placed]) -> Option<Rect> {
     (!parts.is_empty()).then(|| Rect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
 }
 
+fn centring(area: Rect, center: [f32; 2]) -> (i32, i32) {
+    let left = (center[0] - area.w as f32 / 2.0).floor() as i32 - area.x;
+    let top = (center[1] - area.h as f32 / 2.0).floor() as i32 - area.y;
+    (left, top)
+}
+
 pub struct StoreSource<'a>(pub &'a AssetStore);
 
 impl AssetSource for StoreSource<'_> {
@@ -198,9 +204,12 @@ impl Faces<'_> {
         out.clear();
         let parts = &self.recall(composer, figure, portrait.into()).composed.parts;
         let Some(area) = bounds(parts) else { return };
-        let left = (center[0] - area.w as f32 / 2.0).floor() as i32 - area.x;
-        let top = (center[1] - area.h as f32 / 2.0).floor() as i32 - area.y;
+        let (left, top) = centring(area, center);
         self.quads(parts, (-left, -top), out);
+    }
+
+    pub fn standing_place(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, center: [f32; 2]) -> Option<(i32, i32)> {
+        bounds(&self.recall(composer, figure, portrait.into()).composed.parts).map(|area| centring(area, center))
     }
 
     pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) -> bool {

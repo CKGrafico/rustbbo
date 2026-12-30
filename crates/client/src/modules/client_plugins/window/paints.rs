@@ -15,17 +15,25 @@ pub fn name_of(image: &str) -> String {
     format!("{PICTURE}{image}")
 }
 
-pub fn images(kind: &Kind) -> Vec<&str> {
-    let styles: Vec<&Style> = match kind {
+fn styles(kind: &Kind) -> Vec<&Style> {
+    match kind {
         Kind::Box { look, .. } => vec![&look.style],
+        Kind::Header { style: Some(style), .. } | Kind::TabStyle(style) => vec![&**style],
         Kind::Scrollbar(bar) | Kind::Barred { bar, .. } => bar.styles().collect(),
         _ => Vec::new(),
-    };
-    let mut images: Vec<&str> =
-        styles.iter().flat_map(|style| style.looks()).filter_map(|look| Some(look.image.as_ref()?.0.file())).collect();
+    }
+}
+
+pub fn images_of<'s>(styles: impl IntoIterator<Item = &'s Style>) -> Vec<&'s str> {
+    let looks = styles.into_iter().flat_map(Style::told);
+    let mut images: Vec<&str> = looks.filter_map(|look| Some(look.image.as_ref()?.0.file())).collect();
     images.sort_unstable();
     images.dedup();
     images
+}
+
+pub fn images(kind: &Kind) -> Vec<&str> {
+    images_of(styles(kind))
 }
 
 fn look_of(look: &StyleLook, toward: Option<Toward>) -> Look {
@@ -50,12 +58,24 @@ fn look_of(look: &StyleLook, toward: Option<Toward>) -> Look {
         margins: look.insets.map(|pixels| pixels as i32),
         shadow: look.shadow.map(|(color, right, down)| Shadow { color: color.number(), by: (right, down) }),
         arrow: look.arrow.map(Color::number).zip(toward),
+        ink: look.ink.map(Color::number),
     }
 }
 
-pub fn work_of(paint: &Style, toward: Option<Toward>) -> Arc<Paintwork> {
-    let [usual, hovered, pressed, disabled] = paint.looks().map(|look| look_of(look, toward));
-    Arc::new(Paintwork { usual, hovered, pressed, disabled })
+pub fn work_of(style: &Style, toward: Option<Toward>) -> Arc<Paintwork> {
+    let (looks, of) = (style.looks(), |look| look_of(look, toward));
+    Arc::new(Paintwork {
+        usual: of(looks.usual),
+        hovered: of(looks.hovered),
+        pressed: of(looks.pressed),
+        focused: of(looks.focused),
+        disabled: of(looks.disabled),
+    })
+}
+
+fn still(look: &StyleLook) -> Arc<Paintwork> {
+    let look = look_of(look, None);
+    Arc::new(Paintwork { usual: look.clone(), hovered: look.clone(), pressed: look.clone(), focused: look.clone(), disabled: look })
 }
 
 #[derive(Default)]
@@ -65,9 +85,21 @@ pub struct Paints {
 }
 
 impl Paints {
-    pub fn keep(&mut self, paint: &Style) -> String {
-        self.paints.push(work_of(paint, None));
+    fn number_of(&mut self, work: Arc<Paintwork>) -> String {
+        self.paints.push(work);
         (self.paints.len() - 1).to_string()
+    }
+
+    pub fn keep(&mut self, style: &Style) -> String {
+        self.number_of(work_of(style, None))
+    }
+
+    pub fn keep_chosen(&mut self, style: &Style) -> String {
+        self.number_of(still(style.looks().chosen))
+    }
+
+    pub fn keep_disabled(&mut self, style: &Style) -> String {
+        self.number_of(still(style.looks().disabled))
     }
 
     pub fn keep_bar(&mut self, bar: &Scrollbar) -> String {
@@ -86,6 +118,7 @@ impl Paints {
         }
         if let Some(paint) = told(node, PAINT, &self.paints) {
             node.paintwork = Some(Arc::clone(paint));
+            node.dynamic = None;
         }
         if let Some(bar) = told(node, BAR, &self.bars) {
             bars::dress(bar, node);

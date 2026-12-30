@@ -15,8 +15,10 @@ use super::scrollbar::Scrollbar;
 use super::slot::SlotTouch;
 use super::table::TableLook;
 use crate::color::Color;
+use crate::api::{Expression, Posture, Sign};
 use crate::keys::Shortcut;
 use crate::looks::{Garment, Look, LookPart};
+use crate::objects::Dance;
 use crate::room::FurniLook;
 
 /// A picture of a plugin.
@@ -255,11 +257,12 @@ pub enum Kind {
     /// A field that is told when the user presses Enter in it, and goes on being written.
     Submits(#[serde(deserialize_with = "shallow")] Vec<Widget>),
     Code(String),
-    /// An avatar at another size.
-    SizedAvatar {
+    /// An avatar at another size or doing something.
+    PosedAvatar {
         figure: String,
         facing: Direction,
         size: AvatarSize,
+        pose: AvatarPose,
     },
     /// It has no picture: the bar of everything in the window that is scrolled.
     Scrollbar(Box<Scrollbar>),
@@ -281,9 +284,18 @@ pub enum Kind {
         title: String,
         /// The one of the frame, darker, when there is none.
         color: Option<Color>,
+        style: Option<Box<Style>>,
         #[serde(deserialize_with = "shallow")]
         inside: Vec<Widget>,
     },
+    /// Something with a style of its own.
+    Styled {
+        style: Box<Style>,
+        #[serde(deserialize_with = "shallow")]
+        inside: Vec<Widget>,
+    },
+    /// It has no picture: the style of the tabs of the window.
+    TabStyle(Box<Style>),
     /// The clothes of a part of a look, to choose one.
     Garments {
         part: LookPart,
@@ -298,9 +310,23 @@ pub enum Kind {
     },
 }
 
-/// How large an avatar is, when it is not as in the room.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// What an avatar does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AvatarPose {
+    pub effect: Option<u32>,
+    pub hand_item: Option<u32>,
+    pub dance: Option<Dance>,
+    pub sign: Option<Sign>,
+    pub expression: Option<Expression>,
+    pub posture: Option<Posture>,
+}
+
+/// How large an avatar is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AvatarSize {
+    /// As in the room.
+    #[default]
+    Usual,
     /// Half as large.
     Small,
     /// Twice as large, with its shadow.
@@ -365,6 +391,7 @@ impl Kind {
             | Self::Header { inside, .. }
             | Self::Box { inside, .. }
             | Self::Barred { inside, .. }
+            | Self::Styled { inside, .. }
             | Self::Across(inside)
             | Self::Tabs { body: inside, .. }
             | Self::Item { controls: inside, .. }
@@ -389,6 +416,7 @@ impl Kind {
             | Self::Header { inside, .. }
             | Self::Box { inside, .. }
             | Self::Barred { inside, .. }
+            | Self::Styled { inside, .. }
             | Self::Across(inside)
             | Self::Tabs { body: inside, .. }
             | Self::Item { controls: inside, .. }

@@ -122,7 +122,7 @@ impl Goals {
 | `ui.scrollbar(Scrollbar::classic())` | the bar of everything that scrolls in the window: see [The scroll bar](#the-scroll-bar) |
 | `ui.fold("…", \|ui\| …)` | a section that opens when its title is clicked |
 | `ui.image(image!("icon.png"))` | a picture of yours |
-| `ui.avatar(&look)` | an avatar. `.head()`, `.small()`, `.large()`, `.facing(Direction::South)` |
+| `ui.avatar(&look)` | an avatar. `.head()`, `.small()`, `.large()`, `.facing(Direction::South)`. It can also do something: `.effect(effect.number)`, `.holding(item.number)`, `.dancing(Dance::Rollie)`, `.sign(Sign::Heart)`, `.expression(Expression::Wave)`, `.posture(Posture::Sit)` |
 | `ui.garments(LookPart::Hat, &mut look)` | every garment of a part, as in the editor of the client, to put one on a look. `.height(200)`. See [Try clothes on](recipes.md#try-clothes-on) |
 | `ui.garment_colors(LookPart::Hat, &mut look)` | the colours of what the look wears in that part |
 | `ui.furni_icon("…")`, `ui.badge("…")` | by their code |
@@ -133,7 +133,10 @@ impl Goals {
 | `ui.tab_behind("…")` | a tab of `Panel::Bottom` that is behind the open one, which is a `ui.group`. It answers `clicked()` |
 | `ui.right_clicked()` | whether what is drawn just before it has just been clicked with the right button, such as a `ui.group` or a row. With a `ui.popup` after it, it is a menu |
 
-All of them take `.tip("…")`, a text for when the pointer is over them. All the ones that can be touched have
+| `ui.tab_style(…)` | how the tabs of the window look: see [Styles](#styles) |
+
+All of them take `.tip("…")`, a text for when the pointer is over them. Almost all take `.style(…)`, to paint them as you want instead of
+as the client does: see [Styles](#styles). All the ones that can be touched have
 `.clicked()` or `.changed()`. The [reference](reference/interface.md) has the details.
 
 A control with a value can have a line under it. `.help("…")` is always there and says how to use it. `.error_if(condition, "…")`
@@ -718,8 +721,9 @@ impl Wardrobe {
 
 ### Styles
 
-A `Style` says how a box or a part of a scroll bar looks, with what CSS has. A colour or a picture alone is a style too:
-`.thumb(Color::RED)`.
+A `Style` says how something looks, with what CSS has. A colour or a picture alone is a style too: `.thumb(Color::RED)`. It goes in
+`.style(…)` of a box, a button, a field, a row, a switch, a picture, an avatar, a list or `ui.header`, in `ui.tab_style(…)` for the tabs,
+and in the parts of a [scroll bar](#the-scroll-bar). In a field it is its box, and in the others all of it.
 
 ```rust
 let card = Style::new()
@@ -730,6 +734,10 @@ let card = Style::new()
     .pressed(|style| style.opacity(70));
 if ui.boxed(|ui| _ = ui.text("Open the garden")).style(card).clicked() {
     Chat.shout("The garden is open");
+}
+let blue = Style::new().color(Color::BLUE).round(10).ink(Color::WHITE).disabled(|style| style.color(Color::GREY));
+if ui.button("Water it").style(blue).clicked() {
+    Chat.shout("The garden has water");
 }
 ```
 
@@ -742,8 +750,14 @@ if ui.boxed(|ui| _ = ui.text("Open the garden")).style(card).clicked() {
 | `.round(8)`, `.round_each([8, 0, 8, 0])` | how round its corners are, all of them or each one. `.smooth()` gives them soft edges |
 | `.inset(2)`, `.inset_each([…])` | the empty space around it |
 | `.shadow(…, 2, 2)` | a shadow to the right and down |
+| `.ink(…)` | the colour of what is written inside |
 | `.arrow(…)` | the arrow of a button of a scroll bar |
-| `.hovered(\|style\| …)`, `.pressed(…)`, `.disabled(…)` | what changes under the pointer, while it is pressed and when there is nothing to do with it. They start from how it is so far, so they go at the end |
+| `.hovered(\|style\| …)`, `.pressed(…)`, `.disabled(…)` | what changes under the pointer, while it is pressed and when it cannot be used |
+| `.focused(\|style\| …)`, `.chosen(…)` | what changes in a field while it is being written, and in the open tab or in an `ui.item` that is `.active(true)` |
+
+Each state starts from how the style is so far and changes only what you say, so the states go at the end. What happens inside of
+something happens to it too: a box is under the pointer while one of its buttons is. For many rows that look the same, make the style once before the loop
+and give each one a `.clone()`: it costs less.
 
 ## Tables
 

@@ -45,6 +45,10 @@ choices! {
         Shoes,
         /// The belt.
         Belt,
+        /// The small pet that goes with the avatar.
+        Pet,
+        /// Everything else: what goes on the back, in the hands or around the avatar.
+        Extra,
     }
 }
 
@@ -65,6 +69,8 @@ impl LookPart {
             Self::Trousers => "lg",
             Self::Shoes => "sh",
             Self::Belt => "wa",
+            Self::Pet => "pt",
+            Self::Extra => "mc",
         }
     }
 

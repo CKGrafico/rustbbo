@@ -17,7 +17,7 @@ impl Measures<'_> {
         let height = look.height.map_or_else(String::new, |height| format!(" height: {height}px;"));
         let middle = if look.is_in_the_middle { " justify-content: center;" } else { "" };
         let style = format!("display: flex; flex-direction: column; width: {width}px; padding: {padding}px; gap: 6px;{height}{middle}");
-        let is_lit = !was_part && (widget.is_whole || look.style.looks().iter().any(|state| **state != look.style.usual));
+        let is_lit = !was_part && (widget.is_whole || look.style.told().any(|state| *state != look.style.usual));
         let holder = if is_lit { element("ui-region", "") } else { element("div", "") };
         let holder = if widget.is_whole && !was_part { named(holder, Name::Widget(widget.id)) } else { holder };
         let holder = if is_lit && !widget.is_whole { holder.with("interactive_cursor_disabled", "true") } else { holder };

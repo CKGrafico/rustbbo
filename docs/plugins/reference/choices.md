@@ -476,6 +476,8 @@ A part of a look.
 | `LookPart::Trousers` | The trousers or the skirt. |
 | `LookPart::Shoes` | The shoes. |
 | `LookPart::Belt` | The belt. |
+| `LookPart::Pet` | The small pet that goes with the avatar. |
+| `LookPart::Extra` | Everything else: what goes on the back, in the hands or around the avatar. |
 
 ## MarketOrder
 

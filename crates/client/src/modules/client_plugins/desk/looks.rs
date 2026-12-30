@@ -4,7 +4,7 @@ use plugins::api::LooksHost;
 use plugins::color::Color;
 use plugins::events::EventKind;
 use plugins::objects::{GarmentChoice, GarmentColor, Gender, Look, LookPart};
-use proto::messages::{GetWardrobe, SaveWardrobeOutfit};
+use proto::messages::{GetHotLooks, GetUserNftWardrobe, GetWardrobe, SaveUserNftWardrobe, SaveWardrobeOutfit};
 
 use super::Desk;
 use crate::host::Event;
@@ -13,6 +13,7 @@ use crate::modules::client_plugins::translate::answers::MINE;
 
 const CLUB_PLACES: u32 = 5;
 const PLACES: u32 = 10;
+const FEATURED: i8 = 20;
 
 fn colors(set: &FigureSet) -> u32 {
     if set.colorable { set.parts.iter().map(|part| u32::from(part.color_index)).max().unwrap_or_default() } else { 0 }
@@ -63,6 +64,20 @@ impl LooksHost for Desk<'_, '_> {
             let gender = gender_code(look.gender).to_owned();
             self.ctx.post(&SaveWardrobeOutfit { slot: place as i32, figure: look.figure.clone(), gender });
         }
+    }
+
+    fn ask_collectibles(&mut self) {
+        self.await_answer(EventKind::CollectibleLooks, MINE);
+        self.ctx.post(&GetUserNftWardrobe);
+    }
+
+    fn wear_collectible(&mut self, id: &str) {
+        self.ctx.post(&SaveUserNftWardrobe(id.to_owned()));
+    }
+
+    fn ask_featured(&mut self) {
+        self.await_answer(EventKind::FeaturedLooks, MINE);
+        self.ctx.post(&GetHotLooks(FEATURED));
     }
 
     fn open(&mut self) {

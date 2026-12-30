@@ -1,15 +1,17 @@
 use std::fmt::Write;
 
 use markup::html::Element;
-use plugins::ui::{Kind, TextLook, Widget};
+use plugins::ui::{ButtonLook, Kind, TextLook, Widget};
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
 use super::letters::{Ground, darken};
 use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, SWITCH_WIDTH, is_flexible};
 use super::names::Name;
-use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size, sized_avatar};
+use super::avatars::sized_avatar;
+use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size};
 use super::shares::{Asked, columns as columns_of, shares};
 use super::slot::{SLOT, SLOT_GAP};
+use super::styled::put_on;
 use super::style::{
     BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, ROW_PADDING, STYLE, WHOLE_PADDING,
 };
@@ -284,6 +286,10 @@ impl Measures<'_> {
             return wide(self.touchable(element("ui-region", "whole-area"), widget.id), width).holding([inside]);
         }
         let region = wide(self.touchable(element("ui-region", "whole-area"), widget.id), width);
+        if self.is_styled(widget) {
+            let place = format!("width: {width}px; padding: 4px {}px", WHOLE_PADDING / 2);
+            return region.holding([element("div", "").with("style", place).holding([inside])]);
+        }
         region.holding([wide(element("ui-border", "whole skin-15"), width).holding([inside])])
     }
 
@@ -299,6 +305,8 @@ impl Measures<'_> {
             Kind::Title(title) => section(title),
             Kind::Separator => element("div", "section").holding([element("div", "rule")]),
             Kind::Space(pixels) => sized(element("div", ""), (*pixels as i32, *pixels as i32)),
+            Kind::Button { label, .. } if self.is_styled(widget) => self.styled_button(widget, label, &ButtonLook::default(), width),
+            Kind::DressedButton { label, look, .. } if self.is_styled(widget) => self.styled_button(widget, label, look, width),
             Kind::Button { label, .. } => self.button(id, label, width),
             Kind::DressedButton { label, look, .. } => self.dressed_button(widget, label, look, width),
             Kind::Item { look, controls } => self.item(widget, look, controls, width),
@@ -344,7 +352,7 @@ impl Measures<'_> {
                 self.picture(widget, (size.0.min(width), size.1), width)
             }
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
-            Kind::SizedAvatar { size, .. } => self.picture(widget, sized_avatar(*size), width),
+            Kind::PosedAvatar { size, .. } => self.picture(widget, sized_avatar(*size), width),
             Kind::Barred { bar, inside } => {
                 self.with_bar(bar, |measures| element("div", "tight").holding(measures.all(inside, width)))
             }
@@ -375,11 +383,11 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
-            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Scrollbar(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
+            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Scrollbar(_) | Kind::TabStyle(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
             Kind::Rich(pieces) => self.rich(widget, pieces, width),
             Kind::Code(text) => self.code(id, text, width),
             Kind::Garments { height, .. } | Kind::GarmentColors { height, .. } => self.clothes(id, (width, *height as i32)),
-            Kind::Submits(inside) => element("div", "tight").holding(self.all(inside, width)),
+            Kind::Submits(inside) | Kind::Styled { inside, .. } => element("div", "tight").holding(self.all(inside, width)),
             Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
                 let mut lines = self.strip(id, heads, *chosen, width);
@@ -392,6 +400,9 @@ impl Measures<'_> {
                 sized(named(element("div", ""), Name::View(id)), (if is_wide { width } else { size.0 }, size.1 + below))
             }
         };
+        if let Some(paint) = self.paint_of(widget) {
+            put_on(&mut drawn, &paint);
+        }
         if !widget.tip.is_empty() {
             drawn = drawn.with("title", widget.tip.as_str());
         }

@@ -45,7 +45,7 @@ Your plugin does not stop to wait. It asks in one method and hears the answer in
 |---|---|
 | `user.ask_profile()` | `profile` |
 | `user.ask_badges()` | `badges` |
-| `Looks.ask_wardrobe()` | `wardrobe` |
+| `Looks.ask_wardrobe()`, `Looks.ask_collectibles()`, `Looks.ask_featured()` | `wardrobe`, `collectible_looks`, `featured_looks` |
 | `MyRoom.ask_settings()`, `MyRoom.ask_rights()`, `MyRoom.ask_bans()` | `room_settings`, `room_rights`, `room_bans` |
 | `MoodLight.ask()` | `moods` |
 | `pet.ask_care()`, `pet.ask_orders()` | `pet_care`, `pet_orders` |

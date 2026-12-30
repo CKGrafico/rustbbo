@@ -10,6 +10,10 @@ pub enum Ground {
 }
 
 impl Ground {
+    pub fn on_a_button(self) -> (&'static str, i32) {
+        if self == Self::Card { (CARD_LETTERS, 7) } else { ("13", 5) }
+    }
+
     pub fn words(self, text: &str, size: &str, is_bold: bool) -> Node {
         let mut node = Node { kind: "text".into(), caption: text.to_owned(), ..Node::default() };
         if self == Self::Card {

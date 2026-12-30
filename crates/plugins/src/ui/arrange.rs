@@ -38,7 +38,7 @@ impl Ui<'_> {
     pub fn header(&mut self, title: impl ToString, view: impl FnOnce(&mut Self)) -> Response<'_, about::Header> {
         let id = self.scope.next();
         let inside = self.inside(view);
-        self.put(id, Kind::Header { title: title.to_string(), color: None, inside }, false)
+        self.put(id, Kind::Header { title: title.to_string(), color: None, style: None, inside }, false)
     }
 
     /// A box with a title around what it draws.

@@ -1,4 +1,5 @@
 mod accent;
+mod avatars;
 mod bars;
 mod board;
 mod boxed;
@@ -32,6 +33,7 @@ mod slot;
 mod stretching;
 mod strip;
 mod style;
+mod styled;
 mod tables;
 mod tabs;
 mod tidy;

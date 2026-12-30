@@ -66,3 +66,26 @@ pub struct Wardrobe {
     /// The looks it has.
     pub looks: Vec<SavedLook>,
 }
+
+/// A collectible look of yours, which is worn whole.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CollectibleLook {
+    /// What it is called in the hotel, for `Looks.wear_collectible(&found.id)`.
+    pub id: String,
+    /// The look.
+    pub look: Look,
+}
+
+/// Your collectible looks, as an answer to `Looks.ask_collectibles()`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CollectibleLooks {
+    /// The ones you have.
+    pub looks: Vec<CollectibleLook>,
+}
+
+/// The looks that are worn the most, as an answer to `Looks.ask_featured()`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FeaturedLooks {
+    /// For both genders. `look.gender` says which one each is for.
+    pub looks: Vec<Look>,
+}

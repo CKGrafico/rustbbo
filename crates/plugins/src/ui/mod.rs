@@ -50,13 +50,13 @@ pub use self::response::{Response, Tab, about};
 pub use self::rich::{Piece, Rich, Said};
 pub use self::scrollbar::{BarButtons, BarSeen, BarStyle, Scrollbar};
 pub use self::slot::{Slot, SlotTouch};
-pub use self::styling::{PictureFit, Side, Style, StyleLook};
+pub use self::styling::{Looks, PictureFit, Side, Style, StyleLook, Styled};
 pub use self::table::{Cell, CellLook, ColumnLook, Sorted, Table, TableLook, Tabled};
 #[doc(hidden)]
 pub use self::view::Parts;
 pub use self::view::{ButtonPart, CanvasPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
 pub use self::widget::{
-    AvatarSize, BoxLook, Change, Image, Kind, Part, PartValue, SlotLook, SlotPicture, TabHead, TextLook, Touch, Widget, number_text,
+    AvatarPose, AvatarSize, BoxLook, Change, Image, Kind, Part, PartValue, SlotLook, SlotPicture, TabHead, TextLook, Touch, Widget, number_text,
 };
 pub use crate::room::Direction;
 

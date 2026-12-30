@@ -5,11 +5,11 @@ mod slots;
 mod sorting;
 mod spin;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use plugins::color::Color;
 use plugins::keys::Shortcut;
-use plugins::ui::{Change, Kind, Part, PartValue, Scrollbar, Touch, Widget};
+use plugins::ui::{Change, Kind, Part, PartValue, Scrollbar, Style, Touch, Widget};
 use render::Quad;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
@@ -38,7 +38,7 @@ use super::popover::{hanging, right_clicks, without_popups};
 use super::search_menu::{self, Search};
 use super::strip::{Joint, Lean, Tips, title_of};
 use super::elements::style;
-use super::tidy::take_submits;
+use super::tidy::{take_styles, take_submits};
 use super::tabs::ASIDE_LIST;
 use super::paints::{self, Paints};
 use super::{page, palette};
@@ -123,6 +123,7 @@ pub struct Board {
     sorting: Option<Sorting>,
     lines: Lines,
     submits: BTreeSet<u32>,
+    styles: BTreeMap<u32, Style>,
     clothes: Clothes,
 }
 
@@ -218,6 +219,7 @@ impl Board {
             sorting: None,
             lines: Lines::default(),
             submits: BTreeSet::new(),
+            styles: BTreeMap::new(),
             clothes: Clothes::default(),
         }
     }
@@ -225,7 +227,10 @@ impl Board {
     pub fn show(&mut self, ctx: &mut Ctx, plugin: &Cover, mut widgets: Vec<Widget>) -> Layout {
         self.submits = take_submits(&mut widgets);
         let drawings = take_drawings(&mut widgets);
-        let layout = if self.widgets == widgets { Layout::Same } else { Layout::New };
+        let styles = take_styles(&mut widgets);
+        let is_same = self.widgets == widgets && self.styles == styles;
+        self.styles = styles;
+        let layout = if is_same { Layout::Same } else { Layout::New };
         if layout == Layout::New {
             self.fill(ctx, plugin, widgets);
         }
@@ -264,6 +269,9 @@ impl Board {
                 }
             }
         });
+        for image in paints::images_of(self.styles.values()) {
+            self.pictures.put(paints::name_of(image), Subject::Image(image.to_owned().into()), true);
+        }
         let mut clothes = Vec::new();
         visit(&self.widgets, &mut |widget| {
             if matches!(widget.kind, Kind::Garments { .. } | Kind::GarmentColors { .. }) {
@@ -319,6 +327,8 @@ impl Board {
             accent: self.accent(),
             bar: self.bar(),
             paints: Paints::default(),
+            styles: &self.styles,
+            tab_style: self.tab_style(),
             room_below,
         };
         let mut elements = write(&mut measures, &self.widgets);
@@ -362,6 +372,16 @@ impl Board {
             }
         });
         Accent::of(chosen)
+    }
+
+    fn tab_style(&self) -> Option<&Style> {
+        let mut chosen = None;
+        visit(&self.widgets, &mut |widget| {
+            if let Kind::TabStyle(style) = &widget.kind {
+                chosen = Some(&**style);
+            }
+        });
+        chosen
     }
 
     fn bar(&self) -> Scrollbar {
@@ -502,7 +522,7 @@ impl Board {
     }
 
     pub fn keep_scroll(old: &mut Node, new: &mut Node, widgets: &Board) {
-        let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
+        let mut names = vec![scroll_name(&without_popups(&widgets.widgets)), ASIDE_LIST.to_owned()];
         let mut from_bottom = Vec::new();
         visit(&widgets.widgets, &mut |widget| match widget.kind {
             Kind::List { .. } | Kind::Across(_) | Kind::Table(_) | Kind::Garments { .. } | Kind::GarmentColors { .. } => {

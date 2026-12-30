@@ -1,5 +1,7 @@
 use plugins::api::{GroupDoor, GroupRole};
-use plugins::events::{Event, EventKind, Group, GroupMember, GroupMembers, MyGroups, Profile, SavedLook, Wardrobe};
+use plugins::events::{
+    CollectibleLook, CollectibleLooks, Event, EventKind, FeaturedLooks, Group, GroupMember, GroupMembers, MyGroups, Profile, SavedLook, Wardrobe,
+};
 use proto::messages::{
     self, ExtendedProfile, GroupDetails, GroupType, MemberRank, MembershipStatus, OnlineStatus, parse_guild_memberships,
 };
@@ -28,6 +30,8 @@ const ANSWERS: &[Answer] = &[
     Answer { name: "PetInfo", kind: EventKind::PetCare, read: read_care, opens_window: true },
     Answer { name: "PetCommands", kind: EventKind::PetOrders, read: read_orders, opens_window: false },
     Answer { name: "GuildMembers", kind: EventKind::GroupMembers, read: read_members, opens_window: true },
+    Answer { name: "UserNftWardrobe", kind: EventKind::CollectibleLooks, read: read_collectible_looks, opens_window: false },
+    Answer { name: "HotLooks", kind: EventKind::FeaturedLooks, read: read_featured_looks, opens_window: false },
 ];
 
 pub fn answer(name: &str) -> Option<&'static Answer> {
@@ -65,6 +69,17 @@ fn read_wardrobe(body: &[u8]) -> Option<(i32, Event)> {
     let wardrobe = messages::Wardrobe::parse(&mut Reader::new(body)).ok()?;
     let looks = wardrobe.outfits.iter().map(|outfit| SavedLook { place: count(outfit.slot), look: look(&outfit.figure, &outfit.gender) });
     Some((MINE, Wardrobe { looks: looks.collect() }.into()))
+}
+
+fn read_collectible_looks(body: &[u8]) -> Option<(i32, Event)> {
+    let found = messages::parse_nft_wardrobe(&mut Reader::new(body)).ok()?;
+    let looks = found.into_iter().map(|item| CollectibleLook { look: look(&item.figure, &item.gender), id: item.id }).collect();
+    Some((MINE, CollectibleLooks { looks }.into()))
+}
+
+fn read_featured_looks(body: &[u8]) -> Option<(i32, Event)> {
+    let found = messages::parse_hot_looks(&mut Reader::new(body)).ok()?;
+    Some((MINE, FeaturedLooks { looks: found.iter().map(|found| look(&found.figure, &found.gender)).collect() }.into()))
 }
 
 fn read_groups(body: &[u8]) -> Option<(i32, Event)> {
@@ -154,5 +169,19 @@ mod tests {
         });
         let Some((MINE, Event::Wardrobe(wardrobe))) = read_wardrobe(&sent) else { panic!("no wardrobe") };
         assert_eq!(wardrobe.looks, [SavedLook { place: 3, look: look("hd-180-1", "F") }]);
+    }
+
+    #[test]
+    fn collectible_and_featured_looks_are_read_whole() {
+        let sent = body_of(|w| {
+            w.int(1).str("a-1").str("hd-180-1").str("f").str("7").str("one");
+        });
+        let Some((MINE, Event::CollectibleLooks(found))) = read_collectible_looks(&sent) else { panic!("no collectibles") };
+        assert_eq!(found.looks, [CollectibleLook { id: "a-1".into(), look: look("hd-180-1", "F") }]);
+        let sent = body_of(|w| {
+            w.int(1).str("M").str("hd-190-2");
+        });
+        let Some((MINE, Event::FeaturedLooks(found))) = read_featured_looks(&sent) else { panic!("no featured looks") };
+        assert_eq!(found.looks, [look("hd-190-2", "M")]);
     }
 }

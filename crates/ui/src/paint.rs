@@ -97,6 +97,7 @@ struct Inherited {
     effect: Effect,
     style: Option<(DynamicStyle, State)>,
     loading: bool,
+    ink: Option<u32>,
 }
 
 const OPEN_EXTENT: i32 = i32::MAX / 4;
@@ -216,9 +217,12 @@ impl<'a, S: Skins> Painter<'a, S> {
             self.clip = clip;
             out.push(Command::Clip(clip));
         }
+        let mut ink = inherited.ink;
         let work = node.paintwork.as_ref().filter(|_| !culled);
         if let Some(work) = work {
-            dress(work.look(node.state), rect, local, out);
+            let look = work.look(node);
+            ink = look.ink.or(ink);
+            dress(look, rect, local, out);
         }
         match &*node.kind {
             _ if culled || work.is_some() => {}
@@ -246,7 +250,10 @@ impl<'a, S: Skins> Painter<'a, S> {
                         out.push(Command::Fill { rect: edge, color, effect: local });
                     }
                 }
-                let spec = TextSpec { alpha: effect.mul[3], ..text_spec(node, &self.theme.text) };
+                let mut spec = TextSpec { alpha: effect.mul[3], ..text_spec(node, &self.theme.text) };
+                if let Some(ink) = ink {
+                    (spec.color, spec.etching) = (ink, None);
+                }
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = text_margins(node);
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
@@ -323,7 +330,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             );
         let inside = around.map_or(local, |around| Effect { dx: 0, dy: 0, ..around.fade(node.blend) });
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..around.unwrap_or(unblended) } } else { inside };
-        let passed = Inherited { clip, around: outer, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
+        let passed = Inherited { clip, around: outer, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading, ink };
         let highest = node.children.iter().map(|child| child.going.height).max().unwrap_or_default();
         let heights = Height::ALL.into_iter().take_while(|height| *height <= highest);
         for child in heights.flat_map(|height| node.children.iter().filter(move |child| child.going.height == height)) {
@@ -403,7 +410,7 @@ mod tests {
             params: PARENT_CONTEXT,
             background: true,
             color: Some(1),
-            tags: tags.into_iter().map(Into::into).collect(),
+            tags,
             children,
             ..Node::default()
         };

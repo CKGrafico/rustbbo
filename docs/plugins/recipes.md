@@ -149,7 +149,7 @@ struct FittingRoom {
 }
 
 const PAGES: [(&str, LookPart); 4] =
-    [("Hair", LookPart::Hair), ("Hats", LookPart::Hat), ("Shirts", LookPart::Shirt), ("Trousers", LookPart::Trousers)];
+    [("Hair", LookPart::Hair), ("Hats", LookPart::Hat), ("Shirts", LookPart::Shirt), ("Pets", LookPart::Pet)];
 
 #[actions]
 impl FittingRoom {

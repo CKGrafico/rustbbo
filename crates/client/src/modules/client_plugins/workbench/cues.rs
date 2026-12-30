@@ -72,6 +72,8 @@ pub fn source(kind: EventKind) -> Source {
         | EventKind::Badges
         | EventKind::Profile
         | EventKind::Wardrobe
+        | EventKind::CollectibleLooks
+        | EventKind::FeaturedLooks
         | EventKind::MyGroups
         | EventKind::Group
         | EventKind::GroupMembers

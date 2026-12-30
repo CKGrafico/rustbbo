@@ -951,18 +951,19 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 
 - **Here**: `ui.garments` and `ui.garment_colors` show every garment and colour of a part as the editor of looks draws them, also
   what is of the club or is sold, with its mark. They change a copy of a look, never the avatar. `ui.header` is the band of that
-  window. The editor of the client is as in the reference.
+  window. `ui.avatar` shows a look with an effect, something in the hand, a dance, a sign, a gesture or sitting, and `Looks` asks for the
+  collectible and the featured looks with the messages of the editor. The editor of the client is as in the reference.
 - **Reference**: it has no plugins.
-- **Code**: `imaging::clothes`, `client_plugins::window::{clothes, header}`.
+- **Code**: `imaging::clothes`, `client_plugins::window::{clothes, header, avatars}`.
 
-### A plugin draws boxes and scroll bars of its own
+### A plugin draws its controls, boxes and scroll bars in its own way
 
-- **Here**: `ui.boxed` is a box painted as the plugin says, and `Scrollbar` changes the bar of what is scrolled in its windows: its
+- **Here**: `ui.boxed` is a box painted as the plugin says, `.style(…)` paints any control of its windows, its tabs and its header, and `Scrollbar` changes the bar of what is scrolled in its windows: its
   thickness, its place, when it is seen, and how its track, its thumb and its buttons are painted, or the one of the client as it is. A
   `Style` has colours, a picture, borders, corners, margins, a shadow and its states. `ui.across` scrolls to the sides. The bars of the
   client are as in the reference.
 - **Reference**: it has no plugins.
-- **Code**: `client_plugins::window::{boxed, bars, paints}`, `ui::paintwork`, `ui::scrollbar`.
+- **Code**: `client_plugins::window::{boxed, bars, paints, styled}`, `ui::paintwork`, `ui::scrollbar`.
 
 ### A plugin delivers a message as if it came from the hotel
 

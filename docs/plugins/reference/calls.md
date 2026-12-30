@@ -248,6 +248,9 @@ The clothes and the wardrobe.
 | `Looks.ask_wardrobe()` | Asks the hotel for the looks saved in your wardrobe. They arrive later at the event `wardrobe`. | [look](permissions.md#look) |
 | `Looks.save(place: u32, look: &Look)` | Saves a look in a place of your wardrobe, from 1 to 10. | [look](permissions.md#look) |
 | `Looks.open()` | Opens the window to change your look. |  |
+| `Looks.ask_collectibles()` | Asks the hotel for your collectible looks, the ones that are worn whole. They arrive later at the event `collectible_looks`. | [look](permissions.md#look) |
+| `Looks.wear_collectible(id: impl ToString)` | Wears one of your collectible looks, by its `id`. | [look](permissions.md#look) |
+| `Looks.ask_featured()` | Asks the hotel for the looks that are worn the most now. They arrive later at the event `featured_looks`. |  |
 
 ## Market
 

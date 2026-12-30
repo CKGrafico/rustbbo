@@ -1,11 +1,14 @@
-use plugins::ui::{Kind, Scrollbar, TextLook, Widget};
+use std::collections::BTreeMap;
+
+use plugins::ui::{Kind, Scrollbar, Style, TextLook, Widget};
 
 use super::accent::Accent;
 use super::coat::Coat;
 use super::letters::Ground;
 use super::paints::Paints;
 use super::markup::{PEN, QUIET_EDGES};
-use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size, sized_avatar};
+use super::avatars::sized_avatar;
+use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size};
 use super::slot::{SLOT, SLOT_GAP};
 use super::style::{BUTTON_PADDING, GAP, ROW_PADDING, WHOLE_PADDING};
 use crate::content::UiContent;
@@ -43,6 +46,8 @@ pub struct Measures<'a> {
     pub accent: Accent,
     pub bar: Scrollbar,
     pub paints: Paints,
+    pub styles: &'a BTreeMap<u32, Style>,
+    pub tab_style: Option<&'a Style>,
     pub room_below: i32,
 }
 
@@ -54,7 +59,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::Link(_)
             | Kind::Image(_)
             | Kind::Avatar { .. }
-            | Kind::SizedAvatar { .. }
+            | Kind::PosedAvatar { .. }
             | Kind::Face { .. }
             | Kind::Furni { .. }
             | Kind::FurniView { .. }
@@ -98,10 +103,10 @@ impl Measures<'_> {
             Kind::Rich(pieces) => self.rich_width(pieces).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
             Kind::Space(pixels) => *pixels as i32,
-            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Scrollbar(_) | Kind::Fade(_) | Kind::Key(_) => 0,
+            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Scrollbar(_) | Kind::TabStyle(_) | Kind::Fade(_) | Kind::Key(_) => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
-            Kind::SizedAvatar { size, .. } => sized_avatar(*size).0,
+            Kind::PosedAvatar { size, .. } => sized_avatar(*size).0,
             Kind::Box { look, inside } => look.width.map_or_else(
                 || inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default() + 2 * look.padding as i32,
                 |width| width as i32,

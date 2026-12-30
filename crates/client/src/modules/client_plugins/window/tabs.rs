@@ -5,6 +5,7 @@ use super::elements::{element, named, shape, sized, wide};
 use super::markup::scroll_name;
 use super::measures::Measures;
 use super::names::Name;
+use super::styled::dressed;
 use super::style::{GAP, TAB_PADDING};
 
 const LINE: i32 = 28;
@@ -61,12 +62,15 @@ impl Measures<'_> {
         let room = (width + SPACE) / columns as i32 - SPACE;
         let mut tabs = heads.iter().enumerate().map(|(index, head)| {
             let is_chosen = index as u32 == chosen;
-            let face = if is_chosen {
+            let paint = self.tab_paint(is_chosen);
+            let face = if paint.is_some() {
+                None
+            } else if is_chosen {
                 let face = element("button", "skin-3 button-shiny-regular").with("name", "tab_chosen").with("params", "");
-                face.with("style", placed(0, 0, (room, LINE), &format!("--color: #{:06x}00", self.accent.face())))
+                Some(face.with("style", placed(0, 0, (room, LINE), &format!("--color: #{:06x}00", self.accent.face()))))
             } else {
                 let face = shape("tab_other", "skin-3", "4", "0xffb7b7b7", "2");
-                face.with("style", placed(1, 1, (room - 2, LINE - 2), "--color: #dddcdc00"))
+                Some(face.with("style", placed(1, 1, (room - 2, LINE - 2), "--color: #dddcdc00")))
             };
             let color = format!("color: {}", if is_chosen { self.accent.ink() } else { "#444444" });
             let taken = room_of(head);
@@ -74,8 +78,8 @@ impl Measures<'_> {
             let words = element("span", "tab-words skin-3 weight-bold").with("params", "");
             let words = words.with("style", placed(4 + taken, 5, (room - 8 - taken, 18), &color));
             let words = words.with("auto_size", "center").saying(&said);
-            let region = self.region(id, index, head, &said, (room, LINE));
-            region.holding([Some(face), self.icon(id, index, head, (5, LINE)), Some(words)].into_iter().flatten())
+            let region = dressed(self.region(id, index, head, &said, (room, LINE)), paint);
+            region.holding([face, self.icon(id, index, head, (5, LINE)), Some(words)].into_iter().flatten())
         });
         let mut lines = Vec::new();
         loop {
@@ -101,13 +105,14 @@ impl Measures<'_> {
         for (index, head) in tabs.heads.iter().enumerate() {
             let left = 8 + room_of(head);
             let said = self.shortened(&head.title, "12", room - left - 6);
-            let face = (index as u32 == tabs.chosen).then(|| {
+            let paint = self.tab_paint(index as u32 == tabs.chosen);
+            let face = (index as u32 == tabs.chosen && paint.is_none()).then(|| {
                 let face = element("ui-border", "skin-15").with("name", "tab_chosen").with("params", "");
                 face.with("style", placed(0, 0, (room, ASIDE_LINE), &format!("--color: #{:06x}00", self.accent.pale())))
             });
             let words = element("span", "tab-words skin-3 weight-bold").with("params", "");
             let words = words.with("style", placed(left, 7, (room - left, 18), "color: #000000")).saying(&said);
-            let region = self.region(tabs.id, index, head, &said, (room, ASIDE_LINE));
+            let region = dressed(self.region(tabs.id, index, head, &said, (room, ASIDE_LINE)), paint);
             lines.push(region.holding([face, self.icon(tabs.id, index, head, (6, ASIDE_LINE)), Some(words)].into_iter().flatten()));
         }
         let column = element("ui-border", "aside skin-15");

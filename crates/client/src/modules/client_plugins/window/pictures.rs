@@ -5,10 +5,11 @@ use assets::gamedata::{base_class, color_index};
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
 use plugins::color::Color;
-use plugins::ui::{AvatarSize, ButtonLook, Direction, Kind, SlotLook, SlotPicture, Weight, Widget};
+use plugins::ui::{AvatarPose, AvatarSize, ButtonLook, Direction, Kind, SlotLook, SlotPicture, Weight, Widget};
 use proto::messages::StuffValues;
 use render::{Clip, Quad, TexRect};
 
+use super::avatars::{AvatarPlace, Avatars, Moment};
 use super::names::Name;
 use super::page::STRANGE;
 use crate::content::UiContent;
@@ -16,7 +17,7 @@ use crate::engine::assets::AssetStore;
 use crate::host::State;
 use crate::imaging::badge_display::badge_url;
 use crate::imaging::furni_image::{FurniImages, FurniLook, IconLook, Posed, Side};
-use crate::imaging::portrait::{Faces, SHADOW, SHADOW_ALPHA, SHADOW_LIBRARY};
+use crate::imaging::portrait::Faces;
 use crate::imaging::product_icon::centred_image;
 use crate::imaging::recolor_palette::recoloured;
 use crate::modules::client_plugins::cover::Cover;
@@ -25,10 +26,6 @@ use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
-const LARGE_AVATAR: (i32, i32) = (125, 210);
-const SMALL_AVATAR: (i32, i32) = (30, 54);
-const LARGE: f32 = 2.0;
-const FEET_ON_SHADOW: f32 = 5.0;
 pub const FACE: (i32, i32) = (25, 25);
 pub const ICON: i32 = 40;
 pub const BUSY: i32 = 14;
@@ -46,7 +43,7 @@ pub enum Subject<'t> {
     Image(Cow<'t, str>),
     Owner,
     Avatar { figure: Cow<'t, str>, facing: Direction, is_head: bool },
-    SizedAvatar(Cow<'t, str>, Direction, AvatarSize),
+    PosedAvatar { figure: Cow<'t, str>, facing: Direction, size: AvatarSize, pose: AvatarPose },
     Furni(Cow<'t, str>, Option<Color>),
     FurniView(Cow<'t, str>, plugins::room::FurniLook, Side),
     Badge(Cow<'t, str>),
@@ -82,15 +79,9 @@ pub fn avatar_size(is_head: bool) -> (i32, i32) {
     if is_head { HEAD } else { AVATAR }
 }
 
-pub fn sized_avatar(size: AvatarSize) -> (i32, i32) {
-    match size {
-        AvatarSize::Small => SMALL_AVATAR,
-        AvatarSize::Large => LARGE_AVATAR,
-    }
-}
-
 struct Picture {
     name: String,
+    moment: Option<Moment>,
     subject: Subject<'static>,
     is_enabled: bool,
     quads: Vec<Quad>,
@@ -100,6 +91,7 @@ struct Picture {
 pub struct Painter {
     badges: AHashSet<Box<str>>,
     composer: Composer,
+    avatars: Avatars,
     furni: FurniImages,
 }
 
@@ -135,34 +127,9 @@ impl Painter {
                 let center = [(size.0 / 2) as f32, (size.1 / 2) as f32];
                 faces.cropped(&mut self.composer, &parse_figure(figure), portrait, center, out);
             }
-            Subject::SizedAvatar(figure, facing, AvatarSize::Small) => {
-                let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-                let portrait = Portrait { scale: Scale::Large, dir: *facing as u8, head_only: false };
-                let figure = parse_figure(figure);
-                let image = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, true, None);
-                let inside = Clip::Rect { x: 0.0, y: 0.0, w: SMALL_AVATAR.0 as f32, h: SMALL_AVATAR.1 as f32 };
-                out.extend(image.map(|image| {
-                    let (x, y) = ((SMALL_AVATAR.0 - i32::from(image.w)) / 2, SMALL_AVATAR.1 - i32::from(image.h));
-                    Quad::sprite(image, x as f32, y as f32, false).clip(inside)
-                }));
-            }
-            Subject::SizedAvatar(figure, facing, AvatarSize::Large) => {
-                let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-                let portrait = Portrait { scale: Scale::Large, dir: *facing as u8, head_only: false };
-                let middle = [LARGE_AVATAR.0 as f32 / 2.0 / LARGE, LARGE_AVATAR.1 as f32 / 2.0 / LARGE];
-                faces.cropped(&mut self.composer, &parse_figure(figure), portrait, middle, out);
-                let feet = out.iter().map(|quad| quad.origin[1] + quad.axis_y[1]).fold(0.0, f32::max);
-                let body = state.assets.peek(SHADOW_LIBRARY);
-                let shadow = body.and_then(|body| Some((body.sprite(SHADOW)?.0, body.sheet?))).map(|(shadow, _)| {
-                    let at = [middle[0], feet - FEET_ON_SHADOW];
-                    centred_image(shadow, at).tint(0xFF_FF_FF, SHADOW_ALPHA)
-                });
-                out.splice(0..0, shadow);
-                for quad in out.iter_mut() {
-                    let (width, height) = (quad.axis_x[0] * LARGE, quad.axis_y[1] * LARGE);
-                    quad.origin = quad.origin.map(|side| side.round() * LARGE);
-                    *quad = quad.scaled(width, height);
-                }
+            Subject::PosedAvatar { figure, facing, size, pose } => {
+                let place = AvatarPlace { figure, facing: *facing as u8, size: *size };
+                self.avatars.draw(state, &place, *pose, out);
             }
             Subject::Furni(name, paint) => {
                 let values = paint.map(painted);
@@ -246,7 +213,9 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
     Some(match kind {
         Kind::Image(image) => Subject::Image(image.file().to_owned().into()),
         Kind::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.clone().into(), facing: *facing, is_head: *is_head },
-        Kind::SizedAvatar { figure, facing, size } => Subject::SizedAvatar(figure.clone().into(), *facing, *size),
+        Kind::PosedAvatar { figure, facing, size, pose } => {
+            Subject::PosedAvatar { figure: figure.clone().into(), facing: *facing, size: *size, pose: *pose }
+        }
         Kind::Face { figure } => Subject::Face(figure.clone().into()),
         Kind::Furni { name } => Subject::Furni(name.clone().into(), None),
         Kind::FurniView { name, look } => Subject::FurniView(name.clone().into(), *look, Side::Full),
@@ -312,11 +281,16 @@ impl Pictures {
     }
 
     pub fn put(&mut self, name: String, subject: Subject<'static>, is_enabled: bool) {
-        self.shown.push(Picture { name, subject, is_enabled, quads: Vec::new() });
+        self.shown.push(Picture { name, moment: None, subject, is_enabled, quads: Vec::new() });
     }
 
     pub fn draw(&mut self, state: &mut State, plugin: &Cover) {
         for picture in &mut self.shown {
+            let moment = matches!(picture.subject, Subject::PosedAvatar { .. }).then(|| Moment::now(state));
+            if moment.is_some() && picture.moment == moment {
+                continue;
+            }
+            picture.moment = moment;
             self.painter.draw(state, plugin, &picture.subject, &mut picture.quads);
             if !picture.is_enabled {
                 picture.quads.iter_mut().for_each(|quad| quad.color[3] = quad.color[3].min(DISABLED));

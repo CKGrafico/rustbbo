@@ -19,6 +19,10 @@ pub struct Canvas {
     pub offset: (i32, i32),
 }
 
+pub fn frame_at(time_ms: f64) -> u32 {
+    (time_ms / FRAME_MS) as u32
+}
+
 #[derive(Default)]
 pub struct EffectPreview {
     effects: EffectLibrary,
@@ -28,28 +32,23 @@ pub struct EffectPreview {
 }
 
 impl EffectPreview {
-    #[expect(clippy::too_many_arguments, reason = "one image needs the content, its sources and its canvas")]
-    pub fn paint(
+    pub fn lowered_by(&self) -> i32 {
+        self.composer.posture_offset()
+    }
+
+    pub fn compose(
         &mut self,
         content: &AvatarContent,
         gamedata: &Gamedata,
         assets: &mut AssetStore,
         figure: &[FigureEntry],
-        effect: u32,
-        time_ms: f64,
-        canvas: Canvas,
+        pose: Pose,
         out: &mut Vec<Quad>,
     ) {
         out.clear();
-        self.effects.load(content, gamedata, assets, effect);
-        let pose = Pose {
-            gesture: Some(Gesture::Smile),
-            effect: Some(EffectPose { id: effect, start: 0 }),
-            body: SOUTH_EAST,
-            head: SOUTH_EAST,
-            counter: (time_ms / FRAME_MS) as u32,
-            ..Pose::default()
-        };
+        if let Some(effect) = pose.effect {
+            self.effects.load(content, gamedata, assets, effect.id);
+        }
         let inputs = content.inputs_with(self.effects.effects(content));
         let map = &content.map;
         self.composer.libraries(&inputs, figure, pose, |lib| {
@@ -77,6 +76,33 @@ impl EffectPreview {
         }
         self.order.sort_by(|a, b| b.0.total_cmp(&a.0));
         out.extend(self.order.drain(..).map(|(_, quad)| quad));
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "one image needs the content, its sources and its canvas")]
+    pub fn paint(
+        &mut self,
+        content: &AvatarContent,
+        gamedata: &Gamedata,
+        assets: &mut AssetStore,
+        figure: &[FigureEntry],
+        effect: u32,
+        time_ms: f64,
+        canvas: Canvas,
+        out: &mut Vec<Quad>,
+    ) {
+        let pose = Pose {
+            gesture: Some(Gesture::Smile),
+            effect: Some(EffectPose { id: effect, start: 0 }),
+            body: SOUTH_EAST,
+            head: SOUTH_EAST,
+            counter: frame_at(time_ms),
+            ..Pose::default()
+        };
+        self.compose(content, gamedata, assets, figure, pose, out);
+        if out.is_empty() {
+            return;
+        }
+        let (shift_x, shift_y) = self.composer.avatar_shift();
         let area = self.composer.canvas();
         let (left, top) = (area.x + shift_x, area.y + shift_y);
         let canvas_box = [left, top, left + area.width, top + area.height];

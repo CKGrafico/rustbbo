@@ -10,11 +10,10 @@ use super::pictures::BUSY;
 use super::style::BUTTON_PADDING;
 
 pub const HEIGHT: i32 = 28;
-const LEAST: i32 = 70;
+pub(super) const LEAST: i32 = 70;
 const MARK: i32 = 20;
-const MARK_GAP: i32 = 5;
-const WORDS_TOP: i32 = 5;
-const WORDS_HEIGHT: i32 = 18;
+pub(super) const MARK_GAP: i32 = 5;
+pub(super) const WORDS_HEIGHT: i32 = 18;
 const DANGER: u32 = 0xCC_3B_30;
 const DARK: &str = "#000000";
 
@@ -54,7 +53,7 @@ impl Measures<'_> {
         if weight == Weight::Usual { self.card_dye() } else { dye_of(weight, self.accent) }
     }
 
-    fn mark_of(&self, look: &ButtonLook) -> Option<(i32, i32)> {
+    pub(super) fn mark_of(&self, look: &ButtonLook) -> Option<(i32, i32)> {
         if look.is_busy {
             return Some((BUSY, BUSY));
         }
@@ -91,8 +90,9 @@ impl Measures<'_> {
             (HEIGHT - mark_height) / 2
         );
         let picture = named(element("canvas", ""), Name::TabIcon(widget.id, 0)).with("params", "").with("style", place);
+        let (letters, top) = self.ground.on_a_button();
         let place = format!(
-            "position: absolute; left: {}px; top: {WORDS_TOP}px; width: {words}px; height: {WORDS_HEIGHT}px; font-size: 13px; color: {ink}",
+            "position: absolute; left: {}px; top: {top}px; width: {words}px; height: {WORDS_HEIGHT}px; font-size: {letters}px; color: {ink}",
             left + taken
         );
         let said = (!label.is_empty()).then(|| element("span", "skin-3").with("params", "").with("style", place).saying(&label));

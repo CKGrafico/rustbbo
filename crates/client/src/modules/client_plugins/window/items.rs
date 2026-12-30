@@ -82,7 +82,8 @@ impl Measures<'_> {
         let first = element("div", "line").holding(picture.into_iter().chain([words]).chain(beside));
         let inside = element("div", "stack item").holding([Some(first), below].into_iter().flatten());
         let (edge, ground) = self.tint(if look.is_active { Tint::Active } else { Tint::Plain });
-        let card = rimmed(&edge, &ground, width, inside);
+        let is_styled = self.is_styled(widget);
+        let card = if is_styled { wide(element("div", "rim"), width).holding([inside]) } else { rimmed(&edge, &ground, width, inside) };
         if !widget.is_whole {
             return card;
         }

@@ -20,4 +20,17 @@ pub trait LooksHost {
 
     /// Opens the window to change your look.
     fn open(&mut self);
+
+    /// Asks the hotel for your collectible looks, the ones that are worn whole. They arrive later at the event `collectible_looks`.
+    #[needs(Look)]
+    #[while_drawing]
+    fn ask_collectibles(&mut self);
+
+    /// Wears one of your collectible looks, by its `id`.
+    #[needs(Look)]
+    fn wear_collectible(&mut self, id: &str);
+
+    /// Asks the hotel for the looks that are worn the most now. They arrive later at the event `featured_looks`.
+    #[while_drawing]
+    fn ask_featured(&mut self);
 }
