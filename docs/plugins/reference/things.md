@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [Whole](#whole) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Scrollbar](#scrollbar) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Side](#side) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Style](#style) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [Whole](#whole) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -1160,6 +1160,31 @@ Something you sell in the marketplace.
 | `state: SaleState` | What has happened to it. |
 | `time_left: Duration` | The time it will be there. |
 
+## Scrollbar
+
+The bar of what is scrolled. For all the window with `ui.scrollbar(Scrollbar::classic())`, or for one thing with `ui.list(200, |ui| …).scrollbar(…)`. Each of its parts is painted as you want, and those you say nothing about stay as they were: `Scrollbar::new().width(12).track(Color::WHITE).thumb(Style::new().color(Color::BLUE).round(6))`.
+
+| Method | What it does |
+|---|---|
+| `Scrollbar::new() -> Self` | The thin one that the windows of plugins have when you say nothing. |
+| `Scrollbar::classic() -> Self` | The one of the client, with an arrow at each end, as in the editor of looks or in the catalogue. |
+| `Scrollbar::hidden() -> Self` | None: it is scrolled only with the wheel or by dragging what it has. |
+| `width(pixels: u32) -> Self` | How thick it is, from 3 to 40 pixels. |
+| `track(style: impl Into<Style>) -> Self` | How the track is painted, where the thumb moves. |
+| `thumb(style: impl Into<Style>) -> Self` | How the thumb is painted, the part that is dragged. |
+| `buttons(length: u32, style: impl Into<Style>) -> Self` | Two buttons of this length, painted alike: `.buttons(16, Style::new().color(Color::GREY).arrow(Color::WHITE))`. |
+| `button_pair(length: u32, before: impl Into<Style>, after: impl Into<Style>) -> Self` | Two buttons of this length, each one with its style: the one that goes back and the one that goes on. |
+| `without_buttons() -> Self` | Takes away the arrows of `Scrollbar::classic()`. |
+| `buttons_together() -> Self` | Puts both buttons together at the end. |
+| `thumb_length(pixels: u32) -> Self` | A thumb that always has this length, instead of a longer one the more is seen. |
+| `least_thumb(pixels: u32) -> Self` | The least the thumb measures, however much there is to scroll. |
+| `ends(before: u32, after: u32) -> Self` | The empty pixels before the bar begins and after it ends. |
+| `gap(pixels: u32) -> Self` | The empty pixels between the bar and what it scrolls. |
+| `before() -> Self` | On the left instead of on the right, or above instead of below in `ui.across`. |
+| `over() -> Self` | Over what it scrolls, without taking room from it. |
+| `always() -> Self` | Always there, also when there is nothing to scroll. |
+| `while_hovered() -> Self` | There only while the pointer is over what it scrolls. |
+
 ## Shape
 
 What one thing of a canvas is.
@@ -1204,6 +1229,17 @@ The group an avatar shows.
 |---|---|
 | `id: i32` | The number of the group. |
 | `name: String` | Its name. |
+
+## Side
+
+A side of something.
+
+| One of | What it is |
+|---|---|
+| `Left` | On the left. |
+| `Top` | At the top. |
+| `Right` | On the right. |
+| `Bottom` | At the bottom. |
 
 ## Sight
 
@@ -1303,6 +1339,34 @@ Where an avatar is and where it looks.
 | `height: f32` | How high it is, in tiles. |
 | `direction: Direction` | Where its body looks. |
 | `pose: Pose` | What it is doing. |
+
+## Style
+
+How a box or a part of a scroll bar is painted, with what CSS has: colours that pass one into another, a picture, borders, round corners, margins, a shadow, and how all that changes under the pointer. A colour or a picture alone is a style too: `.thumb(Color::RED)`, `.thumb(image!("thumb.png"))`. `Style::new().color(Color::RED).round(6).hovered(|style| style.color(Color::ORANGE))`
+
+| Method | What it does |
+|---|---|
+| `Style::new() -> Self` | Nothing yet: it is transparent. |
+| `color(color: Color) -> Self` | One colour. |
+| `fade(colors: impl IntoIterator<Item = Color>) -> Self` | Colours that pass one into another from top to bottom: `.fade([Color::WHITE, Color::GREY])`. |
+| `fade_sideways(colors: impl IntoIterator<Item = Color>) -> Self` | Colours that pass one into another from left to right. |
+| `opacity(percent: u8) -> Self` | How much it is seen, from 0 to 100. |
+| `image(image: Image) -> Self` | A picture of yours over its colour, stretched to fill it. |
+| `stretch_middle(edges: u32) -> Self` | Stretches only the middle of the picture: these pixels of each side stay as they are, so its corners and its edges look right in any size. |
+| `repeated() -> Self` | Repeats the picture instead of stretching it. |
+| `centred() -> Self` | Leaves the picture as it is, in the middle: for the mark of a thumb or the arrow of a button. |
+| `border(color: Color, pixels: u32) -> Self` | A border of this colour and this many pixels. |
+| `border_on(side: Side, color: Color, pixels: u32) -> Self` | The border of one side. |
+| `round(pixels: u32) -> Self` | How round its corners are, in pixels. |
+| `round_each(pixels: [u32; 4]) -> Self` | How round each corner is, clockwise from the one at the top left. |
+| `smooth() -> Self` | Draws its round corners with soft edges, and not with whole pixels as the client does. |
+| `inset(pixels: u32) -> Self` | The empty pixels around it. It can be clicked there too. |
+| `inset_each(pixels: [u32; 4]) -> Self` | The empty pixels on the left, at the top, on the right and at the bottom. |
+| `shadow(color: Color, right: i32, down: i32) -> Self` | A shadow this many pixels to the right and down. Leave room for it with `.inset(…)`. |
+| `arrow(color: Color) -> Self` | The arrow of a button of a bar, which points where the button goes. |
+| `hovered(change: impl FnOnce(Self) -> Self) -> Self` | What changes while the pointer is over it. It starts from how it is so far, so say it at the end. |
+| `pressed(change: impl FnOnce(Self) -> Self) -> Self` | What changes while it is pressed or dragged. When you do not say it, it is as under the pointer. |
+| `disabled(change: impl FnOnce(Self) -> Self) -> Self` | What changes when there is nothing to do with it, as in a bar that has nothing to scroll. |
 
 ## TabPaint
 

@@ -39,7 +39,7 @@ fn thickness(value: f64) -> i32 {
     if value <= 0.0 { 0 } else { (value.round() as i32).max(1) }
 }
 
-fn inset(row: i32, top: i32, bottom: i32, radius: i32) -> i32 {
+pub(crate) fn inset(row: i32, top: i32, bottom: i32, radius: i32) -> i32 {
     let (row, r) = (row as f64, radius as f64);
     let s = if row < (top + radius) as f64 {
         (top + radius) as f64 - row - 0.5

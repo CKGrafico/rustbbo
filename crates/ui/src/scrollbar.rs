@@ -5,14 +5,27 @@ use crate::skin::{Rect, State};
 pub const STEP: i32 = 15;
 const MIN_LIFT: i32 = 12;
 const VERTICAL: &str = "scrollbar_vertical";
+const HORIZONTAL: &str = "scrollbar_horizontal";
+pub const ACROSS: &str = "scrolls_across";
 const TRACK: &str = "slider_track";
 const LIFT: &str = "slider_bar";
 const INCREMENT: &str = "increment";
 const DECREMENT: &str = "decrement";
 const TARGET: &str = "scrollable";
+pub const VEILED: &str = "seen_while_hovered";
+pub const LIFT_LENGTH: &str = "lift_length";
+pub const LEAST_LIFT: &str = "least_lift";
 
 pub fn is_scrollbar(node: &Node) -> bool {
-    &*node.kind == VERTICAL
+    &*node.kind == VERTICAL || (&*node.kind == HORIZONTAL && is_across(node))
+}
+
+pub fn is_across(node: &Node) -> bool {
+    node.var(ACROSS) == Some("true")
+}
+
+fn along(rect: Rect, across: bool) -> (i32, i32) {
+    if across { (rect.x, rect.w) } else { (rect.y, rect.h) }
 }
 
 pub fn is_scrollable(node: &Node) -> bool {
@@ -63,7 +76,7 @@ pub struct Range {
 
 impl Range {
     pub fn of(node: &Node) -> Self {
-        Self { visible: node.rect.h, extent: node.extent, scroll: node.scroll }
+        Self { visible: along(node.rect, is_across(node)).1, extent: node.extent, scroll: node.scroll }
     }
 
     pub fn max(self) -> i32 {
@@ -87,16 +100,23 @@ fn set_enabled(node: &mut Node, enabled: bool) {
 }
 
 pub fn sync(bar: &mut Node, range: Range) {
+    let across = is_across(bar);
     set_enabled(bar, range.max() > 0);
+    let told = |name: &str| bar.var(name).and_then(|length| length.parse::<i32>().ok());
+    let (fixed, least) = (told(LIFT_LENGTH), told(LEAST_LIFT).unwrap_or(MIN_LIFT));
     let Some(track) = bar.find_mut(TRACK) else { return };
-    let track_h = track.rect.h;
+    let track_h = along(track.rect, across).1;
     let Some(lift) = track.find_mut(LIFT) else { return };
     let ratio = if range.extent > 0 { (range.visible as f32 / range.extent as f32).min(1.0) } else { 1.0 };
-    let h = ((ratio * track_h as f32) as i32).clamp(MIN_LIFT.min(track_h), track_h);
+    let h = fixed.unwrap_or((ratio * track_h as f32) as i32).clamp(least.min(track_h), track_h);
     let y = if range.max() > 0 { ((range.scroll as f32 / range.max() as f32) * (track_h - h) as f32).round() as i32 } else { 0 };
-    let width = lift.rect.w;
-    lift.rect.y = y;
-    lift.resize(width, h);
+    if across {
+        lift.rect.x = y;
+        lift.resize(h, lift.rect.h);
+    } else {
+        lift.rect.y = y;
+        lift.resize(lift.rect.w, h);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,8 +137,9 @@ pub fn part(bar: &Node, origin: (i32, i32), point: (i32, i32)) -> Option<Part> {
         TRACK => {
             let to = (o.0 + child.rect.x, o.1 + child.rect.y);
             let lift = child.find(LIFT)?;
-            let local = point.1 - to.1;
-            if inside(lift, to) { Some(Part::Lift { grab: local - lift.rect.y }) } else { Some(Part::Track { y: local }) }
+            let across = is_across(bar);
+            let local = if across { point.0 - to.0 } else { point.1 - to.1 };
+            if inside(lift, to) { Some(Part::Lift { grab: local - along(lift.rect, across).0 }) } else { Some(Part::Track { y: local }) }
         }
         _ => None,
     }
@@ -131,9 +152,10 @@ pub fn press(bar: &Node, part: Part, range: Range) -> Option<i32> {
         Part::Track { y } => {
             let lift = bar.find(TRACK)?.find(LIFT)?;
             let page = range.visible - STEP;
-            if y < lift.rect.y {
+            let (start, length) = along(lift.rect, is_across(bar));
+            if y < start {
                 Some(range.by(-page))
-            } else if y > lift.rect.y + lift.rect.h {
+            } else if y > start + length {
                 Some(range.by(page))
             } else {
                 None
@@ -146,7 +168,8 @@ pub fn press(bar: &Node, part: Part, range: Range) -> Option<i32> {
 pub fn drag(bar: &Node, grab: i32, track_y: i32, range: Range) -> Option<i32> {
     let track = bar.find(TRACK)?;
     let lift = track.find(LIFT)?;
-    let free = track.rect.h - lift.rect.h;
+    let across = is_across(bar);
+    let free = along(track.rect, across).1 - along(lift.rect, across).1;
     if free <= 0 {
         return None;
     }
@@ -186,6 +209,17 @@ mod tests {
         let lift = b.find(LIFT).unwrap();
         assert_eq!((lift.rect.h, lift.rect.y), (25, 38));
         assert_eq!(b.state, State::Default);
+    }
+
+    #[test]
+    fn a_lift_can_have_its_own_length() {
+        let mut b = bar();
+        b.vars.insert(LEAST_LIFT.into(), "40".into());
+        sync(&mut b, Range { visible: 100, extent: 1000, scroll: 900 });
+        assert_eq!((b.find(LIFT).unwrap().rect.y, b.find(LIFT).unwrap().rect.h), (60, 40));
+        b.vars.insert(LIFT_LENGTH.into(), "50".into());
+        sync(&mut b, Range { visible: 100, extent: 200, scroll: 100 });
+        assert_eq!((b.find(LIFT).unwrap().rect.y, b.find(LIFT).unwrap().rect.h), (50, 50));
     }
 
     #[test]
@@ -285,5 +319,34 @@ mod tests {
         frame.mouse = (205, 0);
         window.pointer(&mut frame);
         assert_eq!(scroll(&window), 300);
+    }
+
+    #[test]
+    fn a_bar_across_moves_its_list_to_the_sides() {
+        use crate::window::{Frame, Window};
+        let cell = || Node { rect: Rect::new(0, 0, 50, 20), ..Node::default() };
+        let across = || std::iter::once((ACROSS.into(), "true".into())).collect();
+        let list = Node {
+            kind: "itemlist_horizontal".into(),
+            rect: Rect::new(0, 0, 100, 20),
+            children: (0..6).map(|_| cell()).collect(),
+            vars: across(),
+            ..Node::default()
+        };
+        let lift = Node { name: LIFT.into(), rect: Rect::new(0, 0, 20, 9), ..Node::default() };
+        let track = Node { name: TRACK.into(), rect: Rect::new(0, 0, 100, 9), children: vec![lift], ..Node::default() };
+        let bar = Node { kind: HORIZONTAL.into(), rect: Rect::new(0, 20, 100, 9), children: vec![track], vars: across(), ..Node::default() };
+        let mut window = Window::new(Node { rect: Rect::new(0, 0, 100, 29), children: vec![list, bar], ..Node::default() });
+        window.arrange();
+        let lift = window.root.find(LIFT).unwrap().rect;
+        assert_eq!((lift.x, lift.w, window.root.children[0].extent), (0, 33, 300));
+        let mut frame = Frame::default();
+        frame.press(5, 24);
+        window.pointer(&mut frame);
+        frame.end();
+        frame.mouse = (500, 24);
+        window.pointer(&mut frame);
+        assert_eq!((window.root.children[0].scroll, window.root.children[0].children[0].rect.x), (200, -200));
+        assert_eq!(window.root.find(LIFT).unwrap().rect.x, 67);
     }
 }

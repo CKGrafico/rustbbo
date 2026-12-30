@@ -5,7 +5,7 @@ use assets::gamedata::{base_class, color_index};
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
 use plugins::color::Color;
-use plugins::ui::{ButtonLook, Direction, Kind, SlotLook, SlotPicture, Weight, Widget};
+use plugins::ui::{AvatarSize, ButtonLook, Direction, Kind, SlotLook, SlotPicture, Weight, Widget};
 use proto::messages::StuffValues;
 use render::{Clip, Quad, TexRect};
 
@@ -25,7 +25,8 @@ use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
-pub const LARGE_AVATAR: (i32, i32) = (125, 210);
+const LARGE_AVATAR: (i32, i32) = (125, 210);
+const SMALL_AVATAR: (i32, i32) = (30, 54);
 const LARGE: f32 = 2.0;
 const FEET_ON_SHADOW: f32 = 5.0;
 pub const FACE: (i32, i32) = (25, 25);
@@ -45,7 +46,7 @@ pub enum Subject<'t> {
     Image(Cow<'t, str>),
     Owner,
     Avatar { figure: Cow<'t, str>, facing: Direction, is_head: bool },
-    LargeAvatar(Cow<'t, str>, Direction),
+    SizedAvatar(Cow<'t, str>, Direction, AvatarSize),
     Furni(Cow<'t, str>, Option<Color>),
     FurniView(Cow<'t, str>, plugins::room::FurniLook, Side),
     Badge(Cow<'t, str>),
@@ -79,6 +80,13 @@ fn painted(color: Color) -> StuffValues {
 
 pub fn avatar_size(is_head: bool) -> (i32, i32) {
     if is_head { HEAD } else { AVATAR }
+}
+
+pub fn sized_avatar(size: AvatarSize) -> (i32, i32) {
+    match size {
+        AvatarSize::Small => SMALL_AVATAR,
+        AvatarSize::Large => LARGE_AVATAR,
+    }
 }
 
 struct Picture {
@@ -127,7 +135,18 @@ impl Painter {
                 let center = [(size.0 / 2) as f32, (size.1 / 2) as f32];
                 faces.cropped(&mut self.composer, &parse_figure(figure), portrait, center, out);
             }
-            Subject::LargeAvatar(figure, facing) => {
+            Subject::SizedAvatar(figure, facing, AvatarSize::Small) => {
+                let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+                let portrait = Portrait { scale: Scale::Large, dir: *facing as u8, head_only: false };
+                let figure = parse_figure(figure);
+                let image = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, true, None);
+                let inside = Clip::Rect { x: 0.0, y: 0.0, w: SMALL_AVATAR.0 as f32, h: SMALL_AVATAR.1 as f32 };
+                out.extend(image.map(|image| {
+                    let (x, y) = ((SMALL_AVATAR.0 - i32::from(image.w)) / 2, SMALL_AVATAR.1 - i32::from(image.h));
+                    Quad::sprite(image, x as f32, y as f32, false).clip(inside)
+                }));
+            }
+            Subject::SizedAvatar(figure, facing, AvatarSize::Large) => {
                 let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
                 let portrait = Portrait { scale: Scale::Large, dir: *facing as u8, head_only: false };
                 let middle = [LARGE_AVATAR.0 as f32 / 2.0 / LARGE, LARGE_AVATAR.1 as f32 / 2.0 / LARGE];
@@ -227,7 +246,7 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
     Some(match kind {
         Kind::Image(image) => Subject::Image(image.file().to_owned().into()),
         Kind::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.clone().into(), facing: *facing, is_head: *is_head },
-        Kind::LargeAvatar { figure, facing } => Subject::LargeAvatar(figure.clone().into(), *facing),
+        Kind::SizedAvatar { figure, facing, size } => Subject::SizedAvatar(figure.clone().into(), *facing, *size),
         Kind::Face { figure } => Subject::Face(figure.clone().into()),
         Kind::Furni { name } => Subject::Furni(name.clone().into(), None),
         Kind::FurniView { name, look } => Subject::FurniView(name.clone().into(), *look, Side::Full),

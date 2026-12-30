@@ -6,7 +6,6 @@ use super::measures::Measures;
 use super::names::Name;
 use super::notes::{Points, triangle};
 use super::shares::{Asked, shares};
-use super::style::LIST_BAR;
 
 const EDGES: i32 = 2;
 const CELL_PADDING: i32 = 16;
@@ -62,7 +61,7 @@ impl Measures<'_> {
     pub(super) fn table(&mut self, id: u32, look: &TableLook, width: i32) -> Element {
         let inner = width - EDGES;
         let is_scrolled = look.height.is_some_and(|height| height < look.rows.len() as u32 * LINE as u32);
-        let room = if is_scrolled { inner - LIST_BAR } else { inner };
+        let room = if is_scrolled { inner - self.bar_room() } else { inner };
         let rooms = self.columns_of(look, room);
         let heads = (0..).zip(&look.columns).zip(&rooms).map(|((index, column), &room)| {
             let sorted = look.sorted.filter(|sorted| sorted.column == index).map(|sorted| sorted.is_descending);

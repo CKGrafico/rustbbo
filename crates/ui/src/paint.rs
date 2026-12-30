@@ -1,6 +1,7 @@
 use crate::bitmap::BitmapFit;
 use crate::layout::{Height, Node};
 use crate::param::{FORCE_CLIPPING, PARENT_CONTEXT};
+use crate::paintwork::{Canvas, Fit, Look};
 use crate::property::DISPLAY_AS_PASSWORD;
 
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
@@ -53,6 +54,12 @@ pub enum Command<'a> {
     Skeleton {
         rect: Rect,
         line: i32,
+    },
+    Picture {
+        name: &'a str,
+        dest: Rect,
+        fit: Fit,
+        effect: Effect,
     },
     Clip(Option<Rect>),
     Html {
@@ -109,6 +116,26 @@ fn role(node: &Node) -> Option<Role> {
     } else {
         None
     }
+}
+
+struct Fills<'o, 'a> {
+    out: &'o mut Vec<Command<'a>>,
+    effect: Effect,
+}
+
+impl Canvas for Fills<'_, '_> {
+    fn fill(&mut self, rect: Rect, color: u32, alpha: f32) {
+        self.out.push(Command::Fill { rect, color, effect: self.effect.fade(alpha) });
+    }
+}
+
+fn dress<'a>(look: &'a Look, rect: Rect, effect: Effect, out: &mut Vec<Command<'a>>) {
+    look.ground(rect, &mut Fills { out: &mut *out, effect });
+    if let Some(picture) = &look.picture {
+        let shown = effect.fade(look.shown());
+        out.push(Command::Picture { name: &picture.name, dest: look.within_edges(rect), fit: picture.fit, effect: shown });
+    }
+    look.arrow(rect, &mut Fills { out, effect });
 }
 
 impl<'a, S: Skins> Painter<'a, S> {
@@ -189,8 +216,12 @@ impl<'a, S: Skins> Painter<'a, S> {
             self.clip = clip;
             out.push(Command::Clip(clip));
         }
+        let work = node.paintwork.as_ref().filter(|_| !culled);
+        if let Some(work) = work {
+            dress(work.look(node.state), rect, local, out);
+        }
         match &*node.kind {
-            _ if culled => {}
+            _ if culled || work.is_some() => {}
             "text" | "label" | "formatted_text" | "html" | "link" if loading => {
                 let spec = text_spec(node, &self.theme.text);
                 let [left, top, right, bottom] = text_margins(node);

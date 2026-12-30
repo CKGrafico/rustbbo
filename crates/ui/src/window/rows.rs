@@ -2,7 +2,7 @@ use super::Window;
 use crate::arrange::viewport;
 use crate::desktop::Frame;
 use crate::layout::Node;
-use crate::scrollbar::Range;
+use crate::scrollbar::{self, Range};
 
 pub const DRAGS_ROWS: &str = "drags_rows";
 const STARTS_AFTER: i32 = 6;
@@ -11,7 +11,7 @@ const WRITTEN: [&str; 2] = ["input", "password"];
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct RowsDrag {
     target: Vec<usize>,
-    last: i32,
+    last: (i32, i32),
     moved: i32,
 }
 
@@ -23,7 +23,7 @@ fn rows_under(root: &Node, pressed: &[usize]) -> Option<Vec<usize>> {
             return None;
         }
         drags |= node.var(DRAGS_ROWS) == Some("true");
-        if drags && viewport(node) && node.extent > node.rect.h {
+        if drags && viewport(node) && Range::of(node).max() > 0 {
             found = Some(pressed[..=depth].to_vec());
         }
     }
@@ -35,15 +35,16 @@ fn node_at_mut<'a>(root: &'a mut Node, path: &[usize]) -> Option<&'a mut Node> {
 }
 
 impl Window {
-    pub(super) fn press_rows(&mut self, pressed: &[usize], y: i32) {
+    pub(super) fn press_rows(&mut self, pressed: &[usize], at: (i32, i32)) {
         let is_free = self.lift.is_none() && self.moving.is_none() && self.scale.is_none();
-        self.rows = rows_under(&self.root, pressed).filter(|_| is_free).map(|target| RowsDrag { target, last: y, moved: 0 });
+        self.rows = rows_under(&self.root, pressed).filter(|_| is_free).map(|target| RowsDrag { target, last: at, moved: 0 });
     }
 
-    pub(super) fn drag_rows(&mut self, frame: &mut Frame, y: i32) {
+    pub(super) fn drag_rows(&mut self, frame: &mut Frame, at: (i32, i32)) {
         let Some(mut drag) = self.rows.take().filter(|_| frame.down) else { return };
-        let by = drag.last - y;
-        drag.last = y;
+        let is_across = node_at_mut(&mut self.root, &drag.target).is_some_and(|node| scrollbar::is_across(node));
+        let by = if is_across { drag.last.0 - at.0 } else { drag.last.1 - at.1 };
+        drag.last = at;
         drag.moved += by.abs();
         if drag.moved < STARTS_AFTER {
             self.rows = Some(drag);

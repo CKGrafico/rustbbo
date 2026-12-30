@@ -13,6 +13,7 @@ pub mod html;
 pub mod guests;
 pub mod layout;
 pub mod paint;
+pub mod paintwork;
 pub mod param;
 pub mod placeholder;
 pub mod property;

@@ -1,9 +1,11 @@
 use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 
 use ahash::AHashMap;
 
 use crate::dom::{self, Element};
 use crate::edit::Selection;
+use crate::paintwork::Paintwork;
 use crate::param::{self, H_CENTER, H_MOVE, H_STRETCH, V_CENTER, V_MOVE, V_STRETCH};
 use crate::property;
 use crate::skin::{Rect, State};
@@ -71,6 +73,7 @@ pub struct Node {
     pub worded: Vec<Worded>,
     pub height_with_text: Option<i32>,
     pub going: Going,
+    pub paintwork: Option<Arc<Paintwork>>,
 }
 
 impl Default for Node {
@@ -105,6 +108,7 @@ impl Default for Node {
             worded: Vec::new(),
             height_with_text: None,
             going: Going::default(),
+            paintwork: None,
         }
     }
 }
@@ -208,6 +212,7 @@ impl Node {
             worded: _,
             height_with_text: _,
             going,
+            paintwork,
         } = self;
         (kind, name, rect, params, style, visible, caption, color, alpha).hash(h);
         let entries = vars.iter().fold(0u64, |sum, entry| {
@@ -216,7 +221,7 @@ impl Node {
             sum.wrapping_add(one.finish())
         });
         (vars.len(), entries, tags, dynamic, blend.to_bits(), background, clipping, state).hash(h);
-        (scroll, extent, scrolled, items, selection, width_limits, height_limits, margins, going).hash(h);
+        (scroll, extent, scrolled, items, selection, width_limits, height_limits, margins, going, paintwork).hash(h);
         if let Some(range) = highlight {
             (range.selection, range.scroll.to_bits(), range.scroll_v).hash(h);
         }
@@ -287,6 +292,7 @@ impl Node {
             style,
             visible: e.attr("visible") != Some("false"),
             caption,
+            paintwork: None,
             color: e.num("color").map(|c| (c & 0xFFFFFF) as u32),
             alpha: e.num("color").map_or(255, |c| (c >> 24) as u8),
             vars,
@@ -619,6 +625,9 @@ mod tests {
         assert_ne!(print(&changed), before);
         let mut changed = root.clone();
         changed.blend = 0.5;
+        assert_ne!(print(&changed), before);
+        let mut changed = root.clone();
+        changed.children[0].paintwork = Some(Arc::default());
         assert_ne!(print(&changed), before);
     }
 }

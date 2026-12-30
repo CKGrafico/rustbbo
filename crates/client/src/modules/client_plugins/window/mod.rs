@@ -1,5 +1,7 @@
 mod accent;
+mod bars;
 mod board;
+mod boxed;
 mod buttons;
 mod canvas;
 mod clothes;
@@ -16,6 +18,7 @@ mod measures;
 mod names;
 mod notes;
 mod page;
+mod paints;
 mod palette;
 mod pictures;
 mod popover;

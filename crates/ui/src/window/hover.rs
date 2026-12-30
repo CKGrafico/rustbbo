@@ -66,6 +66,7 @@ impl Window {
             self.relit = true;
         }
         self.scratch = path;
+        self.lift_veils(pointer.map(|point| self.within(point)));
         self.shown = Some(Shown { at, print: self.root.print() });
     }
 

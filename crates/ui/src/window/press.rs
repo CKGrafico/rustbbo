@@ -6,6 +6,10 @@ fn at_path_mut<'a>(node: &'a mut Node, path: &[usize]) -> Option<&'a mut Node> {
     path.iter().try_fold(node, |n, &i| n.children.get_mut(i))
 }
 
+fn node_at<'a>(node: &'a Node, path: &[usize]) -> Option<&'a Node> {
+    path.iter().try_fold(node, |n, &i| n.children.get(i))
+}
+
 pub(super) fn rect_at(root: &Node, origin: (i32, i32), path: &[usize]) -> Option<Rect> {
     let mut node = root;
     let mut r = Rect::new(origin.0 + root.rect.x, origin.1 + root.rect.y, root.rect.w, root.rect.h);
@@ -30,7 +34,8 @@ impl Window {
 
     pub(super) fn track_press(&mut self, mouse: (i32, i32), down: bool) {
         let Some((path, _)) = self.pressed.as_ref() else { return };
-        let over = rect_at(&self.root, self.origin, path).is_some_and(|r| r.contains(mouse.0, mouse.1));
+        let is_dragged = down && self.lift.is_some() && node_at(&self.root, path).is_some_and(|node| node.paintwork.is_some());
+        let over = is_dragged || rect_at(&self.root, self.origin, path).is_some_and(|r| r.contains(mouse.0, mouse.1));
         if !down || !over {
             self.release_press(!over);
             return;

@@ -290,6 +290,11 @@ it only says what a click means, with the path of names that `Window::hit` or `w
   it or to move it too.
 - An element inside the window with `mouse_dragging_trigger`, `mouse_dragging_target` and `bound_to_parent_rect`, such as the
   handle of a slider, never drags the window: its module moves it inside its track.
+- A list with the variable `scrolls_across`, and a horizontal scroll bar beside it with the same one, scroll to the sides with the
+  wheel, the bar and the rows.
+- A `Node` with a `paintwork` is painted as it says in each of its states instead of with its skin. It is only for what a plugin paints:
+  a view of the client uses its skins. A scroll bar with `seen_while_hovered` is seen only while the pointer is over what it moves, and
+  `lift_length` and `least_lift` say how long its slider is.
 - `WindowPainter::dressed_when_lit` paints again what depends on the element that is lit, such as the buttons of a menu.
 - A window that takes another look at once (another style, another page) calls `window.crossfade()` before it is painted again:
   what it showed stays over it until the new pictures are ready, and then fades.

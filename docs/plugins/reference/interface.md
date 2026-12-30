@@ -27,6 +27,7 @@ Where a view draws.
 | `id(key: impl Hash, view: impl FnOnce(&mut Self) -> R) -> R` | Tells apart the things of a list that can change, by something of each one that does not: `for user in Users.all() { ui.id(user.id, \|ui\| …); }`. It gives back what is drawn last, such as a row to ask `.clicked()`. |
 | `open_tab(title: impl ToString)` | Goes to the tab with this title, among the ones that are drawn after it. |
 | `tab(title: impl ToString, view: impl FnOnce(&mut Self)) -> Tab` | A tab. Those written one after another go together, and only the open one is drawn. When a window has only tabs and they do not fit in one line, they go in a column on the left that stays in its place. |
+| `boxed(view: impl FnOnce(&mut Self)) -> Response<'_, about::Boxed>` | A box of the colour you want with what you draw inside, for whatever has no control of its own: a card, a shelf, a place for something. `ui.boxed(\|ui\| { ui.text("Empty"); }).color(Color::of(0xCACACA)).border(Color::BLACK).round(8)`. It is as wide as there is room and as tall as what it has, unless you say so, and it can be clicked whole. |
 | `garments(part: LookPart, look: &mut Look) -> Response<'_, about::Clothes>` | Every garment of a part, as in the editor of the client, to put one on a look: `ui.garments(LookPart::Hat, &mut self.look)`. All of them can be chosen, also those of the club and those that are sold, which have their mark. Only the look you give changes: what your avatar wears stays as it is. |
 | `garment_colors(part: LookPart, look: &mut Look) -> Response<'_, about::Clothes>` | The colours for what a look wears in a part, to change them: `ui.garment_colors(LookPart::Hat, &mut self.look)`. There is one palette for each area that can be coloured, and nothing when it has none. |
 | `text(text: impl ToString) -> Response` | A paragraph. |
@@ -61,6 +62,8 @@ Where a view draws.
 | `item(title: impl ToString, controls: impl FnOnce(&mut Self)) -> Response<'_, about::Item>` | One thing of a list: its name, a line about it, a picture, and on the right what can be done with it. `ui.item(&room.name, \|ui\| if ui.button("Go").clicked() { … }).detail("12 users").icon(image!("door.png"))`. It can be clicked whole, as a row. |
 | `alert(tone: Tone, text: impl ToString) -> Response<'_, about::Alert>` | A box of colour with something the player should read: `ui.alert(Tone::Warning, "You are missing 3 furni")`. |
 | `rich(write: impl FnOnce(&mut Rich)) -> Response<'_, about::Rich>` | A paragraph with words in bold, of another colour or that can be clicked: `ui.rich(\|line\| { line.text("Pip").bold(); line.text(" sells a "); if line.link("Throne").clicked() { … } })`. |
+| `scrollbar(bar: Scrollbar)` | The bar of everything in the window that is scrolled and does not have its own. |
+| `across(view: impl FnOnce(&mut Self)) -> Response<'_, about::Across>` | Puts what it draws side by side in one line, which is moved to the sides with its bar, the wheel or by dragging it when it does not fit: `ui.across(\|ui\| for look in &self.looks { ui.avatar(look); })`. |
 | `sortable(things: &mut Vec<T>, row: impl FnMut(&mut Self, &mut T)) -> Response` | Draws a list whose rows the player puts in another order by dragging them, and changes the order of yours: `ui.sortable(&mut self.steps, \|ui, step\| { ui.text(&step.name); })`. What the closure draws goes side by side, as in a row. It says `.changed()` when the order is another. |
 | `table(rows: &'t [T], columns: impl FnOnce(&mut Table<'t, T>)) -> Tabled` | A table with a row for each thing, that the player puts in order by any column: `ui.table(&self.sales, \|table\| { table.column("Furni", \|sale\| &sale.name); table.column("Price", \|sale\| sale.price); })`. |
 | `view(fill: impl FnOnce(&mut V) -> R) -> R` | Draws a view of the plugin written in HTML: `ui.view(\|panel: &mut Panel\| panel.name.input(&mut self.name));`. |
@@ -68,6 +71,19 @@ Where a view draws.
 ## Response
 
 A widget that has just been drawn: what else it has, and what the user did with it.
+
+Only for `boxed`:
+
+| Method | What it does |
+|---|---|
+| `color(color: Color) -> Self` | Its colour. |
+| `border(color: Color) -> Self` | A thin line of this colour around it. |
+| `round(pixels: u32) -> Self` | How round its corners are, in pixels. With 0 they are square. |
+| `style(style: impl Into<Style>) -> Self` | How it is painted, with everything else a box can have: colours that pass one into another, a picture, a border on each side, a shadow, and how it changes under the pointer. It takes the place of its colour, its border and its corners. |
+| `padding(pixels: u32) -> Self` | The empty space between its edge and what it has. |
+| `width(pixels: u32) -> Self` | How wide it is, in pixels. |
+| `height(pixels: u32) -> Self` | How tall it is, in pixels. |
+| `middle() -> Self` | Puts what it has in the middle from top to bottom, when it is taller. |
 
 Only for `button`:
 
@@ -108,6 +124,7 @@ Only for `alert`:
 | `clicked() -> bool` | The user has just clicked it. A row or a column that is asked this is one thing: a click on its texts and pictures is one on it, and its buttons, links, fields and switches go on being clicked on their own. |
 | `changed() -> bool` | The user has just changed its value. |
 | `centred() -> Self` | In the middle of its line, for a text, an avatar or another picture. |
+| `scrollbar(bar: Scrollbar) -> Self` | Gives it a bar of its own. |
 
 Only for `header`:
 
@@ -177,7 +194,18 @@ Only for `avatar`:
 | `facing(to: Direction) -> Self` | Where it looks. |
 | `head() -> Self` | Only the head. |
 | `large() -> Self` | Twice as large and with its shadow, as in the editor of looks. |
+| `small() -> Self` | Half as large, as in a wardrobe or a list of many. |
 | `face() -> Self` | Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log. |
+
+| Method | What it does |
+|---|---|
+| `help(text: impl ToString) -> Self` | A line under it, always there, that says how to use it: `ui.number("Pause", …).help("In milliseconds")`. |
+| `error_if(condition: bool, text: impl ToString) -> Self` | While the condition is true, paints it red and says under it what is wrong and how to put it right: `ui.input("Name", &mut self.name).error_if(is_taken, "There is one with this name. Choose another")`. |
+| `tip(text: impl ToString) -> Self` | Shows this text while the mouse is over it. |
+| `clicked() -> bool` | The user has just clicked it. A row or a column that is asked this is one thing: a click on its texts and pictures is one on it, and its buttons, links, fields and switches go on being clicked on their own. |
+| `changed() -> bool` | The user has just changed its value. |
+| `centred() -> Self` | In the middle of its line, for a text, an avatar or another picture. |
+| `scrollbar(bar: Scrollbar) -> Self` | Gives it a bar of its own. |
 
 ## Rich
 

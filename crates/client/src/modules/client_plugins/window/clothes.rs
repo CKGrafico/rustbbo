@@ -15,7 +15,6 @@ use super::elements::{element, named, sized};
 use super::measures::Measures;
 use super::names::Name;
 use super::pictures::client_image;
-use super::style::LIST_BAR;
 use crate::host::State;
 use crate::imaging::clothes::{self as drawing, Absence, DOWNLOAD_ICON, draw_garment};
 use crate::imaging::portrait::Faces;
@@ -351,7 +350,7 @@ impl Clothes {
 
 impl Measures<'_> {
     pub(super) fn clothes(&mut self, id: u32, (width, height): (i32, i32)) -> Element {
-        let grid = sized(named(element("div", ""), Name::Clothes(id)), (width - LIST_BAR, height));
+        let grid = sized(named(element("div", ""), Name::Clothes(id)), (width - self.bar_room(), height));
         self.list(Name::Rows(id).to_string(), (width, height), vec![grid])
     }
 }

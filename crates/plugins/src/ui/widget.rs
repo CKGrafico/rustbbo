@@ -10,6 +10,8 @@ use super::canvas::{CanvasLook, CanvasTouch, Gesture, Sight};
 use super::item::ItemLook;
 use super::note::{NoteLook, Tone};
 use super::rich::Piece;
+use super::styling::Style;
+use super::scrollbar::Scrollbar;
 use super::slot::SlotTouch;
 use super::table::TableLook;
 use crate::color::Color;
@@ -253,10 +255,26 @@ pub enum Kind {
     /// A field that is told when the user presses Enter in it, and goes on being written.
     Submits(#[serde(deserialize_with = "shallow")] Vec<Widget>),
     Code(String),
-    /// An avatar at twice its size, with its shadow.
-    LargeAvatar {
+    /// An avatar at another size.
+    SizedAvatar {
         figure: String,
         facing: Direction,
+        size: AvatarSize,
+    },
+    /// It has no picture: the bar of everything in the window that is scrolled.
+    Scrollbar(Box<Scrollbar>),
+    /// Something that is scrolled with a bar of its own.
+    Barred {
+        bar: Box<Scrollbar>,
+        #[serde(deserialize_with = "shallow")]
+        inside: Vec<Widget>,
+    },
+    /// What goes side by side and is moved to the sides.
+    Across(#[serde(deserialize_with = "shallow")] Vec<Widget>),
+    Box {
+        look: Box<BoxLook>,
+        #[serde(deserialize_with = "shallow")]
+        inside: Vec<Widget>,
     },
     /// The band at the top of a window, which the tabs that come next are joined to.
     Header {
@@ -278,6 +296,25 @@ pub enum Kind {
         look: Look,
         height: u32,
     },
+}
+
+/// How large an avatar is, when it is not as in the room.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AvatarSize {
+    /// Half as large.
+    Small,
+    /// Twice as large, with its shadow.
+    Large,
+}
+
+/// How a box of `ui.boxed` is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BoxLook {
+    pub style: Style,
+    pub padding: u32,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub is_in_the_middle: bool,
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -326,6 +363,9 @@ impl Kind {
             | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Header { inside, .. }
+            | Self::Box { inside, .. }
+            | Self::Barred { inside, .. }
+            | Self::Across(inside)
             | Self::Tabs { body: inside, .. }
             | Self::Item { controls: inside, .. }
             | Self::Sortable(inside)
@@ -347,6 +387,9 @@ impl Kind {
             | Self::ListFromBottom { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Header { inside, .. }
+            | Self::Box { inside, .. }
+            | Self::Barred { inside, .. }
+            | Self::Across(inside)
             | Self::Tabs { body: inside, .. }
             | Self::Item { controls: inside, .. }
             | Self::Sortable(inside)

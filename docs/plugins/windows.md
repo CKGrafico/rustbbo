@@ -117,9 +117,12 @@ impl Goals {
 | `ui.item("…", \|ui\| …)` | one thing of a list, with its buttons on the right: `.detail("…")`, `.icon(…)`, `.head(&look)`, `.active(true)`. See [Lists](#lists) |
 | `ui.sortable(&mut list, \|ui, thing\| …)` | a list the player puts in order by dragging its rows |
 | `ui.table(&list, \|table\| …)` | a table, put in order by the title of any column: see [Tables](#tables) |
+| `ui.boxed(\|ui\| …)` | a box of the colour, border, corners and size you say, with what you draw inside: see [Boxes](#boxes) |
+| `ui.across(\|ui\| …)` | things side by side in one line, which scrolls to the sides when they do not fit |
+| `ui.scrollbar(Scrollbar::classic())` | the bar of everything that scrolls in the window: see [The scroll bar](#the-scroll-bar) |
 | `ui.fold("…", \|ui\| …)` | a section that opens when its title is clicked |
 | `ui.image(image!("icon.png"))` | a picture of yours |
-| `ui.avatar(&look)` | an avatar. `.head()`, `.large()`, `.facing(Direction::South)` |
+| `ui.avatar(&look)` | an avatar. `.head()`, `.small()`, `.large()`, `.facing(Direction::South)` |
 | `ui.garments(LookPart::Hat, &mut look)` | every garment of a part, as in the editor of the client, to put one on a look. `.height(200)`. See [Try clothes on](recipes.md#try-clothes-on) |
 | `ui.garment_colors(LookPart::Hat, &mut look)` | the colours of what the look wears in that part |
 | `ui.furni_icon("…")`, `ui.badge("…")` | by their code |
@@ -588,6 +591,43 @@ if wants_older {
 }
 ```
 
+### The scroll bar
+
+Everything that scrolls has a thin bar on the right. `.scrollbar(…)` changes the one of a `ui.list`, of `ui.garments`, of
+`ui.garment_colors` or of `ui.across`, and `ui.scrollbar(…)` all those of the window that do not have their own.
+`Scrollbar::classic()` is the one of the client, with its arrows. You paint the parts you want with a [style](#styles), and the
+others stay as they were:
+
+```rust
+let lines = ["One", "Two", "Three"];
+ui.scrollbar(Scrollbar::classic());
+ui.list(120, |ui| {
+    for line in lines {
+        ui.text(line);
+    }
+});
+let thumb = Style::new().fade_sideways([Color::PINK, Color::RED]).round(6).inset(2).hovered(|style| style.color(Color::RED));
+ui.across(|ui| {
+    for user in Users.all() {
+        ui.avatar(&user.look).small();
+    }
+})
+.scrollbar(Scrollbar::new().width(16).track(Style::new().color(Color::WHITE).round(8)).thumb(thumb));
+```
+
+| | |
+|---|---|
+| `Scrollbar::new()`, `::classic()`, `::hidden()` | the thin one, the one of the client, or none: then it scrolls with the wheel or by dragging what it has |
+| `.width(14)` | how thick it is, from 3 to 40 pixels |
+| `.track(…)`, `.thumb(…)` | how the track and the part that is dragged are painted |
+| `.buttons(16, …)`, `.button_pair(16, …, …)` | two buttons of this length, painted alike or each in its way. `Style::arrow` draws their arrows |
+| `.buttons_together()`, `.without_buttons()` | both buttons at the end, or none |
+| `.thumb_length(30)`, `.least_thumb(20)` | a thumb that always measures the same, or the least it measures |
+| `.ends(4, 4)`, `.gap(6)` | the empty space at its ends, and between the bar and what it scrolls |
+| `.before()` | on the left instead of on the right, or above instead of below in `ui.across` |
+| `.over()` | over what it scrolls, without taking room |
+| `.always()`, `.while_hovered()` | also when there is nothing to scroll, or only while the pointer is over it |
+
 ### One thing in each row
 
 `ui.item` draws a thing of a list as the client does: its picture, its name, a line about it, and on the right what can be done
@@ -626,6 +666,84 @@ impl Rounds {
 
 What the closure of `ui.sortable` draws goes side by side. In an item and in these rows, `ui.toggle("", …)` without a name is only
 the switch.
+
+## Boxes
+
+`ui.boxed` is a box you give the look you want, for what has no control of its own: a card, a shelf, a place for something. It is as
+wide as there is room and as tall as what it has, unless you say so. `.clicked()` makes the whole box a button. This is a wardrobe
+of six places:
+
+```rust
+#[plugin]
+struct Wardrobe {
+    places: [Option<Look>; 6],
+}
+
+#[actions]
+impl Wardrobe {
+    /// Opens your wardrobe.
+    #[window("Wardrobe", width = 200)]
+    #[command("places")]
+    fn wardrobe(&mut self, ui: &mut Ui) {
+        ui.boxed(|ui| {
+            ui.grid(3, |ui| {
+                for place in &mut self.places {
+                    let place_box = ui.boxed(|ui| {
+                        if let Some(look) = place {
+                            ui.avatar(look).small();
+                        }
+                    });
+                    let place_box = place_box.color(Color::of(0xADADAD)).round(4).padding(0).width(32).height(56).middle();
+                    if place_box.tip("Keep what I wear").clicked() {
+                        *place = Me.user().map(|me| me.look);
+                    }
+                }
+            });
+        })
+        .color(Color::of(0xCACACA))
+        .border(Color::BLACK)
+        .round(8);
+    }
+}
+```
+
+| | |
+|---|---|
+| `.color(…)`, `.border(…)` | its colour, and a thin line around it |
+| `.round(8)` | how round its corners are. With 0 they are square |
+| `.style(…)` | all of that and more, with a [style](#styles) |
+| `.padding(8)` | the space between its edge and what it has |
+| `.width(32)`, `.height(56)` | its size |
+| `.middle()` | what it has goes in the middle from top to bottom |
+
+### Styles
+
+A `Style` says how a box or a part of a scroll bar looks, with what CSS has. A colour or a picture alone is a style too:
+`.thumb(Color::RED)`.
+
+```rust
+let card = Style::new()
+    .fade([Color::WHITE, Color::of(0xDDE7EE)])
+    .border(Color::of(0x2B6CB0), 1)
+    .round(8)
+    .hovered(|style| style.color(Color::WHITE).border(Color::ORANGE, 2))
+    .pressed(|style| style.opacity(70));
+if ui.boxed(|ui| _ = ui.text("Open the garden")).style(card).clicked() {
+    Chat.shout("The garden is open");
+}
+```
+
+| | |
+|---|---|
+| `.color(…)`, `.fade([…])`, `.fade_sideways([…])` | one colour, or several that pass one into another down or to the right |
+| `.opacity(50)` | how much it is seen, from 0 to 100 |
+| `.image(image!("card.png"))` | a picture over the colour, stretched. `.stretch_middle(6)` leaves 6 pixels of each side as they are, `.repeated()` repeats it and `.centred()` leaves it in the middle |
+| `.border(…, 2)`, `.border_on(Side::Left, …, 4)` | the border of all the sides, or of one |
+| `.round(8)`, `.round_each([8, 0, 8, 0])` | how round its corners are, all of them or each one. `.smooth()` gives them soft edges |
+| `.inset(2)`, `.inset_each([…])` | the empty space around it |
+| `.shadow(…, 2, 2)` | a shadow to the right and down |
+| `.arrow(…)` | the arrow of a button of a scroll bar |
+| `.hovered(\|style\| …)`, `.pressed(…)`, `.disabled(…)` | what changes under the pointer, while it is pressed and when there is nothing to do with it. They start from how it is so far, so they go at the end |
 
 ## Tables
 

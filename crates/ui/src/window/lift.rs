@@ -81,12 +81,13 @@ impl Window {
         }
     }
 
-    pub(super) fn drag_lift(&mut self, drag: &LiftDrag, mouse_y: i32) {
+    pub(super) fn drag_lift(&mut self, drag: &LiftDrag, mouse: (i32, i32)) {
         let bar = scrollbar::at_path(&self.root, &drag.bar);
         let Some(track) = bar.find("slider_track") else { return };
-        let track_y = origin_of(&self.root, self.origin, &drag.bar).1 + track.rect.y;
+        let origin = origin_of(&self.root, self.origin, &drag.bar);
+        let within = if scrollbar::is_across(bar) { mouse.0 - origin.0 - track.rect.x } else { mouse.1 - origin.1 - track.rect.y };
         let range = Range::of(scrollbar::at_path(&self.root, &drag.target));
-        if let Some(scroll) = scrollbar::drag(bar, drag.grab, mouse_y - track_y, range) {
+        if let Some(scroll) = scrollbar::drag(bar, drag.grab, within, range) {
             self.set_scroll(&drag.target, scroll);
         }
     }

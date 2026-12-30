@@ -5,7 +5,7 @@ use super::elements::{element, named, shape, sized, wide};
 use super::markup::scroll_name;
 use super::measures::Measures;
 use super::names::Name;
-use super::style::{GAP, LIST_BAR, TAB_PADDING};
+use super::style::{GAP, TAB_PADDING};
 
 const LINE: i32 = 28;
 const SPACE: i32 = 4;
@@ -96,7 +96,7 @@ impl Measures<'_> {
     fn column(&mut self, tabs: &Tabs, width: i32, height: Option<i32>) -> Element {
         let whole = tabs.heads.len() as i32 * ASIDE_LINE + 2 * ASIDE_PADDING;
         let is_scrolled = height.is_some_and(|height| height < whole);
-        let room = width - 2 * ASIDE_PADDING - if is_scrolled { LIST_BAR } else { 0 };
+        let room = width - 2 * ASIDE_PADDING - if is_scrolled { self.bar_room() } else { 0 };
         let mut lines = Vec::with_capacity(tabs.heads.len());
         for (index, head) in tabs.heads.iter().enumerate() {
             let left = 8 + room_of(head);
@@ -127,7 +127,7 @@ impl Measures<'_> {
             let aside = self.column(tabs, column, height);
             let page = match height {
                 Some(height) => {
-                    let inside = self.all(tabs.body, page - LIST_BAR);
+                    let inside = self.all(tabs.body, page - self.bar_room());
                     self.list(scroll_name(widgets), (page, height), inside)
                 }
                 None => wide(element("div", "stack"), page).holding(self.all(tabs.body, page)),
@@ -138,7 +138,7 @@ impl Measures<'_> {
         match height {
             Some(height) => {
                 let height = height - inside.len() as i32 * (LINE + GAP);
-                let rows = self.all(tabs.body, width - LIST_BAR);
+                let rows = self.all(tabs.body, width - self.bar_room());
                 inside.push(self.list(scroll_name(widgets), (width, height), rows));
             }
             None => inside.extend(self.all(tabs.body, width)),

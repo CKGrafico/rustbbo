@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use plugins::limits::LONGEST_CANVAS;
-use plugins::ui::{CellLook, Kind, PartValue, SlotPicture, TableLook, Widget};
+use plugins::ui::{BarButtons, CellLook, Kind, Style, PartValue, Scrollbar, SlotPicture, TableLook, Widget};
 
 const MOST_WIDGETS: usize = 1_500;
 const MOST_VIEWS: usize = 20;
@@ -14,6 +14,9 @@ const LONGEST_TEXT: usize = 10_000;
 const MOST_LETTERS: usize = 200_000;
 const TALLEST: u32 = 2_000;
 const MOST_SPACE: u32 = 400;
+const MOST_COLORS: usize = 16;
+const LONGEST_RADIUS: u32 = 100;
+const FARTHEST_SHADOW: i32 = 100;
 const MOST_DECIMALS: u32 = 6;
 const MOST_LINES: u32 = 100;
 
@@ -32,13 +35,34 @@ fn finite(number: &mut f64) {
     }
 }
 
+fn tidy_style(style: &mut Style) {
+    for look in style.looks_mut() {
+        look.colors.truncate(MOST_COLORS);
+        look.radii.iter_mut().for_each(|radius| *radius = (*radius).min(LONGEST_RADIUS));
+        look.borders.iter_mut().flatten().for_each(|(_, pixels)| *pixels = (*pixels).min(MOST_SPACE));
+        look.insets.iter_mut().for_each(|pixels| *pixels = (*pixels).min(MOST_SPACE));
+        if let Some((_, right, down)) = &mut look.shadow {
+            [right, down].into_iter().for_each(|by| *by = (*by).clamp(-FARTHEST_SHADOW, FARTHEST_SHADOW));
+        }
+    }
+}
+
+fn tidy_bar(bar: &mut Scrollbar) {
+    bar.styles_mut().for_each(tidy_style);
+    [&mut bar.ends.0, &mut bar.ends.1].into_iter().chain(&mut bar.gap).for_each(|pixels| *pixels = (*pixels).min(MOST_SPACE));
+    bar.thumb_length.iter_mut().chain(&mut bar.least_thumb).for_each(|pixels| *pixels = (*pixels).clamp(1, TALLEST));
+    if let BarButtons::Painted { length, .. } = &mut bar.buttons {
+        *length = (*length).min(MOST_SPACE);
+    }
+}
+
 pub fn tidy(widgets: &mut Vec<Widget>) {
     trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS, cells: MOST_CELLS, clothes: MOST_CLOTHES });
 }
 
 pub fn touch_pictures(widgets: &mut [Widget]) {
     for widget in widgets {
-        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::LargeAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
+        widget.is_whole |= matches!(widget.kind, Kind::Image(_) | Kind::Avatar { .. } | Kind::SizedAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. });
         if let Some(inside) = widget.kind.inside_mut() {
             touch_pictures(inside);
         }
@@ -117,6 +141,12 @@ impl Room {
                 self.text(label)
             }
             Kind::Group { title, .. } | Kind::Header { title, .. } | Kind::Fold { title, .. } => self.text(title),
+            Kind::Box { look, .. } => {
+                tidy_style(&mut look.style);
+                look.padding = look.padding.min(MOST_SPACE);
+                [&mut look.width, &mut look.height].into_iter().flatten().for_each(|side| *side = (*side).clamp(1, TALLEST));
+            }
+            Kind::Scrollbar(bar) | Kind::Barred { bar, .. } => tidy_bar(bar),
             Kind::Item { look, .. } => [&mut look.title, &mut look.detail].into_iter().for_each(|text| self.text(text)),
             Kind::Noted { look, .. } => self.text(&mut look.text),
             Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.text(text)),
@@ -126,7 +156,7 @@ impl Room {
                 self.options -= pieces.len();
                 pieces.iter_mut().for_each(|piece| self.text(&mut piece.text));
             }
-            Kind::Avatar { figure, .. } | Kind::LargeAvatar { figure, .. } | Kind::Face { figure } => self.text(figure),
+            Kind::Avatar { figure, .. } | Kind::SizedAvatar { figure, .. } | Kind::Face { figure } => self.text(figure),
             Kind::Garments { .. } | Kind::GarmentColors { .. } if self.clothes == 0 => *kind = Kind::Separator,
             Kind::Garments { look, height, .. } | Kind::GarmentColors { look, height, .. } => {
                 self.clothes -= 1;
@@ -159,6 +189,7 @@ impl Room {
             Kind::Separator
             | Kind::Frame(_)
             | Kind::Accent(_)
+            | Kind::Across(_)
             | Kind::Fade(_)
             | Kind::Key(_)
             | Kind::Space(_)
@@ -207,6 +238,9 @@ fn trim(widgets: &mut Vec<Widget>, room: &mut Room) {
 
 #[cfg(test)]
 mod tests {
+    use plugins::color::Color;
+    use plugins::ui::BoxLook;
+
     use super::*;
 
     fn widget(kind: Kind) -> Widget {
@@ -234,6 +268,18 @@ mod tests {
         assert!(options.len() <= MOST_OPTIONS_TOGETHER && options.iter().map(String::len).sum::<usize>() <= MOST_LETTERS);
         assert!(matches!(&widgets[0].kind, Kind::Title(title) if title.len() == LONGEST_TEXT));
         assert_eq!(widgets[1].kind, Kind::Space(MOST_SPACE));
+    }
+
+    #[test]
+    fn a_box_without_end_is_made_smaller() {
+        let style = Style::from(Color::BLUE).round(u32::MAX).hovered(|style| style.inset(u32::MAX));
+        let without_end = BoxLook { style, padding: u32::MAX, width: Some(u32::MAX), height: Some(0), is_in_the_middle: false };
+        let mut widgets = vec![widget(Kind::Box { look: Box::new(without_end), inside: Vec::new() })];
+        tidy(&mut widgets);
+        let Kind::Box { look, .. } = &widgets[0].kind else { panic!("it is still a box") };
+        assert_eq!((look.padding, look.width, look.height), (MOST_SPACE, Some(TALLEST), Some(1)));
+        assert!(look.style.looks().iter().all(|state| state.radii == [LONGEST_RADIUS; 4]));
+        assert_eq!(look.style.looks()[1].insets, [MOST_SPACE; 4]);
     }
 
     #[test]

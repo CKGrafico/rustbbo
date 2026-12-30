@@ -5,7 +5,7 @@ use plugins::ui::{Kind, TabHead, Widget};
 use super::elements::{element, named, wide};
 use super::measures::Measures;
 use super::names::Name;
-use super::style::{FRAME_PADDING, GAP, LIST_BAR};
+use super::style::{FRAME_PADDING, GAP};
 use super::tabs::Tabs;
 
 const BLEED: (i32, i32) = (2, 3);
@@ -150,7 +150,7 @@ impl Measures<'_> {
         (room, height): (i32, Option<i32>),
         name: String,
     ) -> Vec<Element> {
-        let width = if height.is_some() { room - LIST_BAR } else { room };
+        let width = if height.is_some() { room - self.bar_room() } else { room };
         let inside = [self.all(body, width), self.all(after, width)].concat();
         match height {
             Some(height) => vec![self.list(name, (room, height), inside)],

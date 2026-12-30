@@ -104,7 +104,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
             return Some(Thing { hint, ..thing(widget.id, widget.is_enabled, Use::Canvas { look: look.clone() }) });
         }
         Kind::Furni { name } | Kind::FurniView { name, .. } => (name, click()),
-        Kind::Avatar { figure, .. } | Kind::LargeAvatar { figure, .. } | Kind::Face { figure } => (figure, click()),
+        Kind::Avatar { figure, .. } | Kind::SizedAvatar { figure, .. } | Kind::Face { figure } => (figure, click()),
         Kind::Image(image) => {
             let label = image.file().to_owned();
             return Some(Thing { what: "picture", label, ..thing(widget.id, widget.is_enabled, click()) });
@@ -112,7 +112,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
         Kind::Item { look, .. } if widget.is_whole => {
             return Some(Thing { what: ROW, label: look.title.clone(), ..thing(widget.id, widget.is_enabled, click()) });
         }
-        Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => {
+        Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } | Kind::Box { .. } if widget.is_whole => {
             let label = Shown::of(widget.kind.inside()).texts().next().unwrap_or_default().to_owned();
             return Some(Thing { what: ROW, label, ..thing(widget.id, widget.is_enabled, click()) });
         }
@@ -132,7 +132,7 @@ fn what(kind: &Kind) -> Option<&'static str> {
         Kind::Link(_) => "link",
         Kind::Badge { .. } => "badge",
         Kind::Furni { .. } | Kind::FurniView { .. } => "furni",
-        Kind::Avatar { .. } | Kind::LargeAvatar { .. } | Kind::Face { .. } => "avatar",
+        Kind::Avatar { .. } | Kind::SizedAvatar { .. } | Kind::Face { .. } => "avatar",
         _ => return None,
     })
 }
@@ -282,7 +282,7 @@ impl Shown {
 
     fn add(&mut self, widgets: &[Widget], Spot { row: around, is_line }: Spot) {
         for widget in widgets {
-            let is_together = matches!(widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } | Kind::Item { .. });
+            let is_together = matches!(widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } | Kind::Item { .. } | Kind::Box { .. });
             let row = if is_together { self.begin(around, is_line && matches!(widget.kind, Kind::Column(_))) } else { around };
             if let Some(thing) = thing_of(widget) {
                 if thing.what == ROW {

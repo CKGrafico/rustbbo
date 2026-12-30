@@ -9,7 +9,7 @@ const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", HORIZONTAL_LIST]
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const SCALE_TO_FIT_ITEMS: &str = "scale_to_fit_items";
 pub const VERTICAL_SPACING: &str = "vertical_spacing";
-const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
+pub const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
 const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
 const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
 
@@ -36,6 +36,10 @@ fn sync_scrollbars(node: &mut Node) {
         let Some(path) = scrollbar::target(node, i) else { continue };
         let range = Range::of(scrollbar::at_path(node, &path));
         scrollbar::sync(&mut node.children[i], range);
+        if scrollbar::is_across(&node.children[i]) {
+            let bar = &mut node.children[i];
+            bar.visible = range.max() > 0 || bar.var(AUTO_HIDE_SCROLL_BAR) == Some("false");
+        }
     }
 }
 
@@ -126,7 +130,10 @@ fn hold_scroll(node: &mut Node) {
     let beyond = node.scroll - Range::of(node).max();
     if beyond > 0 {
         node.scroll -= beyond;
-        node.children.iter_mut().filter(|child| child.visible).for_each(|child| child.rect.y += beyond);
+        let across = scrollbar::is_across(node);
+        for child in node.children.iter_mut().filter(|child| child.visible) {
+            *(if across { &mut child.rect.x } else { &mut child.rect.y }) += beyond;
+        }
     }
 }
 
@@ -161,6 +168,15 @@ pub(crate) fn arrange(node: &mut Node) {
                     node.rect.w = within(node.rect.w.max(furthest(node, |child| child.rect.x + child.rect.w)), node.width_limits);
                 }
             }
+        }
+        HORIZONTAL_LIST if scrollbar::is_across(node) => {
+            let mut x = -node.scroll;
+            for child in node.children.iter_mut().filter(|child| child.visible) {
+                child.rect.x = x;
+                x += child.rect.w + spacing;
+            }
+            node.extent = (x - spacing + node.scroll).max(0);
+            hold_scroll(node);
         }
         HORIZONTAL_LIST | "tab_selector" => {
             let mut x = 0;

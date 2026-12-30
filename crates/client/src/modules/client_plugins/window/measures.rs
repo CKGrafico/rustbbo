@@ -1,12 +1,13 @@
-use plugins::ui::{Kind, TextLook, Widget};
+use plugins::ui::{Kind, Scrollbar, TextLook, Widget};
 
 use super::accent::Accent;
 use super::coat::Coat;
 use super::letters::Ground;
+use super::paints::Paints;
 use super::markup::{PEN, QUIET_EDGES};
-use super::pictures::{FACE, FURNI_VIEW, ICON, LARGE_AVATAR, avatar_size};
+use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size, sized_avatar};
 use super::slot::{SLOT, SLOT_GAP};
-use super::style::{BUTTON_PADDING, GAP, LIST_BAR, ROW_PADDING, WHOLE_PADDING};
+use super::style::{BUTTON_PADDING, GAP, ROW_PADDING, WHOLE_PADDING};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::windows::{text_width, text_within};
@@ -40,6 +41,8 @@ pub struct Measures<'a> {
     pub ground: Ground,
     pub coat: Coat,
     pub accent: Accent,
+    pub bar: Scrollbar,
+    pub paints: Paints,
     pub room_below: i32,
 }
 
@@ -51,7 +54,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::Link(_)
             | Kind::Image(_)
             | Kind::Avatar { .. }
-            | Kind::LargeAvatar { .. }
+            | Kind::SizedAvatar { .. }
             | Kind::Face { .. }
             | Kind::Furni { .. }
             | Kind::FurniView { .. }
@@ -59,7 +62,7 @@ pub fn is_flexible(kind: &Kind) -> bool {
             | Kind::Slot(_)
             | Kind::Canvas(_)
             | Kind::Space(_)
-    )
+    ) && !matches!(kind, Kind::Box { look, .. } if look.width.is_some())
 }
 
 impl Measures<'_> {
@@ -89,16 +92,20 @@ impl Measures<'_> {
             Kind::DressedButton { label, look, .. } => self.dressed_width(label, look),
             kind if self.is_bare_switch(kind) => SWITCH_WIDTH,
             Kind::Segments { label, options, .. } if label.is_empty() => self.segments_width(options),
-            Kind::Noted { inside, .. } => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
+            Kind::Noted { inside, .. } | Kind::Barred { inside, .. } => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
             Kind::Link(label) => self.width_of(label, "12", false) + 6,
             Kind::Text { text, look } | Kind::ItalicText { text, look } => self.word_room(text, look).min(LEAST_SHARE),
             Kind::Rich(pieces) => self.rich_width(pieces).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
             Kind::Space(pixels) => *pixels as i32,
-            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Fade(_) | Kind::Key(_) => 0,
+            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Scrollbar(_) | Kind::Fade(_) | Kind::Key(_) => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
-            Kind::LargeAvatar { .. } => LARGE_AVATAR.0,
+            Kind::SizedAvatar { size, .. } => sized_avatar(*size).0,
+            Kind::Box { look, inside } => look.width.map_or_else(
+                || inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default() + 2 * look.padding as i32,
+                |width| width as i32,
+            ),
             Kind::Face { .. } => FACE.0,
             Kind::Furni { .. } | Kind::Badge { .. } => ICON,
             Kind::FurniView { .. } => FURNI_VIEW.0,
@@ -155,7 +162,7 @@ impl Measures<'_> {
                 self.width_of(text, "9", false).min(most) + LETTER + QUIET_EDGES + PEN.0
             }
             Kind::Column(inside) if !widget.is_whole => self.snug_of(inside),
-            Kind::List { rows, .. } | Kind::ListFromBottom { rows, .. } => self.snug_of(rows) + LIST_BAR,
+            Kind::List { rows, .. } | Kind::ListFromBottom { rows, .. } => self.snug_of(rows) + self.bar_room(),
             Kind::Grid { columns, cells } if !cells.is_empty() => {
                 let is_of_slots = cells.iter().all(|cell| matches!(cell.kind, Kind::Slot(_)));
                 let columns = (*columns as i32).min(cells.len() as i32);

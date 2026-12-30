@@ -31,6 +31,7 @@ mod scale;
 mod travel;
 mod tree;
 mod typing;
+mod veil;
 
 pub use rows::DRAGS_ROWS;
 pub use travel::Places;
@@ -117,8 +118,8 @@ fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32)
     if node.children.iter_mut().any(|c| scroll_at(c, (r.x, r.y), point, delta)) {
         return true;
     }
-    if viewport(node) && node.extent > node.rect.h {
-        node.scroll = (node.scroll + delta).clamp(0, node.extent - node.rect.h);
+    if viewport(node) && Range::of(node).max() > 0 {
+        node.scroll = Range::of(node).by(delta);
         return true;
     }
     false
@@ -403,12 +404,12 @@ impl Window {
         }
         if let Some(drag) = self.lift.clone() {
             if frame.down {
-                self.drag_lift(&drag, mouse.1);
+                self.drag_lift(&drag, mouse);
             } else {
                 self.lift = None;
             }
         }
-        self.drag_rows(frame, mouse.1);
+        self.drag_rows(frame, mouse);
         self.track_hover(frame);
         if let Some((x, y)) = frame.pressed
             && frame.receives(self.id, x, y)
@@ -429,7 +430,7 @@ impl Window {
             self.press_scrollbar(x, y);
             self.rows = None;
             if let Some(rows) = rows {
-                self.press_rows(&rows, y);
+                self.press_rows(&rows, (x, y));
             }
         }
         self.track_press(mouse, frame.down);

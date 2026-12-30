@@ -96,7 +96,7 @@ pub mod prelude {
     pub use crate::room::*;
     pub use crate::rooms::*;
     pub use crate::settings::Settings;
-    pub use crate::ui::{CanvasTouch, Cell, Choice, Gesture, Icon, Image, Point, Sight, Sketch, SlotTouch, Tone, Ui};
+    pub use crate::ui::{CanvasTouch, Cell, Choice, Gesture, Icon, Image, Point, Scrollbar, Side, Sight, Sketch, SlotTouch, Style, Tone, Ui};
     pub use crate::windows::{Page, ScreenPart};
     pub use crate::{Choice, actions, events, image, log, part, plugin, saved, view};
     #[doc(hidden)]

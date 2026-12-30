@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use plugins::color::Color;
 use plugins::keys::Shortcut;
-use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
+use plugins::ui::{Change, Kind, Part, PartValue, Scrollbar, Touch, Widget};
 use render::Quad;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
@@ -40,6 +40,7 @@ use super::strip::{Joint, Lean, Tips, title_of};
 use super::elements::style;
 use super::tidy::take_submits;
 use super::tabs::ASIDE_LIST;
+use super::paints::{self, Paints};
 use super::{page, palette};
 use crate::host::{Ctx, Event, Focus, Frame, State};
 use crate::modules::client_plugins::NAME;
@@ -251,6 +252,9 @@ impl Board {
         let (pictures, pages) = (&mut self.pictures, &mut self.pages);
         visit(&self.widgets, &mut |widget| {
             pictures.show(widget);
+            for image in paints::images(&widget.kind) {
+                pictures.put(paints::name_of(image), Subject::Image(image.to_owned().into()), true);
+            }
             if let Kind::View { file, parts } = &widget.kind {
                 let html = plugin.package().view(file);
                 match html.map(|html| page::compose(ctx.state, html, parts, plugin)) {
@@ -313,12 +317,16 @@ impl Board {
             ground,
             coat: self.coat(),
             accent: self.accent(),
+            bar: self.bar(),
+            paints: Paints::default(),
             room_below,
         };
         let mut elements = write(&mut measures, &self.widgets);
         elements.extend(self.accent().css(ground).map(|css| style(&css)));
+        let paints = std::mem::take(&mut measures.paints);
         match ctx.state.views.compose(elements, &boot.content.ui, &mut ctx.state.text) {
             Ok(mut root) => {
+                paints.dress(&mut root);
                 self.dress(&mut root);
                 self.write_fields(ctx, &mut root);
                 Some(root)
@@ -354,6 +362,16 @@ impl Board {
             }
         });
         Accent::of(chosen)
+    }
+
+    fn bar(&self) -> Scrollbar {
+        let mut chosen = Scrollbar::new();
+        visit(&self.widgets, &mut |widget| {
+            if let Kind::Scrollbar(bar) = &widget.kind {
+                chosen = (**bar).clone();
+            }
+        });
+        chosen
     }
 
     pub fn be_a_bar(&mut self) {
@@ -487,7 +505,9 @@ impl Board {
         let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
         let mut from_bottom = Vec::new();
         visit(&widgets.widgets, &mut |widget| match widget.kind {
-            Kind::List { .. } | Kind::Table(_) | Kind::Garments { .. } | Kind::GarmentColors { .. } => names.push(Name::Rows(widget.id).to_string()),
+            Kind::List { .. } | Kind::Across(_) | Kind::Table(_) | Kind::Garments { .. } | Kind::GarmentColors { .. } => {
+                names.push(Name::Rows(widget.id).to_string());
+            }
             Kind::ListFromBottom { .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
             _ => {}
         });

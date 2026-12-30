@@ -19,6 +19,7 @@ pub mod menu;
 pub mod modal;
 mod painter;
 pub mod panel;
+mod pictures;
 pub mod path;
 pub mod placeholders;
 pub mod question;

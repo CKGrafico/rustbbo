@@ -955,6 +955,15 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: it has no plugins.
 - **Code**: `imaging::clothes`, `client_plugins::window::{clothes, header}`.
 
+### A plugin draws boxes and scroll bars of its own
+
+- **Here**: `ui.boxed` is a box painted as the plugin says, and `Scrollbar` changes the bar of what is scrolled in its windows: its
+  thickness, its place, when it is seen, and how its track, its thumb and its buttons are painted, or the one of the client as it is. A
+  `Style` has colours, a picture, borders, corners, margins, a shadow and its states. `ui.across` scrolls to the sides. The bars of the
+  client are as in the reference.
+- **Reference**: it has no plugins.
+- **Code**: `client_plugins::window::{boxed, bars, paints}`, `ui::paintwork`, `ui::scrollbar`.
+
 ### A plugin delivers a message as if it came from the hotel
 
 - **Here**: `Incoming::….inject(…)` gives a message to the client without telling the hotel nor the other plugins. When it opens a

@@ -1,6 +1,7 @@
 //! The interface of a plugin. A view is a method that draws it from top to bottom, and runs again when something changes.
 
 mod arrange;
+mod boxed;
 mod button;
 mod canvas;
 mod choice;
@@ -13,8 +14,10 @@ mod note;
 mod number;
 mod response;
 mod rich;
+mod scrollbar;
 mod slot;
 mod sortable;
+mod styling;
 mod table;
 mod view;
 mod widget;
@@ -42,12 +45,16 @@ pub use self::note::{NoteLook, Tone};
 pub use self::number::Number;
 pub use self::response::{Response, Tab, about};
 pub use self::rich::{Piece, Rich, Said};
+pub use self::scrollbar::{BarButtons, BarSeen, BarStyle, Scrollbar};
 pub use self::slot::{Slot, SlotTouch};
+pub use self::styling::{PictureFit, Side, Style, StyleLook};
 pub use self::table::{Cell, CellLook, ColumnLook, Sorted, Table, TableLook, Tabled};
 #[doc(hidden)]
 pub use self::view::Parts;
 pub use self::view::{ButtonPart, CanvasPart, FieldPart, ImagePart, MenuPart, SectionPart, TextPart, TogglePart, ViewFile};
-pub use self::widget::{Change, Image, Kind, Part, PartValue, SlotLook, SlotPicture, TabHead, TextLook, Touch, Widget, number_text};
+pub use self::widget::{
+    AvatarSize, BoxLook, Change, Image, Kind, Part, PartValue, SlotLook, SlotPicture, TabHead, TextLook, Touch, Widget, number_text,
+};
 pub use crate::room::Direction;
 
 const SCOPED: u32 = 1 << 31;

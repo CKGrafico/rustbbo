@@ -9,7 +9,7 @@ use ui::style::Effect;
 use ui::window::{Look, Print, Tree};
 
 use super::words::{MarkedText, Reader, Surface, marked_texts, reading_of};
-use super::{draw_html, read_words};
+use super::{draw_html, pictures, read_words};
 use super::magnify::scale_quads;
 use super::lines::{autosize, draw_text, fitted, push, push_with_alpha};
 use super::repaint::{Colors, is_framed, lengthened};
@@ -374,6 +374,12 @@ impl<'a> WindowPainter<'a> {
                             }
                         }
                         self.holes.shown(drawn..self.out.quads.len(), crate::windows::placeholders::key(asset));
+                    }
+                    Command::Picture { name, dest, fit, effect } => {
+                        let tex = self.bitmaps.iter().find(|(n, _)| *n == name).and_then(|(_, quads)| quads.first()).map(|quad| quad.tex);
+                        if let Some(tex) = tex {
+                            pictures::fitted(tex, dest, fit, |quad| push(self.out, quad, 0xFF_FFFF, &effect));
+                        }
                     }
                     Command::Skeleton { rect, line } => self.holes.lines(self.out, self.text.white, rect, line),
                     Command::Fill { rect, color, effect } => {

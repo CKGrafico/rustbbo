@@ -2,17 +2,16 @@ use std::fmt::Write;
 
 use markup::html::Element;
 use plugins::ui::{Kind, TextLook, Widget};
-use ui::window::DRAGS_ROWS;
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
 use super::letters::{Ground, darken};
 use super::measures::{ARROWS_WIDTH, LEAST_LABEL, MENU_WIDTH, Measures, PageShape, SLIDER_WIDTH, SWITCH_WIDTH, is_flexible};
 use super::names::Name;
-use super::pictures::{FACE, FURNI_VIEW, ICON, LARGE_AVATAR, avatar_size};
+use super::pictures::{FACE, FURNI_VIEW, ICON, avatar_size, sized_avatar};
 use super::shares::{Asked, columns as columns_of, shares};
 use super::slot::{SLOT, SLOT_GAP};
 use super::style::{
-    BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, LIST_BAR, ROW_PADDING, STYLE, WHOLE_PADDING,
+    BOX_PADDING, BUTTON_PADDING, CARD_LINE_HEIGHT, CARD_PADDING, CARD_STYLE, FRAME_PADDING, GAP, LINE_HEIGHT, ROW_PADDING, STYLE, WHOLE_PADDING,
 };
 use super::header::{TOP_GAP, first_tabs, only_tabs, open_tab, split};
 use crate::widgets::slider;
@@ -249,9 +248,7 @@ impl Measures<'_> {
     }
 
     pub fn list(&mut self, name: String, (width, height): (i32, i32), inside: Vec<Element>) -> Element {
-        let rows = element("div", "stack").with("id", ROWS).with("style", format!("width: {}px; flex-shrink: 0", width - LIST_BAR));
-        let list = element("ui-scrollable-itemlist-vertical", "skin-100").with("id", name).with(DRAGS_ROWS, "true");
-        sized(list, (width, height.max(LEAST_LIST))).holding([rows.holding(inside)])
+        self.scrolled(name, (width, height.max(LEAST_LIST)), inside)
     }
 
     fn picture(&self, widget: &Widget, size: (i32, i32), width: i32) -> Element {
@@ -347,7 +344,12 @@ impl Measures<'_> {
                 self.picture(widget, (size.0.min(width), size.1), width)
             }
             Kind::Avatar { is_head, .. } => self.picture(widget, avatar_size(*is_head), width),
-            Kind::LargeAvatar { .. } => self.picture(widget, LARGE_AVATAR, width),
+            Kind::SizedAvatar { size, .. } => self.picture(widget, sized_avatar(*size), width),
+            Kind::Barred { bar, inside } => {
+                self.with_bar(bar, |measures| element("div", "tight").holding(measures.all(inside, width)))
+            }
+            Kind::Across(inside) => self.across(Name::Rows(id).to_string(), inside, width),
+            Kind::Box { look, inside } => self.boxed(widget, look, inside, width),
             Kind::Face { .. } => self.picture(widget, FACE, width),
             Kind::FurniView { .. } => self.picture(widget, FURNI_VIEW, width),
             Kind::Slot(look) => self.slot(id, look),
@@ -361,7 +363,7 @@ impl Measures<'_> {
             Kind::Row(inside) | Kind::Column(inside) => self.held(inside, &widget.kind, width),
             Kind::Grid { columns, cells } => self.grid(*columns, cells, width),
             Kind::List { height, rows } | Kind::ListFromBottom { height, rows } => {
-                let inside = self.all(rows, width - LIST_BAR);
+                let inside = self.all(rows, width - self.bar_room());
                 self.list(Name::Rows(id).to_string(), (width, *height as i32), inside)
             }
             Kind::Header { title, inside, .. } => {
@@ -373,7 +375,7 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
-            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
+            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Scrollbar(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
             Kind::Rich(pieces) => self.rich(widget, pieces, width),
             Kind::Code(text) => self.code(id, text, width),
             Kind::Garments { height, .. } | Kind::GarmentColors { height, .. } => self.clothes(id, (width, *height as i32)),
@@ -432,7 +434,7 @@ impl Measures<'_> {
         let room = width - BOX_PADDING;
         let inside = match height {
             Some(height) => {
-                let inside = self.all(widgets, room - LIST_BAR);
+                let inside = self.all(widgets, room - self.bar_room());
                 vec![self.list(scroll_name(widgets), (room, height), inside)]
             }
             None => self.all(widgets, room),
@@ -469,7 +471,7 @@ impl Measures<'_> {
         let inside = match (only_tabs(widgets), height) {
             (Some(tabs), _) => self.tabbed(widgets, &tabs, room, height),
             (_, Some(height)) => {
-                let inside = self.all(widgets, room - LIST_BAR);
+                let inside = self.all(widgets, room - self.bar_room());
                 vec![self.list(scroll_name(widgets), (room, height), inside)]
             }
             (_, None) => self.all(widgets, room),

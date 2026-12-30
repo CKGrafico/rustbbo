@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use super::{Direction, Image, Kind, TabHead, Widget};
+use super::{AvatarSize, Direction, Image, Kind, TabHead, Widget};
 use crate::color::Color;
 
 /// Which widget a `Response` is about.
@@ -21,6 +21,8 @@ pub mod about {
     pub struct Rich;
     pub struct Clothes;
     pub struct Header;
+    pub struct Boxed;
+    pub struct Across;
 
     /// What can be in the middle of its line.
     pub trait Centred {}
@@ -29,6 +31,13 @@ pub mod about {
     impl Centred for Avatar {}
     impl Centred for Picture {}
     impl Centred for Rich {}
+
+    /// What is scrolled when it does not fit.
+    pub trait Scrolled {}
+
+    impl Scrolled for List {}
+    impl Scrolled for Clothes {}
+    impl Scrolled for Across {}
 
     /// What can have a line under it.
     pub trait Noted {}
@@ -99,9 +108,9 @@ impl<'u, About> Response<'u, About> {
     pub fn clicked(self) -> bool {
         let is_picture = matches!(
             self.widget.kind,
-            Kind::Image(_) | Kind::Avatar { .. } | Kind::LargeAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
+            Kind::Image(_) | Kind::Avatar { .. } | Kind::SizedAvatar { .. } | Kind::Face { .. } | Kind::Furni { .. } | Kind::FurniView { .. } | Kind::Badge { .. }
         );
-        self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Item { .. });
+        self.widget.is_whole |= is_picture || matches!(self.widget.kind, Kind::Row(_) | Kind::Column(_) | Kind::Item { .. } | Kind::Box { .. });
         self.is_touched
     }
 
@@ -278,7 +287,7 @@ impl Response<'_, about::List> {
 impl Response<'_, about::Avatar> {
     /// Where it looks.
     pub fn facing(self, to: Direction) -> Self {
-        if let Kind::Avatar { facing, .. } | Kind::LargeAvatar { facing, .. } = &mut self.widget.kind {
+        if let Kind::Avatar { facing, .. } | Kind::SizedAvatar { facing, .. } = &mut self.widget.kind {
             *facing = to;
         }
         self
@@ -292,12 +301,21 @@ impl Response<'_, about::Avatar> {
         self
     }
 
-    /// Twice as large and with its shadow, as in the editor of looks.
-    pub fn large(self) -> Self {
+    fn sized(self, size: AvatarSize) -> Self {
         if let Kind::Avatar { figure, facing, .. } = &mut self.widget.kind {
-            self.widget.kind = Kind::LargeAvatar { figure: std::mem::take(figure), facing: *facing };
+            self.widget.kind = Kind::SizedAvatar { figure: std::mem::take(figure), facing: *facing, size };
         }
         self
+    }
+
+    /// Twice as large and with its shadow, as in the editor of looks.
+    pub fn large(self) -> Self {
+        self.sized(AvatarSize::Large)
+    }
+
+    /// Half as large, as in a wardrobe or a list of many.
+    pub fn small(self) -> Self {
+        self.sized(AvatarSize::Small)
     }
 
     /// Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log.
