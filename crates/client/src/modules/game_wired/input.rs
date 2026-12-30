@@ -1,4 +1,4 @@
-use super::form::{Control, ControlId, HeaderButton, OptionSearch, Pick, delay_mode_options};
+use super::form::{Control, ControlId, Dropdown, HeaderButton, OptionSearch, Pick, delay_mode_options};
 use super::frame_menu::item_at;
 use super::hit::Hit;
 use super::layout::slider_reference;
@@ -7,9 +7,14 @@ use super::style::WiredStyle;
 use super::{FIELD, ModeMenu, NAME, Surface, Wired, texts, toast};
 use crate::host::{Ctx, Focus};
 use crate::windows::{copying, question::{self, Answer}};
+use ui::layout::Node;
 
 const MODE_MENU_WIDTH: i32 = 90;
 const API_DOCS_LINK: &str = "wired.api.docs.link";
+
+fn offering(menu: &Node, dropdown: &Dropdown, texts: &impl Fn(&str) -> Option<String>) -> Node {
+    Node { items: dropdown.items().iter().map(|item| item.localized(texts)).collect(), ..menu.clone() }
+}
 
 impl Wired {
     pub(super) fn with_control(&mut self, id: ControlId, f: impl FnOnce(&mut Control)) {
@@ -550,12 +555,14 @@ impl Wired {
         let Some(dropdown) = editor.form.dropdown(id).filter(|d| !d.disabled) else { return };
         let Some(node) = window.root.find(&Hit::Dropdown(id).name()) else { return };
         let Some(at) = window.rect_of(&Hit::Dropdown(id).name()) else { return };
+        let texts = |key: &str| boot.gamedata.texts.get(key);
+        let menu = offering(node, dropdown, &texts);
         if dropdown.search == OptionSearch::ByName {
-            let search = Search::new(node.clone(), at, dropdown.index(), search_menu::hint(ctx));
+            let search = Search::new(menu, at, dropdown.index(), search_menu::hint(ctx));
             return self.open_search(ctx, id, search);
         }
         let ui = &boot.content.ui;
-        let list = crate::windows::drop_list(ui, &mut ctx.state.text, node, at, dropdown.index(), ctx.state.ui.desktop);
+        let list = crate::windows::drop_list(ui, &mut ctx.state.text, &menu, at, dropdown.index(), ctx.state.ui.desktop);
         self.mode_menu = Some(ModeMenu { control: id, window: list, search: None });
     }
 
@@ -577,5 +584,23 @@ impl Wired {
         let at = ui::skin::Rect::new(button.x + button.w - MODE_MENU_WIDTH, button.y + button.h, MODE_MENU_WIDTH, menu.rect.h);
         let list = crate::windows::drop_list(ui, &mut ctx.state.text, &menu, at, Some(selected), ctx.state.ui.desktop);
         self.mode_menu = Some(ModeMenu { control: id, window: list, search: None });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::form::{Caption, DropdownOption, DropdownWidth};
+    use super::*;
+
+    #[test]
+    fn the_menu_opens_with_the_advanced_options_before_its_window_is_drawn_again() {
+        let raw = |text: &str| Caption::Raw(text.into());
+        let mut dropdown = Dropdown::new(DropdownWidth::Flexible);
+        dropdown.show_more = Some(raw("more"));
+        dropdown.reinit(vec![DropdownOption::new(0, raw("add")), DropdownOption::advanced(9, raw("xor"))], 0);
+        let drawn = Node { items: vec!["add".into(), "more".into()], ..Node::default() };
+        assert_eq!(offering(&drawn, &dropdown, &|_| None).items, ["add", "more"]);
+        assert_eq!(dropdown.pick(1), Pick::ShowMore);
+        assert_eq!(offering(&drawn, &dropdown, &|_| None).items, ["add", "xor"]);
     }
 }
