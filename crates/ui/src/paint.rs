@@ -104,6 +104,8 @@ fn role(node: &Node) -> Option<Role> {
         Some(Role::Icon)
     } else if node.has_tag("#bg") {
         Some(Role::Background)
+    } else if node.has_tag("#edge") {
+        Some(Role::Edge)
     } else {
         None
     }
@@ -148,6 +150,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             effect = effect.then(Effect::of(own, Role::Owner, node.state));
             style = Some((own, node.state));
         }
+        let around = style.filter(|(own, _)| own.is_only_of_its_surface()).map(|_| effect);
         if let (Some((s, state)), Some(r)) = (style, role(node)) {
             effect = effect.then(Effect::of(s, r, state));
         }
@@ -287,7 +290,8 @@ impl<'a, S: Skins> Painter<'a, S> {
                     | "bitmap_fill"
                     | "display_object_wrapper"
             );
-        let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
+        let inside = around.map_or(local, |around| Effect { dx: 0, dy: 0, ..around.fade(node.blend) });
+        let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..around.unwrap_or(unblended) } } else { inside };
         let passed = Inherited { clip, around: outer, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
@@ -356,6 +360,30 @@ mod tests {
         Painter::new(&theme, &NoSkins).paint(&list, (0, 0), &mut out);
         let drawn: Vec<i32> = out.iter().filter_map(|c| if let Command::Fill { rect, .. } = c { Some(rect.y) } else { None }).collect();
         assert_eq!(drawn, [0, 17]);
+    }
+
+    #[test]
+    fn a_lit_surface_leaves_what_is_on_it_as_it_was() {
+        let fill = |tags: Vec<Box<str>>, children| Node {
+            kind: "container".into(),
+            rect: Rect::new(0, 0, 10, 10),
+            params: PARENT_CONTEXT,
+            background: true,
+            color: Some(1),
+            tags: tags.into_iter().map(Into::into).collect(),
+            children,
+            ..Node::default()
+        };
+        let muls = |style: DynamicStyle| {
+            let ground = fill(vec!["#bg".into()], vec![fill(Vec::new(), Vec::new())]);
+            let card = Node { dynamic: Some(style), state: State::Hovering, background: false, ..fill(Vec::new(), vec![ground]) };
+            let theme = Theme::default();
+            let mut out = Vec::new();
+            Painter::new(&theme, &NoSkins).paint(&card, (0, 0), &mut out);
+            out.iter().filter_map(|c| if let Command::Fill { effect, .. } = c { Some(*effect != Effect::default()) } else { None }).collect::<Vec<_>>()
+        };
+        assert_eq!(muls(DynamicStyle::Surface), [true, false]);
+        assert_eq!(muls(DynamicStyle::BrightnessAndShadowUnder), [true, true], "the ones of the reference pass to what is inside");
     }
 
     #[test]

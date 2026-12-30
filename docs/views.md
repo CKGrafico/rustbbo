@@ -163,7 +163,7 @@ Whole pixels only (`12px`, `0`), percentages for sizes, `auto`. Fractional pixel
 |---|---|
 | placement | `position: absolute \| relative`, `left`, `top`, `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height` |
 | flex layout | `display: flex \| none`, `visibility`, `flex-direction`, `gap`, `row-gap`, `column-gap`, `padding` (and sides), `margin`, `justify-content`, `align-items`, `align-self`, `flex-grow`, `flex-shrink` |
-| look | `--skin-style: N` (the element's skin style, see section 7), `background-color: #rrggbbaa` (fill colour), `--color: #rrggbbaa` (tint without fill), `--background: true` (fill with the skin colour), `opacity`, `overflow: hidden \| visible`, `--dynamic-style: lifted_hover \| brightness_and_shadow_under \| button \| reward_track_item` |
+| look | `--skin-style: N` (the element's skin style, see section 7), `background-color: #rrggbbaa` (fill colour), `--color: #rrggbbaa` (tint without fill), `--background: true` (fill with the skin colour), `opacity`, `overflow: hidden \| visible`, `--dynamic-style: lifted_hover \| brightness_and_shadow_under \| button \| reward_track_item \| surface \| surface_dark` (the last two are ours: under the pointer they tint only what has the tag `#bg` and its `#edge`, and leave what is on it as it was) |
 | text | `--text-style: <name>` (a text style of the reference), `color: #rrggbb`, `font-family`, `font-size`, `font`, `white-space: normal \| nowrap`, `font-weight: bold \| normal`, `font-style: italic`, `text-decoration: underline`, `text-align` |
 | variables | `--name: value` in `:root`, used with `var(--name)` |
 
@@ -182,7 +182,7 @@ Whole pixels only (`12px`, `0`), percentages for sizes, `auto`. Fractional pixel
 | `weight-bold`, `weight-normal`, `italic`, `underline` | font weight, style and decoration |
 | `overflow-visible` | `overflow: visible` |
 | `fill` | `--background: true` |
-| `dynamic-lifted-hover`, `dynamic-brightness-and-shadow-under`, `dynamic-button`, `dynamic-reward-track-item` | `--dynamic-style` |
+| `dynamic-lifted-hover`, `dynamic-brightness-and-shadow-under`, `dynamic-button`, `dynamic-reward-track-item`, `dynamic-surface`, `dynamic-surface-dark` | `--dynamic-style` |
 
 Combine them in the markup (`class="skin-100 u-regular wrap"`); never redeclare them in a view.
 

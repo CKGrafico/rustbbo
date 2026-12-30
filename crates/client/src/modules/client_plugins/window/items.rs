@@ -26,11 +26,15 @@ pub enum Tint {
 pub fn rimmed(edge: &str, ground: &str, width: i32, inside: Element) -> Element {
     let ground =
         element("ui-border", "rim-ground skin-15").with("tags", "#bg").with("style", format!("--color: {ground}")).holding([inside]);
-    let edge = element("ui-border", "rim skin-15").with("style", format!("width: {width}px; --color: {edge}"));
+    let edge = element("ui-border", "rim skin-15").with("tags", "#edge").with("style", format!("width: {width}px; --color: {edge}"));
     edge.with("params", "").holding([ground.with("params", "")])
 }
 
 impl Measures<'_> {
+    pub fn lit(&self) -> &'static str {
+        if self.ground == Ground::Window { "dynamic-surface" } else { "dynamic-surface-dark" }
+    }
+
     fn tint(&self, tint: Tint) -> (Cow<'static, str>, Cow<'static, str>) {
         match (self.ground, tint) {
             (Ground::Window, Tint::Plain) => ("#c4c4bd00".into(), "#ffffff00".into()),
@@ -82,7 +86,7 @@ impl Measures<'_> {
         if !widget.is_whole {
             return card;
         }
-        let region = element("ui-region", "whole-area dynamic-brightness-and-shadow-under");
+        let region = element("ui-region", &format!("whole-area {}", self.lit()));
         wide(named(region, Name::Widget(widget.id)), width).holding([card])
     }
 

@@ -82,9 +82,10 @@ impl Measures<'_> {
 
     pub(super) fn fold(&mut self, id: u32, (title, is_open): (&str, bool), inside: &[Widget], width: i32) -> Element {
         let words = element("p", "name share skin-3 weight-bold wrap").with("params", "").saying(title);
-        let head = element("ui-region", "line fold-head dynamic-brightness-and-shadow-under");
-        let head =
-            wide(named(head, Name::Widget(id)), width).holding([words, triangle(if is_open { Points::Down } else { Points::Right })]);
+        let points = if is_open { Points::Down } else { Points::Right };
+        let ground = wide(element("ui-border", "line fold-head fold skin-15"), width).with("tags", "#bg").with("params", "");
+        let head = wide(named(element("ui-region", self.lit()), Name::Widget(id)), width);
+        let head = head.holding([ground.holding([words, triangle(points)])]);
         let inside = is_open.then(|| element("div", "stack fold-inside").holding(self.all(inside, width - BOX_PADDING)));
         wide(element("ui-border", "fold skin-15"), width).holding([Some(head), inside].into_iter().flatten())
     }

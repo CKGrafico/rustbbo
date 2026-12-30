@@ -45,9 +45,11 @@ impl Measures<'_> {
         let said = room - CELL_PADDING - if sorted.is_some() { TRIANGLE } else { 0 };
         let words = element("span", "words cell-words skin-3 weight-bold").with("params", "").with("overflow_replace", "...");
         let words = words.with("auto_size", side(column.is_right)).with("style", format!("width: {said}px")).saying(&*column.title);
-        let region = named(element("ui-region", "table-cell dynamic-brightness-and-shadow-under"), Name::Option(id, index));
+        let region = named(element("ui-region", self.lit()), Name::Option(id, index));
         let mark = sorted.map(|is_descending| triangle(if is_descending { Points::Down } else { Points::Up }));
-        wide(region, room).holding([Some(words), mark].into_iter().flatten())
+        let inside =
+            wide(element("div", "table-cell table-head"), room).with("tags", "#bg").holding([Some(words), mark].into_iter().flatten());
+        wide(region, room).holding([inside])
     }
 
     fn cell(&self, cell: &CellLook, column: &ColumnLook, room: i32) -> Element {
@@ -75,7 +77,7 @@ impl Measures<'_> {
                 let class = if (index - first).is_multiple_of(2) { "table-line" } else { "table-line table-other" };
                 let line = wide(element("div", class), room).with("tags", "#bg").holding(cells);
                 if look.is_clickable {
-                    let region = element("ui-region", "dynamic-brightness-and-shadow-under");
+                    let region = element("ui-region", self.lit());
                     wide(named(region, Name::Option(id, index)), room).holding([line])
                 } else {
                     line

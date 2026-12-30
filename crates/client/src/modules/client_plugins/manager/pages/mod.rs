@@ -146,7 +146,7 @@ impl<'a> Sight<'a> {
     fn offer_control(&self, offer: &Offer) -> Option<Element> {
         let id = &offer.about.id;
         let is_new = self.shelf.find(id).is_none() && !self.is_busy_with(id) && offer.fit == Fit::Fits;
-        if is_new { Some(parts::button(&Click::Install(id.clone()), self.texts.install, Push::Other)) } else { self.install_control(offer) }
+        if is_new { Some(parts::button(&Click::Install(id.clone()), self.texts.install, Push::Soft)) } else { self.install_control(offer) }
     }
 
     fn update_button(&self, installed: &Installed) -> Option<Element> {

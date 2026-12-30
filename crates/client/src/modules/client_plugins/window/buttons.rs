@@ -3,6 +3,7 @@ use plugins::ui::{ButtonLook, Weight, Widget};
 
 use super::accent::Accent;
 use super::elements::{element, named, wide};
+use super::letters::Ground;
 use super::measures::Measures;
 use super::names::Name;
 use super::pictures::BUSY;
@@ -26,7 +27,7 @@ fn class_of(weight: Weight) -> &'static str {
 
 fn dye_of(weight: Weight, accent: Accent) -> String {
     let dye = match weight {
-        Weight::Usual => None,
+        Weight::Usual => return String::new(),
         Weight::Main => accent.own_face(),
         Weight::Danger => Some(DANGER),
     };
@@ -44,6 +45,15 @@ fn ink_of(weight: Weight, accent: Accent, is_enabled: bool) -> &'static str {
 }
 
 impl Measures<'_> {
+    pub fn card_dye(&self) -> String {
+        let is_on_white = self.is_in_card && self.ground == Ground::Window;
+        if is_on_white { format!("; --color: #{:06x}00", self.accent.palest()) } else { String::new() }
+    }
+
+    fn dye(&self, weight: Weight) -> String {
+        if weight == Weight::Usual { self.card_dye() } else { dye_of(weight, self.accent) }
+    }
+
     fn mark_of(&self, look: &ButtonLook) -> Option<(i32, i32)> {
         if look.is_busy {
             return Some((BUSY, BUSY));
@@ -66,7 +76,7 @@ impl Measures<'_> {
         let label = if label.is_empty() { String::new() } else { self.shortened(label, "13", width - BUTTON_PADDING - taken) };
         let room = self.dressed_width(&label, look).min(width);
         let push = named(element("button", class_of(look.weight)), Name::Widget(widget.id))
-            .with("style", format!("width: {room}px{}", dye_of(look.weight, self.accent)));
+            .with("style", format!("width: {room}px{}", self.dye(look.weight)));
         let ink = ink_of(look.weight, self.accent, widget.is_enabled);
         let is_dark_on_light = look.weight == Weight::Main && self.accent.ink() == DARK;
         if mark.is_none() && !is_dark_on_light {

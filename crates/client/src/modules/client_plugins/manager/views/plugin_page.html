@@ -12,8 +12,8 @@
 </template>
 
 <template id="plugin-card">
-  <ui-region id="${id}" class="${shape} dynamic-brightness-and-shadow-under" params="input_event_processor use_parent_graphic_context">
-    <ui-border class="rim skin-15" params="use_parent_graphic_context">
+  <ui-region id="${id}" class="${shape} dynamic-surface" params="input_event_processor use_parent_graphic_context">
+    <ui-border class="rim skin-15" tags="#edge" params="use_parent_graphic_context">
       <ui-border class="ground ${shape}_ground skin-15" tags="#bg" params="use_parent_graphic_context">
         <slot/>
       </ui-border>
@@ -30,7 +30,7 @@
 </template>
 
 <template id="plugin-more">
-  <button id="${id}" class="more skin-3 button-shiny-regular" title="${tip}" params="input_event_processor use_parent_graphic_context">...</button>
+  <button id="${id}" class="more soft skin-3 button-shiny-regular" title="${tip}" params="input_event_processor use_parent_graphic_context">...</button>
 </template>
 
 <template id="plugin-switch">
@@ -228,6 +228,10 @@
 .offer .push {
   width: 100px;
   height: 26px;
+}
+
+.soft {
+  --color: #dcebf100;
 }
 
 .more {

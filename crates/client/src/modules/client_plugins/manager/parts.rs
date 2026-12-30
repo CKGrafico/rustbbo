@@ -33,6 +33,7 @@ impl Mood {
 pub enum Push {
     Main,
     Other,
+    Soft,
 }
 
 fn part(tag: &str, attributes: &[(&str, &str)], inside: Vec<Element>) -> Element {
@@ -324,7 +325,11 @@ pub fn text(text: &str) -> Element {
 }
 
 pub fn button(click: &Click, label: &str, push: Push) -> Element {
-    let look = if push == Push::Main { "skin-6" } else { "skin-3" };
+    let look = match push {
+        Push::Main => "skin-6",
+        Push::Other => "skin-3",
+        Push::Soft => "skin-3 soft",
+    };
     part("plugin-button", &[("id", &click.name()), ("label", label), ("look", look)], Vec::new())
 }
 

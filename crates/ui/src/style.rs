@@ -7,17 +7,25 @@ pub enum DynamicStyle {
     BrightnessAndShadowUnderGentle,
     Button,
     RewardTrackItem,
+    Surface,
+    SurfaceDark,
 }
 
-const NAMES: [(DynamicStyle, &str); 5] = [
+const NAMES: [(DynamicStyle, &str); 7] = [
     (DynamicStyle::LiftedHover, "lifted_hover"),
     (DynamicStyle::BrightnessAndShadowUnder, "brightness_and_shadow_under"),
     (DynamicStyle::BrightnessAndShadowUnderGentle, "brightness_and_shadow_under_gentle"),
     (DynamicStyle::Button, "button"),
     (DynamicStyle::RewardTrackItem, "reward_track_item"),
+    (DynamicStyle::Surface, "surface"),
+    (DynamicStyle::SurfaceDark, "surface_dark"),
 ];
 
 impl DynamicStyle {
+    pub fn is_only_of_its_surface(self) -> bool {
+        matches!(self, Self::Surface | Self::SurfaceDark)
+    }
+
     pub fn parse(name: &str) -> Option<Self> {
         NAMES.iter().find(|(_, n)| *n == name).map(|(style, _)| *style)
     }
@@ -32,6 +40,7 @@ pub enum Role {
     Owner,
     Icon,
     Background,
+    Edge,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,6 +104,11 @@ impl Effect {
             (RewardTrackItem, Icon, Pressed) => Effect { dy: 1, mul: [0.8, 0.8, 0.8, 1.0], etching: etch(0x8000_0000, 0, -1), ..n },
             (RewardTrackItem, Icon, Disabled) => Effect { mul: [0.75, 0.75, 0.75, 0.8], ..n },
             (RewardTrackItem, Icon, _) => Effect { etching: etch(0x4800_0000, 0, 1), ..n },
+            (Surface, Background, Hovering) => Effect { mul: [0.945, 0.97, 0.98, 1.0], ..n },
+            (Surface, Background, Pressed) => Effect { mul: [0.88, 0.92, 0.94, 1.0], ..n },
+            (Surface, Edge, Hovering | Pressed) => Effect { mul: [0.6, 0.72, 0.78, 1.0], ..n },
+            (SurfaceDark, Background | Edge, Hovering) => Effect { add: [18; 3], ..n },
+            (SurfaceDark, Background | Edge, Pressed) => Effect { mul: [0.85, 0.85, 0.85, 1.0], ..n },
             _ => n,
         }
     }

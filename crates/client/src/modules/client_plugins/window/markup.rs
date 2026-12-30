@@ -108,7 +108,8 @@ impl Measures<'_> {
     pub(super) fn button(&mut self, id: u32, label: &str, width: i32) -> Element {
         let label = self.shortened(label, "13", width - BUTTON_PADDING);
         let room = self.button_width(&label).max(70).min(width);
-        wide(named(element("button", "push skin-3 button-shiny-regular"), Name::Widget(id)), room).saying(&label)
+        let push = named(element("button", "push skin-3 button-shiny-regular"), Name::Widget(id));
+        push.with("style", format!("width: {room}px{}", self.card_dye())).saying(&label)
     }
 
     fn input(&mut self, id: u32, label: &str, look: InputLook, width: i32) -> Element {

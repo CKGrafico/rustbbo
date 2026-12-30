@@ -655,6 +655,14 @@
   --dynamic-style: reward_track_item;
 }
 
+.dynamic-surface {
+  --dynamic-style: surface;
+}
+
+.dynamic-surface-dark {
+  --dynamic-style: surface_dark;
+}
+
 .fill {
   --background: true;
 }
