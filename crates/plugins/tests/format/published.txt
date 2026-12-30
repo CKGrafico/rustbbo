@@ -1,4 +1,4 @@
-1.6.0 1 11
+1.7.0 1 12
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -25,9 +25,22 @@ Asked AvatarCall[3] Spot { index: i32 }
 Asked AvatarCall[4] Click { index: i32 }
 Asked AvatarCall[5] WayTo { index: i32, tile: Tile }
 Asked AvatarCall[6] WalkAhead { index: i32, way: [Tile] }
+Asked AvatarPose { effect: ?u32, hand_item: ?u32, dance: ?Dance, sign: ?Sign, expression: ?Expression, posture: ?Posture }
+Asked AvatarSize[0] Usual
+Asked AvatarSize[1] Small
+Asked AvatarSize[2] Large
 Asked BanTime[0] Hour
 Asked BanTime[1] Day
 Asked BanTime[2] Forever
+Asked BarButtons[0] Usual
+Asked BarButtons[1] Without
+Asked BarButtons[2] Painted { length: u32, before: Style, after: Style }
+Asked BarSeen[0] WhenNeeded
+Asked BarSeen[1] Always
+Asked BarSeen[2] WhileHovered
+Asked BarStyle[0] Slim
+Asked BarStyle[1] Classic
+Asked BarStyle[2] Hidden
 Asked BarTab[0] Friend { id: i32, paint: TabPaint }
 Asked BarTab[1] Rest { paint: TabPaint }
 Asked BarTab[2] Own { tab: OwnTab, paint: TabPaint }
@@ -37,6 +50,7 @@ Asked Belongings[2] Bots
 Asked Belongings[3] Pets
 Asked Body[0] Json(text)
 Asked Body[1] Text(text)
+Asked BoxLook { style: Style, padding: u32, width: ?u32, height: ?u32, is_in_the_middle: bool }
 Asked Bubble[0] Normal
 Asked Bubble[10] Skeleton
 Asked Bubble[11] SkyBlue
@@ -130,6 +144,7 @@ Asked Bubble[90] GoldBar
 Asked Bubble[91] Recycled
 Asked Bubble[92] PaintSplatter
 Asked Bubble[9] ZombieHand
+Asked ButtonLook { weight: Weight, icon: ?Image, is_busy: bool }
 Asked Call[0] Avatar(AvatarCall)
 Asked Call[10] Hotel(HotelCall)
 Asked Call[11] Inventory(InventoryCall)
@@ -184,6 +199,7 @@ Asked CameraCall[7] StopFollowing {  }
 Asked CameraCall[8] Mirror {  }
 Asked CameraCall[9] IsMirrored {  }
 Asked CanvasLook { width: u32, height: u32, most_zoom: u32, is_movable: bool, drags_to_move: bool, is_stretched: bool, follows_pointer: bool, follows_wheel: bool, sight: ?Sight, layers: [bytes] }
+Asked CellLook { text: text, color: ?Color }
 Asked ChatCall[0] Say { text: text }
 Asked ChatCall[10] Written {  }
 Asked ChatCall[11] Write { text: text }
@@ -230,6 +246,7 @@ Asked ClockCall[4] Forget { number: u32 }
 Asked ClockCall[5] Automate { number: u32, period: Duration }
 Asked CollectiblesCall[0] Ask {  }
 Asked Color(u32)
+Asked ColumnLook { title: text, is_right: bool }
 Asked ConsoleCall[0] Log { text: text }
 Asked Corner[0] TopLeft
 Asked Corner[1] TopRight
@@ -314,6 +331,8 @@ Asked EventKind[123] WordsClicked
 Asked EventKind[124] FloorPlan
 Asked EventKind[125] WebReply
 Asked EventKind[126] FriendBarClicked
+Asked EventKind[127] CollectibleLooks
+Asked EventKind[128] FeaturedLooks
 Asked EventKind[12] RightClick
 Asked EventKind[13] Hover
 Asked EventKind[14] KeyPressed
@@ -1155,6 +1174,7 @@ Asked InventoryCall[6] Bots {  }
 Asked InventoryCall[7] Pets {  }
 Asked InventoryCall[8] Place { furni: i32 }
 Asked InventoryCall[9] PlaceAt { furni: i32, tile: Tile }
+Asked ItemLook { title: text, detail: text, picture: ?SlotPicture, is_active: bool }
 Asked Key[0] F1
 Asked Key[10] F11
 Asked Key[11] F12
@@ -1256,8 +1276,30 @@ Asked Kind[32] Fade(u32)
 Asked Kind[33] ListFromBottom { height: u32, rows: [Widget] }
 Asked Kind[34] Face { figure: text }
 Asked Kind[35] ItalicText { text: text, look: TextLook }
+Asked Kind[36] DressedButton { label: text, question: text, look: ButtonLook }
+Asked Kind[37] Item { look: ItemLook, controls: [Widget] }
+Asked Kind[38] Sortable([Widget])
+Asked Kind[39] Table(TableLook)
 Asked Kind[3] Space(u32)
+Asked Kind[40] Noted { look: NoteLook, inside: [Widget] }
+Asked Kind[41] Alert { tone: Tone, text: text, button: text }
+Asked Kind[42] Fold { title: text, is_open: bool, inside: [Widget] }
+Asked Kind[43] Segments { label: text, options: [text], chosen: ?u32 }
+Asked Kind[44] Rich([Piece])
+Asked Kind[45] Accent(Color)
+Asked Kind[46] Submits([Widget])
+Asked Kind[47] Code(text)
+Asked Kind[48] PosedAvatar { figure: text, facing: Direction, size: AvatarSize, pose: AvatarPose }
+Asked Kind[49] Scrollbar(Scrollbar)
 Asked Kind[4] Button { label: text, question: text }
+Asked Kind[50] Barred { bar: Scrollbar, inside: [Widget] }
+Asked Kind[51] Across([Widget])
+Asked Kind[52] Box { look: BoxLook, inside: [Widget] }
+Asked Kind[53] Header { title: text, color: ?Color, style: ?Style, inside: [Widget] }
+Asked Kind[54] Styled { style: Style, inside: [Widget] }
+Asked Kind[55] TabStyle(Style)
+Asked Kind[56] Garments { part: LookPart, look: Look, height: u32 }
+Asked Kind[57] GarmentColors { part: LookPart, look: Look, height: u32 }
 Asked Kind[5] Link(text)
 Asked Kind[6] Toggle { label: text, is_on: bool }
 Asked Kind[7] Input { label: text, value: text, placeholder: text, longest: u32, lines: u32, is_secret: bool }
@@ -1275,6 +1317,8 @@ Asked LookPart[0] Body
 Asked LookPart[10] Trousers
 Asked LookPart[11] Shoes
 Asked LookPart[12] Belt
+Asked LookPart[13] Pet
+Asked LookPart[14] Extra
 Asked LookPart[1] Hair
 Asked LookPart[2] Hat
 Asked LookPart[3] HeadAccessory
@@ -1289,6 +1333,9 @@ Asked LooksCall[1] Colors { part: LookPart }
 Asked LooksCall[2] AskWardrobe {  }
 Asked LooksCall[3] Save { place: u32, look: Look }
 Asked LooksCall[4] Open {  }
+Asked LooksCall[5] AskCollectibles {  }
+Asked LooksCall[6] WearCollectible { id: text }
+Asked LooksCall[7] AskFeatured {  }
 Asked Mark { at: Anchor, drawing: Drawing, right: i32, down: i32, opacity: u8 }
 Asked MarketCall[0] Ask { search: MarketSearch }
 Asked MarketCall[1] AskPrices { furni: text }
@@ -1351,6 +1398,7 @@ Asked NavigatorCall[3] OpenSearch { look_in: LookIn, words: text }
 Asked NavigatorCall[4] Favourites {  }
 Asked NavigatorCall[5] AddFavourite { room: i32 }
 Asked NavigatorCall[6] RemoveFavourite { room: i32 }
+Asked NoteLook { text: text, is_wrong: bool }
 Asked NotificationPicture[0] Image(Image)
 Asked NotificationPicture[1] Face(Look)
 Asked NotificationPicture[2] Badge(text)
@@ -1987,6 +2035,7 @@ Asked PacketName[1] Out(u16)
 Asked PacketsCall[0] Send { name: u16, body: bytes }
 Asked PacketsCall[1] Block { name: PacketName }
 Asked PacketsCall[2] Unblock { name: PacketName }
+Asked PacketsCall[3] Inject { name: u16, body: bytes }
 Asked Page[0] Settings
 Asked Page[10] RewardTrack
 Asked Page[11] Leaderboards
@@ -2082,6 +2131,10 @@ Asked PetsCall[0] AskCare { id: i32 }
 Asked PetsCall[1] Scratch { id: i32 }
 Asked PetsCall[2] AskOrders { id: i32 }
 Asked PetsCall[3] Order { id: i32, order: PetOrder }
+Asked PictureFit[0] Stretched { edges: u32 }
+Asked PictureFit[1] Repeated
+Asked PictureFit[2] Centred
+Asked Piece { text: text, is_bold: bool, is_italic: bool, color: ?Color, is_link: bool }
 Asked Place[0] Key(Shortcut)
 Asked Place[10] MenuIcon { at: Menu, icon: Image, label: text }
 Asked Place[1] Command(text)
@@ -2098,6 +2151,11 @@ Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
 Asked PointerCall[2] Held {  }
 Asked PointerCall[3] ClickTile { tile: Tile }
+Asked PointerCall[4] TurnOnWalkBehindUsers {  }
+Asked PointerCall[5] TurnOffWalkBehindUsers {  }
+Asked PointerCall[6] UserChooserWiredClick {  }
+Asked PointerCall[7] SetUserChooserWiredClick { is_on: bool }
+Asked PointerCall[8] ResetUserChooserWiredClick {  }
 Asked Posture[0] Stand
 Asked Posture[1] Sit
 Asked ProgressCall[0] AskAchievements {  }
@@ -2172,9 +2230,11 @@ Asked ScreenPart[2] Side
 Asked ScreenPart[3] Friends
 Asked ScreenPart[4] Bar
 Asked ScreenPart[5] IgnoredMark
+Asked Scrollbar { style: BarStyle, width: ?u32, track: ?Style, thumb: ?Style, buttons: BarButtons, are_buttons_together: bool, thumb_length: ?u32, least_thumb: ?u32, ends: (u32, u32), gap: ?u32, is_before: bool, is_over: bool, seen: BarSeen }
 Asked Shape[0] Line { to: Point, width: u32 }
 Asked Shape[10] Badge(text)
 Asked Shape[11] ClientImage(text)
+Asked Shape[12] Part { of: Whole, from: Point, width: u32, height: u32 }
 Asked Shape[1] Path { points: [Point], width: u32, is_curved: bool, fills_to: ?i32 }
 Asked Shape[2] Rect { width: u32, height: u32, round: u32 }
 Asked Shape[3] Circle { radius: u32 }
@@ -2219,6 +2279,7 @@ Asked SlotPicture[4] FurniView(text, FurniLook)
 Asked SnowWarCall[0] Current {  }
 Asked SnowWarCall[1] Open {  }
 Asked SnowWarCall[2] Leave {  }
+Asked Sorted { column: u32, is_descending: bool }
 Asked Sound[0] CameraShutter
 Asked Sound[10] SnowballMissed
 Asked Sound[11] SnowballThrown
@@ -2241,10 +2302,16 @@ Asked Sound[7] SnowballHitAgain
 Asked Sound[8] SnowballHitThird
 Asked Sound[9] SnowballMade
 Asked SoundsCall[0] Play { sound: Sound }
+Asked SoundsCall[10] SampleSeconds { sample: i32 }
 Asked SoundsCall[1] Stop { sound: Sound }
 Asked SoundsCall[2] Volume { volume: Volume }
 Asked SoundsCall[3] SetVolume { volume: Volume, percent: u32 }
 Asked SoundsCall[4] Song {  }
+Asked SoundsCall[5] PlayTrax { song: text, from: f32 }
+Asked SoundsCall[6] StopTrax {  }
+Asked SoundsCall[7] Trax {  }
+Asked SoundsCall[8] TraxPacks {  }
+Asked SoundsCall[9] PlaySample { sample: i32 }
 Asked Speaker[0] User
 Asked Speaker[1] Pet
 Asked Speaker[2] Bot
@@ -2252,8 +2319,11 @@ Asked StorageCall[0] ReadBytes { name: text }
 Asked StorageCall[1] WriteBytes { name: text, bytes: bytes }
 Asked StorageCall[2] Delete { name: text }
 Asked StorageCall[3] Names {  }
+Asked Style { usual: StyleLook, hovered: ?StyleLook, pressed: ?StyleLook, focused: ?StyleLook, chosen: ?StyleLook, disabled: ?StyleLook }
+Asked StyleLook { colors: [Color], is_sideways: bool, transparency: u8, image: ?(Image, PictureFit), borders: (?(Color, u32), ?(Color, u32), ?(Color, u32), ?(Color, u32)), radii: (u32, u32, u32, u32), is_smooth: bool, insets: (u32, u32, u32, u32), shadow: ?(Color, i32, i32), arrow: ?Color, ink: ?Color }
 Asked TabHead { title: text, icon: ?Image, tip: text }
 Asked TabPaint { color: ?Color, frame: ?Color }
+Asked TableLook { columns: [ColumnLook], rows: [[CellLook]], sorted: ?Sorted, height: ?u32, is_clickable: bool }
 Asked TextLook { color: ?Color, is_bold: bool, is_small: bool }
 Asked ThemeCall[0] WindowColor { color: ?Color }
 Asked ThemeCall[1] WindowOpacity { percent: u8 }
@@ -2277,6 +2347,10 @@ Asked Things[7] Wearing(Look)
 Asked Things[8] PointsUpTo(i32)
 Asked Things[9] Adverts
 Asked Tile { x: i32, y: i32 }
+Asked Tone[0] Info
+Asked Tone[1] Good
+Asked Tone[2] Warning
+Asked Tone[3] Danger
 Asked TradeCall[0] State {  }
 Asked TradeCall[1] Add { furni: [i32] }
 Asked TradeCall[2] Remove { furni: i32 }
@@ -2317,11 +2391,16 @@ Asked WebCall[0] Ask { address: text }
 Asked WebCall[1] SendJson { address: text, json: text }
 Asked WebCall[2] Open { address: text }
 Asked WebCall[3] Request { request: Request }
+Asked Weight[0] Usual
+Asked Weight[1] Main
+Asked Weight[2] Danger
 Asked WhoCan[0] Owner
 Asked WhoCan[1] WithRights
 Asked WhoCan[2] Everybody
 Asked WhoCan[3] GroupAdmins
 Asked WhoCan[4] GroupAdminsAndRights
+Asked Whole[0] Image(Image)
+Asked Whole[1] ClientImage(text)
 Asked Widget { id: u32, tip: text, is_enabled: bool, is_centred: bool, is_whole: bool, kind: Kind }
 Asked WindowsCall[0] OpenPage { page: Page }
 Asked WindowsCall[1] ClosePage { page: Page }
@@ -2503,6 +2582,8 @@ Heard Click { target: Target, tile: ?Tile, held: Held, cancelled: bool }
 Heard ClickableWords { start: u64, end: u64, look: WordLook, color: ?Color, tip: text }
 Heard Closed { page: Page }
 Heard Collectible { name: text, score: u32, amount: u32, rarity: text }
+Heard CollectibleLook { id: text, look: Look }
+Heard CollectibleLooks { looks: [CollectibleLook] }
 Heard Collection { name: text, items: [Collectible], score: u32, total_score: u32, has_prize: bool }
 Heard Collections { collections: [Collection], score: CollectorScore }
 Heard CollectorScore { score: u32, highest: u32, level: u32 }
@@ -2553,6 +2634,7 @@ Heard Expression[3] Sleep
 Heard Expression[4] Jump
 Heard Expression[5] ThumbUp
 Heard Expression[6] SixSeven
+Heard FeaturedLooks { looks: [Look] }
 Heard FloorChange[0] Loaded
 Heard FloorChange[1] Drawn
 Heard FloorChange[2] ByPlugin
@@ -2707,6 +2789,7 @@ Heard NotificationKind[11] FriendOnline
 Heard NotificationKind[12] TreasureHunt
 Heard NotificationKind[13] CollectibleOpening
 Heard NotificationKind[14] Limited
+Heard NotificationKind[15] Show
 Heard NotificationKind[1] Achievement
 Heard NotificationKind[2] BadgeReceived
 Heard NotificationKind[3] Respect
@@ -3020,12 +3103,14 @@ Heard chat -> Line
 Heard chat_blocked -> Blocked
 Heard chat_written -> Written
 Heard click -> Click
+Heard collectible_looks -> CollectibleLooks
 Heard collections -> Collections
 Heard complete -> Completion
 Heard daily_tasks -> DailyTasks
 Heard doorbell -> Doorbell
 Heard double_click -> DoubleClick
 Heard enter_room -> EnterRoom
+Heard featured_looks -> FeaturedLooks
 Heard floor_plan -> FloorPlanChange
 Heard forum_opened -> ForumOpened
 Heard found_rooms -> FoundRooms
@@ -3263,6 +3348,8 @@ Told Carried[1] Lent { class: FurniClass, color: ?Color }
 Told Carried[2] Bot(i32)
 Told Carried[3] Pet(i32)
 Told Change[0] Clicked
+Told Change[10] Submitted(text)
+Told Change[11] Worn(?Garment)
 Told Change[1] Text(text)
 Told Change[2] Number(f64)
 Told Change[3] Picked(u32)
@@ -3271,6 +3358,7 @@ Told Change[5] Slot(SlotTouch)
 Told Change[6] Canvas(CanvasTouch)
 Told Change[7] Seen(Sight)
 Told Change[8] Key
+Told Change[9] Moved { from: u32, to: u32 }
 Told Chat.blocked_seconds -> ?u32
 Told Chat.bubble -> Bubble
 Told Chat.choose_bubble -> ()
@@ -3360,6 +3448,8 @@ Told EventKind[123] WordsClicked
 Told EventKind[124] FloorPlan
 Told EventKind[125] WebReply
 Told EventKind[126] FriendBarClicked
+Told EventKind[127] CollectibleLooks
+Told EventKind[128] FeaturedLooks
 Told EventKind[12] RightClick
 Told EventKind[13] Hover
 Told EventKind[14] KeyPressed
@@ -3511,6 +3601,7 @@ Told Furniture.turn -> ()
 Told Furniture.under_pointer -> ?Furni
 Told Furniture.use_it -> ()
 Told Furniture.with_id -> ?Furni
+Told Garment { part: LookPart, number: u32, colors: [u32] }
 Told GarmentChoice { number: u32, colors: u32, needs_club: bool, is_sold: bool }
 Told GarmentColor { number: u32, color: Color, needs_club: bool }
 Told Gender[0] Male
@@ -3594,11 +3685,29 @@ Told Keyboard.is_held -> bool
 Told Keyboard.is_writing -> bool
 Told LightId(u32)
 Told Look { figure: text, gender: Gender }
+Told LookPart[0] Body
+Told LookPart[10] Trousers
+Told LookPart[11] Shoes
+Told LookPart[12] Belt
+Told LookPart[13] Pet
+Told LookPart[14] Extra
+Told LookPart[1] Hair
+Told LookPart[2] Hat
+Told LookPart[3] HeadAccessory
+Told LookPart[4] Glasses
+Told LookPart[5] FaceAccessory
+Told LookPart[6] Shirt
+Told LookPart[7] Print
+Told LookPart[8] Jacket
+Told LookPart[9] ChestAccessory
+Told Looks.ask_collectibles -> ()
+Told Looks.ask_featured -> ()
 Told Looks.ask_wardrobe -> ()
 Told Looks.colors -> [GarmentColor]
 Told Looks.garments -> [GarmentChoice]
 Told Looks.open -> ()
 Told Looks.save -> ()
+Told Looks.wear_collectible -> ()
 Told Market.ask -> ()
 Told Market.ask_prices -> ()
 Told Market.ask_sales -> ()
@@ -3646,6 +3755,7 @@ Told OwnedKind { class: FurniClass, count: u32 }
 Told OwnedPet { id: i32, name: text, level: i32, kind: text }
 Told Packed { kind: EventKind, message: bytes }
 Told Packets.block -> ()
+Told Packets.inject -> ()
 Told Packets.send -> ()
 Told Packets.unblock -> ()
 Told PastLine { name: text, text: text, voice: ?Voice, bubble: Bubble, time: text }
@@ -3658,8 +3768,13 @@ Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?t
 Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
 Told Pointer.held -> Held
+Told Pointer.reset_user_chooser_wired_click -> ()
+Told Pointer.set_user_chooser_wired_click -> ()
 Told Pointer.target -> Target
 Told Pointer.tile -> ?Tile
+Told Pointer.turn_off_walk_behind_users -> ()
+Told Pointer.turn_on_walk_behind_users -> ()
+Told Pointer.user_chooser_wired_click -> bool
 Told Pose[0] Stand
 Told Pose[1] Walk
 Told Pose[2] Sit
@@ -3753,9 +3868,15 @@ Told SnowWarStage[4] Ending
 Told SnowWarStage[5] Over
 Told Song { id: i32, name: text, author: text }
 Told Sounds.play -> ()
+Told Sounds.play_sample -> ()
+Told Sounds.play_trax -> ()
+Told Sounds.sample_seconds -> ?f32
 Told Sounds.set_volume -> ()
 Told Sounds.song -> ?Song
 Told Sounds.stop -> ()
+Told Sounds.stop_trax -> ()
+Told Sounds.trax -> ?TraxState
+Told Sounds.trax_packs -> [TraxPack]
 Told Sounds.volume -> u32
 Told Spot { tile: Tile, height: f32, direction: Direction, pose: Pose }
 Told Storage.delete -> ()
@@ -3789,6 +3910,11 @@ Told Trade.unaccept -> ()
 Told TradeSide { name: text, furni: [TradedFurni], credits: i32, has_accepted: bool }
 Told TradeState { mine: TradeSide, theirs: TradeSide, is_confirming: bool }
 Told TradedFurni { id: i32, class: FurniClass }
+Told TraxPack { id: i32, name: text, code: text, color: Color, samples: [i32] }
+Told TraxState[0] Loading
+Told TraxState[1] Playing(f32)
+Told TraxState[2] Over
+Told TraxState[3] Failed
 Told User { index: i32, id: i32, name: text, motto: text, look: Look, group: ?ShownGroup, achievement_points: u32, is_me: bool, is_friend: bool, relationship: ?Relationship, is_ignored: bool, is_staff: bool, dance: Dance, is_typing: bool, is_away: bool, hand_item: ?HandItem, effect: ?Effect }
 Told Users.all -> [User]
 Told Users.ask_as_friend -> ()
