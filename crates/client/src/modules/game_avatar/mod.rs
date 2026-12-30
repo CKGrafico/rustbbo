@@ -26,6 +26,7 @@ pub mod render;
 mod rotation;
 mod small;
 mod stage;
+pub mod switcher;
 #[cfg(test)]
 mod tests;
 mod unit;

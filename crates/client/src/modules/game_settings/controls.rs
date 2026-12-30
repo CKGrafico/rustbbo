@@ -139,6 +139,7 @@ impl Slider {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {
     LogOut,
+    ChooseAvatar,
     VerifyPhone,
     Unlink(usize),
     AddWord,
@@ -181,6 +182,7 @@ impl Click {
             Self::Slider(slider) => format!("slide_{}", slider as usize),
             Self::Key(shortcut) => format!("key_{}", shortcut as usize),
             Self::Button(Button::LogOut) => "button_log_out".into(),
+            Self::Button(Button::ChooseAvatar) => "button_avatars".into(),
             Self::Button(Button::VerifyPhone) => "button_phone".into(),
             Self::Button(Button::AddWord) => "button_add".into(),
             Self::Button(Button::LookForUpdates) => "button_update_look".into(),
@@ -198,6 +200,7 @@ impl Click {
             RESET => return Some(Self::Reset),
             WORD_FIELD => return Some(Self::WordField),
             "button_log_out" => return Some(Self::Button(Button::LogOut)),
+            "button_avatars" => return Some(Self::Button(Button::ChooseAvatar)),
             "button_phone" => return Some(Self::Button(Button::VerifyPhone)),
             "button_add" => return Some(Self::Button(Button::AddWord)),
             "button_update_look" => return Some(Self::Button(Button::LookForUpdates)),
@@ -285,6 +288,7 @@ mod tests {
         clicks.extend(Shortcut::ALL.map(Click::Key));
         let buttons = [
             Button::LogOut,
+            Button::ChooseAvatar,
             Button::VerifyPhone,
             Button::Unlink(3),
             Button::AddWord,

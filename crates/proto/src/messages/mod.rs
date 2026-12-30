@@ -1,4 +1,5 @@
 mod achievements;
+mod account_avatars;
 mod badges;
 mod builders_club;
 mod camera;
@@ -93,6 +94,7 @@ mod users;
 mod vault;
 mod wired;
 
+pub use account_avatars::*;
 pub use achievements::*;
 pub use badges::*;
 pub use builders_club::*;

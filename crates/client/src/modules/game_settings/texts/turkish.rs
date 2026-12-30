@@ -89,6 +89,8 @@ pub const TEXTS: Texts = Texts {
     online_choices: ["Herkes", "İlişkilerim", "Hiç kimse"],
     log_out: entry("Çıkış yap", "Giriş ekranına dön"),
     log_out_button: "Çıkış yap",
+    own_avatars: entry("Avatarların", "Hesabındaki başka bir avatarla oyna"),
+    own_avatars_button: "Seç",
     phone: entry("Telefon doğrulaması", "Hesabını SMS ile doğrula"),
     phone_button: "Doğrula",
     accounts_loading: "Bağlı hesaplar yükleniyor…",

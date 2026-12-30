@@ -14,7 +14,7 @@ mod window;
 use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    AddFilteredWord, GetFilteredWords, GetLinkedAccounts, RemoveFilteredWord, ResetPhoneNumberState, UnlinkResult, WordFilterChange,
+    AddFilteredWord, AvatarManagementState, GetFilteredWords, GetLinkedAccounts, RemoveFilteredWord, ResetPhoneNumberState, UnlinkResult, WordFilterChange,
     parse_account_preferences, parse_filtered_words, parse_linked_accounts,
 };
 use proto::wire::Reader;
@@ -114,7 +114,7 @@ impl ModuleDef<Client> for Settings {
         .views(views::VIEWS)
         .describe("Settings window: graphics, sound, chat, controls, room, privacy and account")
         .autoload(38)
-        .packets(&["AccountPreferences", "LinkedAccounts", "UnlinkAccountResult", "GetCustomFilterResult", "ModifyCustomFilterResult"])
+        .packets(&["AccountPreferences", "LinkedAccounts", "UnlinkAccountResult", "GetCustomFilterResult", "ModifyCustomFilterResult", "AvatarManagementState"])
         .layer(120);
 }
 
@@ -252,6 +252,7 @@ impl Settings {
     fn push(&mut self, ctx: &mut Ctx, button: Button) {
         match button {
             Button::LogOut => ctx.emit(Event::ExitRequested),
+            Button::ChooseAvatar => ctx.emit(Event::OpenAvatarSwitcher),
             Button::VerifyPhone => {
                 self.account.phone_reset = true;
                 ctx.post(&ResetPhoneNumberState);
@@ -388,6 +389,11 @@ impl Module<Client> for Settings {
             "LinkedAccounts" => {
                 if let Ok(linked) = parse_linked_accounts(r) {
                     self.account.linked = Some(linked);
+                }
+            }
+            "AvatarManagementState" => {
+                if let Ok(avatars) = AvatarManagementState::parse(r) {
+                    self.account.has_avatars = avatars.is_available;
                 }
             }
             "UnlinkAccountResult" => {

@@ -89,6 +89,8 @@ pub const TEXTS: Texts = Texts {
     online_choices: ["Kaikki", "Suhteeni", "Ei kukaan"],
     log_out: entry("Kirjaudu ulos", "Palaa kirjautumisnäyttöön"),
     log_out_button: "Kirjaudu ulos",
+    own_avatars: entry("Hahmosi", "Pelaa toisella tilisi hahmolla"),
+    own_avatars_button: "Valitse",
     phone: entry("Puhelinvahvistus", "Vahvista tilisi tekstiviestillä"),
     phone_button: "Vahvista",
     accounts_loading: "Ladataan linkitettyjä tilejä…",

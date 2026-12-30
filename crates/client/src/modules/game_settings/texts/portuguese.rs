@@ -89,6 +89,8 @@ pub const TEXTS: Texts = Texts {
     online_choices: ["Todos", "Minhas relações", "Ninguém"],
     log_out: entry("Sair", "Volta para a tela de entrada"),
     log_out_button: "Sair",
+    own_avatars: entry("Seus avatares", "Jogue com outro avatar da sua conta"),
+    own_avatars_button: "Escolher",
     phone: entry("Verificação por telefone", "Verifique sua conta por SMS"),
     phone_button: "Verificar",
     accounts_loading: "Carregando contas vinculadas…",

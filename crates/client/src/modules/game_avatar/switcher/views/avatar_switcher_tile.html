@@ -1,0 +1,72 @@
+<ui-region theme="classic" id="avatar_tile" class="absolute skin-3" params="input_event_processor force_clipping">
+  <ui-shape id="tile_outline" params="use_parent_graphic_context" radius="8" shape="round_rectangle">
+    <ui-shape id="tile_background" params="use_parent_graphic_context" radius="7" shape="round_rectangle"/>
+    <ui-widget id="figure" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" hidden avatar_image:cropped="true" avatar_image:direction="southwest" widget_type="avatar_image"/>
+  </ui-shape>
+  <ui-shape id="plus" params="use_parent_graphic_context" hidden shape="ellipse">
+    <div class="container container1" params="use_parent_graphic_context"/>
+    <div class="container container2" params="use_parent_graphic_context"/>
+  </ui-shape>
+  <span id="avatar_label" class="skin-100 wrap" params="use_parent_graphic_context" hidden multiline="true"/>
+</ui-region>
+
+<style>
+.container {
+  background-color: #f6faf6ff;
+}
+
+#avatar_tile {
+  width: 86px;
+  height: 162px;
+}
+
+#tile_outline {
+  width: 86px;
+  height: 132px;
+  --color: #a4b3adff;
+}
+
+#tile_background {
+  left: 1px;
+  top: 1px;
+  width: 84px;
+  height: 130px;
+  --color: #c7d0caff;
+}
+
+#figure {
+  left: 1px;
+  top: 1px;
+  width: 84px;
+  height: 130px;
+}
+
+#plus {
+  left: 26px;
+  top: 49px;
+  width: 34px;
+  height: 34px;
+  --color: #4c7977ff;
+}
+
+.container1 {
+  left: 9px;
+  top: 15px;
+  width: 16px;
+  height: 4px;
+}
+
+.container2 {
+  left: 15px;
+  top: 9px;
+  width: 4px;
+  height: 16px;
+}
+
+#avatar_label {
+  top: 135px;
+  width: 86px;
+  height: 27px;
+  color: #000000;
+}
+</style>

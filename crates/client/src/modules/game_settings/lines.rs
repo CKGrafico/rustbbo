@@ -319,6 +319,9 @@ impl Model<'_> {
         let (texts, account) = (self.texts, self.account);
         let button = |button, label| Control::Button { button, label };
         let mut lines = vec![Line::Section(Section::Session, texts.session), setting(texts.log_out, button(Button::LogOut, texts.log_out_button))];
+        if account.has_avatars {
+            lines.push(setting(texts.own_avatars, button(Button::ChooseAvatar, texts.own_avatars_button)));
+        }
         if self.phone == PhoneRow::Shown && !account.phone_reset {
             lines.push(setting(texts.phone, button(Button::VerifyPhone, texts.phone_button)));
         }
@@ -443,6 +446,7 @@ mod tests {
         assert_eq!(controls(&page(Page::Room, "room.camera.follow_user=true")).len(), 3);
         assert_eq!(controls(&page(Page::Room, "wired.ui.safety.ignore.enabled=false")).len(), 1);
         assert_eq!(controls(&page(Page::Account, "")).len(), 2);
+        assert_eq!(controls(&lines(Page::Account, "", &Account::with_avatars(), &Options::default())).len(), 3);
         assert_eq!(controls(&page(Page::Account, "user.custom.filter.enabled=true")).len(), 3);
         assert_eq!(controls(&page(Page::Account, "sms.identity.verification.enabled=true\nphone.collection.status=2")).len(), 3);
     }

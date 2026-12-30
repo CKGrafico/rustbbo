@@ -1,0 +1,186 @@
+<ui-window theme="classic" id="avatar_switcher" class="absolute skin-3" params="mouse_dragging_trigger mouse_dragging_target">
+  <div id="avatar_selection" params="use_parent_graphic_context">
+    <ui-itemgrid-vertical id="avatar_grid" class="skin-3" scale_to_fit_items="true" spacing="8"/>
+    <ui-scrollbar-vertical id="avatar_scrollbar" class="skin-100" params="input_event_processor use_parent_graphic_context" hidden scrollable="avatar_grid"/>
+  </div>
+  <div id="avatar_creation" params="use_parent_graphic_context" hidden>
+    <div id="starter_looks" params="use_parent_graphic_context">
+      <label id="look_label" class="skin-100 bold" params="use_parent_graphic_context"/>
+      <ui-itemgrid-vertical id="look_grid" class="skin-3" scale_to_fit_items="true" spacing="8"/>
+      <ui-scrollbar-vertical id="look_scrollbar" class="skin-100" params="input_event_processor use_parent_graphic_context" hidden scrollable="look_grid"/>
+      <div class="container container1" params="use_parent_graphic_context"/>
+    </div>
+    <div id="creation_details" params="use_parent_graphic_context">
+      <label id="name_label" class="skin-100 bold" params="use_parent_graphic_context"/>
+      <ui-shape id="name_box" params="use_parent_graphic_context" radius="5" shape="round_rectangle" stroke_color="0xff9dafa7" stroke_thickness="1"/>
+      <input id="avatar_name" class="skin-3"/>
+      <span id="name_error" class="skin-100 wrap" params="use_parent_graphic_context" hidden multiline="true"/>
+      <div id="creation_footer" params="use_parent_graphic_context">
+        <input type="checkbox" id="profile_visible" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        <label id="privacy_label" class="skin-100" params="use_parent_graphic_context"/>
+        <div class="container container2" params="use_parent_graphic_context"/>
+        <button id="cancel_creation" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children"/>
+        <ui-button-thick id="confirm_creation" class="skin-5" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children"/>
+      </div>
+    </div>
+  </div>
+  <span id="status" class="skin-100 wrap" params="use_parent_graphic_context" hidden multiline="true"/>
+</ui-window>
+
+<style>
+.container {
+  background-color: #c9cec4ff;
+}
+
+#avatar_switcher {
+  width: 428px;
+  height: 366px;
+  --color: #517d83ff;
+}
+
+#avatar_selection {
+  width: 428px;
+  height: 317px;
+}
+
+#avatar_grid {
+  left: 19px;
+  top: 15px;
+  width: 373px;
+  height: 302px;
+}
+
+#avatar_scrollbar {
+  left: 400px;
+  top: 15px;
+  width: 9px;
+  height: 302px;
+}
+
+#avatar_creation {
+  width: 428px;
+  height: 337px;
+}
+
+#starter_looks {
+  width: 428px;
+  height: 186px;
+}
+
+#look_label {
+  left: 19px;
+  top: 14px;
+  width: 390px;
+  height: 18px;
+}
+
+#look_grid {
+  left: 19px;
+  top: 38px;
+  width: 373px;
+  height: 132px;
+}
+
+#look_scrollbar {
+  left: 400px;
+  top: 38px;
+  width: 9px;
+  height: 132px;
+}
+
+.container1 {
+  left: 19px;
+  top: 185px;
+  width: 390px;
+  height: 1px;
+}
+
+#creation_details {
+  top: 183px;
+  width: 428px;
+  height: 154px;
+}
+
+#name_label {
+  left: 19px;
+  top: 14px;
+  width: 390px;
+  height: 18px;
+}
+
+#name_box {
+  left: 19px;
+  top: 37px;
+  width: 390px;
+  height: 30px;
+  --color: #fafaf5ff;
+}
+
+#avatar_name {
+  left: 26px;
+  top: 44px;
+  width: 376px;
+  height: 22px;
+}
+
+#name_error {
+  left: 19px;
+  top: 69px;
+  width: 390px;
+  height: 18px;
+  color: #923c3a;
+}
+
+#creation_footer {
+  top: 67px;
+  width: 428px;
+  height: 87px;
+}
+
+#profile_visible {
+  left: 19px;
+  top: 13px;
+  width: 17px;
+  height: 17px;
+}
+
+#privacy_label {
+  left: 42px;
+  top: 12px;
+  width: 367px;
+  height: 18px;
+}
+
+.container2 {
+  left: 19px;
+  top: 45px;
+  width: 390px;
+  height: 1px;
+}
+
+#cancel_creation {
+  left: 19px;
+  top: 58px;
+  width: 108px;
+  height: 29px;
+  min-width: 108px;
+  max-width: 108px;
+}
+
+#confirm_creation {
+  left: 251px;
+  top: 58px;
+  width: 158px;
+  height: 29px;
+  min-width: 158px;
+  max-width: 158px;
+  --color: #527e7aff;
+}
+
+#status {
+  left: 19px;
+  top: 323px;
+  width: 390px;
+  height: 26px;
+}
+</style>

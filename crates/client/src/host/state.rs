@@ -135,6 +135,7 @@ pub struct Boot {
 pub enum Exit {
     Quit,
     Login,
+    SwitchAvatar,
     Failed,
 }
 

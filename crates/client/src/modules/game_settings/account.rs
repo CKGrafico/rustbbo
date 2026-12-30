@@ -18,9 +18,15 @@ pub struct Account {
     waiting: Waiting,
     pub status: Option<&'static str>,
     pub phone_reset: bool,
+    pub has_avatars: bool,
 }
 
 impl Account {
+    #[cfg(test)]
+    pub fn with_avatars() -> Self {
+        Self { has_avatars: true, ..Self::default() }
+    }
+
     pub fn can_unlink(&self) -> bool {
         self.linked.is_some() && self.waiting == Waiting::Nothing && self.unlinking.is_none()
     }

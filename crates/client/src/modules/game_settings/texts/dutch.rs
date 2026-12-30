@@ -89,6 +89,8 @@ pub const TEXTS: Texts = Texts {
     online_choices: ["Iedereen", "Mijn relaties", "Niemand"],
     log_out: entry("Uitloggen", "Terug naar het inlogscherm"),
     log_out_button: "Uitloggen",
+    own_avatars: entry("Je avatars", "Speel met een andere avatar van je account"),
+    own_avatars_button: "Kiezen",
     phone: entry("Telefoonverificatie", "Verifieer je account via sms"),
     phone_button: "Verifiëren",
     accounts_loading: "Gekoppelde accounts laden…",

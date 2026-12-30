@@ -215,6 +215,7 @@ async fn serve(
                     habbicons.send_login(&mut out)?;
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
+                    super::account::DemoAccount::enter(&mut out)?;
                     landing.newcomers.send_login(&mut out)?;
                     progression.send_login(&mut out)?;
                     invitations.send_login(&mut out)?;

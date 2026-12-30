@@ -45,8 +45,19 @@ const SOFTWARE_RATE: u32 = 30;
 const LONG_ABSENCE: Duration = Duration::from_secs(60);
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
 
-pub fn relaunch(engine: &mut Engine, settings: &Settings) {
-    let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Entrance {
+    AskForTicket,
+    WithItsTicket,
+}
+
+pub fn relaunch(engine: &mut Engine, settings: &Settings, entrance: Entrance) {
+    let mut settings = settings.clone();
+    settings.ask_ticket = entrance == Entrance::AskForTicket;
+    settings.ticket = engine.state.settings.ticket.take().filter(|_| entrance == Entrance::WithItsTicket);
+    if entrance == Entrance::WithItsTicket {
+        settings.hotel = engine.state.net.hotel.clone().or(settings.hotel);
+    }
     let screen = engine.state.screen;
     let options = engine.state.options.clone();
     let updates = std::mem::take(&mut engine.state.updates);
@@ -297,14 +308,18 @@ impl App {
                     host::quit(event_loop);
                     return true;
                 }
-                self.relogin();
+                self.relogin(Entrance::AskForTicket);
+                false
+            }
+            Some(Exit::SwitchAvatar) => {
+                self.relogin(Entrance::WithItsTicket);
                 false
             }
         }
     }
 
-    fn relogin(&mut self) {
-        relaunch(&mut self.engine, &self.settings);
+    fn relogin(&mut self, entrance: Entrance) {
+        relaunch(&mut self.engine, &self.settings, entrance);
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.renderer = gpu.renderer.emptied();
         }

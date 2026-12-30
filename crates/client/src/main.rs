@@ -13,7 +13,7 @@ use client::host::{Event, Exit, Settings};
 use client::modules;
 use client::modules::client_login::deeplink;
 use client::modules::client_plugins::{self, manager::handed};
-use client::shell;
+use client::shell::{self, Entrance};
 use render::{Magnification, Redraw};
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 use ui::skin::Rect;
@@ -252,8 +252,9 @@ fn snapshot(o: Options) -> ExitCode {
                 engine.shutdown();
                 return ExitCode::FAILURE;
             }
-            Some(Exit::Login) => {
-                shell::relaunch(&mut engine, &o.settings);
+            Some(exit @ (Exit::Login | Exit::SwitchAvatar)) => {
+                let entrance = if exit == Exit::Login { Entrance::AskForTicket } else { Entrance::WithItsTicket };
+                shell::relaunch(&mut engine, &o.settings, entrance);
                 renderer = renderer.emptied();
                 acted = false;
             }

@@ -106,6 +106,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::year_show::YearShow>()
         .register::<game_room::help_bubble::HelpBubbles>()
         .register::<game_avatar::effects::Effects>()
+        .register::<game_avatar::switcher::AvatarSwitcher>()
         .register::<game_room::chooser::RoomChooser>()
         .register::<game_room::chooser::area::FurniAreaMenu>()
         .register::<game_room::color::RoomColor>()

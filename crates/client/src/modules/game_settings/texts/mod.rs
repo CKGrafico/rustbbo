@@ -109,6 +109,8 @@ pub struct Texts {
     pub online_choices: [&'static str; 3],
     pub log_out: Entry,
     pub log_out_button: &'static str,
+    pub own_avatars: Entry,
+    pub own_avatars_button: &'static str,
     pub phone: Entry,
     pub phone_button: &'static str,
     pub accounts_loading: &'static str,

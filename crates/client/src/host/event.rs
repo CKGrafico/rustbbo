@@ -130,6 +130,7 @@ pub enum Event {
     WiredStyleChanged,
     WiredEditorReset,
     OpenAvatarEditor,
+    OpenAvatarSwitcher,
     AlertOfPlugin(Box<(crate::additions::Speaker, super::Alert)>),
     OpenAvatarEffects,
     OpenOwnProfile,

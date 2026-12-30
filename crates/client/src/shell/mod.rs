@@ -19,7 +19,7 @@ mod web;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod windowing;
 
-pub use self::app::relaunch;
+pub use self::app::{Entrance, relaunch};
 #[cfg(not(target_family = "wasm"))]
 pub use self::native::run;
 #[cfg(target_family = "wasm")]
