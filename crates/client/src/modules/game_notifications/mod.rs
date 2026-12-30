@@ -24,9 +24,10 @@ use self::bubble::{BUTTON, Bubble, TEXT_TAG, Toggle, icon_slot, static_icon};
 use self::config::Config;
 use self::dialogs::{Motd, PopupDialog, closes};
 use self::face_icon::FaceImage;
-use self::incoming::{Incoming, LinkTarget, Outcome, PACKETS, ROOM_ENTRY};
+use self::incoming::{Incoming, LinkTarget, Outcome, PACKETS, Popup, ROOM_ENTRY};
 use self::pet_icon::PetIcon;
 use self::stack::{Desktop, Stack};
+use crate::additions::Ground;
 use crate::content::UiContent;
 use crate::engine::browser;
 use crate::engine::text::TextCache;
@@ -197,11 +198,18 @@ impl Notifications {
             Outcome::Enabled(on) => self.disabled = !on,
             Outcome::Motd(messages) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
-                self.motd = Some(Motd::new(&boot.content.ui.notifications, messages));
+                let signature = ctx.state.additions.speaker.clone().and_then(|speaker| speaker.signature(ctx.state, Ground::Dark));
+                self.motd = Some(Motd::new(&boot.content.ui.notifications, messages, signature));
             }
             Outcome::Popup(popup) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
-                self.popups.push(PopupDialog::new(&boot.content.ui.notifications, &popup));
+                let speaker = ctx.state.additions.speaker.clone();
+                let signature = speaker.as_ref().and_then(|speaker| speaker.signature(ctx.state, Ground::Light));
+                let popup = match speaker {
+                    Some(speaker) => Popup { title: speaker.name, ..popup },
+                    None => popup,
+                };
+                self.popups.push(PopupDialog::new(&boot.content.ui.notifications, &popup, signature));
             }
         }
     }

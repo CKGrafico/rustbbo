@@ -79,6 +79,14 @@ fn bar_icon(package: &Package) -> Option<Rgba> {
     small_icon(package, ICON_SIDE).and_then(|image| grown(&image, ICON_SIDE))
 }
 
+pub fn signature(assets: &mut AssetStore, package: &Package) -> Option<String> {
+    let key = owner_key(&package.about.id);
+    if !assets.contains(&key) {
+        assets.adopt(&key, Decoded::Image(small_icon(package, OWNER_SIDE)?));
+    }
+    Some(key)
+}
+
 fn held(assets: &mut AssetStore, key: &str, icon: impl FnOnce() -> Option<Rgba>) -> Option<TexRect> {
     if !assets.contains(key) {
         assets.adopt(key, Decoded::Image(icon()?));

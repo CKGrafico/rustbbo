@@ -139,6 +139,7 @@ pub const TEXTS: Texts = Texts {
     versions_older: "Sinulla on versio %had%, ja tämä on vanhempi: %version%.",
     updated: "%name% päivitetty versioon %version%",
     made_by: "Tekijä",
+    signature: "Lähettäjä on lisäosa %name%",
     visit: "Avaa sivu",
     ask_leave: "Avataanko tämä linkki?",
     leaving: "%name% avaa sen selaimessasi. Hyväksy vain, jos luotat siihen.",

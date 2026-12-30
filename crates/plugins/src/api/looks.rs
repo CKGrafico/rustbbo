@@ -1,6 +1,6 @@
 use crate::objects::{GarmentChoice, GarmentColor, Gender, Look, LookPart};
 
-/// The clothes, the wardrobe and a local development editor.
+/// The clothes and the wardrobe.
 #[plugin_macros::calls(Looks)]
 pub trait LooksHost {
     /// Everything that can be worn in a part of the look.
@@ -20,13 +20,4 @@ pub trait LooksHost {
 
     /// Opens the window to change your look.
     fn open(&mut self);
-
-    /// Opens a separate editor with a look, exposing every wearable item without membership checks.
-    fn open_development_editor(&mut self, look: &Look);
-
-    /// The look currently selected in the development editor, or its last selection after closing.
-    fn development_look(&mut self) -> Option<Look>;
-
-    /// Whether the development editor is open.
-    fn development_editor_is_open(&mut self) -> bool;
 }

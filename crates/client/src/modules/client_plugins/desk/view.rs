@@ -61,11 +61,11 @@ impl PointerHost for Desk<'_, '_> {
     }
 
     fn turn_on_walk_behind_users(&mut self) {
-        self.kept.loans.set_walk_behind_users(self.ctx, true);
+        self.kept.loans.walk_behind_users(self.ctx);
     }
 
     fn turn_off_walk_behind_users(&mut self) {
-        self.kept.loans.set_walk_behind_users(self.ctx, false);
+        self.kept.loans.stop_walking_behind_users(self.ctx);
     }
 
     fn user_chooser_wired_click(&mut self) -> bool {

@@ -947,11 +947,13 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: selecting a user sends `WiredClickUser`; it has no separate control for the User Chooser.
 - **Code**: `Pointer`, `game_wired::environment`.
 
-### The Avatar Development Editor
+### A plugin delivers a message as if it came from the hotel
 
-- **Here**: a plugin can open an independent editor with a look, with HC clothing and colours available without membership, and read the selected look. The wardrobe, collectible looks, effects and featured looks are hidden. Saving closes the editor without sending the look to the hotel, and the `development_look_saved` event reports the saved figure and gender.
-- **Reference**: it has only the regular avatar editor, whose save changes the avatar in the hotel.
-- **Code**: `Looks.open_development_editor`, `Looks.development_look`, `Looks.development_editor_is_open`, `development_look_saved`, `game_avatar::editor`.
+- **Here**: `Incoming::….inject(…)` gives a message to the client without telling the hotel nor the other plugins. When it opens a
+  notice, the window has the name of the plugin as its title and a line that says who sent it, which the plugin cannot take away.
+  They count as windows that a plugin opens, so there are a few at most.
+- **Reference**: it has no plugins.
+- **Code**: `framework::Host::signed`, `additions::Speaker`, `client_plugins::desk::packets`.
 
 ## What the hotel is told
 

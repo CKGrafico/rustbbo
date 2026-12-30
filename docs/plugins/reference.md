@@ -4,8 +4,8 @@ Everything the API has. These pages are written from the code, so they are never
 
 | Page | What it has |
 |---|---|
-| [Calls](reference/calls.md) | 343 calls in 41 areas: what you can ask of the client |
-| [Events](reference/events.md) | 128 events: what you can listen to, change and stop |
+| [Calls](reference/calls.md) | 336 calls in 41 areas: what you can ask of the client |
+| [Events](reference/events.md) | 127 events: what you can listen to, change and stop |
 | [Places and attributes](reference/places.md) | where a method appears and what goes over a struct or a field |
 | [Windows and drawings](reference/interface.md) | the controls of a window and what is drawn over the room |
 | [Things](reference/things.md) | users, furni, rooms, looks…: their fields and what can be done with them |
@@ -31,7 +31,7 @@ Everything the API has. These pages are written from the code, so they are never
 | [Hotel](reference/calls.md#hotel) | The hotel where the client is. |
 | [Inventory](reference/calls.md#inventory) | What you have. Each part is asked to the hotel the first time you want it: until it arrives the list is empty. |
 | [Keyboard](reference/calls.md#keyboard) | The keyboard. |
-| [Looks](reference/calls.md#looks) | The clothes, the wardrobe and a local development editor. |
+| [Looks](reference/calls.md#looks) | The clothes and the wardrobe. |
 | [Market](reference/calls.md#market) | The marketplace, where players sell to each other. A plugin can look but never buy nor sell. |
 | [Me](reference/calls.md#me) | Your avatar. |
 | [MoodLight](reference/calls.md#moodlight) | The dimmer of the room where you are. It only answers when there is one and you may use it. |

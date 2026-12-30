@@ -139,6 +139,7 @@ pub const TEXTS: Texts = Texts {
     versions_older: "Du hast Version %had%, und diese ist älter: %version%.",
     updated: "%name% wurde auf Version %version% aktualisiert",
     made_by: "Autor",
+    signature: "Vom Plugin %name% gesendet",
     visit: "Seite öffnen",
     ask_leave: "Diesen Link öffnen?",
     leaving: "%name% öffnet ihn in deinem Browser. Stimme nur zu, wenn du ihm vertraust.",

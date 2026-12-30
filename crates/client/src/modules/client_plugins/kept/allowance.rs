@@ -6,6 +6,24 @@ const MESSAGES: Limit = Limit { each_second: 10.0, most: 30.0 };
 const ORDERS: Limit = Limit { each_second: 100.0, most: 300.0 };
 const INTERRUPTIONS: Limit = Limit { each_second: 0.1, most: 3.0 };
 
+const OPEN_WINDOWS: [&str; 15] = [
+    "BanInfo",
+    "BotError",
+    "Broadcast",
+    "BuildersClubPlacementWarning",
+    "InfoHotelClosed",
+    "InfoHotelClosing",
+    "LoginFailedHotelClosed",
+    "MOTDNotification",
+    "MaintenanceStatus",
+    "Moderator",
+    "ModeratorCaution",
+    "NotificationDialog",
+    "PetPlacingError",
+    "PetRespectFailed",
+    "UserBanned",
+];
+
 const LONGEST_MESSAGE: usize = 32 << 10;
 
 struct Limit {
@@ -95,9 +113,12 @@ impl Allowance {
     pub fn charge(&mut self, ctx: &mut Ctx, since: Mark, id: &str) -> Charge {
         let events = ctx.bus.events_since(since);
         let local_events = events.iter().filter(|event| stays_in_the_client(event)).count();
-        let local = ctx.bus.injections_since(since) + local_events;
-        let interruptions = events.iter().filter(|event| interrupts(event)).count();
-        let messages = ctx.bus.messages_since(since) + events.len() - local_events - interruptions;
+        let injected = ctx.bus.injections_since(since);
+        let shown = injected.iter().filter(|injection| OPEN_WINDOWS.contains(&injection.name)).count();
+        let local = injected.len() - shown + local_events;
+        let interrupting_events = events.iter().filter(|event| interrupts(event)).count();
+        let interruptions = shown + interrupting_events;
+        let messages = ctx.bus.messages_since(since) + events.len() - local_events - interrupting_events;
         if messages + local + interruptions == 0 {
             return Charge::Allowed;
         }
@@ -140,10 +161,24 @@ mod tests {
         let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
         let mut allowance = Allowance::default();
 
-        ctx.inject("WiredClickSettings", &[1, 0]);
+        ctx.inject("WiredClickSettings", &[1, 0], crate::additions::Speaker { name: "Lamp".into(), words: String::new(), icon: None });
 
         assert_eq!(allowance.charge(&mut ctx, mark, "test"), Charge::Allowed);
         assert_eq!(allowance.orders.left, ORDERS.most - 1.0);
+    }
+
+    #[test]
+    fn the_notices_of_the_hotel_that_a_plugin_sends_count_as_windows() {
+        let mut engine = crate::engine::Engine::new(Default::default(), |_| {});
+        let mut allowance = Allowance::default();
+        let mut send = || {
+            let mut bus = framework::Bus::<crate::host::Client>::default();
+            let mark = bus.mark();
+            let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
+            ctx.inject("ModeratorCaution", &[0, 0], crate::additions::Speaker { name: "Lamp".into(), words: String::new(), icon: None });
+            allowance.charge(&mut ctx, mark, "test")
+        };
+        assert_eq!([(); 4].map(|()| send()), [Charge::Allowed, Charge::Allowed, Charge::Allowed, Charge::Dropped]);
     }
 
     #[test]

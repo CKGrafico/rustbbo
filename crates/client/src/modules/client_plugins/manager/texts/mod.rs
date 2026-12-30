@@ -203,6 +203,7 @@ pub struct Texts {
     pub versions_older: &'static str,
     pub updated: &'static str,
     pub made_by: &'static str,
+    pub signature: &'static str,
     pub visit: &'static str,
     pub ask_leave: &'static str,
     pub leaving: &'static str,

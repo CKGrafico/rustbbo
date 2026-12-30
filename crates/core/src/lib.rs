@@ -4,7 +4,7 @@ pub mod ctx;
 pub mod manager;
 pub mod module;
 
-pub use ctx::{Bus, Ctx, Mark, Outbox, Request};
+pub use ctx::{Bus, Ctx, Injection, Mark, Outbox, Request};
 pub use manager::{Cost, FRAME_HEADER, ModuleError, Modules};
 pub use module::{Host, Manifest, Module, ModuleDef, View};
 
@@ -20,6 +20,7 @@ mod tests {
         log: Vec<String>,
         users: Option<u32>,
         packet_guards: u32,
+        speakers: Vec<Option<&'static str>>,
         shows_only: Option<&'static str>,
     }
 
@@ -33,6 +34,11 @@ mod tests {
         type State = State;
         type Event = Event;
         type Output = Vec<&'static str>;
+        type Sender = &'static str;
+
+        fn speaks(state: &mut State, sender: Option<&'static str>) {
+            state.speakers.push(sender);
+        }
 
         fn shows(state: &State, module: &Manifest) -> bool {
             state.shows_only.is_none_or(|name| name == module.name)
@@ -102,7 +108,7 @@ mod tests {
     impl Module<App> for Injector {
         fn event(&mut self, ctx: &mut Ctx<App>, event: &Event) {
             if *event == Event::Users(1) {
-                ctx.inject("Users", &2i32.to_be_bytes());
+                ctx.inject("Users", &2i32.to_be_bytes(), "lamp");
             }
         }
     }
@@ -124,7 +130,7 @@ mod tests {
         fn admits_packet(&mut self, ctx: &mut Ctx<App>, name: &str, body: &mut Cow<[u8]>) -> bool {
             if name == "Users" && body.as_ref() == 10i32.to_be_bytes() {
                 ctx.state.packet_guards += 1;
-                ctx.inject("Users", body.as_ref());
+                ctx.inject("Users", body.as_ref(), "guard");
                 return false;
             }
             if body.as_ref() == 7i32.to_be_bytes() {
@@ -189,12 +195,12 @@ mod tests {
         bus.outbox.send("Shout", |w| {
             w.int(2);
         });
-        bus.injections.push(("Users", vec![1, 2]));
-        assert_eq!((bus.messages_since(mark), bus.injections_since(mark), bus.events_since(mark).len()), (1, 1, 1));
+        bus.injections.push(crate::ctx::Injection { name: "Users", body: vec![1, 2], sender: "lamp" });
+        assert_eq!((bus.messages_since(mark), bus.injections_since(mark).len(), bus.events_since(mark).len()), (1, 1, 1));
         assert_eq!(bus.bytes_since(mark), 12);
         bus.rewind(mark);
         bus.rewind(mark);
-        assert_eq!((bus.messages_since(mark), bus.injections_since(mark), bus.events_since(mark).len()), (0, 0, 0));
+        assert_eq!((bus.messages_since(mark), bus.injections_since(mark).len(), bus.events_since(mark).len()), (0, 0, 0));
         assert_eq!(bus.bytes_since(mark), 0);
         let mut sent = Vec::new();
         bus.outbox.drain(|name, frame| sent.push((name, frame[FRAME_HEADER..].to_vec())));
@@ -212,6 +218,7 @@ mod tests {
         assert_eq!(state.users, Some(3));
         assert_eq!(state.log, ["users 1", "users 2"]);
         assert!(modules.bus.injections.is_empty());
+        assert_eq!(state.speakers, [Some("lamp"), None], "who sends it is known only while it is heard");
         let mut sent = Vec::new();
         modules.bus.outbox.drain(|name, frame| sent.push((name, frame.len())));
         assert_eq!(sent.len(), 2);

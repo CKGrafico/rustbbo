@@ -59,16 +59,4 @@ impl LooksHost for Desk<'_, '_> {
     fn open(&mut self) {
         self.ctx.emit(Event::OpenAvatarEditor);
     }
-
-    fn open_development_editor(&mut self, look: &Look) {
-        self.ctx.emit(Event::OpenAvatarDevelopmentEditor { figure: look.figure.clone(), gender: gender_code(look.gender).to_owned() });
-    }
-
-    fn development_look(&mut self) -> Option<Look> {
-        self.ctx.state.avatar_development_look.clone()
-    }
-
-    fn development_editor_is_open(&mut self) -> bool {
-        self.ctx.state.avatar_development_editor_open
-    }
 }

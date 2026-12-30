@@ -4,7 +4,7 @@ use ahash::{AHashMap, AHashSet};
 use proto::wire::Reader;
 use web_time::Instant;
 
-use crate::ctx::{Bus, Ctx, Request};
+use crate::ctx::{Bus, Ctx, Injection, Request};
 use crate::module::{Host, Manifest, Module, ModuleDef};
 
 struct Entry<H: Host> {
@@ -301,8 +301,13 @@ impl<H: Host> Modules<H> {
         self.dispatch_packet_to_modules(state, name, body.as_ref());
     }
 
-    fn dispatch_injected_packet(&mut self, state: &mut H::State, name: &str, body: &[u8]) {
-        self.dispatch_packet_to_modules(state, name, body);
+    fn dispatch_injected_packet(&mut self, state: &mut H::State, Injection { name, body, sender }: Injection<H>) {
+        let before = self.bus.events.len();
+        H::speaks(state, Some(sender));
+        self.dispatch_packet_to_modules(state, name, &body);
+        let said = self.bus.events.split_off(before);
+        self.bus.events.extend(said.into_iter().map(|event| H::signed(state, event)));
+        H::speaks(state, None);
     }
 
     fn dispatch_packet_to_modules(&mut self, state: &mut H::State, name: &str, body: &[u8]) {
@@ -400,8 +405,8 @@ impl<H: Host> Modules<H> {
                     log::warn!("module request: {e}");
                 }
             }
-            for (name, body) in std::mem::take(&mut self.bus.injections) {
-                self.dispatch_injected_packet(state, name, &body);
+            for injection in std::mem::take(&mut self.bus.injections) {
+                self.dispatch_injected_packet(state, injection);
             }
         }
         log::warn!("events kept emitting more events; dropped the rest");

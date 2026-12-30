@@ -239,7 +239,7 @@ The keyboard.
 
 ## Looks
 
-The clothes, the wardrobe and a local development editor.
+The clothes and the wardrobe.
 
 | Call | What it does | Permission |
 |---|---|---|
@@ -248,9 +248,6 @@ The clothes, the wardrobe and a local development editor.
 | `Looks.ask_wardrobe()` | Asks the hotel for the looks saved in your wardrobe. They arrive later at the event `wardrobe`. | [look](permissions.md#look) |
 | `Looks.save(place: u32, look: &Look)` | Saves a look in a place of your wardrobe, from 1 to 10. | [look](permissions.md#look) |
 | `Looks.open()` | Opens the window to change your look. |  |
-| `Looks.open_development_editor(look: &Look)` | Opens a separate editor with a look, exposing every wearable item without membership checks. |  |
-| `Looks.development_look() -> Option<Look>` | The look currently selected in the development editor, or its last selection after closing. |  |
-| `Looks.development_editor_is_open() -> bool` | Whether the development editor is open. |  |
 
 ## Market
 

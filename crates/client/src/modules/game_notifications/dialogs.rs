@@ -9,7 +9,10 @@ const ILLUSTRATION: &str = "illustration";
 const ACTION: &str = "action";
 const LINK: &str = "link";
 const CRITICAL_COLOR: u32 = 0xC42F3D;
-const CLOSE_BUTTONS: [&str; 2] = ["close", CLOSE_BUTTON];
+const MESSAGE: &str = "message";
+const MESSAGES: &str = "notifications_border";
+const CLOSE: &str = "close";
+const CLOSE_BUTTONS: [&str; 2] = [CLOSE, CLOSE_BUTTON];
 
 pub fn closes(path: &[String]) -> bool {
     path.iter().any(|p| CLOSE_BUTTONS.contains(&p.as_str()))
@@ -22,8 +25,17 @@ pub struct Motd {
 }
 
 impl Motd {
-    pub fn new(layouts: &NotificationLayouts, messages: Vec<String>) -> Self {
-        Self { window: Window::new(layouts.motd.root.clone()), messages, placed: false }
+    pub fn new(layouts: &NotificationLayouts, messages: Vec<String>, signature: Option<Node>) -> Self {
+        let mut root = layouts.motd.root.clone();
+        if let Some(signature) = signature {
+            let height = signature.rect.h;
+            root.resize(root.rect.w, root.rect.h + height);
+            if let Some(content) = holder_of(&mut root, MESSAGES) {
+                content.children.iter_mut().filter(|child| [MESSAGES, CLOSE].contains(&&*child.name)).for_each(|child| child.rect.y += height);
+                content.children.push(signature);
+            }
+        }
+        Self { window: Window::new(root), messages, placed: false }
     }
 
     pub fn fill(&mut self, layouts: &NotificationLayouts, mut text_height: impl FnMut(&Node) -> i32) {
@@ -51,11 +63,11 @@ impl Motd {
     }
 }
 
-fn row_of_picture(node: &mut Node) -> Option<&mut Node> {
-    if node.children.iter().any(|child| &*child.name == ILLUSTRATION) {
+fn holder_of<'a>(node: &'a mut Node, name: &str) -> Option<&'a mut Node> {
+    if node.children.iter().any(|child| *child.name == *name) {
         return Some(node);
     }
-    node.children.iter_mut().find_map(row_of_picture)
+    node.children.iter_mut().find_map(|child| holder_of(child, name))
 }
 
 pub struct PopupDialog {
@@ -66,11 +78,14 @@ pub struct PopupDialog {
 }
 
 impl PopupDialog {
-    pub fn new(layouts: &NotificationLayouts, popup: &Popup) -> Self {
+    pub fn new(layouts: &NotificationLayouts, popup: &Popup, signature: Option<Node>) -> Self {
         let mut root = layouts.popup.root.clone();
         root.set_caption(&popup.title);
-        if let Some(n) = root.find_mut("message") {
+        if let Some(n) = root.find_mut(MESSAGE) {
             n.caption = popup.message.clone();
+        }
+        if let (Some(signature), Some(lines)) = (signature, holder_of(&mut root, MESSAGE)) {
+            lines.children.push(signature);
         }
         if popup.is_critical {
             root.color = Some(CRITICAL_COLOR);
@@ -99,7 +114,7 @@ impl PopupDialog {
 
     pub fn show_picture(&mut self, (width, height): (i32, i32)) {
         self.picture = None;
-        let Some(row) = row_of_picture(&mut self.window.root) else { return };
+        let Some(row) = holder_of(&mut self.window.root, ILLUSTRATION) else { return };
         row.height_limits.0 = height;
         if let Some(picture) = row.find_mut(ILLUSTRATION) {
             (picture.rect.w, picture.rect.h) = (width, height);

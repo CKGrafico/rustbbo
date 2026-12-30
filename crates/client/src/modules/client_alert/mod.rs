@@ -5,6 +5,7 @@ use framework::{Manifest, Module, ModuleDef};
 use ui::layout::{Node, localize};
 use ui::window::{CLOSE_BUTTON, Context, Window};
 
+use crate::additions::{Ground, Speaker};
 use crate::engine::browser;
 use crate::host::{Alert, AlertKind, AlertLink, Client, ConfirmAction, Ctx, Event, Frame, Notice};
 use crate::windows::{WindowPainter, question};
@@ -84,6 +85,18 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     window
 }
 
+fn signed(speaker: &Speaker, alert: &Alert) -> Alert {
+    let (name, summary) = (&speaker.name, alert.summary.clone());
+    match &alert.kind {
+        AlertKind::Alert | AlertKind::ModalAlert => {
+            let subtitle = alert.title.clone();
+            Alert { kind: AlertKind::Notice(Box::new(Notice { subtitle, ..Notice::default() })), title: name.clone(), summary }
+        }
+        AlertKind::Notice(_) | AlertKind::Simple { .. } => Alert { title: name.clone(), ..alert.clone() },
+        _ => Alert { title: name.clone(), summary: format!("{summary}\n\n{}", speaker.words), ..alert.clone() },
+    }
+}
+
 fn follow(ctx: &mut Ctx, url: &str) -> Followed {
     if let Some(link) = url.strip_prefix(CLIENT_LINK) {
         ctx.emit(Event::ClientLink(link.to_owned()));
@@ -95,45 +108,51 @@ fn follow(ctx: &mut Ctx, url: &str) -> Followed {
     Followed::OnTheWeb
 }
 
+impl Alerts {
+    fn show(&mut self, ctx: &mut Ctx, alert: &Alert, speaker: Option<&Speaker>) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let signature = speaker.and_then(|speaker| speaker.signature(ctx.state, Ground::Light));
+        let ui = &boot.content.ui;
+        let texts = &boot.gamedata.texts;
+        let text = |t: &str| localize(t, |k| texts.get(k));
+        let on_ok = match alert.kind {
+            AlertKind::ConfirmThen(action)
+            | AlertKind::AlertThen(action)
+            | AlertKind::AlertLabelled { action, .. }
+            | AlertKind::ConfirmLabelled { action, .. } => Some(action),
+            AlertKind::Notice(ref notice) => notice.on_close,
+            _ => None,
+        };
+        let (window, simple) = match &alert.kind {
+            AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) | AlertKind::AlertLabelled { .. } => {
+                (build(&ui.alert.root, alert, text), false)
+            }
+            AlertKind::Confirm | AlertKind::ConfirmThen(_) | AlertKind::ConfirmLabelled { .. } => (build(&ui.confirm.root, alert, text), false),
+            AlertKind::Simple { subtitle } => {
+                let notice = Notice { subtitle: text(subtitle), ..Notice::default() };
+                (simple::build(&ui.simple_alert.root, &text(&alert.title), text(&alert.summary), &notice, signature), true)
+            }
+            AlertKind::Notice(notice) => {
+                let link = notice.link.as_ref().filter(|link| !link.url.is_empty());
+                let link = link.map(|link| AlertLink { caption: text(&link.caption), url: link.url.clone() });
+                let notice = Notice { subtitle: text(&notice.subtitle), link, ..(**notice).clone() };
+                (simple::build(&ui.simple_alert.root, &text(&alert.title), text(&alert.summary), &notice, signature), true)
+            }
+        };
+        let (link, illustration) = match &alert.kind {
+            AlertKind::Notice(notice) => (notice.link.as_ref().map(|link| link.url.clone()), notice.illustration),
+            _ => (None, None),
+        };
+        let modal = alert.kind == AlertKind::ModalAlert;
+        self.open.push(Dialog { window, placed: false, simple, modal, on_ok, link, illustration });
+    }
+}
+
 impl Module<Client> for Alerts {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
-            Event::Alert(alert) => {
-                let Some(boot) = ctx.state.boot.clone() else { return };
-                let ui = &boot.content.ui;
-                let texts = &boot.gamedata.texts;
-                let text = |t: &str| localize(t, |k| texts.get(k));
-                let on_ok = match alert.kind {
-                    AlertKind::ConfirmThen(action)
-                    | AlertKind::AlertThen(action)
-                    | AlertKind::AlertLabelled { action, .. }
-                    | AlertKind::ConfirmLabelled { action, .. } => Some(action),
-                    AlertKind::Notice(ref notice) => notice.on_close,
-                    _ => None,
-                };
-                let (window, simple) = match &alert.kind {
-                    AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) | AlertKind::AlertLabelled { .. } => {
-                        (build(&ui.alert.root, alert, text), false)
-                    }
-                    AlertKind::Confirm | AlertKind::ConfirmThen(_) | AlertKind::ConfirmLabelled { .. } => (build(&ui.confirm.root, alert, text), false),
-                    AlertKind::Simple { subtitle } => {
-                        let notice = Notice { subtitle: text(subtitle), ..Notice::default() };
-                        (simple::build(&ui.simple_alert.root, &text(&alert.title), text(&alert.summary), &notice), true)
-                    }
-                    AlertKind::Notice(notice) => {
-                        let link = notice.link.as_ref().filter(|link| !link.url.is_empty());
-                        let link = link.map(|link| AlertLink { caption: text(&link.caption), url: link.url.clone() });
-                        let notice = Notice { subtitle: text(&notice.subtitle), link, ..(**notice).clone() };
-                        (simple::build(&ui.simple_alert.root, &text(&alert.title), text(&alert.summary), &notice), true)
-                    }
-                };
-                let (link, illustration) = match &alert.kind {
-                    AlertKind::Notice(notice) => (notice.link.as_ref().map(|link| link.url.clone()), notice.illustration),
-                    _ => (None, None),
-                };
-                let modal = alert.kind == AlertKind::ModalAlert;
-                self.open.push(Dialog { window, placed: false, simple, modal, on_ok, link, illustration });
-            }
+            Event::Alert(alert) => self.show(ctx, alert, None),
+            Event::AlertOfPlugin(said) => self.show(ctx, &signed(&said.0, &said.1), Some(&said.0)),
             Event::ConfirmWithdrawn(action) => self.open.retain(|dialog| dialog.on_ok != Some(*action)),
             Event::Click { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
@@ -207,5 +226,15 @@ mod tests {
         assert_eq!(classify(&path(&["_alert_frame"])), None);
         assert_eq!(classify(&path(&["", "list", "list_bottom", "close_button"])), Some(Answer::Ok));
         assert_eq!(classify(&path(&["", "list", "list_bottom", "link"])), Some(Answer::Link));
+    }
+
+    #[test]
+    fn a_notice_that_a_plugin_sends_has_its_name_and_what_asks_something_says_who_asks() {
+        let speaker = Speaker { name: "Lamp".into(), words: "Sent by Lamp".into(), icon: None };
+        let said = |kind| signed(&speaker, &Alert { kind, title: "Message of the hotel".into(), summary: "Hello".into() });
+        let plain = said(AlertKind::Alert);
+        assert_eq!((plain.title.as_str(), plain.summary.as_str()), ("Lamp", "Hello"));
+        assert!(matches!(&plain.kind, AlertKind::Notice(notice) if notice.subtitle == "Message of the hotel"));
+        assert_eq!(said(AlertKind::Confirm).summary, "Hello\n\nSent by Lamp");
     }
 }

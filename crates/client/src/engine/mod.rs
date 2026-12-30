@@ -90,8 +90,6 @@ impl Engine {
             hits: Default::default(),
             selected: None,
             selection_from_user_chooser: false,
-            avatar_development_look: None,
-            avatar_development_editor_open: false,
             ui: Default::default(),
             me: None,
             furni: Default::default(),

@@ -2,6 +2,9 @@ use plugins::api::PacketsHost;
 use plugins::packets::{Incoming, Outgoing, PacketName};
 
 use super::{Desk, Wish};
+use crate::additions::Speaker;
+use crate::content::localization::Params;
+use crate::modules::client_plugins::{images, manager};
 
 const LONGEST: usize = 16 << 10;
 
@@ -19,7 +22,13 @@ impl PacketsHost for Desk<'_, '_> {
             log::warn!("plugin {} cannot inject {name:?}", self.package.about.id);
             return;
         }
-        self.ctx.inject(name.name(), body);
+        let name_of_plugin = manager::name_of(self.ctx.state, &self.package.about);
+        let speaker = Speaker {
+            words: manager::texts(self.ctx.state).signature.fill_param("name", &name_of_plugin),
+            icon: images::signature(&mut self.ctx.state.assets, self.package),
+            name: name_of_plugin,
+        };
+        self.ctx.inject(name.name(), body, speaker);
     }
 
     fn block(&mut self, name: PacketName) {

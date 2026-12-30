@@ -25,7 +25,7 @@ fn fill(root: &mut Node, name: &str, caption: Option<&str>) {
     }
 }
 
-pub fn build(template: &Node, title: &str, message: String, notice: &Notice) -> Window {
+pub fn build(template: &Node, title: &str, message: String, notice: &Notice, signature: Option<Node>) -> Window {
     let mut root = template.clone();
     root.set_caption(title);
     if let Some(n) = root.find_mut("message") {
@@ -34,6 +34,9 @@ pub fn build(template: &Node, title: &str, message: String, notice: &Notice) -> 
     fill(&mut root, "subtitle", Some(&notice.subtitle));
     fill(&mut root, LINK, notice.link.as_ref().map(|link| link.caption.as_str()));
     root.take(CLOSE_BUTTON);
+    if let (Some(signature), Some(bottom)) = (signature, root.find_mut(LIST_BOTTOM)) {
+        bottom.children.insert(0, signature);
+    }
     match notice.illustration {
         Some(asset) => {
             if let Some(node) = root.find_mut(ILLUSTRATION) {
@@ -124,7 +127,7 @@ mod tests {
 
     #[test]
     fn a_plain_notice_has_no_picture_nor_link() {
-        let window = build(&template(), "Title", "Text".into(), &Notice { subtitle: "Subtitle".into(), ..Notice::default() });
+        let window = build(&template(), "Title", "Text".into(), &Notice { subtitle: "Subtitle".into(), ..Notice::default() }, None);
         assert!([ILLUSTRATION, LINK].iter().all(|name| window.root.find(name).is_none()));
         assert_eq!(window.root.find("subtitle").map(|n| n.caption.as_str()), Some("Subtitle"));
     }
@@ -132,7 +135,7 @@ mod tests {
     #[test]
     fn the_picture_widens_the_window_and_keeps_its_height_free() {
         let notice = Notice { illustration: Some("picture"), ..Notice::default() };
-        let mut window = build(&template(), "Title", "Text".into(), &notice);
+        let mut window = build(&template(), "Title", "Text".into(), &notice, None);
         illustrate(&mut window, (76, 95));
         resize(&mut window, 720);
         assert_eq!(window.root.find(LIST_TOP).map(|n| (n.rect.x, n.rect.h)), Some((86, 105)));

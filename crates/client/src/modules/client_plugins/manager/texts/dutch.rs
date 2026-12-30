@@ -139,6 +139,7 @@ pub const TEXTS: Texts = Texts {
     versions_older: "Je hebt versie %had%, en deze is ouder: %version%.",
     updated: "%name% bijgewerkt naar versie %version%",
     made_by: "Maker",
+    signature: "Verstuurd door de plugin %name%",
     visit: "Pagina openen",
     ask_leave: "Deze link openen?",
     leaving: "%name% opent hem in je browser. Ga alleen akkoord als je hem vertrouwt.",

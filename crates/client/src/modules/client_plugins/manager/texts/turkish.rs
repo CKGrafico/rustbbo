@@ -139,6 +139,7 @@ pub const TEXTS: Texts = Texts {
     versions_older: "Sende %had% sürümü var, bu daha eski: %version%.",
     updated: "%name% %version% sürümüne güncellendi",
     made_by: "Yapımcı",
+    signature: "Bunu %name% eklentisi gönderdi",
     visit: "Sayfayı aç",
     ask_leave: "Bu bağlantı açılsın mı?",
     leaving: "%name% onu tarayıcında açacak. Yalnızca güveniyorsan kabul et.",

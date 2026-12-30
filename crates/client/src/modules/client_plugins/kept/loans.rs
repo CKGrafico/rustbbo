@@ -9,7 +9,7 @@ pub struct Loans {
     volumes: [Option<f32>; VolumeKind::ALL.len()],
     settings: Lent,
     user_chooser_wired_click: Option<bool>,
-    walk_behind_users: Option<bool>,
+    walks_behind_users: bool,
     height: Option<f64>,
     reach: Reach,
     trax: Option<u32>,
@@ -83,13 +83,21 @@ impl Loans {
         }
     }
 
-    pub fn set_walk_behind_users(&mut self, ctx: &mut Ctx, is_on: bool) {
-        self.walk_behind_users = Some(is_on);
-        ctx.state.wired_clicks.set_walk_behind_users(is_on);
+    pub fn walk_behind_users(&mut self, ctx: &mut Ctx) {
+        if !std::mem::replace(&mut self.walks_behind_users, true) {
+            ctx.state.wired_clicks.walk_behind_users();
+        }
+    }
+
+    pub fn stop_walking_behind_users(&mut self, ctx: &mut Ctx) {
+        if std::mem::take(&mut self.walks_behind_users) {
+            ctx.state.wired_clicks.stop_walking_behind_users();
+        }
     }
 
     pub fn give_back<'a>(mut self, ctx: &mut Ctx, others: impl Iterator<Item = &'a Self> + Clone) {
         self.stop_trax(ctx);
+        self.stop_walking_behind_users(ctx);
         if self.bubble.is_some() {
             let lent = &mut ctx.state.chat_style.lent;
             *lent = lent.and(others.clone().filter_map(|other| other.bubble).last());
@@ -120,10 +128,6 @@ impl Loans {
                 Some(is_on) => lent.lend_user_chooser_wired_click(is_on),
                 None => lent.end_user_chooser_wired_click(),
             }
-        }
-        if self.walk_behind_users.is_some() {
-            let is_on = others.clone().filter_map(|other| other.walk_behind_users).last().unwrap_or(false);
-            ctx.state.wired_clicks.set_walk_behind_users(is_on);
         }
     }
 }
@@ -196,17 +200,19 @@ mod tests {
     }
 
     #[test]
-    fn walk_behind_returns_to_another_plugin_or_the_hotel_setting() {
+    fn a_plugin_only_stops_walking_behind_users_for_itself() {
         let mut engine = Engine::new(Default::default(), |_| {});
         let mut bus = Bus::<Client>::default();
         let ctx = &mut Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
         let (mut first, mut second) = (Loans::default(), Loans::default());
-        first.set_walk_behind_users(ctx, true);
-        second.set_walk_behind_users(ctx, false);
-        assert!(!ctx.state.wired_clicks.walks_behind_users());
-        second.give_back(ctx, [first].iter());
-        assert!(ctx.state.wired_clicks.walks_behind_users());
-        first.give_back(ctx, [].iter());
+        first.walk_behind_users(ctx);
+        first.walk_behind_users(ctx);
+        second.stop_walking_behind_users(ctx);
+        assert!(ctx.state.wired_clicks.walks_behind_users(), "it never asked for it");
+        second.walk_behind_users(ctx);
+        second.stop_walking_behind_users(ctx);
+        assert!(ctx.state.wired_clicks.walks_behind_users(), "the other one still wants it");
+        first.give_back(ctx, [second].iter());
         assert!(!ctx.state.wired_clicks.walks_behind_users());
     }
 

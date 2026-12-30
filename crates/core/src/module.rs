@@ -8,6 +8,13 @@ pub trait Host: 'static {
     type State;
     type Event;
     type Output;
+    type Sender;
+
+    fn speaks(_: &mut Self::State, _: Option<Self::Sender>) {}
+
+    fn signed(_: &Self::State, event: Self::Event) -> Self::Event {
+        event
+    }
 
     fn shows(_: &Self::State, _: &Manifest) -> bool {
         true
