@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
+use std::ops::Range;
 
-use crate::quad::Quad;
+use crate::quad::{Clip, Quad};
 
 const SPARE_BUFFERS: usize = 32;
 const SPARE_QUADS: usize = 4096;
@@ -25,10 +26,32 @@ impl Hasher for SlotHasher {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gap {
+    pub name: u64,
+    pub at: [f32; 2],
+    pub opacity: f32,
+    pub around: Clip,
+    pub clip: Clip,
+    pub quads: Range<usize>,
+}
+
+impl Gap {
+    fn place(&self, quad: &Quad) -> Quad {
+        let mut placed = quad.translated(self.at[0], self.at[1]).brighten(0);
+        placed.color[3] = (f32::from(quad.color[3]) * self.opacity).round() as u8;
+        placed.clip = if placed.clip == Clip::None { self.clip } else { placed.clip.within(self.around) };
+        placed
+    }
+}
+
+#[derive(Default)]
 struct Segment {
     key: u64,
     quads: Vec<Quad>,
     used: bool,
+    still: u64,
+    gaps: Vec<Gap>,
 }
 
 #[derive(Default)]
@@ -43,7 +66,7 @@ impl Retained {
         let Some(segment) = self.segments.get(&slot) else { return false };
         let mut quads = self.spare.pop().unwrap_or_default();
         quads.extend_from_slice(&segment.quads);
-        if let Some(before) = self.held.insert(slot, Segment { key: segment.key, quads, used: true }) {
+        if let Some(before) = self.held.insert(slot, Segment { key: segment.key, quads, used: true, ..Segment::default() }) {
             recycle(&mut self.spare, before.quads);
         }
         true
@@ -72,10 +95,50 @@ impl Retained {
         true
     }
 
+    pub fn gaps(&self, slot: u64) -> &[Gap] {
+        self.segments.get(&slot).map_or(&[], |segment| &segment.gaps)
+    }
+
+    pub fn refill<'q>(
+        &mut self,
+        slot: u64,
+        (key, still): (u64, u64),
+        mut quads_of: impl FnMut(u64) -> &'q [Quad],
+        out: &mut Vec<Quad>,
+    ) -> bool {
+        let Some(segment) = self.segments.get_mut(&slot).filter(|segment| segment.still == still && !segment.gaps.is_empty()) else {
+            return false;
+        };
+        let before = std::mem::replace(&mut segment.quads, self.spare.pop().unwrap_or_default());
+        let mut from = 0;
+        for gap in &mut segment.gaps {
+            segment.quads.extend_from_slice(&before[from..gap.quads.start]);
+            from = gap.quads.end;
+            let start = segment.quads.len();
+            let placed = quads_of(gap.name).iter().map(|quad| gap.place(quad));
+            segment.quads.extend(placed);
+            gap.quads = start..segment.quads.len();
+        }
+        segment.quads.extend_from_slice(&before[from..]);
+        recycle(&mut self.spare, before);
+        (segment.key, segment.used) = (key, true);
+        out.extend_from_slice(&segment.quads);
+        true
+    }
+
+    pub fn store_with_gaps(&mut self, slot: u64, (key, still): (u64, u64), quads: &[Quad], gaps: &mut Vec<Gap>) {
+        self.store(slot, key, quads);
+        if let Some(segment) = self.segments.get_mut(&slot) {
+            segment.still = still;
+            std::mem::swap(&mut segment.gaps, gaps);
+        }
+    }
+
     pub fn store(&mut self, slot: u64, key: u64, quads: &[Quad]) {
         let spare = &mut self.spare;
-        let segment = self.segments.entry(slot).or_insert_with(|| Segment { key, quads: spare.pop().unwrap_or_default(), used: true });
+        let segment = self.segments.entry(slot).or_insert_with(|| Segment { quads: spare.pop().unwrap_or_default(), ..Segment::default() });
         segment.key = key;
+        segment.gaps.clear();
         segment.used = true;
         segment.quads.clear();
         segment.quads.extend_from_slice(quads);
@@ -140,6 +203,27 @@ mod tests {
 
     fn quad(x: f32) -> Quad {
         Quad::sprite(TexRect::default(), x, 0.0, false)
+    }
+
+    #[test]
+    fn only_what_goes_in_the_gaps_is_drawn_again() {
+        let mut retained = Retained::default();
+        let clip = Clip::Rect { x: 0.0, y: 0.0, w: 50.0, h: 50.0 };
+        let gap = |name, quads| Gap { name, at: [10.0, 0.0], opacity: 0.5, around: Clip::None, clip, quads };
+        let mut gaps = vec![gap(7, 1..2), gap(8, 3..3)];
+        retained.store_with_gaps(1, (5, 50), &[quad(1.0), quad(2.0), quad(3.0), quad(4.0)], &mut gaps);
+        let (new, mut out) = ([quad(20.0), quad(21.0)], Vec::new());
+        let of = |name| if name == 7 { &new[..] } else { &new[..1] };
+        assert!(!retained.refill(1, (6, 51), of, &mut out), "something else has changed");
+        assert!(retained.refill(1, (6, 50), of, &mut out));
+        let origins = |quads: &[Quad]| quads.iter().map(|quad| quad.origin[0]).collect::<Vec<_>>();
+        assert_eq!(origins(&out), [1.0, 30.0, 31.0, 3.0, 30.0, 4.0]);
+        assert_eq!((out[1].color[3], out[1].clip, out[0].clip), (128, clip, Clip::None));
+        out.clear();
+        assert!(retained.replay(1, 6, &mut out) && out.len() == 6);
+        out.clear();
+        assert!(retained.refill(1, (7, 50), |_| &[], &mut out));
+        assert_eq!(origins(&out), [1.0, 3.0, 4.0]);
     }
 
     #[test]

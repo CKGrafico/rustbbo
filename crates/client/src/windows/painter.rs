@@ -1,7 +1,7 @@
 use std::hash::{Hash, Hasher};
 
 use ahash::AHasher;
-use render::{Clip, DrawList, Filter, Quad};
+use render::{Clip, DrawList, Filter, Gap, Quad};
 use ui::layout::Node;
 use ui::paint::{Command, Painter, Skins};
 use ui::skin::{Rect, Skin};
@@ -42,6 +42,7 @@ pub struct WindowPainter<'a> {
     colors: Colors,
     added_height: i32,
     dress: Option<fn(&mut ui::window::Window)>,
+    gaps: Vec<Gap>,
 }
 
 #[derive(Debug, Clone, Copy, Hash)]
@@ -74,13 +75,23 @@ fn area(r: Rect) -> Clip {
     Clip::Rect { x: r.x as f32, y: r.y as f32, w: r.w as f32, h: r.h as f32 }
 }
 
+fn name_print(name: &str) -> u64 {
+    let mut h = AHasher::default();
+    name.hash(&mut h);
+    h.finish()
+}
+
+fn is_plain(effect: &Effect) -> bool {
+    effect.mul[..3] == [1.0; 3] && effect.add == [0; 3]
+}
+
 pub fn settled(q: &Quad) -> bool {
     q.filter.is_none() && q.tex.page != text::PENDING_PAGE && q.tex.page != crate::engine::compose::PENDING_PAGE
 }
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], waits_for_images: false, holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0, dress: None }
+        Self { ui, assets, text, out, bitmaps: &[], prints: &[], filters: &[], content: &[], waits_for_images: false, holes: Default::default(), placeholders: true, colors: Colors::default(), added_height: 0, dress: None, gaps: Vec::new() }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
@@ -268,11 +279,14 @@ impl<'a> WindowPainter<'a> {
         self.retained(Slot::Node(root as *const Node as usize), root, print, origin);
     }
 
-    fn key(&self, slot: u64, print: Print, origin: (i32, i32)) -> u64 {
+    fn key(&self, slot: u64, print: Print, origin: (i32, i32), without: &[u64]) -> u64 {
         let mut h = AHasher::default();
         (slot, origin, self.colors, self.added_height, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
         print.content.hash(&mut h);
         for (name, quads) in self.bitmaps {
+            if !without.is_empty() && without.contains(&name_print(name)) {
+                continue;
+            }
             (name, quads.len()).hash(&mut h);
             if let Some((_, print)) = self.prints.iter().find(|(printed, _)| printed == name) {
                 print.hash(&mut h);
@@ -289,12 +303,26 @@ impl<'a> WindowPainter<'a> {
         h.finish()
     }
 
-    fn retained(&mut self, slot: Slot, root: &Node, print: Print, origin: (i32, i32)) -> bool {
-        let slot = slot.id();
-        let key = self.key(slot, print, origin);
-        if self.out.retained.replay(slot, key, &mut self.out.quads) {
+    fn refill(&mut self, (slot, key): (u64, u64), print: Print, origin: (i32, i32)) -> bool {
+        let names: Vec<u64> = self.out.retained.gaps(slot).iter().map(|gap| gap.name).collect();
+        if names.is_empty() {
             return false;
         }
+        let drawn = |name: u64| self.bitmaps.iter().find(|(bitmap, _)| name_print(bitmap) == name).map_or(&[][..], |(_, quads)| quads);
+        if names.iter().any(|&name| !drawn(name).iter().all(settled)) {
+            return false;
+        }
+        let still = self.key(slot, print, origin, &names);
+        self.out.retained.refill(slot, (key, still), drawn, &mut self.out.quads)
+    }
+
+    fn retained(&mut self, slot: Slot, root: &Node, print: Print, origin: (i32, i32)) -> bool {
+        let slot = slot.id();
+        let key = self.key(slot, print, origin, &[]);
+        if self.out.retained.replay(slot, key, &mut self.out.quads) || self.refill((slot, key), print, origin) {
+            return false;
+        }
+        self.gaps.clear();
         let start = self.out.quads.len();
         let long = (self.added_height > 0).then(|| lengthened(root, self.added_height));
         let root = long.as_ref().unwrap_or(root);
@@ -305,7 +333,10 @@ impl<'a> WindowPainter<'a> {
         self.waits_for_images |= !complete;
         let painted = &self.out.quads[start..];
         if complete && self.holes.is_empty() && painted.iter().all(settled) {
-            self.out.retained.store(slot, key, painted);
+            let names: Vec<u64> = self.gaps.iter().map(|gap| gap.name).collect();
+            let still = self.key(slot, print, origin, &names);
+            self.gaps.iter_mut().for_each(|gap| gap.quads = gap.quads.start - start..gap.quads.end - start);
+            self.out.retained.store_with_gaps(slot, (key, still), &self.out.quads[start..], &mut self.gaps);
         } else {
             self.out.retained.forget(slot);
         }
@@ -343,6 +374,12 @@ impl<'a> WindowPainter<'a> {
                             for q in self.out.quads[start..].iter_mut().filter(|q| q.clip != Clip::None) {
                                 q.clip = around.map_or(q.clip, |around| q.clip.within(area(around)));
                             }
+                        }
+                        if is_plain(&effect) {
+                            let (around, clip) = (around.map_or(Clip::None, area), clip.map_or(Clip::None, area));
+                            let quads = start..self.out.quads.len();
+                            let (at, opacity) = ([dest.x as f32, dest.y as f32], effect.mul[3]);
+                            self.gaps.push(Gap { name: name_print(name), at, opacity, around, clip, quads });
                         }
                     }
                     Command::Image { asset, source, dest, tiled, fit, greyscale, color, effect } => {

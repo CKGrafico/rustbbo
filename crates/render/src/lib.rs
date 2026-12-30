@@ -47,7 +47,7 @@ pub use lighting::{Grade, Lighting, Projection, Surface};
 pub use relief::{Relief, ReliefGrid};
 use prepare::{Batch, SceneCut, Shown};
 pub use quad::{Blend, Clip, DrawList, FilterId, Quad, ZoomProxy, intern};
-pub use retained::Retained;
+pub use retained::{Gap, Retained};
 use scene::ScenePass;
 pub use silhouettes::{Caster, MOST_CASTERS, Shape};
 pub use scene::{Darkness, Scene, SceneFilter, Spotlight};
