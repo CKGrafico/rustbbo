@@ -20,4 +20,4 @@ plugins = { git = "https://github.com/michyaraque/rustbbo" }
 [workspace]
 
 [profile.release]
-opt-level = "s"
+opt-level = 3

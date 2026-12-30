@@ -12,6 +12,7 @@ mod item;
 mod named;
 mod note;
 mod number;
+mod quick;
 mod response;
 mod rich;
 mod scrollbar;
@@ -23,7 +24,9 @@ mod view;
 mod widget;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
+
+use self::quick::Quick;
 use std::rc::Rc;
 
 use self::canvas::Shelf;
@@ -76,7 +79,7 @@ struct Scope {
 }
 
 fn seed(of: impl Hash) -> u32 {
-    let mut hasher = DefaultHasher::new();
+    let mut hasher = Quick::default();
     of.hash(&mut hasher);
     hasher.finish() as u32 | SCOPED
 }
