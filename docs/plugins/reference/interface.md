@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What a method with `ui: &mut Ui` or `over: &mut Overlay` can use.
 
-[Ui](#ui) · [Response](#response) · [Tone](#tone) · [Table](#table) · [Cell](#cell) · [Tabled](#tabled) · [Tab](#tab) · [TextPart](#textpart) · [ButtonPart](#buttonpart) · [FieldPart](#fieldpart) · [TogglePart](#togglepart) · [MenuPart](#menupart) · [ImagePart](#imagepart) · [SectionPart](#sectionpart) · [Image](#image) · [Opener](#opener) · [Overlay](#overlay) · [Place](#place) · [Shown](#shown) · [Anchor](#anchor)
+[Ui](#ui) · [Response](#response) · [Rich](#rich) · [Said](#said) · [Tone](#tone) · [Table](#table) · [Cell](#cell) · [Tabled](#tabled) · [Tab](#tab) · [TextPart](#textpart) · [ButtonPart](#buttonpart) · [FieldPart](#fieldpart) · [TogglePart](#togglepart) · [MenuPart](#menupart) · [ImagePart](#imagepart) · [SectionPart](#sectionpart) · [Image](#image) · [Opener](#opener) · [Overlay](#overlay) · [Place](#place) · [Shown](#shown) · [Anchor](#anchor)
 
 ## Ui
 
@@ -27,9 +27,11 @@ Where a view draws.
 | `open_tab(title: impl ToString)` | Goes to the tab with this title, among the ones that are drawn after it. |
 | `tab(title: impl ToString, view: impl FnOnce(&mut Self)) -> Tab` | A tab. Those written one after another go together, and only the open one is drawn. When a window has only tabs and they do not fit in one line, they go in a column on the left that stays in its place. |
 | `text(text: impl ToString) -> Response` | A paragraph. |
+| `code(text: impl ToString)` | Code, or anything whose letters have to be in columns, with letters of the same width in a dark box. Long lines go on below: `ui.code("cargo plugin dev")`. It is never translated. |
 | `title(text: impl ToString)` | The title of a section. |
 | `separator()` | A line between two sections. |
 | `frame(color: Color)` | Paints the frame of this window with a colour, instead of the one of the client: `ui.frame(Color::of(0xFF8D00))`. In `Panel::Bottom` it paints the whole bar, with its tabs, its buttons and its menus. |
+| `accent(color: Color)` | Gives the window a colour of its own: its frame, its open tab, its titles, its links and its main button. `ui.accent(Color::of(0xC13270))`. What is written on it is dark when the colour is light, and titles are darkened until they are easy to read. `ui.frame` paints only the frame. |
 | `fade_on_change(value: impl Hash)` | When this value changes, the window passes from how it was to how it is now with a short fade, such as when it shows another page or takes other colours: `ui.fade_on_change(&self.page);`. |
 | `space(pixels: u32)` | An empty space of so many pixels. |
 | `button(label: impl ToString) -> Response` | A button: `if ui.button("Reset").clicked() { … }`. |
@@ -55,6 +57,7 @@ Where a view draws.
 | `icon(label: impl ToString, value: &mut Option<Icon>, icons: &[T]) -> Response` | An icon the player chooses, or none: `ui.icon("Icon", &mut self.icon, &[image!("star.png"), image!("heart.png")])`. The first square is for none, and for any furni that they drag to it. |
 | `item(title: impl ToString, controls: impl FnOnce(&mut Self)) -> Response<'_, about::Item>` | One thing of a list: its name, a line about it, a picture, and on the right what can be done with it. `ui.item(&room.name, \|ui\| if ui.button("Go").clicked() { … }).detail("12 users").icon(image!("door.png"))`. It can be clicked whole, as a row. |
 | `alert(tone: Tone, text: impl ToString) -> Response<'_, about::Alert>` | A box of colour with something the player should read: `ui.alert(Tone::Warning, "You are missing 3 furni")`. |
+| `rich(write: impl FnOnce(&mut Rich)) -> Response<'_, about::Rich>` | A paragraph with words in bold, of another colour or that can be clicked: `ui.rich(\|line\| { line.text("Pip").bold(); line.text(" sells a "); if line.link("Throne").clicked() { … } })`. |
 | `sortable(things: &mut Vec<T>, row: impl FnMut(&mut Self, &mut T)) -> Response` | Draws a list whose rows the player puts in another order by dragging them, and changes the order of yours: `ui.sortable(&mut self.steps, \|ui, step\| { ui.text(&step.name); })`. What the closure draws goes side by side, as in a row. It says `.changed()` when the order is another. |
 | `table(rows: &'t [T], columns: impl FnOnce(&mut Table<'t, T>)) -> Tabled` | A table with a row for each thing, that the player puts in order by any column: `ui.table(&self.sales, \|table\| { table.column("Furni", \|sale\| &sale.name); table.column("Price", \|sale\| sale.price); })`. |
 | `view(fill: impl FnOnce(&mut V) -> R) -> R` | Draws a view of the plugin written in HTML: `ui.view(\|panel: &mut Panel\| panel.name.input(&mut self.name));`. |
@@ -123,6 +126,7 @@ Only for `input`:
 | `placeholder(text: impl ToString) -> Self` | What it says while it is empty. |
 | `longest(letters: u32) -> Self` | The most letters it takes. |
 | `lines(count: u32) -> Self` | Makes room for several lines. |
+| `submitted() -> bool` | The user has just pressed Enter in it, which goes on being written so that you can empty it for the next one: `if ui.input("Add", &mut self.new).submitted() { self.things.push(std::mem::take(&mut self.new)); }`. |
 | `password() -> Self` | Hides what is written, for a password. |
 
 Only for `number`:
@@ -158,6 +162,26 @@ Only for `avatar`:
 | `facing(to: Direction) -> Self` | Where it looks. |
 | `head() -> Self` | Only the head. |
 | `face() -> Self` | Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log. |
+
+## Rich
+
+A paragraph whose words are not all written in the same way: `line.text("Pip").bold(); line.text(" is here");`.
+
+| Method | What it does |
+|---|---|
+| `text(text: impl ToString) -> Said` | Goes on with these words. Spaces are yours: `line.text(" sells a ")`. |
+| `link(text: impl ToString) -> Said` | Goes on with words that can be clicked: `if line.link("Throne").clicked() { … }`. |
+
+## Said
+
+Some words that have just been written in a `ui.rich`.
+
+| Method | What it does |
+|---|---|
+| `bold() -> Self` | In bold. |
+| `italic() -> Self` | Leaning. |
+| `color(color: Color) -> Self` | With this colour. |
+| `clicked() -> bool` | The user has just clicked them. Only for a `link`. |
 
 ## Tone
 

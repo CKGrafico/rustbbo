@@ -1,4 +1,5 @@
 mod fields;
+mod lines;
 mod popup;
 mod slots;
 mod sorting;
@@ -17,10 +18,12 @@ use ui::skin::{Rect, State as Look};
 use ui::window::Window;
 
 use self::fields::{Draft, Marked, fields};
+use self::lines::Lines;
 use self::popup::Popup;
 use self::slots::Lifted;
 use self::sorting::Sorting;
 use self::spin::Spin;
+use super::accent::Accent;
 use super::coat::Coat;
 use super::canvas::{Canvases, Reply, take_drawings};
 use super::letters::Ground;
@@ -33,6 +36,8 @@ use super::seat::Seat;
 use super::popover::{hanging, right_clicks, without_popups};
 use super::search_menu::{self, Search};
 use super::strip::{Joint, Lean, Tips, title_of};
+use super::elements::style;
+use super::tidy::take_submits;
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
 use crate::host::{Ctx, Event, Focus, Frame, State};
@@ -114,6 +119,8 @@ pub struct Board {
     marked: Marked,
     lists_at_top: BTreeSet<u32>,
     sorting: Option<Sorting>,
+    lines: Lines,
+    submits: BTreeSet<u32>,
 }
 
 fn rows_of(items: &Node) -> &[Node] {
@@ -206,10 +213,13 @@ impl Board {
             marked: Marked::default(),
             lists_at_top: BTreeSet::new(),
             sorting: None,
+            lines: Lines::default(),
+            submits: BTreeSet::new(),
         }
     }
 
     pub fn show(&mut self, ctx: &mut Ctx, plugin: &Cover, mut widgets: Vec<Widget>) -> Layout {
+        self.submits = take_submits(&mut widgets);
         let drawings = take_drawings(&mut widgets);
         let layout = if self.widgets == widgets { Layout::Same } else { Layout::New };
         if layout == Layout::New {
@@ -234,6 +244,7 @@ impl Board {
         self.pictures.clear();
         self.pictures.put(OWNER.to_owned(), Subject::Owner, true);
         self.pages.clear();
+        self.lines.clear();
         let (pictures, pages) = (&mut self.pictures, &mut self.pages);
         visit(&self.widgets, &mut |widget| {
             pictures.show(widget);
@@ -291,9 +302,11 @@ impl Board {
             held: self.right_clicks.iter().map(|&(held, _)| held).collect(),
             ground,
             coat: self.coat(),
+            accent: self.accent(),
             room_below,
         };
-        let elements = write(&mut measures, &self.widgets);
+        let mut elements = write(&mut measures, &self.widgets);
+        elements.extend(self.accent().css(ground).map(|css| style(&css)));
         match ctx.state.views.compose(elements, &boot.content.ui, &mut ctx.state.text) {
             Ok(mut root) => {
                 self.dress(&mut root);
@@ -321,6 +334,16 @@ impl Board {
             }
         });
         chosen
+    }
+
+    fn accent(&self) -> Accent {
+        let mut chosen = None;
+        visit(&self.widgets, &mut |widget| {
+            if let Kind::Accent(color) = &widget.kind {
+                chosen = Some(*color);
+            }
+        });
+        Accent::of(chosen)
     }
 
     pub fn be_a_bar(&mut self) {
@@ -353,7 +376,7 @@ impl Board {
 
     pub fn frame(&self, ctx: &mut Ctx, plugin: &Cover, title: &str, size: (i32, Option<i32>)) -> Option<Node> {
         let title = &self.title(plugin, title);
-        let color = self.frame_color().map_or(USUAL_FRAME, Color::number);
+        let color = self.frame_color().map(Color::number).or(self.accent().own_face()).unwrap_or(USUAL_FRAME);
         self.compose(ctx, plugin, Ground::Window, |measures, widgets| measures.window((title, color), size, &without_popups(widgets)))
     }
 
@@ -557,8 +580,9 @@ impl Board {
         self.canvases.follow(ctx.state, event, under, rect_of)
     }
 
-    pub fn measure_canvases(&mut self, root: &Node) {
+    pub fn measure(&mut self, ctx: &mut Ctx, root: &Node, ground: Ground) {
         self.canvases.measure(root);
+        self.lay_lines(ctx, root, ground);
     }
 
     pub fn turns_cursor(&mut self) -> bool {
@@ -616,6 +640,11 @@ impl Board {
             Event::Cancel { ref focus } if focus.is(NAME, search_menu::FIELD) => {
                 ctx.state.focus = None;
                 self.popup = None;
+            }
+            Event::Submit { ref focus } if self.takes_enter(ctx) => {
+                let id = self.focused(ctx)?;
+                self.typed.clone_from(&focus.text);
+                return Some(Outcome::Touched(Touch { id, change: Change::Submitted(focus.text.clone()) }));
             }
             Event::Submit { ref focus } | Event::Cancel { ref focus } if self.owns(focus) => {
                 if matches!(event, Event::Cancel { .. }) {
@@ -694,6 +723,7 @@ impl Board {
                 }
                 match &widget.kind {
                     Kind::Slot(_) => self.click_slot(ctx, id),
+                    Kind::Rich(_) => self.click_line(id, places.rect_of(&Name::Widget(id).to_string()), ctx.state.ui.mouse),
                     Kind::Input { .. } => {
                         self.focus(ctx, id);
                         None
@@ -710,7 +740,7 @@ impl Board {
                         self.popup = Some(Popup::Palette { id, window });
                         None
                     }
-                    Kind::Text { .. } | Kind::ItalicText { .. } | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
+                    Kind::Text { .. } | Kind::ItalicText { .. } | Kind::Code(_) | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }
@@ -734,7 +764,9 @@ impl Board {
         }
         self.pictures.draw(ctx.state, plugin);
         self.canvases.paint(ctx.state, plugin);
-        Painted { pictures: self.pictures.bitmaps().chain(self.canvases.bitmaps()).collect(), prints: self.canvases.prints().collect() }
+        self.lines.paint(&mut ctx.state.text);
+        let pictures = self.pictures.bitmaps().chain(self.canvases.bitmaps()).chain(self.lines.bitmaps());
+        Painted { pictures: pictures.collect(), prints: self.canvases.prints().collect() }
     }
 
     pub fn draw_popup(&mut self, ctx: &mut Ctx, frame: &mut Frame) {

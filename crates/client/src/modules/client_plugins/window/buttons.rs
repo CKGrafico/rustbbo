@@ -1,6 +1,7 @@
 use markup::html::Element;
 use plugins::ui::{ButtonLook, Weight, Widget};
 
+use super::accent::Accent;
 use super::elements::{element, named, wide};
 use super::measures::Measures;
 use super::names::Name;
@@ -13,6 +14,8 @@ const MARK: i32 = 20;
 const MARK_GAP: i32 = 5;
 const WORDS_TOP: i32 = 5;
 const WORDS_HEIGHT: i32 = 18;
+const DANGER: u32 = 0xCC_3B_30;
+const DARK: &str = "#000000";
 
 fn class_of(weight: Weight) -> &'static str {
     match weight {
@@ -21,15 +24,21 @@ fn class_of(weight: Weight) -> &'static str {
     }
 }
 
-fn dye_of(weight: Weight) -> &'static str {
-    if weight == Weight::Danger { "; --color: #cc3b3000" } else { "" }
+fn dye_of(weight: Weight, accent: Accent) -> String {
+    let dye = match weight {
+        Weight::Usual => None,
+        Weight::Main => accent.own_face(),
+        Weight::Danger => Some(DANGER),
+    };
+    dye.map(|color| format!("; --color: #{color:06x}00")).unwrap_or_default()
 }
 
-fn ink_of(weight: Weight, is_enabled: bool) -> &'static str {
+fn ink_of(weight: Weight, accent: Accent, is_enabled: bool) -> &'static str {
     match (weight, is_enabled) {
         (Weight::Usual, true) => "#000000",
         (Weight::Usual, false) => "#8a8a8a",
-        (Weight::Main | Weight::Danger, true) => "#ffffff",
+        (Weight::Main, true) => accent.ink(),
+        (Weight::Danger, true) => "#ffffff",
         (Weight::Main | Weight::Danger, false) => "#d8d8d8",
     }
 }
@@ -57,8 +66,13 @@ impl Measures<'_> {
         let label = if label.is_empty() { String::new() } else { self.shortened(label, "13", width - BUTTON_PADDING - taken) };
         let room = self.dressed_width(&label, look).min(width);
         let push = named(element("button", class_of(look.weight)), Name::Widget(widget.id))
-            .with("style", format!("width: {room}px{}", dye_of(look.weight)));
-        let Some((mark_width, mark_height)) = mark else { return push.saying(&label) };
+            .with("style", format!("width: {room}px{}", dye_of(look.weight, self.accent)));
+        let ink = ink_of(look.weight, self.accent, widget.is_enabled);
+        let is_dark_on_light = look.weight == Weight::Main && self.accent.ink() == DARK;
+        if mark.is_none() && !is_dark_on_light {
+            return push.saying(&label);
+        }
+        let (mark_width, mark_height) = mark.unwrap_or_default();
         let words = self.width_of(&label, "13", false) + 6;
         let words = if label.is_empty() { 0 } else { words.min(room - taken - 8) };
         let left = (room - taken - words) / 2;
@@ -67,12 +81,11 @@ impl Measures<'_> {
             (HEIGHT - mark_height) / 2
         );
         let picture = named(element("canvas", ""), Name::TabIcon(widget.id, 0)).with("params", "").with("style", place);
-        let ink = ink_of(look.weight, widget.is_enabled);
         let place = format!(
             "position: absolute; left: {}px; top: {WORDS_TOP}px; width: {words}px; height: {WORDS_HEIGHT}px; font-size: 13px; color: {ink}",
             left + taken
         );
         let said = (!label.is_empty()).then(|| element("span", "skin-3").with("params", "").with("style", place).saying(&label));
-        wide(element("div", "push"), room).holding([Some(push), Some(picture), said].into_iter().flatten())
+        wide(element("div", "push"), room).holding([Some(push), mark.map(|_| picture), said].into_iter().flatten())
     }
 }

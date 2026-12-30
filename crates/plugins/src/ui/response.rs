@@ -18,6 +18,7 @@ pub mod about {
     pub struct List;
     pub struct Item;
     pub struct Alert;
+    pub struct Rich;
 
     /// What can be in the middle of its line.
     pub trait Centred {}
@@ -25,6 +26,7 @@ pub mod about {
     impl Centred for Text {}
     impl Centred for Avatar {}
     impl Centred for Picture {}
+    impl Centred for Rich {}
 
     /// What can have a line under it.
     pub trait Noted {}
@@ -41,7 +43,8 @@ pub mod about {
 pub struct Response<'u, About = about::Any> {
     pub(super) widget: &'u mut Widget,
     pub(super) is_touched: bool,
-    about: PhantomData<About>,
+    pub(super) is_submitted: bool,
+    pub(super) about: PhantomData<About>,
 }
 
 /// A tab that has just been drawn.
@@ -75,7 +78,7 @@ impl<'u> Tab<'u> {
 
 impl<'u, About> Response<'u, About> {
     pub(super) fn new(widget: &'u mut Widget, is_touched: bool) -> Self {
-        Self { widget, is_touched, about: PhantomData }
+        Self { widget, is_touched, is_submitted: false, about: PhantomData }
     }
 
     pub(super) fn whole(self) -> Self {
@@ -179,6 +182,19 @@ impl Response<'_, about::Input> {
             *lines = count.max(1);
         }
         self
+    }
+
+    /// The user has just pressed Enter in it, which goes on being written so that you can empty it for the next one:
+    /// `if ui.input("Add", &mut self.new).submitted() { self.things.push(std::mem::take(&mut self.new)); }`.
+    pub fn submitted(self) -> bool {
+        let id = self.widget.id;
+        let is_enabled = self.widget.is_enabled;
+        let around = Widget { is_enabled, ..Widget::new(id, Kind::Submits(Vec::with_capacity(1))) };
+        let field = std::mem::replace(self.widget, around);
+        if let Kind::Submits(inside) = &mut self.widget.kind {
+            inside.push(field);
+        }
+        self.is_submitted
     }
 
     /// Hides what is written, for a password.

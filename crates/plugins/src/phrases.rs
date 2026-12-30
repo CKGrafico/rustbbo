@@ -182,6 +182,7 @@ impl Phrases {
                 Kind::Group { title, .. } | Kind::Fold { title, .. } => self.change(title),
                 Kind::Item { look, .. } => [&mut look.title, &mut look.detail].into_iter().for_each(|text| self.change(text)),
                 Kind::Noted { look, .. } => self.change(&mut look.text),
+                Kind::Rich(pieces) => pieces.iter_mut().for_each(|piece| self.change(&mut piece.text)),
                 Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.change(text)),
                 Kind::Table(look) => {
                     look.columns.iter_mut().for_each(|column| self.change(&mut column.title));

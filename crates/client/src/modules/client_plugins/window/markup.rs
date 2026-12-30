@@ -162,9 +162,10 @@ impl Measures<'_> {
     }
 
     fn slider(&mut self, id: u32, label: &str, value: f64, step: f64, width: i32) -> Element {
+        let edge = format!("0xff{:06x}", self.accent.edge());
         let parts = [
             shape(slider::TRACK, "track skin-3", "5", "0xff777777", "1"),
-            shape(slider::FILL, "filled skin-3", "5", "0xff235061", "1"),
+            shape(slider::FILL, "filled skin-3", "5", &edge, "1"),
             shape(slider::KNOB, "knob skin-3", "4", "0xff333333", "1"),
         ];
         let area = named(element("ui-region", "slide"), Name::Slide(id)).holding(parts);
@@ -187,7 +188,8 @@ impl Measures<'_> {
         let filled = ((full as f32 * part).round() as i32).clamp(0, full);
         let style = |color: &str, width: i32| format!("position: absolute; width: {width}px; height: 14px; --color: {color}");
         let track = shape("bar_track", "bar skin-3", "5", "0xff777777", "1").with("style", style("#cccccc00", full));
-        let fill = shape("bar_fill", "bar skin-3", "5", "0xff235061", "1").with("style", style("#418db000", filled));
+        let edge = format!("0xff{:06x}", self.accent.edge());
+        let fill = shape("bar_fill", "bar skin-3", "5", &edge, "1").with("style", style(&format!("#{:06x}00", self.accent.face()), filled));
         let bar = sized(element("div", ""), (full, 14)).holding([Some(track), (filled > 6).then_some(fill)].into_iter().flatten());
         let words = [name_of(label), element("span", "amount skin-3 weight-bold").saying(format!("{:.0} %", part * 100.0))];
         named(element("ui-border", "tall skin-15"), Name::Widget(id)).holding([element("div", "line").holding(words), bar])
@@ -365,7 +367,10 @@ impl Measures<'_> {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain([inside]))
             }
-            Kind::RightClick | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
+            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Fade(_) | Kind::Key(_) => element("div", ""),
+            Kind::Rich(pieces) => self.rich(widget, pieces, width),
+            Kind::Code(text) => self.code(id, text, width),
+            Kind::Submits(inside) => element("div", "tight").holding(self.all(inside, width)),
             Kind::Popup(inside) => element("ui-border", "box skin-15").holding(self.all(inside, width - BOX_PADDING)),
             Kind::Tabs { heads, chosen, body } => {
                 let mut lines = self.strip(id, heads, *chosen, width);

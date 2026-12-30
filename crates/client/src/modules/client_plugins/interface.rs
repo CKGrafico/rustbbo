@@ -143,7 +143,7 @@ impl Plugins {
         }
     }
 
-    fn open(&mut self, ctx: &mut Ctx, index: usize, action: usize, given: Argument) {
+    pub(super) fn open(&mut self, ctx: &mut Ctx, index: usize, action: usize, given: Argument) {
         if let Some(window) = self.interface.position(&self.running[index].about().id, action) {
             return self.interface.windows[window].raise(ctx);
         }

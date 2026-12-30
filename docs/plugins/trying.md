@@ -16,6 +16,15 @@ From a folder with several plugins, it tries all of them. Close the client to fi
 `cargo plugin dev --language es` opens it in the Spanish hotel, with [your translations](assets.md#languages).
 `cargo plugin --help` lists everything the tool can do, and `cargo plugin shot --help` explains one order.
 
+## Every control, with its code
+
+```
+cargo plugin gallery
+```
+
+The client opens with a window that has every control of a window working, and the code of each one to copy. Its own code is on
+your computer: the terminal says where, and you can change it to see what happens.
+
 ## Making things happen
 
 The demo hotel does what you ask of it. Write in the terminal, or in the chat with `:try` in front:

@@ -10,7 +10,7 @@ pub struct Order {
 const CLIENT: (&str, &str) = ("--client <file>", "the program of the client, when it is not found. It is only asked once");
 const LANGUAGE: (&str, &str) = ("--language <es>", "the language of the hotel, to see your plugin translated");
 
-pub const ORDERS: [Order; 7] = [
+pub const ORDERS: [Order; 8] = [
     Order {
         name: "new",
         given: "<name>",
@@ -21,6 +21,12 @@ pub const ORDERS: [Order; 7] = [
         name: "dev",
         given: "",
         help: "open the client in a demo room with it, and load it again when a file is saved",
+        options: &[LANGUAGE, CLIENT],
+    },
+    Order {
+        name: "gallery",
+        given: "",
+        help: "open the client with every control of a window, and the code of each one",
         options: &[LANGUAGE, CLIENT],
     },
     Order {

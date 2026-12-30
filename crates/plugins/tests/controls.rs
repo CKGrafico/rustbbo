@@ -22,6 +22,8 @@ struct Stall {
     view: View,
     name: String,
     #[skip]
+    new: String,
+    #[skip]
     used: String,
     #[skip]
     chosen: Option<usize>,
@@ -59,6 +61,16 @@ impl Stall {
             })
             .clicked();
         self.chosen = clicked.or(self.chosen);
+        if ui.input("Add", &mut self.new).submitted() {
+            self.steps.push(std::mem::take(&mut self.new));
+        }
+        ui.rich(|line| {
+            line.text("Pip").bold();
+            line.text(" sells a ");
+            if line.link("Throne for 120").clicked() {
+                self.used = "offer".into();
+            }
+        });
         ui.fold("Advanced", |ui| {
             ui.text("Seldom needed");
         });
@@ -104,4 +116,13 @@ fn a_row_of_a_table_is_the_same_one_in_any_order() {
     assert_eq!(client.plugin().chosen, Some(2));
     client.open(Stall::PANEL).click("Price").click("Throne");
     assert_eq!(client.plugin().chosen, Some(0));
+}
+
+#[test]
+fn enter_adds_what_is_written_and_a_link_of_a_line_is_clicked() {
+    let mut client = Client::with(Stall::default());
+    client.open(Stall::PANEL).write("Add", "Dance").submit("Add").click("Throne for 120");
+    assert_eq!((client.plugin().steps.last().map(String::as_str), client.plugin().used.as_str()), (Some("Dance"), "offer"));
+    assert_eq!(client.open(Stall::PANEL).value("Add"), "");
+    assert!(client.open(Stall::PANEL).shows("Pip sells a Throne for 120"));
 }

@@ -1,7 +1,9 @@
+mod accent;
 mod board;
 mod buttons;
 mod canvas;
 mod coat;
+mod code;
 mod elements;
 mod embedded;
 mod folding;
@@ -16,6 +18,7 @@ mod palette;
 mod pictures;
 mod popover;
 mod question;
+mod rich;
 mod search_menu;
 mod seat;
 mod segments;
@@ -40,6 +43,7 @@ use self::board::{Board, Layout, Painted};
 use self::canvas::Reply;
 pub use self::embedded::Embedded;
 use self::folding::Folding;
+use self::letters::Ground;
 pub use self::markup::FRAME;
 use self::names::Name;
 pub use self::pictures::{Painter, Subject, avatar_size};
@@ -194,7 +198,7 @@ impl PluginWindow {
         let mut window = Self::blank(ctx, plugin, action, Shape { title, size, is_resizable });
         window.board.show(ctx, plugin, widgets);
         let mut root = window.compose(ctx, plugin)?;
-        window.board.measure_canvases(&root);
+        window.board.measure(ctx, &root, window.ground());
         Board::keep_scroll(&mut ui::layout::Node::default(), &mut root, &window.board);
         let panel = Panel::of(ctx, Window::new(root));
         window.frame = match at {
@@ -226,7 +230,7 @@ impl PluginWindow {
         }
         card.board.show(ctx, plugin, widgets);
         let mut root = card.compose(ctx, plugin)?;
-        card.board.measure_canvases(&root);
+        card.board.measure(ctx, &root, card.ground());
         Board::keep_scroll(&mut ui::layout::Node::default(), &mut root, &card.board);
         card.frame = Panel::of(ctx, Window::new(root).in_context(Context::Widgets)).anchored();
         card.unfolded = card.size().0;
@@ -355,6 +359,13 @@ impl PluginWindow {
         self.is_hidden = false;
     }
 
+    fn ground(&self) -> Ground {
+        match self.home {
+            None | Some(Home::Page(_)) => Ground::Window,
+            Some(Home::Side | Home::Stand(_) | Home::Bottom) => Ground::Card,
+        }
+    }
+
     fn compose(&self, ctx: &mut Ctx, plugin: &Cover) -> Option<ui::layout::Node> {
         match self.home {
             Some(Home::Side) => return self.board.card(ctx, plugin, &self.title, CARD_WIDTH),
@@ -415,7 +426,7 @@ impl PluginWindow {
         let Some(mut root) = self.compose(ctx, plugin) else { return };
         let mut old = std::mem::take(&mut self.frame.window.root).into_node();
         Board::keep_scroll(&mut old, &mut root, &self.board);
-        self.board.measure_canvases(&root);
+        self.board.measure(ctx, &root, self.ground());
         self.frame.window.replace_root(root);
         self.frame.window.arrange();
         if Board::keep_rows_in_place(&old, &mut self.frame.window.root, &self.board) {
@@ -465,7 +476,7 @@ impl PluginWindow {
         let before = self.popover.take();
         self.popover = anchor.and_then(|anchor| Popover::of(ctx, plugin, &self.board, anchor, before));
         if let Some(popover) = &self.popover {
-            self.board.measure_canvases(&popover.frame.window.root);
+            self.board.measure(ctx, &popover.frame.window.root, Ground::Card);
         }
     }
 
@@ -565,6 +576,8 @@ impl PluginWindow {
                 }
                 let path = self.path_at(ctx, at.0, at.1);
                 self.board.hover_slot(ctx, path.as_deref(), at);
+                let window = &self.frame.window;
+                self.board.hover_line(path.as_deref(), at, |name| window.rect_of(name));
                 if self.frame.window.contains(at.0, at.1) { None } else { self.board.pull_out() }
             }
             Event::RightClick { x, y } => self.right_click(ctx, x as i32, y as i32),
@@ -649,6 +662,7 @@ impl PluginWindow {
             }
             self.board.paint_slots(root);
             self.board.place_rows(root, ctx.state.ui.mouse.1);
+            self.board.point_at_links(root);
             self.board.paint_quiet_fields(ctx, root);
             if turns_cursor {
                 self.board.point_at_canvases(root);

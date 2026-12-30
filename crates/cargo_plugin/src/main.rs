@@ -11,6 +11,7 @@ mod declared;
 mod dev;
 mod diagnostics;
 mod files;
+mod gallery;
 mod home;
 mod index;
 mod language;
@@ -69,6 +70,12 @@ fn run(order: &Order, mut arguments: Arguments) -> Result<(), Trouble> {
             let language = arguments.option("--language")?;
             arguments.end()?;
             dev::follow(Project::all(&current()?)?, client, language.as_deref())
+        }
+        "gallery" => {
+            let client = arguments.option("--client")?.map(PathBuf::from);
+            let language = arguments.option("--language")?;
+            arguments.end()?;
+            gallery::open(client, language.as_deref())
         }
         "shot" => shot::take(&here()?, shot::Wanted::of(arguments)?),
         "test" => {

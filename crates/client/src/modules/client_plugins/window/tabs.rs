@@ -63,16 +63,16 @@ impl Measures<'_> {
             let is_chosen = index as u32 == chosen;
             let face = if is_chosen {
                 let face = element("button", "skin-3 button-shiny-regular").with("name", "tab_chosen").with("params", "");
-                face.with("style", placed(0, 0, (room, LINE), "--color: #418db000"))
+                face.with("style", placed(0, 0, (room, LINE), &format!("--color: #{:06x}00", self.accent.face())))
             } else {
                 let face = shape("tab_other", "skin-3", "4", "0xffb7b7b7", "2");
                 face.with("style", placed(1, 1, (room - 2, LINE - 2), "--color: #dddcdc00"))
             };
-            let color = if is_chosen { "color: #ffffff" } else { "color: #444444" };
+            let color = format!("color: {}", if is_chosen { self.accent.ink() } else { "#444444" });
             let taken = room_of(head);
             let said = self.shortened(&head.title, "12", room - taken - TAB_PADDING / 2);
             let words = element("span", "tab-words skin-3 weight-bold").with("params", "");
-            let words = words.with("style", placed(4 + taken, 5, (room - 8 - taken, 18), color));
+            let words = words.with("style", placed(4 + taken, 5, (room - 8 - taken, 18), &color));
             let words = words.with("auto_size", "center").saying(&said);
             let region = self.region(id, index, head, &said, (room, LINE));
             region.holding([Some(face), self.icon(id, index, head, (5, LINE)), Some(words)].into_iter().flatten())
@@ -103,7 +103,7 @@ impl Measures<'_> {
             let said = self.shortened(&head.title, "12", room - left - 6);
             let face = (index as u32 == tabs.chosen).then(|| {
                 let face = element("ui-border", "skin-15").with("name", "tab_chosen").with("params", "");
-                face.with("style", placed(0, 0, (room, ASIDE_LINE), "--color: #c3d8df00"))
+                face.with("style", placed(0, 0, (room, ASIDE_LINE), &format!("--color: #{:06x}00", self.accent.pale())))
             });
             let words = element("span", "tab-words skin-3 weight-bold").with("params", "");
             let words = words.with("style", placed(left, 7, (room - left, 18), "color: #000000")).saying(&said);

@@ -133,6 +133,7 @@ fn touched(change: &Change) -> String {
     match change {
         Change::Clicked => "clicked".to_owned(),
         Change::Text(text) => format!("written \"{text}\""),
+        Change::Submitted(text) => format!("Enter with \"{text}\""),
         Change::Number(number) => format!("moved to {number}"),
         Change::Picked(index) => format!("picked the number {}", index + 1),
         Change::Slot(touch) => format!("{touch:?}"),

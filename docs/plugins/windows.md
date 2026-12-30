@@ -93,13 +93,16 @@ impl Goals {
 
 | | |
 |---|---|
+| `ui.rich(\|line\| …)` | a paragraph with words in bold, of another colour or that can be clicked: see [Words of several kinds](#words-of-several-kinds) |
 | `ui.text("…")` | a paragraph. `.bold()`, `.small()`, `.centred()`, `.color(…)` |
+| `ui.code("…")` | code, with letters of the same width in a dark box |
 | `ui.title("…")`, `ui.separator()`, `ui.space(8)` | to separate things |
 | `ui.frame(Color::BLUE)` | paints the frame of your window. In `Panel::Bottom` it paints the whole bar, with its tabs, its buttons and its menus, and what is written is dark when the colour is light |
+| `ui.accent(Color::of(0xC13270))` | gives the window a colour of its own: its frame, its open tab, its titles, its links and its main button |
 | `ui.fade_on_change(&self.page)` | when the value changes, the window passes from how it was to how it is now with a short fade |
 | `ui.button("…")`, `ui.link("…")` | `.clicked()`. A button can ask first with `.confirm("…")`. `.main()` paints it green, for what the player comes to do, and `.danger()` red. `.icon(image!("icon.png"))` puts a picture in it, and `.busy(true)` says that it is working |
 | `ui.toggle("…", &mut bool)` | a switch |
-| `ui.input("…", &mut String)` | a field. `.placeholder("…")`, `.longest(20)`, `.lines(3)`, `.password()` |
+| `ui.input("…", &mut String)` | a field. `.placeholder("…")`, `.longest(20)`, `.lines(3)`, `.password()`. `.submitted()` says that Enter was pressed |
 | `ui.slider("…", &mut number, 0..=100)` | `.step(5.0)` |
 | `ui.number("…", &mut number, 0..=100)` | a field for a number, which changes with Enter or when it is left. `.decimals(1)`, and `.step(1.0)` for two arrows inside |
 | `ui.choice("…", &mut value)`, `ui.radio("…", &mut value)` | one of an enum, in a menu or all at once |
@@ -135,6 +138,51 @@ let mut name = String::from("Garden");
 let is_taken = name == "Garden";
 ui.input("Name", &mut name).longest(20).error_if(is_taken, "There is one with this name. Choose another");
 ```
+
+To add things one after another, ask a field whether Enter was pressed. It goes on being written, so empty it for the next one:
+
+```rust
+#[plugin]
+struct Shelf {
+    books: Vec<String>,
+    #[skip]
+    new: String,
+}
+
+#[actions]
+impl Shelf {
+    /// Opens the shelf.
+    #[window("Shelf", width = 280)]
+    #[command("shelf")]
+    fn panel(&mut self, ui: &mut Ui) {
+        if ui.input("Add a book", &mut self.new).submitted() && !self.new.is_empty() {
+            self.books.push(std::mem::take(&mut self.new));
+        }
+        for book in &self.books {
+            ui.text(book);
+        }
+    }
+}
+```
+
+`cargo plugin gallery` opens the client with all of them and their code.
+
+### Words of several kinds
+
+`ui.rich` writes a paragraph whose words are not all the same. The spaces between them are yours:
+
+```rust
+ui.rich(|line| {
+    line.text("Pip").bold();
+    line.text(" sells a ");
+    if line.link("Throne").clicked() {
+        Chat.notice("120 credits");
+    }
+    line.text(" today").italic().color(Color::GREY);
+});
+```
+
+Each part is [translated](assets.md#languages) on its own, with its spaces.
 
 A menu of 10 options or more opens with a field to search them and shows 10 at a time, with a bar to scroll the rest.
 Enter picks the first one found and Esc closes it.

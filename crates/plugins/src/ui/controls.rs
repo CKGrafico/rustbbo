@@ -17,6 +17,13 @@ impl Ui<'_> {
         self.put(id, Kind::Text { text: text.to_string(), look: TextLook::default() }, false)
     }
 
+    /// Code, or anything whose letters have to be in columns, with letters of the same width in a dark box. Long lines go on below:
+    /// `ui.code("cargo plugin dev")`. It is never translated.
+    pub fn code(&mut self, text: impl ToString) {
+        let id = self.scope.next();
+        self.put::<()>(id, Kind::Code(text.to_string()), false);
+    }
+
     /// The title of a section.
     pub fn title(&mut self, text: impl ToString) {
         let id = self.scope.next();
@@ -34,6 +41,14 @@ impl Ui<'_> {
     pub fn frame(&mut self, color: Color) {
         let id = self.scope.next();
         self.put::<()>(id, Kind::Frame(color), false);
+    }
+
+    /// Gives the window a colour of its own: its frame, its open tab, its titles, its links and its main button.
+    /// `ui.accent(Color::of(0xC13270))`. What is written on it is dark when the colour is light, and titles are darkened until they
+    /// are easy to read. `ui.frame` paints only the frame.
+    pub fn accent(&mut self, color: Color) {
+        let id = self.scope.next();
+        self.put::<()>(id, Kind::Accent(color), false);
     }
 
     /// When this value changes, the window passes from how it was to how it is now with a short fade, such as when it shows
@@ -73,11 +88,14 @@ impl Ui<'_> {
     /// A field to write a text.
     pub fn input(&mut self, label: impl ToString, value: &mut String) -> Response<'_, about::Input> {
         let (id, change) = self.touched();
-        let is_touched = if let Some(Change::Text(text)) = change {
-            *value = text;
-            true
-        } else {
-            false
+        let is_submitted = matches!(change, Some(Change::Submitted(_)));
+        let is_touched = match change {
+            Some(Change::Text(text)) => {
+                *value = text;
+                true
+            }
+            Some(Change::Submitted(text)) => std::mem::replace(value, text) != *value,
+            _ => false,
         };
         let kind = Kind::Input {
             label: label.to_string(),
@@ -87,7 +105,7 @@ impl Ui<'_> {
             lines: 1,
             is_secret: false,
         };
-        self.put(id, kind, is_touched)
+        Response { is_submitted, ..self.put(id, kind, is_touched) }
     }
 
     /// A slider for a number between two others.

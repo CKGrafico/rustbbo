@@ -107,6 +107,7 @@ A window of the plugin that is open. Its things are named by what the user reads
 | `toggle(label: &str) -> &mut Self` | Turns a switch on or off. |
 | `click(label: &str) -> &mut Self` | Clicks on a button, a link, a picture, the title of a `ui.fold`, or the title of a column or a row of a table. If it asks first, `client.say_yes()` goes on. |
 | `write(label: &str, text: &str) -> &mut Self` | Writes a text in a field, instead of the one it has. |
+| `submit(label: &str) -> &mut Self` | Presses Enter in a field, for what asks `.submitted()`. |
 | `click_slot(number: u32) -> &mut Self` | Clicks a slot, by its number. |
 | `right_click_slot(number: u32) -> &mut Self` | Clicks a slot with the right button, by its number. |
 | `right_click(text: &str) -> &mut Self` | Clicks with the right button where this is read, for what asks `ui.right_clicked()`. |

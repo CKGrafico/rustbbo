@@ -11,9 +11,11 @@ use crate::source::{Method, Row, Source, Thing};
 use crate::tables::{Sheet, code, link, needs};
 
 const MESSAGES: [&str; 2] = ["Incoming", "Outgoing"];
-const INTERFACE: [&str; 20] = [
+const INTERFACE: [&str; 22] = [
     "Ui",
     "Response",
+    "Rich",
+    "Said",
     "Tone",
     "Table",
     "Cell",
@@ -33,9 +35,9 @@ const INTERFACE: [&str; 20] = [
     "Shown",
     "Anchor",
 ];
-const ELSEWHERE: [&str; 20] = [
+const ELSEWHERE: [&str; 21] = [
     "actions", "arrange", "button", "choice", "controls", "fields", "fixed", "given", "item", "mod", "note", "number", "overlay",
-    "response", "settings", "sortable", "table", "view", "widget", "windows",
+    "response", "rich", "settings", "sortable", "table", "view", "widget", "windows",
 ];
 const ITSELF: &str = "This page is written from the code. Do not change it by hand.";
 

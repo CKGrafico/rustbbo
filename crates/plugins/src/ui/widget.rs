@@ -9,6 +9,7 @@ use super::button::ButtonLook;
 use super::canvas::{CanvasLook, CanvasTouch, Gesture, Sight};
 use super::item::ItemLook;
 use super::note::{NoteLook, Tone};
+use super::rich::Piece;
 use super::slot::SlotTouch;
 use super::table::TableLook;
 use crate::color::Color;
@@ -244,6 +245,13 @@ pub enum Kind {
         options: Vec<String>,
         chosen: Option<u32>,
     },
+    /// A touch picks one of its pieces.
+    Rich(Vec<Piece>),
+    /// It has no picture: the colour of what stands out in the window.
+    Accent(Color),
+    /// A field that is told when the user presses Enter in it, and goes on being written.
+    Submits(#[serde(deserialize_with = "shallow")] Vec<Widget>),
+    Code(String),
 }
 
 /// What a slot of `ui.slot` shows in the middle.
@@ -296,6 +304,7 @@ impl Kind {
             | Self::Sortable(inside)
             | Self::Noted { inside, .. }
             | Self::Fold { inside, .. }
+            | Self::Submits(inside)
             | Self::Popup(inside) => inside,
             _ => &[],
         }
@@ -315,6 +324,7 @@ impl Kind {
             | Self::Sortable(inside)
             | Self::Noted { inside, .. }
             | Self::Fold { inside, .. }
+            | Self::Submits(inside)
             | Self::Popup(inside) => Some(inside),
             _ => None,
         }
@@ -377,6 +387,8 @@ pub enum Change {
         from: u32,
         to: u32,
     },
+    /// Only for a field that asks for it: Enter, with what is written.
+    Submitted(String),
 }
 
 impl Touch {

@@ -72,6 +72,7 @@ pub const STYLE: &str = "
 .grip { width: 14px; height: 13px; flex-shrink: 0; }
 .grip-dot { position: absolute; width: 2px; height: 2px; background-color: #9a9a94ff; }
 .alert { padding: 5px 8px; }
+.code { padding: 7px 9px; }
 .under { padding: 0px 10px 2px 10px; }
 .wrong { --color: #f6d2cb00; }
 .wrong-words { color: #a8301c; }

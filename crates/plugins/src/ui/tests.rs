@@ -332,3 +332,38 @@ fn a_table_is_put_in_order_by_its_heads_and_says_which_row_is_clicked() {
     assert_eq!(draw(touch(0, Change::Picked(3))).1, Some(1), "the lamp is the second one of the plugin");
     assert_eq!(draw(touch(0, Change::Picked(9))).1, None);
 }
+
+#[test]
+fn enter_in_a_field_brings_what_is_written_and_lets_it_be_emptied() {
+    let (mut memory, mut new, mut things) = (Memory::default(), "Lam".to_owned(), Vec::new());
+    let shown = Ui::draw(&mut memory, touch(0, Change::Submitted("Lamp".into())), |ui| {
+        if ui.input("Add", &mut new).help("Press Enter").placeholder("A furni").submitted() {
+            things.push(std::mem::take(&mut new));
+        }
+    });
+    assert_eq!((things, new.as_str()), (vec!["Lamp".to_owned()], ""));
+    let Kind::Submits(field) = &shown[0].kind.inside()[0].kind else { panic!("the client is not told") };
+    assert!(matches!(&field[0].kind, Kind::Input { placeholder, .. } if placeholder == "A furni"));
+    let shown = Ui::draw(&mut memory, touch(0, Change::Text("L".into())), |ui| assert!(!ui.input("Add", &mut new).submitted()));
+    assert_eq!((shown[0].id, new.as_str()), (0, "L"));
+}
+
+#[test]
+fn the_words_of_a_line_are_written_each_in_its_way_and_only_a_link_is_clicked() {
+    let draw = |at| {
+        let mut clicked = Vec::new();
+        let shown = Ui::draw(&mut Memory::default(), touch(0, Change::Picked(at)), |ui| {
+            ui.rich(|line| {
+                clicked.push(line.text("Pip").bold().color(Color::RED).clicked());
+                clicked.push(line.text(" sells a ").italic().clicked());
+                clicked.push(line.link("Throne").clicked());
+            })
+            .centred();
+        });
+        (clicked, shown)
+    };
+    assert_eq!((draw(2).0, draw(0).0), (vec![false, false, true], vec![false; 3]));
+    let shown = draw(2).1;
+    let Kind::Rich(pieces) = &shown[0].kind else { panic!("no line") };
+    assert!(shown[0].is_centred && pieces[0].is_bold && pieces[0].color == Some(Color::RED) && pieces[1].is_italic && pieces[2].is_link);
+}

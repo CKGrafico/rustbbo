@@ -11,6 +11,7 @@ mod named;
 mod note;
 mod number;
 mod response;
+mod rich;
 mod slot;
 mod sortable;
 mod table;
@@ -39,6 +40,7 @@ pub use self::named::Named;
 pub use self::note::{NoteLook, Tone};
 pub use self::number::Number;
 pub use self::response::{Response, Tab, about};
+pub use self::rich::{Piece, Rich, Said};
 pub use self::slot::{Slot, SlotTouch};
 pub use self::table::{Cell, CellLook, ColumnLook, Sorted, Table, TableLook, Tabled};
 #[doc(hidden)]

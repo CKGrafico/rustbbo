@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use plugins::limits::LONGEST_CANVAS;
 use plugins::ui::{CellLook, Kind, PartValue, SlotPicture, TableLook, Widget};
 
@@ -41,6 +43,22 @@ pub fn touch_pictures(widgets: &mut [Widget]) {
     }
 }
 
+pub fn take_submits(widgets: &mut [Widget]) -> BTreeSet<u32> {
+    let mut found = BTreeSet::new();
+    for widget in widgets {
+        if let Kind::Submits(inside) = &mut widget.kind
+            && let Some(field) = inside.pop()
+        {
+            found.insert(field.id);
+            *widget = field;
+        }
+        if let Some(inside) = widget.kind.inside_mut() {
+            found.extend(take_submits(inside));
+        }
+    }
+    found
+}
+
 pub fn shorten(text: &mut String, most: usize) {
     if text.len() > most {
         text.truncate(text.floor_char_boundary(most));
@@ -77,7 +95,7 @@ impl Room {
 
     fn words(&mut self, kind: &mut Kind) {
         match kind {
-            Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Link(text) => self.text(text),
+            Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Link(text) | Kind::Code(text) => self.text(text),
             Kind::Button { label, question } | Kind::DressedButton { label, question, .. } => [label, question].into_iter().for_each(|text| self.text(text)),
             Kind::Input { label, value, placeholder, .. } => [label, value, placeholder].into_iter().for_each(|text| self.text(text)),
             Kind::Choice { label, options, .. } | Kind::Radio { label, options, .. } | Kind::Segments { label, options, .. } => {
@@ -101,6 +119,11 @@ impl Room {
             Kind::Noted { look, .. } => self.text(&mut look.text),
             Kind::Alert { text, button, .. } => [text, button].into_iter().for_each(|text| self.text(text)),
             Kind::Table(look) => self.table(look),
+            Kind::Rich(pieces) => {
+                pieces.truncate(MOST_OPTIONS.min(self.options));
+                self.options -= pieces.len();
+                pieces.iter_mut().for_each(|piece| self.text(&mut piece.text));
+            }
             Kind::Avatar { figure, .. } | Kind::Face { figure } => self.text(figure),
             Kind::Furni { name } | Kind::FurniView { name, .. } => self.text(name),
             Kind::Badge { code } => self.text(code),
@@ -127,6 +150,7 @@ impl Room {
             }
             Kind::Separator
             | Kind::Frame(_)
+            | Kind::Accent(_)
             | Kind::Fade(_)
             | Kind::Key(_)
             | Kind::Space(_)
@@ -138,6 +162,7 @@ impl Room {
             | Kind::ListFromBottom { .. }
             | Kind::Popup(_)
             | Kind::Sortable(_)
+            | Kind::Submits(_)
             | Kind::RightClick => {}
         }
     }

@@ -33,10 +33,13 @@ impl Measures<'_> {
                     let face = element("button", "skin-3 button-shiny-regular").with("name", "segment_chosen").with("params", "");
                     face.with(
                         "style",
-                        format!("position: absolute; left: 0px; top: 0px; width: {part}px; height: {HEIGHT}px; --color: #418db000"),
+                        format!(
+                            "position: absolute; left: 0px; top: 0px; width: {part}px; height: {HEIGHT}px; --color: #{:06x}00",
+                            self.accent.face()
+                        ),
                     )
                 });
-                let color = if is_chosen { "#ffffff" } else { "#444444" };
+                let color = if is_chosen { self.accent.ink() } else { "#444444" };
                 let said = self.shortened(option, "12", part - 6);
                 let words = element("span", "tab-words skin-3 weight-bold").with("params", "").with("auto_size", "center");
                 let words = words

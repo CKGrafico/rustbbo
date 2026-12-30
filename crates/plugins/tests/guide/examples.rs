@@ -11,6 +11,7 @@ const ITEMS: [&str; 5] = ["use ", "struct ", "enum ", "impl ", "const "];
 const PLACES: [&str; 9] =
     ["#[key(", "#[command(", "#[menu(", "#[toolbar(", "#[every(", "#[window(", "#[settings]", "#[panel(", "#[overlay"];
 const ICON: &str = "crates/cargo_plugin/template/images/icon.png";
+const GALLERY: &str = "crates/cargo_plugin/gallery";
 const MANIFEST: &str = r#"[package]
 name = "guide"
 version = "0.0.0"
@@ -92,11 +93,23 @@ fn put(path: &Path, bytes: &[u8]) {
     std::fs::create_dir_all(folder).and_then(|()| std::fs::write(path, bytes)).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
 }
 
+fn put_gallery(folder: &Path) {
+    let gallery = root().join(GALLERY);
+    for (from, to) in [("src", "gallery"), ("images", "images")] {
+        for entry in std::fs::read_dir(gallery.join(from)).expect("the gallery").flatten() {
+            let bytes = std::fs::read(entry.path()).expect("a file of the gallery");
+            if from == "src" || entry.file_name() != "icon.png" {
+                put(&folder.join(to).join(entry.file_name()), &bytes);
+            }
+        }
+    }
+}
+
 #[test]
 fn every_example_compiles() {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("guide");
     let mut files = BTreeMap::new();
-    let mut modules = String::from("#![allow(warnings)]\n");
+    let mut modules = String::from("#![allow(warnings)]\n#[path = \"gallery/lib.rs\"]\nmod gallery;\n");
     for (number, page) in written().iter().enumerate() {
         let (code, shown) = compiled(page);
         let _ = write!(modules, "#[path = \"{}\"]\nmod page_{number};\n", page.path);
@@ -110,6 +123,7 @@ fn every_example_compiles() {
         put(&folder.join(file), text.as_bytes());
     }
     put(&folder.join("images/icon.png"), &std::fs::read(root().join(ICON)).expect("the icon of a new plugin"));
+    put_gallery(&folder);
     put(&folder.join("lib.rs"), modules.as_bytes());
     put(&folder.join("Cargo.toml"), MANIFEST.replace("{plugins}", env!("CARGO_MANIFEST_DIR")).as_bytes());
     if !folder.join("Cargo.lock").exists() {

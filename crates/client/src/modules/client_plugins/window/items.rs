@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use markup::html::Element;
 use plugins::ui::{ItemLook, Kind, Widget};
 use ui::window::DRAGS_ROWS;
@@ -29,12 +31,14 @@ pub fn rimmed(edge: &str, ground: &str, width: i32, inside: Element) -> Element 
 }
 
 impl Measures<'_> {
-    fn tint(&self, tint: Tint) -> (&'static str, &'static str) {
+    fn tint(&self, tint: Tint) -> (Cow<'static, str>, Cow<'static, str>) {
         match (self.ground, tint) {
-            (Ground::Window, Tint::Plain) => ("#c4c4bd00", "#ffffff00"),
-            (Ground::Window, Tint::Active) => ("#418db000", "#e4f1f600"),
-            (Ground::Card, Tint::Plain) => ("#6b6b6b00", "#4a4a4a00"),
-            (Ground::Card, Tint::Active) => ("#52b6e200", "#20425200"),
+            (Ground::Window, Tint::Plain) => ("#c4c4bd00".into(), "#ffffff00".into()),
+            (Ground::Window, Tint::Active) => {
+                (format!("#{:06x}00", self.accent.face()).into(), format!("#{:06x}00", self.accent.palest()).into())
+            }
+            (Ground::Card, Tint::Plain) => ("#6b6b6b00".into(), "#4a4a4a00".into()),
+            (Ground::Card, Tint::Active) => ("#52b6e200".into(), "#20425200".into()),
         }
     }
 
@@ -74,7 +78,7 @@ impl Measures<'_> {
         let first = element("div", "line").holding(picture.into_iter().chain([words]).chain(beside));
         let inside = element("div", "stack item").holding([Some(first), below].into_iter().flatten());
         let (edge, ground) = self.tint(if look.is_active { Tint::Active } else { Tint::Plain });
-        let card = rimmed(edge, ground, width, inside);
+        let card = rimmed(&edge, &ground, width, inside);
         if !widget.is_whole {
             return card;
         }
@@ -93,7 +97,7 @@ impl Measures<'_> {
                 let inside: &[Widget] = if matches!(row.kind, Kind::Row(_)) { row.kind.inside() } else { std::slice::from_ref(row) };
                 let drawn = self.in_a_card(|measures| measures.row(inside, room));
                 let line = element("div", "line sorted").holding([grip, wide(element("div", ""), room).holding([drawn])]);
-                named(wide(element("div", ""), width), Name::Sorted(id, index)).holding([rimmed(edge, ground, width, line)])
+                named(wide(element("div", ""), width), Name::Sorted(id, index)).holding([rimmed(&edge, &ground, width, line)])
             })
             .collect();
         named(element("div", "sortable"), Name::Rows(id)).holding(rows)

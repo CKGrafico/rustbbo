@@ -10,17 +10,17 @@ const UNDYED: [&str; 2] = [".slot-count", ".slot-digits"];
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Coat(Option<Color>);
 
-fn channels(color: Color) -> [u8; 3] {
+pub(super) fn channels(color: Color) -> [u8; 3] {
     let [_, red, green, blue] = color.number().to_be_bytes();
     [red, green, blue]
 }
 
-fn is_light(color: Color) -> bool {
+pub(super) fn is_light(color: Color) -> bool {
     let [red, green, blue] = channels(color).map(u32::from);
     (red * 299 + green * 587 + blue * 114) / 1000 > LIGHT
 }
 
-fn mixed(from: u8, to: u8, part: u8, whole: u8) -> u8 {
+pub(super) fn mixed(from: u8, to: u8, part: u8, whole: u8) -> u8 {
     let (from, to, part, whole) = (i32::from(from), i32::from(to), i32::from(part), i32::from(whole));
     (from + (to - from) * part / whole) as u8
 }

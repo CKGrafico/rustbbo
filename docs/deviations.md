@@ -925,6 +925,12 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: every friend who is online has a tab, one after another.
 - **Code**: `game_friend::bar::added`, `additions::friend_bar`, `client_plugins::friend_bar`.
 
+### The letters of the code
+
+- **Reference**: its fonts have no letters of the same width, and draw a heart for `|`.
+- **Here**: what a plugin writes with `ui.code` is in Ubuntu Mono, of the same family, in a dark box with colours. Nothing else uses it.
+- **Code**: `client_plugins::window::code`, `crates/client/fonts`, written by `tools/mono_font.py`.
+
 ### What a plugin paints
 
 - **Here**: it goes back when the plugin stops. Painted tiles lie under what stands on them and are not in photos, and

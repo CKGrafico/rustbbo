@@ -5,6 +5,7 @@ use ui::skin::Rect;
 
 use super::board::{Board, Layout, Outcome, Places};
 use super::canvas::Reply;
+use super::letters::Ground;
 use crate::additions::Bitmap;
 use crate::host::{Ctx, Event, Frame};
 use crate::modules::client_plugins::cover::Cover;
@@ -45,7 +46,7 @@ impl Embedded {
         if self.board.show(ctx, plugin, widgets) == Layout::New || self.node.is_none() {
             self.node = self.board.body(ctx, plugin, self.width);
             if let Some(node) = &self.node {
-                self.board.measure_canvases(node);
+                self.board.measure(ctx, node, Ground::Window);
             }
             self.revision += 1;
         }

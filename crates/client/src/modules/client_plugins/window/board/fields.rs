@@ -182,6 +182,10 @@ impl Board {
         }
     }
 
+    pub(super) fn takes_enter(&self, ctx: &Ctx) -> bool {
+        self.focused(ctx).is_some_and(|id| self.submits.contains(&id) && self.find(id).is_some_and(|widget| widget.is_enabled))
+    }
+
     pub fn owns(&self, focus: &Focus) -> bool {
         focus.owner == NAME && self.seat.index(focus.field).is_some()
     }
@@ -189,6 +193,7 @@ impl Board {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Outcome;
     use super::*;
     use ui::edit::Selection;
 
@@ -236,6 +241,24 @@ mod tests {
         assert_eq!(written("12,256", |_, ctx| ctx.state.focus = None), number(12.26));
         assert_eq!(written("3", |board, ctx| board.focus(ctx, NAME_OF_IT)), number(3.0));
         assert_eq!(written("900", enter), number(80.0));
+    }
+
+    #[test]
+    fn enter_is_told_to_who_asks_for_it_and_the_field_goes_on_being_written() {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
+        for is_asked in [false, true] {
+            let mut board = Board { submits: is_asked.then_some(NAME_OF_IT).into_iter().collect(), ..board() };
+            board.focus(&mut ctx, NAME_OF_IT);
+            ctx.state.focus.as_mut().expect("the field").text = "Lamp".to_owned();
+            let focus = ctx.state.focus.clone().expect("the field");
+            let told = board.follow(&mut ctx, &Event::Submit { focus: focus.clone() });
+            let submitted = Outcome::Touched(Touch { id: NAME_OF_IT, change: Change::Submitted("Lamp".to_owned()) });
+            assert_eq!((told, ctx.state.focus.is_some()), (is_asked.then_some(submitted), is_asked));
+            ctx.state.focus = Some(focus.clone());
+            assert_eq!(board.follow(&mut ctx, &Event::Cancel { focus }), None);
+            assert!(ctx.state.focus.is_none(), "Esc leaves it");
+        }
     }
 
     #[test]

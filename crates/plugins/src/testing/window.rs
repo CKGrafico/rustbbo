@@ -1,6 +1,6 @@
 use std::panic::Location;
 
-use super::shown::{Shown, Thing, Use, key_of, right_click_on, row_to_move};
+use super::shown::{Shown, Thing, Use, key_of, right_click_on, row_to_move, takes_enter};
 use super::{Client, Pending, Purpose, verdict};
 use crate::actions::Argument;
 use crate::color::Color;
@@ -151,6 +151,19 @@ impl<'c, P: Program> Window<'c, P> {
     pub fn write(&mut self, label: &str, text: &str) -> &mut Self {
         let thing = self.usable("field", label, |does| matches!(does, Use::Write { .. }));
         self.touch(thing.id, Change::Text(text.to_owned()));
+        self
+    }
+
+    /// Presses Enter in a field, for what asks `.submitted()`.
+    #[track_caller]
+    pub fn submit(&mut self, label: &str) -> &mut Self {
+        let thing = self.usable("field", label, |does| matches!(does, Use::Write { .. }));
+        let given = self.given();
+        let is_told = takes_enter(&self.client.view(self.action, given, None), thing.id);
+        assert!(is_told, "the field \"{label}\" does nothing with Enter: ask it `.submitted()`");
+        if let Use::Write { value } = thing.does {
+            self.touch(thing.id, Change::Submitted(value));
+        }
         self
     }
 

@@ -5,6 +5,8 @@ use assets::cache::{ByteLru, Weigh};
 use render::{DrawList, Quad, Region, Renderer, TexRect};
 use text::{ColorType, Font, Options, Quality};
 
+use crate::content::mono_font;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FontFace {
     Volter,
@@ -14,6 +16,7 @@ pub enum FontFace {
     UbuntuItalic,
     UbuntuBoldItalic,
     UbuntuThick,
+    UbuntuMono,
 }
 
 impl FontFace {
@@ -30,6 +33,9 @@ impl FontFace {
         let names = |word: &str| family.as_bytes().windows(word.len()).any(|part| part.eq_ignore_ascii_case(word.as_bytes()));
         if names("thick") {
             return FontFace::UbuntuThick;
+        }
+        if names("mono") {
+            return FontFace::UbuntuMono;
         }
         let bold = bold || names("bold");
         match (names("volter"), bold, italic) {
@@ -48,6 +54,7 @@ impl FontFace {
             FontFace::Ubuntu | FontFace::UbuntuBold => FontFace::UbuntuBold,
             FontFace::UbuntuItalic | FontFace::UbuntuBoldItalic => FontFace::UbuntuBoldItalic,
             FontFace::UbuntuThick => FontFace::UbuntuThick,
+            FontFace::UbuntuMono => FontFace::UbuntuMono,
         }
     }
 
@@ -60,6 +67,7 @@ impl FontFace {
             FontFace::UbuntuItalic => "ubuntu_italic_air51",
             FontFace::UbuntuBoldItalic => "ubuntu_bold_italic_air51",
             FontFace::UbuntuThick => "ubuntuThick_bold_air51",
+            FontFace::UbuntuMono => "ubuntu_mono",
         }
     }
 
@@ -242,6 +250,16 @@ fn supported<'a>(font: &Font, text: &'a str) -> Cow<'a, str> {
 }
 
 impl TextCache {
+    pub fn carry_mono(&mut self) {
+        if self.is_ready(FontFace::UbuntuMono) {
+            return;
+        }
+        match mono_font() {
+            Ok(font) => self.add_font(FontFace::UbuntuMono, font),
+            Err(e) => log::warn!("font {}: {e}", FontFace::UbuntuMono.asset()),
+        }
+    }
+
     pub fn add_font(&mut self, face: FontFace, font: Font) {
         self.fonts.insert(face, font);
         self.widths = ByteLru::new(WIDTH_BUDGET);

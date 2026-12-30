@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "crates/client/src/modules/client_toolbar/licenses/libraries.json.gz"
 PACKAGES = ["client", "web"]
 FILE_NAMES = ("license", "licence", "copying", "unlicense", "notice", "copyright")
+FONTS = [["Ubuntu Mono", "0.80", "Ubuntu Font Licence 1.0", ROOT / "crates/client/fonts/LICENCE.txt"]]
 PREFERRED = ("mit", "zlib", "isc", "bsd", "apache", "unicode")
 
 
@@ -52,7 +53,8 @@ def entries():
     packages = json.loads(cargo("metadata", "--locked", "--format-version", "1"))["packages"]
     outside = [package for package in packages if package["source"] and (package["name"], package["version"]) in wanted]
     outside.sort(key=lambda package: (package["name"].lower(), package["version"]))
-    return [
+    fonts = [[name, version, kind, path.read_text(encoding="utf-8").strip()] for name, version, kind, path in FONTS]
+    return fonts + [
         [package["name"], package["version"], package["license"] or "see the text", license_text(package).replace("\r\n", "\n")]
         for package in outside
     ]

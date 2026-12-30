@@ -35,7 +35,7 @@ pub use feature_layouts::{
     QuestLayouts, RoomToolsLayouts, WIRED_SHADES, WiredStyleLayouts, WiredUiLayouts,
 };
 pub use figures::AvatarContent;
-pub use fonts::{load_deferred_font, load_fonts};
+pub use fonts::{load_deferred_font, load_fonts, mono_font};
 pub use includes::Include;
 pub use interface::{LayoutSource, Skinning, UiContent};
 pub use sprites::{Sprite, Sprites};

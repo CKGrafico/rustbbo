@@ -1,0 +1,23 @@
+[package]
+name = "gallery"
+version = "1.0.0"
+edition = "2024"
+authors = ["Rustbbo"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+name = { en = "Gallery", es = "Galería" }
+description = { en = "Every control of a window, with its code", es = "Todos los controles de una ventana, con su código" }
+permissions = ["clipboard"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"

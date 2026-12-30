@@ -43,13 +43,13 @@ impl Response<'_, about::Alert> {
 
 impl<'u, About: about::Noted> Response<'u, About> {
     fn noted(self, look: NoteLook) -> Self {
-        let Self { widget, is_touched, .. } = self;
+        let Self { widget, is_touched, is_submitted, .. } = self;
         let (id, is_enabled) = (widget.id, widget.is_enabled);
         let around = Widget { is_enabled, ..Widget::new(id, Kind::Noted { look, inside: Vec::with_capacity(1) }) };
         let inner = std::mem::replace(widget, around);
         let Kind::Noted { inside, .. } = &mut widget.kind else { unreachable!("it has just been put there") };
         inside.push(inner);
-        Response::new(&mut inside[0], is_touched)
+        Response { is_submitted, ..Response::new(&mut inside[0], is_touched) }
     }
 
     /// A line under it, always there, that says how to use it: `ui.number("Pause", …).help("In milliseconds")`.

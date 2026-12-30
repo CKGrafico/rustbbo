@@ -202,6 +202,11 @@ pub fn row_to_move(widgets: &[Widget], text: &str) -> Option<(u32, u32, u32)> {
     })
 }
 
+/// Whether a field is told when the user presses Enter in it.
+pub fn takes_enter(widgets: &[Widget], id: u32) -> bool {
+    widgets.iter().any(|widget| (widget.id == id && matches!(widget.kind, Kind::Submits(_))) || takes_enter(widget.kind.inside(), id))
+}
+
 /// What a key of the window touches, when it can be used.
 pub fn key_of(widgets: &[Widget], shortcut: Shortcut) -> Option<u32> {
     widgets.iter().find_map(|widget| match &widget.kind {
@@ -276,7 +281,7 @@ impl Shown {
                 }
             }
             match &widget.kind {
-                Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Group { title: text, .. } => self.text(text, row),
+                Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Code(text) | Kind::Group { title: text, .. } => self.text(text, row),
                 Kind::Canvas(look) => {
                     for figure in &look.figures() {
                         if let Shape::Text { text, .. } = &figure.shape {
@@ -289,6 +294,13 @@ impl Shown {
                 }
                 Kind::Alert { text, .. } => self.text(text, row),
                 Kind::Noted { look, .. } => self.text(&look.text, row),
+                Kind::Rich(pieces) => {
+                    self.text(&pieces.iter().map(|piece| piece.text.as_str()).collect::<String>(), row);
+                    for (index, piece) in (0..).zip(pieces).filter(|(_, piece)| piece.is_link) {
+                        let does = Use::ClickPart { index };
+                        self.thing(Thing { what: "link", label: piece.text.clone(), ..thing(widget.id, widget.is_enabled, does) }, row);
+                    }
+                }
                 Kind::Table(look) => self.table(widget.id, widget.is_enabled, look, around),
                 Kind::Progress { label, .. } => self.text(label, row),
                 Kind::Tabs { heads, .. } => self.tabs.push((widget.id, heads.iter().map(|head| head.title.clone()).collect())),

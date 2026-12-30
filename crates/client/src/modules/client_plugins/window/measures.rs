@@ -1,5 +1,6 @@
 use plugins::ui::{Kind, TextLook, Widget};
 
+use super::accent::Accent;
 use super::coat::Coat;
 use super::letters::Ground;
 use super::markup::{PEN, QUIET_EDGES};
@@ -38,6 +39,7 @@ pub struct Measures<'a> {
     pub held: Vec<u32>,
     pub ground: Ground,
     pub coat: Coat,
+    pub accent: Accent,
     pub room_below: i32,
 }
 
@@ -89,9 +91,10 @@ impl Measures<'_> {
             Kind::Noted { inside, .. } => inside.iter().map(|widget| self.least(widget)).max().unwrap_or_default(),
             Kind::Link(label) => self.width_of(label, "12", false) + 6,
             Kind::Text { text, look } | Kind::ItalicText { text, look } => self.word_room(text, look).min(LEAST_SHARE),
+            Kind::Rich(pieces) => self.rich_width(pieces).min(LEAST_SHARE),
             Kind::Title(_) | Kind::Separator | Kind::Progress { .. } => LEAST_SHARE / 2,
             Kind::Space(pixels) => *pixels as i32,
-            Kind::RightClick | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) => 0,
+            Kind::RightClick | Kind::Frame(_) | Kind::Accent(_) | Kind::Fade(_) | Kind::Key(_) => 0,
             Kind::Image(image) => (self.picture)(image.file()).unwrap_or_default().0,
             Kind::Avatar { is_head, .. } => avatar_size(*is_head).0,
             Kind::Face { .. } => FACE.0,
@@ -118,7 +121,7 @@ impl Measures<'_> {
                 inside.iter().map(|widget| self.need(widget)).sum::<i32>() + gaps
             }
             Kind::Column(inside) if !widget.is_whole => self.need_of(inside.iter()),
-            Kind::Text { .. } | Kind::ItalicText { .. } | Kind::Title(_) | Kind::Row(_) | Kind::Column(_) => 0,
+            Kind::Text { .. } | Kind::ItalicText { .. } | Kind::Rich(_) | Kind::Title(_) | Kind::Row(_) | Kind::Column(_) => 0,
             Kind::Number { label, .. } if !label.is_empty() => 0,
             kind if is_flexible(kind) && !matches!(kind, Kind::Number { .. }) => 0,
             _ => self.least(widget),
@@ -167,6 +170,7 @@ impl Measures<'_> {
     fn wanted_inside(&mut self, widget: &Widget) -> Option<i32> {
         match &widget.kind {
             Kind::Text { text, look } | Kind::ItalicText { text, look } => Some(self.text_room(text, look)),
+            Kind::Rich(pieces) => Some(self.rich_width(pieces)),
             Kind::Column(inside) | Kind::Row(inside) if inside.is_empty() => Some(0),
             Kind::Column(inside) => inside.iter().try_fold(0, |most, widget| Some(self.wanted(widget)?.max(most))),
             Kind::Row(inside) => {
