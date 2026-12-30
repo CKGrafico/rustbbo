@@ -28,6 +28,7 @@ pub mod tools;
 mod viewport;
 pub mod word_filter;
 pub mod word_quiz;
+pub mod year_show;
 mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};

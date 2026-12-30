@@ -21,6 +21,7 @@ pub enum NotificationStyle {
     TreasureHunt,
     NftOpening,
     Limited,
+    Picnic,
 }
 
 impl NotificationStyle {
@@ -41,6 +42,7 @@ impl NotificationStyle {
             Self::TreasureHunt => "treasure_hunt",
             Self::NftOpening => "nft_opening",
             Self::Limited => "ltd",
+            Self::Picnic => "picnic",
         }
     }
 }
@@ -61,6 +63,13 @@ pub enum NotificationIcon {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationId {
     WiredClickSettings,
+    Show,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Visit {
+    pub room_id: i32,
+    pub begins_at_ms: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +83,7 @@ pub struct Notification {
     pub stays: bool,
     pub toggles: bool,
     pub renews: bool,
+    pub visit: Option<Visit>,
 }
 
 impl Notification {
@@ -88,6 +98,7 @@ impl Notification {
             stays: false,
             toggles: false,
             renews: false,
+            visit: None,
         }
     }
 
@@ -114,6 +125,11 @@ impl Notification {
     pub fn stays(mut self) -> Self {
         self.stays = true;
         self
+    }
+
+    pub fn visit(mut self, visit: Visit) -> Self {
+        self.visit = Some(visit);
+        self.stays()
     }
 
     pub fn renews(mut self) -> Self {

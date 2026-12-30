@@ -108,6 +108,7 @@ impl Engine {
             wired_style: Default::default(),
             compositions: Default::default(),
             capture: Default::default(),
+            darkroom: Default::default(),
             furni_labels: Default::default(),
             area_selection: Default::default(),
             wired_permissions: Default::default(),
@@ -608,6 +609,7 @@ impl Engine {
         self.state.text.patch(&mut self.list);
         self.state.compositions.bake(renderer, &mut self.list);
         self.state.capture.run(renderer, &self.list, &self.state.screen);
+        self.state.darkroom.run(renderer);
         self.state.stats.record(Phase::Compose, start);
         self.state.stats.rank_modules(self.modules.costs());
         renderer.time_passes(if self.state.is_on(Switch::Performance) { Timing::On } else { Timing::Off });

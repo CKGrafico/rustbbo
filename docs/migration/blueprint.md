@@ -30,7 +30,7 @@ its own client never uses: the [dead messages](dead-messages.md) and the [dead w
 | protocol | 1195 | 1202 | 99.4 |
 | interfaces (window layouts the reference uses, ported as views) | 562 | 564 | 99.6 |
 | port (overall: messages and windows) | 1757 | 1766 | 99.5 |
-| roadmap items checked (only what has been planned so far) | 312 | 331 | 94.3 |
+| roadmap items checked (only what has been planned so far) | 313 | 332 | 94.3 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -339,7 +339,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] `PerformanceLog` (game_tracking::performance), off unless `client.tells.performance=true`
 - [x] release 149: the styles of the wired window (`game_wired::shades`, seven palettes with their layouts, controls and skins, `game_wired::holidays` for the animated banner), offered in every hotel. It has no new messages; `CheckUserName` can carry one more optional value, for the name change of the hotel merge. The pictures, layouts and skins of the client come from this release: the other bundles are the same as in 147
 - [ ] release 148, in every official hotel since 151: the switch between the avatars of an account (4 incoming and 3 outgoing messages, named in `151.json`, `avatar_switcher`, `avatar_switcher_tile`)
-- [ ] release 151: the show of the end of the year in the picnic room of each hotel, the premium part and the new layout of the tasks of the reward track, and the layouts of the other windows compared with those of 148
+- [x] release 151: the show of the end of the year in the picnic room of each hotel (`game_room::year_show`): one minute around midnight of 38 cities, with the time asked to the hotel (`GetSecondsUntil`), the camera that comes closer in the cinematic mode with its button to skip, the lights over the lamps, blankets, boards and heart signs of the room, the faces of the users in the fireworks (`scene::darkroom` reads the pixels of each head), the button to raise a heart and the notice of the five minutes before (`game_notifications::visit`). `demo.year.show=<city>@<second>` rehearses it in the demo hotel. The pictures, layouts and settings of the client come from this release
+- [ ] release 151: the premium part and the new layout of the tasks of the reward track (`reward_track_main`), and the two other windows whose layout is not the one of 149 (`groups_overview`, `cursed_dragon_adoption`), found with `layout_views`
 - [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card. With a fast one it is not worth it yet: 8 to 10 % of the sprites are covered in a full room and working out the furni costs little in a release build; with 20 to 60 layers of furni 43 % are, and sending the frame takes 8 to 15 % less
 - [x] mirrored room (:flip, :iddqd), its use in the cinematic camera and speeches, and the :shake command
 - [x] `:screenshot` and `:ss` (game_chat::screenshot, scene::screenshot) with all the options of the reference: background, view, avatars, own avatar, shadows and crop

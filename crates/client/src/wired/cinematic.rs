@@ -1,17 +1,25 @@
 use proto::messages::CinematicStart;
 
 use crate::engine::pick::Target;
+use crate::host::State;
 
 const BAR_RATIO: f64 = 0.12;
 const LIGHT_LEVELS: f64 = 255.0;
 const HARD_EDGE: f64 = 254.0;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Framing {
+    pub scale: f32,
+    pub pan: [f32; 2],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Phase {
     #[default]
     Idle,
     Running(CinematicStart),
     Ending,
+    Approach(Framing),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -47,7 +55,14 @@ impl Cinematic {
     fn running(&self) -> Option<&CinematicStart> {
         match &self.phase {
             Phase::Running(start) => Some(start),
-            Phase::Idle | Phase::Ending => None,
+            Phase::Idle | Phase::Ending | Phase::Approach(_) => None,
+        }
+    }
+
+    pub fn approach(&self) -> Option<Framing> {
+        match self.phase {
+            Phase::Approach(before) => Some(before),
+            Phase::Idle | Phase::Running(_) | Phase::Ending => None,
         }
     }
 
@@ -68,7 +83,7 @@ impl Cinematic {
     }
 
     pub fn allows_skip(&self) -> bool {
-        self.running().is_some_and(|s| s.allow_skip)
+        self.approach().is_some() || self.running().is_some_and(|s| s.allow_skip)
     }
 
     pub fn shows_chat(&self) -> bool {
@@ -91,7 +106,7 @@ impl Cinematic {
     }
 
     pub fn bottom_bar(&self, screen_height: i32) -> i32 {
-        if self.controls_camera() { bar_height(screen_height, 1.0) } else { 0 }
+        if self.controls_camera() && self.approach().is_none() { bar_height(screen_height, 1.0) } else { 0 }
     }
 
     pub fn light(&self, target: Target, at: [f64; 2]) -> u8 {
@@ -104,6 +119,16 @@ impl Cinematic {
             }
         };
         (light * LIGHT_LEVELS).round() as u8
+    }
+}
+
+impl State {
+    pub fn leave_approach(&mut self) {
+        let Some(before) = self.cinematic.approach() else { return };
+        self.screen.scale_about_center(before.scale);
+        self.screen.pan = before.pan;
+        self.cinematic.phase = Phase::Idle;
+        self.cinematic.zooming = false;
     }
 }
 
@@ -120,6 +145,9 @@ mod tests {
         assert!(c.clickable(Target::Furni(1)) && !c.clickable(Target::Unit(1)));
         c.phase = Phase::Ending;
         assert!(c.controls_camera() && !c.is_running() && c.allows_walking());
+        c.phase = Phase::Approach(Framing { scale: 1.0, pan: [0.0, 0.0] });
+        assert!(c.controls_camera() && c.allows_skip() && c.shows_chat_input() && !c.is_running());
+        assert_eq!(c.bottom_bar(700), 0);
     }
 
     #[test]

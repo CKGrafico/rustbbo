@@ -40,7 +40,7 @@ pub use includes::Include;
 pub use interface::{LayoutSource, Skinning, UiContent};
 pub use sprites::{Sprite, Sprites};
 
-pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/149_classic-js-0e4320313ac1/generated";
+pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/151_classic-js-5940d061df32/generated";
 const GROUPS_BUNDLE: &str = "groups-com";
 const LOADERS: usize = 8;
 

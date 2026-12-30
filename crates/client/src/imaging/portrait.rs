@@ -182,6 +182,18 @@ impl Faces<'_> {
         self.quads(parts, (0, 0), out);
     }
 
+    pub fn posed_head(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Quad>) -> Option<(i32, i32)> {
+        out.clear();
+        let memory = self.recall(composer, figure, Subject { pose, scale: Scale::Large, set: AvatarSet::Head });
+        if memory.libraries == Libraries::Loading {
+            return None;
+        }
+        let parts = &memory.composed.parts;
+        let area = bounds(parts)?;
+        self.quads(parts, (area.x, area.y), out);
+        (out.len() == parts.len()).then_some((area.w, area.h))
+    }
+
     pub fn head_image(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait) -> Option<HeadImage> {
         let area = bounds(&self.recall(composer, figure, portrait.into()).composed.parts)?;
         let bare = figure.iter().position(|e| e.kind == HEAD_SET).map_or(&[][..], |at| &figure[at..=at]);

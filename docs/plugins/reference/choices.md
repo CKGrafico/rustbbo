@@ -549,6 +549,7 @@ What a notification is about.
 | `NotificationKind::TreasureHunt` | The treasure hunt. |
 | `NotificationKind::CollectibleOpening` | A collectible being opened. |
 | `NotificationKind::Limited` | A limited edition. |
+| `NotificationKind::Show` | The countdown to a show of the hotel. |
 
 ## Page
 

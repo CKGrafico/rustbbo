@@ -4,6 +4,7 @@ use ui::window::Window;
 use super::config::ViewConfig;
 use super::face_icon::FaceImage;
 use super::pet_icon::PetIcon;
+use super::visit::VisitNotice;
 use crate::imaging::product_icon::ProductIcons;
 use crate::session::notification::{NotificationId, NotificationStyle};
 
@@ -60,6 +61,7 @@ pub struct Bubble {
     pub id: Option<NotificationId>,
     pub stays: bool,
     pub toggle: Option<Toggle>,
+    pub visit: Option<VisitNotice>,
     swipe_start: i32,
 }
 
@@ -90,6 +92,7 @@ impl Bubble {
             id: None,
             stays: false,
             toggle: None,
+            visit: None,
             swipe_start: 0,
         };
         bubble.window.root.blend = 0.0;
@@ -168,7 +171,7 @@ impl Bubble {
     }
 
     pub fn swipe_out(&mut self) {
-        if self.stays {
+        if self.stays && self.visit.is_none() {
             return;
         }
         self.elapsed = 0.0;
@@ -180,7 +183,7 @@ impl Bubble {
         self.phase = Phase::FadeOut;
     }
 
-    fn idle(&mut self) {
+    pub fn idle(&mut self) {
         self.phase = Phase::Idle;
         self.window.visible = false;
     }

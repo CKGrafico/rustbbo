@@ -42,6 +42,7 @@ mod navigator;
 mod newcomers;
 mod notices;
 mod pets;
+pub mod picnic;
 mod presents;
 mod profiles;
 mod progression;
@@ -174,6 +175,9 @@ impl Module<Client> for Demo {
         room = room.with_showcase(furnidata, &boot.gamedata.variables.get(showcase::SHOWCASE).unwrap_or_default());
         let count = |name| boot.gamedata.variables.get(name).and_then(|v| v.parse().ok()).unwrap_or(0);
         room = room.with_crowd(furnidata, count(crowd::CROWD), count(crowd::PILE)).with_glow(furnidata, count(glowing::GLOW));
+        if boot.gamedata.variables.get(picnic::SHOW).is_some() {
+            room = room.with_picnic(furnidata);
+        }
         if boot.gamedata.variables.get(crowd::QUIET).is_some_and(|v| v == "true") {
             room = room.quieted(furnidata);
         }

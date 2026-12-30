@@ -103,6 +103,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::spectator::SpectatorFrame>()
         .register::<game_room::poll::Polls>()
         .register::<game_room::word_quiz::WordQuiz>()
+        .register::<game_room::year_show::YearShow>()
         .register::<game_room::help_bubble::HelpBubbles>()
         .register::<game_avatar::effects::Effects>()
         .register::<game_room::chooser::RoomChooser>()

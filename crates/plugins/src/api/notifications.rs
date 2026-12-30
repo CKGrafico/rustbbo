@@ -36,6 +36,8 @@ choices! {
         CollectibleOpening,
         /// A limited edition.
         Limited,
+        /// The countdown to a show of the hotel.
+        Show,
     }
 }
 

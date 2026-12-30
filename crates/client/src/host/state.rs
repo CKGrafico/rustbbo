@@ -63,6 +63,7 @@ pub struct State {
     pub wired_style: crate::modules::game_wired::style::Preference,
     pub compositions: crate::engine::compose::Compositions,
     pub capture: crate::scene::capture::RoomCapture,
+    pub darkroom: crate::scene::darkroom::Darkroom,
     pub furni_labels: crate::modules::game_furni::furni_labels::FurniLabels,
     pub area_selection: crate::scene::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,

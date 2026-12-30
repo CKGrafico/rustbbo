@@ -63,6 +63,7 @@ pub fn kind(style: NotificationStyle) -> NotificationKind {
         NotificationStyle::TreasureHunt => NotificationKind::TreasureHunt,
         NotificationStyle::NftOpening => NotificationKind::CollectibleOpening,
         NotificationStyle::Limited => NotificationKind::Limited,
+        NotificationStyle::Picnic => NotificationKind::Show,
     }
 }
 

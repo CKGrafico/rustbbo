@@ -41,6 +41,7 @@ const SKIP_ICON: &str = "cinematic_skip_icon";
 const SKIP_SHEET: &str = "cinematic_camera_skip";
 const SKIP_CAPTION: &str = "${wired.cinematic.skip}";
 const SKIP_PADDING: i32 = 6;
+const SKIP_OF_AN_APPROACH: (i32, i32) = (14, 8);
 const EFFECT_LAYERS: [&str; 2] = ["cinematic_effects", "cinematic_bars"];
 
 struct Titles {
@@ -101,6 +102,7 @@ fn send(ctx: &mut Ctx, reply: Reply) {
 impl Cinematics {
     fn reset(&mut self, state: &mut State) {
         *self = Self::default();
+        state.leave_approach();
         state.cinematic = Default::default();
     }
 
@@ -133,6 +135,15 @@ impl Cinematics {
 
     fn apply(&mut self, ctx: &mut Ctx, boot: &Boot, operation: CinematicOperation) {
         let running = ctx.state.cinematic.is_running();
+        if matches!(
+            operation,
+            CinematicOperation::Start(_)
+                | CinematicOperation::Stop { .. }
+                | CinematicOperation::Effect(_)
+                | CinematicOperation::Darkness(_)
+        ) {
+            ctx.state.leave_approach();
+        }
         match operation {
             CinematicOperation::Start(start) => {
                 if !ctx.state.cinematic.controls_camera() {
@@ -260,7 +271,7 @@ impl Cinematics {
 
     fn may_skip(state: &State) -> bool {
         let editor = state.wired_permissions.can_modify && !state.preferences.wired.play_test;
-        state.cinematic.is_running() && (state.cinematic.allows_skip() || editor)
+        state.cinematic.allows_skip() || (state.cinematic.is_running() && editor)
     }
 
     fn titles(boot: &Boot, state: &mut State) -> Titles {
@@ -304,19 +315,26 @@ impl Cinematics {
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&[(INDICATOR_ICON, reel.as_slice())])
             .paint(&indicator.root, (0, 0));
+        let rect = skip.root.rect;
+        let x = (f64::from(state.screen.size().0 - rect.w) / 2.0).round() as i32;
+        self.draw_skip(state, boot, frame, (x, middle(rect.h, 0)), self.bars as f32);
+    }
+
+    fn draw_skip(&mut self, state: &mut State, boot: &Boot, frame: &mut Frame, (x, y): (i32, i32), blend: f32) {
+        let ui = &boot.content.ui;
+        let Titles { skip, .. } = self.titles.get_or_insert_with(|| Self::titles(boot, state));
         skip.visible = Self::may_skip(state);
-        if skip.visible {
-            let icon = image(state, SKIP_SHEET).map(|tex| Quad::sprite(tex, 0.0, 0.0, false));
-            let rect = skip.root.rect;
-            let x = (f64::from(state.screen.size().0 - rect.w) / 2.0).round() as i32;
-            skip.origin = (x - rect.x, middle(rect.h, 0) - rect.y);
-            let start = frame.overlay.quads.len();
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-                .with_bitmaps(&[(SKIP_ICON, icon.as_slice())])
-                .window(skip, &mut state.ui);
-            for quad in &mut frame.overlay.quads[start..] {
-                quad.opacity *= self.bars as f32;
-            }
+        if !skip.visible {
+            return;
+        }
+        let icon = state.assets.image(SKIP_SHEET, || ui.url(SKIP_SHEET)).map(|tex| Quad::sprite(tex, 0.0, 0.0, false));
+        skip.origin = (x - skip.root.rect.x, y - skip.root.rect.y);
+        let start = frame.overlay.quads.len();
+        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_bitmaps(&[(SKIP_ICON, icon.as_slice())])
+            .window(skip, &mut state.ui);
+        for quad in &mut frame.overlay.quads[start..] {
+            quad.opacity *= blend;
         }
     }
 }
@@ -342,6 +360,9 @@ impl Module<Client> for Cinematics {
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 let skipped = self.titles.as_ref().is_some_and(|t| t.skip.accepts(&ctx.state.ui, x, y));
+                if skipped && ctx.state.cinematic.approach().is_some() {
+                    return ctx.state.leave_approach();
+                }
                 if skipped && Self::may_skip(ctx.state) {
                     return ctx.post(&WiredCinematicSkip);
                 }
@@ -393,6 +414,8 @@ impl Module<Client> for Cinematics {
                 state.ui.claim_rect(Rect::new(0, y, size.0, bar), Pointer::Arrow);
             }
             self.draw_titles(state, &boot, frame, bar);
+        } else if state.cinematic.approach().is_some() {
+            self.draw_skip(state, &boot, frame, SKIP_OF_AN_APPROACH, 1.0);
         }
         for speech in &mut self.speeches {
             speech.draw(&boot, state, &mut frame.overlay);

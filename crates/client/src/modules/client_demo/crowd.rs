@@ -29,6 +29,7 @@ const FIGURES: [(&str, &str); 6] = [
     ("F", "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.ha-1003-88"),
 ];
 const COLORS: [&str; 5] = ["62", "66", "73", "82", "92"];
+const HEART: i32 = 11;
 const LINES: [&str; 5] = [
     "Hello everyone",
     "Has anybody seen my dragon lamp?",
@@ -73,6 +74,8 @@ pub struct DemoCrowd {
     side: usize,
     seed: u32,
     spoken: usize,
+    hearts: usize,
+    talkers: usize,
 }
 
 fn enlarged(model: &str, side: usize) -> String {
@@ -124,7 +127,7 @@ impl DemoCrowd {
     }
 
     fn step(&mut self, index: usize) -> Option<(i32, i32)> {
-        if self.random().is_multiple_of(RESTING) {
+        if self.random().is_multiple_of(RESTING) || index < self.hearts {
             return None;
         }
         let (x, y) = self.walkers[index].at;
@@ -175,7 +178,7 @@ impl DemoCrowd {
             w.int(steps.len() as i32);
             for (i, (walker, step)) in self.walkers.iter_mut().zip(&steps).enumerate() {
                 let (x, y) = walker.at;
-                let mut status = String::from("/");
+                let mut status = if i < self.hearts { format!("/sign {HEART}/") } else { String::from("/") };
                 if let Some((nx, ny)) = *step {
                     walker.facing = direction(nx - x, ny - y);
                     status = format!("/mv {nx},{ny},0/");
@@ -184,7 +187,7 @@ impl DemoCrowd {
                 w.int(FIRST_UNIT + i as i32).int(x).int(y).str("0").int(walker.facing).int(walker.facing).int(0).str(&status).int(0);
             }
         })?;
-        for _ in 0..TALKERS_PER_TICK {
+        for _ in 0..self.talkers {
             let speaker = self.random() as usize % self.walkers.len();
             let line = LINES[self.spoken % LINES.len()];
             self.spoken += 1;
@@ -228,13 +231,18 @@ impl DemoRoom {
         self
     }
 
-    pub fn with_crowd(mut self, furnidata: &Furnidata, avatars: usize, pile: usize) -> Self {
+    pub fn with_crowd(self, furnidata: &Furnidata, avatars: usize, pile: usize) -> Self {
         if avatars + pile == 0 {
             return self;
         }
         let base = (self.map.width, self.map.height);
         let tiles = base.0 * base.1 + pile * TILES_PER_FURNI + avatars * TILES_PER_AVATAR;
         let side = ((tiles as f64).sqrt().ceil() as usize + 1).min(LARGEST_SIDE);
+        self.enlarged_to(furnidata, side, avatars, pile)
+    }
+
+    pub(super) fn enlarged_to(mut self, furnidata: &Furnidata, side: usize, avatars: usize, pile: usize) -> Self {
+        let base = (self.map.width, self.map.height);
         self.model = enlarged(&self.model, side);
         self.map = FloorMap::parse(&self.model, false, -1);
         let hung = pile / FURNI_PER_WALL_ITEM;
@@ -264,7 +272,12 @@ impl DemoRoom {
             free.iter().enumerate().filter(|(_, free)| **free).map(|(at, _)| ((at % side) as i32, (at / side) as i32)).collect();
         let spread = (open.len() / avatars.max(1)).max(1);
         let walkers = open.iter().step_by(spread).take(avatars).enumerate().map(|(i, &at)| Walker { at, facing: i as i32 % 8 }).collect();
-        self.crowd = DemoCrowd { walkers, free, side, seed: 1, spoken: 0 };
+        self.crowd = DemoCrowd { walkers, free, side, seed: 1, spoken: 0, hearts: 0, talkers: TALKERS_PER_TICK };
+        self
+    }
+
+    pub(super) fn watching(mut self, hearts: usize) -> Self {
+        (self.crowd.hearts, self.crowd.talkers) = (hearts, 0);
         self
     }
 }
@@ -301,7 +314,7 @@ mod tests {
     #[test]
     fn every_walker_is_read_from_the_movement_message() {
         let walkers = [(1, 1), (3, 3)].map(|at| Walker { at, facing: 3 }).to_vec();
-        let mut crowd = DemoCrowd { walkers, free: vec![true; 25], side: 5, seed: 1, spoken: 0 };
+        let mut crowd = DemoCrowd { walkers, free: vec![true; 25], side: 5, seed: 1, spoken: 0, hearts: 0, talkers: 0 };
         let mut read = Statuses(Vec::new());
         crowd.tick(&mut read).expect("the client reads what the demo writes");
         assert_eq!(read.0, [FIRST_UNIT, FIRST_UNIT + 1]);
@@ -311,7 +324,7 @@ mod tests {
     fn walkers_only_step_on_free_tiles() {
         let side = 5;
         let free: Vec<bool> = (0..side * side).map(|at| at % side > 0 && at / side > 0 && at != 12).collect();
-        let mut crowd = DemoCrowd { walkers: vec![Walker { at: (1, 1), facing: 3 }], free, side, seed: 1, spoken: 0 };
+        let mut crowd = DemoCrowd { walkers: vec![Walker { at: (1, 1), facing: 3 }], free, side, seed: 1, spoken: 0, hearts: 0, talkers: 0 };
         for _ in 0..200 {
             if let Some(at) = crowd.step(0) {
                 assert!(crowd.is_free(at.0, at.1), "{at:?}");

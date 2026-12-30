@@ -10,6 +10,7 @@ mod prize;
 pub mod safety_lock;
 mod stack;
 mod views;
+mod visit;
 
 use std::collections::VecDeque;
 
@@ -27,6 +28,7 @@ use self::face_icon::FaceImage;
 use self::incoming::{Incoming, LinkTarget, Outcome, PACKETS, Popup, ROOM_ENTRY};
 use self::pet_icon::PetIcon;
 use self::stack::{Desktop, Stack};
+use self::visit::VisitNotice;
 use crate::additions::Ground;
 use crate::content::UiContent;
 use crate::engine::browser;
@@ -43,6 +45,8 @@ const HUNT_LAYOUT: &str = "layout_notification_treasurehunt_xml";
 const HUNT_VIEW: &str = "layout_notification_treasurehunt";
 const OPENING_LAYOUT: &str = "layout_notification_nft_opening_xml";
 const OPENING_VIEW: &str = "layout_notification_nft_opening";
+const VISIT_LAYOUT: &str = "new_feature_notification_promo_xml";
+const VISIT_TEXT: &str = "wiredlink.visit_room";
 const HUNT_PICTURE: &str = "treasure_hunt_image";
 const SWIPE_AWAY: &str = "slide_notification_away";
 const ACHIEVEMENTS_LINK: &str = "questengine/achievements";
@@ -103,7 +107,7 @@ fn build(
     let (layout, view) = match (from_url, style.layout.as_deref()) {
         (false, Some(WIRED_LAYOUT)) => (&ui.notifications.wired.root, config.view(style.view.as_deref())),
         (false, Some(FRIEND_LAYOUT)) => (&ui.notifications.friend_online.root, config.view(style.view.as_deref())),
-        (false, Some(HUNT_LAYOUT | OPENING_LAYOUT)) => (deferred?, config.view(style.view.as_deref())),
+        (false, Some(HUNT_LAYOUT | OPENING_LAYOUT | VISIT_LAYOUT)) => (deferred?, config.view(style.view.as_deref())),
         (false, Some(_)) => return None,
         (true, _) | (false, None) => (&ui.notifications.bubble.root, config.view(if from_url { None } else { style.view.as_deref() })),
     };
@@ -117,6 +121,7 @@ fn build(
                 icon_slot(&mut root, icon);
             }
         }
+        NotificationIcon::Asset(_) if n.visit.is_some() => {}
         NotificationIcon::Asset(asset) | NotificationIcon::Badge(asset) => icon_slot(&mut root, asset),
         NotificationIcon::Url(url) => static_icon(&mut root, url),
         NotificationIcon::Pet(_) => pet_icon::name_slot(&mut root),
@@ -127,6 +132,9 @@ fn build(
     if let Some(t) = root.find_tag_mut(TEXT_TAG) {
         t.caption = content.clone();
     }
+    if n.visit.is_some() {
+        VisitNotice::fill(&mut root, (&content, &texts(VISIT_TEXT).unwrap_or_default()), SWIPE_AWAY, ui, text);
+    }
     let toggle = n.toggles.then_some(Toggle::Running);
     if let (Some(toggle), Some(button)) = (toggle, root.find_tag_mut(BUTTON)) {
         button.set_caption(&localize(toggle.caption(), &texts));
@@ -135,6 +143,7 @@ fn build(
     let mut window = Window::new(root);
     match view.height {
         Some(_) if n.style != NotificationStyle::FriendOnline => fit_text(&mut window, ui, text),
+        _ if n.visit.is_some() => {}
         _ => windows::autosize(&mut window, ui, text),
     }
     window.arrange();
@@ -145,6 +154,9 @@ fn build(
     };
     let mut bubble = Bubble::new(window, n.style, content, link, view, n.display_ms);
     bubble.pet = pet;
+    if let (Some(visit), NotificationIcon::Asset(icon)) = (n.visit, &n.icon) {
+        bubble.visit = Some(VisitNotice::new(visit, icon.clone()));
+    }
     (bubble.id, bubble.stays, bubble.toggle) = (n.id, n.stays, toggle);
     Some(bubble)
 }
@@ -334,6 +346,7 @@ impl Module<Client> for Notifications {
             let deferred = match n.style {
                 NotificationStyle::TreasureHunt => ctx.state.instantiate(HUNT_VIEW),
                 NotificationStyle::NftOpening => ctx.state.instantiate(OPENING_VIEW),
+                NotificationStyle::Picnic => ctx.state.instantiate(visit::VIEW),
                 _ => None,
             };
             if let Some(mut bubble) = build(ui, &mut ctx.state.text, config, &n, deferred.as_ref(), texts) {
@@ -342,6 +355,15 @@ impl Module<Client> for Notifications {
                 }
                 bubble.face = FaceImage::of(&n.icon);
                 self.stack.show(bubble, &desk);
+            }
+        }
+        let (now_ms, room) = ((ctx.time() * 1000.0) as i64, ctx.state.room.as_ref().map(|room| room.room_id));
+        for bubble in &mut self.stack.items {
+            let Some(notice) = &mut bubble.visit else { continue };
+            let is_inside = room == Some(notice.visit.room_id);
+            bubble.link = (!is_inside).then(|| visit::link(notice.visit.room_id));
+            if self.disabled || !notice.refresh(&mut bubble.window, now_ms, is_inside) {
+                bubble.idle();
             }
         }
         self.stack.update(dt as f64 * 1000.0, &desk);
@@ -366,6 +388,7 @@ impl Module<Client> for Notifications {
                 (pet_icon::SLOT, b.pet.as_ref().map_or(&[][..], PetIcon::image)),
                 (face_icon::SLOT, b.face.as_ref().map_or(&[][..], FaceImage::quads)),
                 b.prize.as_ref().and_then(|prize| prize.bitmaps().next()).unwrap_or_default(),
+                b.visit.as_mut().map(|visit| visit.image(&state.assets)).unwrap_or_default(),
             ];
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&images)
