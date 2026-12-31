@@ -2035,7 +2035,7 @@ Asked PacketName[1] Out(u16)
 Asked PacketsCall[0] Send { name: u16, body: bytes }
 Asked PacketsCall[1] Block { name: PacketName }
 Asked PacketsCall[2] Unblock { name: PacketName }
-Asked PacketsCall[3] Inject { name: u16, body: bytes }
+Asked PacketsCall[3] Simulate { name: u16, body: bytes }
 Asked Page[0] Settings
 Asked Page[10] RewardTrack
 Asked Page[11] Leaderboards
@@ -3755,7 +3755,7 @@ Told OwnedKind { class: FurniClass, count: u32 }
 Told OwnedPet { id: i32, name: text, level: i32, kind: text }
 Told Packed { kind: EventKind, message: bytes }
 Told Packets.block -> ()
-Told Packets.inject -> ()
+Told Packets.simulate -> ()
 Told Packets.send -> ()
 Told Packets.unblock -> ()
 Told PastLine { name: text, text: text, voice: ?Voice, bubble: Bubble, time: text }

@@ -342,7 +342,7 @@ The messages between the client and the hotel. Use it only for what the rest of 
 | `Packets.send(name: Outgoing, body: &[u8])` | Sends a message, already written. `Outgoing::LookTo.send((4, 7))` is easier. | [packets](permissions.md#packets) |
 | `Packets.block(name: PacketName)` | Stops a message while the plugin runs. `Incoming::PromoArticles.block()` does the same. | [packets](permissions.md#packets) |
 | `Packets.unblock(name: PacketName)` | Lets it through again. | [packets](permissions.md#packets) |
-| `Packets.inject(name: Incoming, body: &[u8])` | Delivers a message to client modules as if it had arrived from the hotel, without sending it to the hotel or back through plugin packet interceptors. | [packets](permissions.md#packets) |
+| `Packets.simulate(name: Incoming, body: &[u8])` | Delivers a message to client modules as if it had arrived from the hotel, without sending it to the hotel or back through plugin packet interceptors. | [packets](permissions.md#packets) |
 
 ## Pets
 

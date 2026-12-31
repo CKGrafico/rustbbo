@@ -998,9 +998,9 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: what hangs is only moved with the pointer, inside of the walls that are seen.
 - **Code**: `plugins::room::spot`, `client_plugins::desk::room`, `game_furni::actions::move_on_wall`.
 
-### A plugin delivers a message as if it came from the hotel
+### A plugin simulates a message of the hotel
 
-- **Here**: `Incoming::….inject(…)` gives a message to the client without telling the hotel nor the other plugins. When it opens a
+- **Here**: `Incoming::….simulate(…)` gives a message to the client without telling the hotel nor the other plugins. When it opens a
   notice, the window has the name of the plugin as its title and a line that says who sent it, which the plugin cannot take away.
   They count as windows that a plugin opens, so there are a few at most.
 - **Reference**: it has no plugins.
