@@ -1,6 +1,6 @@
 use plugins::events::EventKind;
 
-const PATIENCE: f64 = 30.0;
+pub const PATIENCE: f64 = 30.0;
 
 #[derive(Debug, Clone, PartialEq)]
 struct Waiting {

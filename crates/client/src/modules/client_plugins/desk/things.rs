@@ -69,10 +69,14 @@ pub fn poster_code(number: i32) -> String {
     format!("{POSTER}{number}")
 }
 
+pub fn poster_kind<'g>(gamedata: &'g Gamedata, code: &str) -> Option<(&'g FurniType, i32)> {
+    let number = code.strip_prefix(POSTER)?.parse().ok()?;
+    Some((gamedata.furnidata.find_wall(POSTER)?, number))
+}
+
 pub fn poster(gamedata: &Gamedata, code: &str) -> Option<FurniClass> {
-    let number: i32 = code.strip_prefix(POSTER)?.parse().ok()?;
+    let (kind, number) = poster_kind(gamedata, code)?;
     let name = gamedata.texts.get(&format!("poster_{number}_name")).unwrap_or_default();
-    let kind = gamedata.furnidata.find_wall(POSTER)?;
     Some(FurniClass { code: code.to_owned(), name, ..class_of(kind, true) })
 }
 
