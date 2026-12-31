@@ -400,6 +400,12 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Reference**: it draws the show at 1280 x 800 at most and stretches it, so its pixels are blurred.
 - **Code**: `game_room::year_show::stage`.
 
+### A zoomed out room is as smooth with lights as without them
+
+- **Here**: at the farthest zoom the whole room is drawn at its size and reduced, whatever furni it has.
+- **Reference**: one furni that gives light turns that off for the room, and only the avatars are still reduced well.
+- **Code**: `scene::painter`, `render::zoom_proxy`.
+
 ### The camera belongs to the player once they move it
 
 - **Here**: after dragging or zooming, nothing moves the room by itself. Until then the room is framed again when what is
