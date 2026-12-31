@@ -393,6 +393,30 @@ fn nobody_takes_the_command_that_opens_the_plugins() {
 }
 
 #[test]
+fn a_command_of_a_plugin_runs_also_while_whispering_and_the_whisper_stays() {
+    let evil = Evil { places: vec![Place::Command("evil".into())], ..Evil::default() };
+    let mut bench = Bench::new(&[("evil", evil)]);
+    let mut admits = |line: &str| {
+        let mut event = Event::Text { line: line.into(), shift: false };
+        let is_admitted = bench.with(|plugins, ctx| framework::Module::admits_event(plugins, ctx, &mut event));
+        (is_admitted, std::mem::take(&mut bench.engine.state.input))
+    };
+    assert_eq!(admits(":tell Pip :evil now"), (false, ":tell Pip ".to_owned()));
+    assert_eq!(admits(":evil now"), (false, String::new()));
+    assert_eq!(admits(":tell Pip evil"), (true, String::new()));
+}
+
+#[test]
+fn a_whisper_does_not_hide_a_command_that_the_plugin_may_not_write() {
+    let lines = [":tell Pip :pickall", ":shout :pickall", ":tell Pip hello"].map(|line| call_of(|| Chat.run(line)));
+    let mut bench = Bench::new(&[("evil", asks(1, lines.to_vec()))]);
+    bench.act();
+    let run: Vec<&str> =
+        bench.events().iter().filter_map(|event| if let Event::Text { line, .. } = event { Some(line.as_str()) } else { None }).collect();
+    assert_eq!(run, [":tell Pip hello"]);
+}
+
+#[test]
 fn a_key_runs_only_the_plugin_that_has_it() {
     let own = Shortcut::new(Key::F6);
     let says = |line: &str| Evil { places: vec![Place::Key(own)], ..asks(1, vec![call_of(|| Chat.run(line))]) };
