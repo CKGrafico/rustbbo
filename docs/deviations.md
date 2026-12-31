@@ -393,12 +393,13 @@ These windows open in the centre the first time instead of at a fixed place:
   the way up or down.
 - **Code**: `game_room::framing`, `game_room::camera`.
 
-### The fireworks of the end of the year have whole pixels
+### The fireworks of the end of the year glow
 
-- **Here**: in a window larger than 1280 x 800, every pixel of the fireworks is drawn as 2 x 2, or the whole number that is
-  nearest to the size of the window.
-- **Reference**: it draws the show at 1280 x 800 at most and stretches it, so its pixels are blurred.
-- **Code**: `game_room::year_show::stage`.
+- **Here**: the bursts, their trails and the faces of the people are of soft lights, with the colours of each avatar. The user
+  prefers it to the look of the release 153.
+- **Reference**: release 151 drew them so. Since 153 they are small sprites of nine colours, and the faces are hard to
+  tell.
+- **Code**: `game_room::year_show`.
 
 ### A zoomed out room is as smooth with lights as without them
 
