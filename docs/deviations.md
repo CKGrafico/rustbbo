@@ -393,6 +393,13 @@ These windows open in the centre the first time instead of at a fixed place:
   the way up or down.
 - **Code**: `game_room::framing`, `game_room::camera`.
 
+### The fireworks of the end of the year have whole pixels
+
+- **Here**: in a window larger than 1280 x 800, every pixel of the fireworks is drawn as 2 x 2, or the whole number that is
+  nearest to the size of the window.
+- **Reference**: it draws the show at 1280 x 800 at most and stretches it, so its pixels are blurred.
+- **Code**: `game_room::year_show::stage`.
+
 ### The camera belongs to the player once they move it
 
 - **Here**: after dragging or zooming, nothing moves the room by itself. Until then the room is framed again when what is
