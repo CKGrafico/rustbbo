@@ -766,6 +766,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: a click on it opens the games.
 - **Reference**: it does nothing.
 
+### A gap over the buttons of the card of a friend
+
+- **Here**: with notifications in the card, there are 3 pixels between the last one and the buttons, so that the button
+  under the pointer, which goes up, does not step on it.
+- **Reference**: the buttons go right after the last notification.
+- **Code**: `game_friend::bar::strip`, `NOTIFICATION_GAP`.
+
 ### Notifications that grow with their text
 
 - **Here**: a bubble takes its whole height in the pile.
