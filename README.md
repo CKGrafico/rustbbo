@@ -5,6 +5,7 @@
   <img src="https://img.shields.io/badge/protocol-1202%2F1202-brightgreen" alt="Protocol 1202 of 1202 messages">
   <img src="https://img.shields.io/badge/interfaces-564%2F564-brightgreen" alt="Interfaces 564 of 564 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+  <a href="https://discord.gg/H7xDP8BHsY"><img src="https://img.shields.io/badge/chat-Discord-5865F2" alt="Discord server"></a>
 </p>
 
 # Rustbbo
