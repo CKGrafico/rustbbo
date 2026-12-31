@@ -513,6 +513,12 @@ These windows open in the centre the first time instead of at a fixed place:
   a motto that has them with its lines together. The AIR client had it, according to players.
 - **Code**: `game_infostand::user`, `UserStand::submit`.
 
+### The name of a friend is not taken by a bot
+
+- **Here**: only players get the green name of a friend, so a friend has it also when a bot of the room has the same name.
+- **Reference**: whoever arrives first with that name takes it. If it is a bot, nothing is shown over either of them.
+- **Code**: `game_avatar::menu::friends`.
+
 ## Furni
 
 ### A ball rolls the same at any frame rate
