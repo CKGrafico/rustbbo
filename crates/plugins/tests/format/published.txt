@@ -1,7 +1,20 @@
-1.7.1 1 13
+1.8.0 1 14
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
+Asked AiCall[0] IsReady {  }
+Asked AiCall[1] Choose {  }
+Asked AiCall[2] Say { talk: Talk }
+Asked AiCall[3] LetAct { talk: text }
+Asked AiCall[4] Stop { talk: text }
+Asked AiCall[5] Forget { talk: text }
+Asked AiCall[6] IsThinking { talk: text }
+Asked AiCall[7] Models {  }
+Asked AiCall[8] Model {  }
+Asked AiCall[9] Progress { talk: text }
+Asked Alike[0] Color
+Asked Alike[1] Kind
+Asked Alike[2] KindAndColor
 Asked Anchor[0] Tile(Tile)
 Asked Anchor[1] User(i32)
 Asked Anchor[2] Furni(FurniId)
@@ -180,6 +193,7 @@ Asked Call[38] Client(ClientCall)
 Asked Call[39] FloorEditor(FloorEditorCall)
 Asked Call[3] Clipboard(ClipboardCall)
 Asked Call[40] FriendBar(FriendBarCall)
+Asked Call[41] Ai(AiCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
 Asked Call[6] Console(ConsoleCall)
@@ -333,7 +347,12 @@ Asked EventKind[125] WebReply
 Asked EventKind[126] FriendBarClicked
 Asked EventKind[127] CollectibleLooks
 Asked EventKind[128] FeaturedLooks
+Asked EventKind[129] AiReply
 Asked EventKind[12] RightClick
+Asked EventKind[130] AiTool
+Asked EventKind[131] WiredBox
+Asked EventKind[132] WiredLoad
+Asked EventKind[133] WiredErrors
 Asked EventKind[13] Hover
 Asked EventKind[14] KeyPressed
 Asked EventKind[15] KeyReleased
@@ -459,6 +478,29 @@ Asked FriendsCall[7] Accept { id: i32 }
 Asked FriendsCall[8] Decline { id: i32 }
 Asked FriendsCall[9] Remove { id: i32 }
 Asked FurniId { number: i32, on_wall: bool }
+Asked FurniKind[0] Clothing
+Asked FurniKind[10] Credits
+Asked FurniKind[11] PetDye
+Asked FurniKind[12] PetHair
+Asked FurniKind[13] PetHairDye
+Asked FurniKind[14] PetSaddle
+Asked FurniKind[15] Group
+Asked FurniKind[16] Game
+Asked FurniKind[17] PlantSeed
+Asked FurniKind[18] PlantRevival
+Asked FurniKind[19] PlantRebreed
+Asked FurniKind[1] Trophy
+Asked FurniKind[20] PlantFertilizer
+Asked FurniKind[21] FurniChest
+Asked FurniKind[22] CoinChest
+Asked FurniKind[2] Wallpaper
+Asked FurniKind[3] FloorPattern
+Asked FurniKind[4] Landscape
+Asked FurniKind[5] StickyNote
+Asked FurniKind[6] SoundSet
+Asked FurniKind[7] Song
+Asked FurniKind[8] Present
+Asked FurniKind[9] RecyclerBox
 Asked FurniLook { direction: ?Direction, state: ?i32, color: ?Color }
 Asked FurnitureCall[0] All {  }
 Asked FurnitureCall[10] UseIt { id: FurniId }
@@ -481,7 +523,10 @@ Asked FurnitureCall[25] SetStackHeight { id: FurniId, height: f32 }
 Asked FurnitureCall[26] CarriedSpot {  }
 Asked FurnitureCall[27] Spot { id: FurniId }
 Asked FurnitureCall[28] MoveOnWall { id: FurniId, spot: WallSpot }
+Asked FurnitureCall[29] RecolorAlike { id: FurniId, alike: Alike, color: Color }
 Asked FurnitureCall[2] Near { tile: Tile, distance: i32 }
+Asked FurnitureCall[30] Classes { kind: FurniKind }
+Asked FurnitureCall[31] Details { codes: [text] }
 Asked FurnitureCall[3] Selected {  }
 Asked FurnitureCall[4] UnderPointer {  }
 Asked FurnitureCall[5] WithId { id: FurniId }
@@ -2021,6 +2066,7 @@ Asked Outgoing[98] DeletePendingCallsForHelp
 Asked Outgoing[99] DeleteRoom
 Asked Outgoing[9] AddNftToTrade
 Asked Output[0] Description(Description)
+Asked Output[10] Told(Told)
 Asked Output[1] Done
 Asked Output[2] Heard(Packed)
 Asked Output[3] Missing(Missing)
@@ -2326,6 +2372,7 @@ Asked StyleLook { colors: [Color], is_sideways: bool, transparency: u8, image: ?
 Asked TabHead { title: text, icon: ?Image, tip: text }
 Asked TabPaint { color: ?Color, frame: ?Color }
 Asked TableLook { columns: [ColumnLook], rows: [[CellLook]], sorted: ?Sorted, height: ?u32, is_clickable: bool }
+Asked Talk { name: text, instructions: text, words: text, model: ?text, habits: text, shows_itself: bool, tools: [ToolSpec] }
 Asked TextLook { color: ?Color, is_bold: bool, is_small: bool }
 Asked ThemeCall[0] WindowColor { color: ?Color }
 Asked ThemeCall[1] WindowOpacity { percent: u8 }
@@ -2349,10 +2396,14 @@ Asked Things[7] Wearing(Look)
 Asked Things[8] PointsUpTo(i32)
 Asked Things[9] Adverts
 Asked Tile { x: i32, y: i32 }
+Asked Told[0] Fine(text)
+Asked Told[1] Wrong(text)
+Asked Told[2] Later(text)
 Asked Tone[0] Info
 Asked Tone[1] Good
 Asked Tone[2] Warning
 Asked Tone[3] Danger
+Asked ToolSpec { name: text, help: text, schema: text }
 Asked TradeCall[0] State {  }
 Asked TradeCall[1] Add { furni: [i32] }
 Asked TradeCall[2] Remove { furni: i32 }
@@ -2418,6 +2469,10 @@ Asked WindowsCall[7] LockPage { page: Page }
 Asked WindowsCall[8] PageSize { page: Page }
 Asked WindowsCall[9] ResizePage { page: Page, width: u32, height: u32 }
 Asked WiredCall[0] ToggleMenu {  }
+Asked WiredCall[10] SetUp { furni: FurniId, change: WiredChange }
+Asked WiredCall[11] BoxOf { furni: FurniId }
+Asked WiredCall[12] AskLoad {  }
+Asked WiredCall[13] AskErrors {  }
 Asked WiredCall[1] WaitsForClicks {  }
 Asked WiredCall[2] Variables {  }
 Asked WiredCall[3] FurniValues { id: FurniId }
@@ -2426,6 +2481,13 @@ Asked WiredCall[5] AskVariables {  }
 Asked WiredCall[6] AskValues { owner: WiredOwner }
 Asked WiredCall[7] CanEdit {  }
 Asked WiredCall[8] SetValue { owner: WiredOwner, variable: text, value: i32 }
+Asked WiredCall[9] AskBox { furni: FurniId }
+Asked WiredChange { picked: ?[FurniId], picked_second: ?[FurniId], fields: [(u32, WiredFieldChange)] }
+Asked WiredFieldChange[0] Choose(u32)
+Asked WiredFieldChange[1] Mark(u32, bool)
+Asked WiredFieldChange[2] Write(text)
+Asked WiredFieldChange[3] Area(?(Tile, Tile))
+Asked WiredFieldChange[4] Tiles([Tile])
 Asked WiredOwner[0] Room
 Asked WiredOwner[1] User(i32)
 Asked WiredOwner[2] Furni(FurniId)
@@ -2438,6 +2500,7 @@ Asked Zoom[5] Sixteen
 Asked answer -> Output
 Asked call -> Call
 Asked canvas -> [Figure]
+Asked permission ai
 Asked permission automation
 Asked permission chat
 Asked permission click
@@ -2473,6 +2536,8 @@ Asked permission wired
 Heard Achievement { id: i32, name: text, badge: text, category: text, level: i32, levels: i32, done: i32, needed: i32, is_finished: bool }
 Heard AchievementUnlocked { name: text, badge: text, level: i32, points: i32 }
 Heard Achievements { all: [Achievement] }
+Heard AiReply { talk: text, text: text, failure: ?text, model: text, tokens_read: u32, tokens_reused: u32, tokens_written: u32 }
+Heard AiTool { talk: text, tool: text, note: text, given: text, answer: text, is_fine: bool }
 Heard AlertSource[0] Hotel
 Heard AlertSource[1] MessageOfTheDay
 Heard Answer[0] Fine(bytes)
@@ -3077,7 +3142,27 @@ Heard WhoCan[1] WithRights
 Heard WhoCan[2] Everybody
 Heard WhoCan[3] GroupAdmins
 Heard WhoCan[4] GroupAdminsAndRights
+Heard WiredAnswer { furni: FurniId, found: ?WiredBox, warning: ?text, problem: ?text }
+Heard WiredBox { furni: FurniId, kind: WiredKind, name: text, picks_furni: bool, picks_twice: bool, most_furni: u32, picked: [FurniId], picked_second: [FurniId], fields: [WiredField] }
 Heard WiredClick { user: ?User, cancelled: bool }
+Heard WiredError { name: text, category: text, times: u32, ago: ?Duration }
+Heard WiredErrors { errors: [WiredError] }
+Heard WiredField { number: u32, title: text, value: WiredFieldValue }
+Heard WiredFieldValue[0] Choice { options: [text], chosen: ?u32 }
+Heard WiredFieldValue[1] Marks { options: [(text, bool)] }
+Heard WiredFieldValue[2] Number { text: text, least: text, most: text }
+Heard WiredFieldValue[3] Text { text: text, longest: u32 }
+Heard WiredFieldValue[4] Variable { name: text, options: [text] }
+Heard WiredFieldValue[5] NumberOrVariable { text: text, options: [text] }
+Heard WiredFieldValue[6] Area { corners: ?(Tile, Tile) }
+Heard WiredFieldValue[7] Tiles { tiles: [Tile], reach: u32 }
+Heard WiredKind[0] Trigger
+Heard WiredKind[1] Effect
+Heard WiredKind[2] Condition
+Heard WiredKind[3] Addon
+Heard WiredKind[4] Selector
+Heard WiredKind[5] Variable
+Heard WiredLoad { cost: f64, most_cost: f64, is_heavy: bool, furni: u32, most_furni: u32, wall_furni: u32, most_wall_furni: u32, furni_variables: u32, most_furni_variables: u32, user_variables: u32, most_user_variables: u32, room_variables: u32, most_room_variables: u32 }
 Heard WiredOwner[0] Room
 Heard WiredOwner[1] User(i32)
 Heard WiredOwner[2] Furni(FurniId)
@@ -3099,6 +3184,8 @@ Heard Zoom[4] Eight
 Heard Zoom[5] Sixteen
 Heard achievement_unlocked -> AchievementUnlocked
 Heard achievements -> Achievements
+Heard ai_reply -> AiReply
+Heard ai_tool -> AiTool
 Heard answered -> Answered
 Heard arrived -> Arrived
 Heard badge_arrived -> BadgeArrived
@@ -3220,12 +3307,27 @@ Heard wardrobe -> Wardrobe
 Heard wear -> Wear
 Heard web_page -> WebPage
 Heard web_reply -> WebReply
+Heard wired_box -> WiredAnswer
 Heard wired_click -> WiredClick
+Heard wired_errors -> WiredErrors
+Heard wired_load -> WiredLoad
 Heard wired_value -> WiredValueChange
 Heard wired_values -> WiredValues
 Heard wired_variables -> WiredVariables
 Heard words_clicked -> WordsClicked
 Heard zoom -> ZoomChange
+Told Ai.choose -> ()
+Told Ai.forget -> ()
+Told Ai.is_ready -> bool
+Told Ai.is_thinking -> bool
+Told Ai.let_act -> ()
+Told Ai.model -> ?AiModel
+Told Ai.models -> [AiModel]
+Told Ai.progress -> ?AiProgress
+Told Ai.say -> ()
+Told Ai.stop -> ()
+Told AiModel { name: text, service: text }
+Told AiProgress { step: u32, note: text, tool: text, tokens: u32 }
 Told Argument[0] Nothing
 Told Argument[1] Words(text)
 Told Argument[2] User(User)
@@ -3455,7 +3557,12 @@ Told EventKind[125] WebReply
 Told EventKind[126] FriendBarClicked
 Told EventKind[127] CollectibleLooks
 Told EventKind[128] FeaturedLooks
+Told EventKind[129] AiReply
 Told EventKind[12] RightClick
+Told EventKind[130] AiTool
+Told EventKind[131] WiredBox
+Told EventKind[132] WiredLoad
+Told EventKind[133] WiredErrors
 Told EventKind[13] Hover
 Told EventKind[14] KeyPressed
 Told EventKind[15] KeyReleased
@@ -3576,6 +3683,7 @@ Told Friends.set_relationship -> ()
 Told Friends.with_id -> ?Friend
 Told Furni { id: FurniId, class: FurniClass, owner: text, owner_id: i32, tile: ?Tile, height: f32, direction: Direction, state: i32 }
 Told FurniClass { code: text, name: text, on_wall: bool, width: u8, length: u8, can_sit: bool, can_lie: bool, can_walk: bool, colors: [Color] }
+Told FurniDetails { description: text, line: text, category: text, garments: [u32] }
 Told FurniId { number: i32, on_wall: bool }
 Told FurniShape { height: f32, directions: [Direction] }
 Told FurniSpot[0] Floor(Tile)
@@ -3588,8 +3696,10 @@ Told Furniture.carry_at -> ()
 Told Furniture.carry_like -> ()
 Told Furniture.carry_where_it_fits -> ()
 Told Furniture.class_named -> ?FurniClass
+Told Furniture.classes -> [FurniClass]
 Told Furniture.click -> ()
 Told Furniture.color -> ?Color
+Told Furniture.details -> [?FurniDetails]
 Told Furniture.fits -> bool
 Told Furniture.move_on_wall -> ()
 Told Furniture.move_to -> ()
@@ -3600,6 +3710,7 @@ Told Furniture.palette -> [Color]
 Told Furniture.photo -> ?Photo
 Told Furniture.pick_up -> ()
 Told Furniture.recolor -> ()
+Told Furniture.recolor_alike -> ()
 Told Furniture.search_classes -> [FurniClass]
 Told Furniture.selected -> ?Furni
 Told Furniture.set_stack_height -> ()
@@ -3660,6 +3771,7 @@ Told HotelName[6] Fi
 Told HotelName[7] ComBr
 Told HotelName[8] ComTr
 Told Input[0] Describe
+Told Input[10] StopTool
 Told Input[1] Start { settings: ?text }
 Told Input[2] Hear(Packed)
 Told Input[3] Wake { number: u32 }
@@ -3668,6 +3780,7 @@ Told Input[5] View { action: u32, given: Argument, touch: ?Touch }
 Told Input[6] Offer { action: u32, place: u32, given: Argument }
 Told Input[7] Overlay { action: u32 }
 Told Input[8] Save
+Told Input[9] Tool { name: text, given: text }
 Told Inventory.badges -> [OwnedBadge]
 Told Inventory.bots -> [OwnedBot]
 Told Inventory.carried -> ?Carried
@@ -3969,15 +4082,37 @@ Told Windows.page_size -> ?(u32, u32)
 Told Windows.resize_page -> ()
 Told Windows.show -> ()
 Told Windows.unlock_page -> ()
+Told Wired.ask_box -> ()
+Told Wired.ask_errors -> ()
+Told Wired.ask_load -> ()
 Told Wired.ask_values -> ()
 Told Wired.ask_variables -> ()
+Told Wired.box_of -> ?WiredAnswer
 Told Wired.can_edit -> bool
 Told Wired.furni_values -> [FurniValue]
+Told Wired.set_up -> ()
 Told Wired.set_value -> ()
 Told Wired.toggle_menu -> ()
 Told Wired.values -> [WiredValue]
 Told Wired.variables -> [WiredVariable]
 Told Wired.waits_for_clicks -> bool
+Told WiredAnswer { furni: FurniId, found: ?WiredBox, warning: ?text, problem: ?text }
+Told WiredBox { furni: FurniId, kind: WiredKind, name: text, picks_furni: bool, picks_twice: bool, most_furni: u32, picked: [FurniId], picked_second: [FurniId], fields: [WiredField] }
+Told WiredField { number: u32, title: text, value: WiredFieldValue }
+Told WiredFieldValue[0] Choice { options: [text], chosen: ?u32 }
+Told WiredFieldValue[1] Marks { options: [(text, bool)] }
+Told WiredFieldValue[2] Number { text: text, least: text, most: text }
+Told WiredFieldValue[3] Text { text: text, longest: u32 }
+Told WiredFieldValue[4] Variable { name: text, options: [text] }
+Told WiredFieldValue[5] NumberOrVariable { text: text, options: [text] }
+Told WiredFieldValue[6] Area { corners: ?(Tile, Tile) }
+Told WiredFieldValue[7] Tiles { tiles: [Tile], reach: u32 }
+Told WiredKind[0] Trigger
+Told WiredKind[1] Effect
+Told WiredKind[2] Condition
+Told WiredKind[3] Addon
+Told WiredKind[4] Selector
+Told WiredKind[5] Variable
 Told WiredValue { name: text, value: i64, text: ?text }
 Told WiredVariable { name: text, holder: Holder, has_value: bool }
 Told Zoom[0] Half

@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2862 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 407 184 |
+| files | 6411 | 2931 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 419 474 |
 | largest file | | 1273 lines; 16 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) the terminal of Windows and what only the system knows about the process (memory, time and priority, on Windows and macOS) |
 
@@ -20,7 +20,7 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 ## Progress
 
 Overall: **100%** of the original client: the messages and the windows that are done, out of all of them. It says that they are there,
-not that every detail of them is finished. Both are those of the release of the official hotels (153) without the ones
+not that every detail of them is finished. Both are those of the release of the official hotels (155) without the ones
 its own client never uses: the [dead messages](dead-messages.md) and the [dead windows](dead-windows.md). Recompute with `python tools/progress.py` and update this section at every milestone.
 
 | Measure | Done | Total | % |
@@ -30,7 +30,7 @@ its own client never uses: the [dead messages](dead-messages.md) and the [dead w
 | protocol | 1202 | 1202 | 100 |
 | interfaces (window layouts the reference uses, ported as views) | 564 | 564 | 100 |
 | port (overall: messages and windows) | 1766 | 1766 | 100 |
-| roadmap items checked (only what has been planned so far) | 316 | 333 | 94.9 |
+| roadmap items checked (only what has been planned so far) | 320 | 338 | 94.7 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
