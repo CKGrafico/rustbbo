@@ -43,6 +43,7 @@ mod newcomers;
 mod notices;
 mod pets;
 pub mod picnic;
+mod posed;
 mod presents;
 mod profiles;
 mod progression;
@@ -86,7 +87,7 @@ use std::sync::Arc;
 
 use framework::{Manifest, Module, ModuleDef};
 
-use crate::host::{Client, Ctx, Event};
+use crate::host::{Client, Ctx, Event, Stage};
 
 const STACK_LAYERS: &str = "demo.stack.layers";
 #[derive(Default)]
@@ -183,6 +184,9 @@ impl Module<Client> for Demo {
         }
         if boot.gamedata.variables.get(lamps::LAMPS).is_some_and(|v| v == "true") {
             room = room.with_lamps(furnidata, boot.gamedata.variables.get(lamps::DIMMED).as_deref());
+        }
+        if ctx.state.settings.stage == Stage::WithoutInterface {
+            room = room.posed(furnidata);
         }
         lamps::choose(&boot.gamedata.variables, &mut ctx.state.options.display);
         room.badges = count(badges::TOTAL);

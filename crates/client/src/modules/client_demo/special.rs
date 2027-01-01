@@ -16,6 +16,9 @@ pub enum Stuff {
     HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
 
+pub const TONER: &str = "roombg_color";
+pub const BLUE: [i32; 4] = [1, 140, 200, 90];
+
 impl Stuff {
     pub fn write(&self, w: &mut Writer, state: &str) {
         match self {
@@ -66,7 +69,7 @@ impl Stuff {
 const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("fball_counter", 9, 1, 0, "125", Stuff::Legacy),
     ("bb_score_b", 11, 1, 2, "37", Stuff::Legacy),
-    ("roombg_color", 12, 3, 2, "1", Stuff::Ints(&[1, 140, 200, 90])),
+    (TONER, 12, 3, 2, "1", Stuff::Ints(&BLUE)),
     ("bottle", 11, 2, 2, "3", Stuff::Legacy),
     ("conf_area_hide", 10, 8, 0, "0", Stuff::Ints(&[0, 9, 7, 2, 2, 0, 0, 0])),
     ("highscore_classic*3", 10, 4, 2, "0", Stuff::HighScore { score_type: 2, clear_type: 2, entries: HIGH_SCORES }),

@@ -268,8 +268,8 @@ cargo plugin shot --clean ":night-light" --to pictures/2-night.png
 ```
 
 The first one takes a picture of the window of your plugin. The second one does those things in the demo room and takes a
-picture of all of it. The third one leaves out the bars, the purse and the notices of the client, so only the room and your
-plugin are seen: it is the one for the pictures of the shop.
+picture of all of it. The third one is for the pictures of the shop: it leaves out the bars, the purse and the notices of the
+client, and the room is a simple one, with a few furni, some people, a bot and a pet.
 
 | | |
 |---|---|

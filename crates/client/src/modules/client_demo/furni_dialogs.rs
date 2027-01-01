@@ -6,7 +6,7 @@ use proto::messages::{
 use proto::wire::Reader;
 
 use super::room::{DemoRoom, Furni, Sink};
-use super::special::Stuff;
+use super::special::{Stuff, TONER};
 
 pub const DIALOGS: &str = "demo.furni_dialogs";
 pub const HANDLED: [&str; 12] = [
@@ -32,7 +32,6 @@ const AWAY: i32 = -100;
 const SOUTH: i32 = 4;
 const EAST: i32 = 2;
 const DIMMER: &str = "roomdimmer";
-const TONER: &str = "roombg_color";
 const MANNEQUIN: &str = "boutique_mannequin1";
 const OUTFIT: &str = "ch-255-82.lg-3216-110.sh-3115-92-62.wa-2001-62";
 const OWN_FIGURE: &str = "ch-3030-82.lg-275-1408.sh-295-62";
