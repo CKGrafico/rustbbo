@@ -55,7 +55,7 @@ pub const KNOWN: &[Known] = &[
     known("resetscores", "Resets the scores of the room"),
     known("rollback", "Takes the room back to its saved state"),
     known("roomid", "Goes to a room by its number"),
-    known("screenshot", "Saves a picture of the room"),
+    known("screenshot", "Opens the window to take pictures of the room"),
     known("shake", "Shakes the room"),
     known("showstats", "Shows the performance panel"),
     known("shutup", "Mutes a user for two minutes: :shutup name"),

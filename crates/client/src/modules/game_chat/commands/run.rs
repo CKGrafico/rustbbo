@@ -6,6 +6,7 @@ use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, LockedWindow, State};
 use crate::modules::game_chat::system::GENERIC_STYLE;
 use crate::modules::game_wired::menu::MenuLink;
+use crate::scene::screenshot::Purpose;
 
 const ROOM_CONTROLLER: i32 = 1;
 const GUILD_ADMIN: i32 = 3;
@@ -153,7 +154,8 @@ pub fn run(ctx: &mut Ctx, command: Command) {
         Command::Zoom(level) => ctx.emit(Event::Zoom { level }),
         Command::Mirror => ctx.emit(Event::MirrorRoom),
         Command::Shake => ctx.emit(Event::RoomEffect(SpecialRoomEffect::Shake)),
-        Command::Screenshot(options) => ctx.emit(Event::TakeScreenshot(options)),
+        Command::Screenshot(options) => ctx.emit(Event::TakeScreenshot { options, purpose: Purpose::Save }),
+        Command::ScreenshotWindow => ctx.emit(Event::OpenScreenshots),
         Command::Fullscreen => ctx.state.options.display.fullscreen = !ctx.state.options.display.fullscreen,
         Command::FrameRate(fps) => ctx.state.screen.frame_rate = Some(fps),
         Command::ToggleStats => ctx.state.show_performance(!ctx.state.is_on(Switch::Performance)),

@@ -1,0 +1,201 @@
+<ui-window theme="classic" id="screenshot_window" class="absolute skin-3" title="" draggable margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <ui-border id="preview_back" class="skin-15" params="use_parent_graphic_context">
+    <canvas id="preview" params="use_parent_graphic_context"/>
+  </ui-border>
+  <span id="status" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  <span id="refusal" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true" hidden/>
+  <div id="saved_row" params="use_parent_graphic_context" hidden>
+    <img id="tick" src="icon_checkmark_small" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    <span id="saved" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </div>
+  <button id="folder" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden/>
+  <span id="who" class="heading skin-3 weight-bold" params="use_parent_graphic_context"/>
+  <ui-region id="layer_all" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="radio" id="layer_all_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="layer_all_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="layer_room" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="radio" id="layer_room_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="layer_room_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="layer_avatars" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="radio" id="layer_avatars_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="layer_avatars_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="layer_me" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="radio" id="layer_me_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="layer_me_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <span id="how" class="heading skin-3 weight-bold" params="use_parent_graphic_context"/>
+  <ui-region id="has_me" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="checkbox" id="has_me_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="has_me_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="has_shadows" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="checkbox" id="has_shadows_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="has_shadows_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="has_background" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="checkbox" id="has_background_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="has_background_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="is_view" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="checkbox" id="is_view_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="is_view_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <ui-region id="is_cropped" class="row" params="input_event_processor use_parent_graphic_context">
+    <input type="checkbox" id="is_cropped_mark" class="mark skin-3" params="use_parent_graphic_context"/>
+    <span id="is_cropped_label" class="text skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-region>
+  <button id="again" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+  <button id="save" class="skin-6 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+</ui-window>
+
+<style>
+#screenshot_window {
+  width: 620px;
+  height: 372px;
+  --color: #418db0ff;
+}
+
+#preview_back {
+  left: 10px;
+  top: 10px;
+  width: 384px;
+  height: 288px;
+  --color: #dfe3ddff;
+}
+
+#preview {
+  left: 4px;
+  top: 4px;
+  width: 376px;
+  height: 280px;
+}
+
+#status {
+  left: 12px;
+  top: 309px;
+  width: 378px;
+  height: 17px;
+  color: #5a5a5a;
+}
+
+#refusal {
+  left: 12px;
+  top: 300px;
+  width: 262px;
+  height: 34px;
+  color: #5a5a5a;
+}
+
+#saved_row {
+  left: 12px;
+  top: 307px;
+  width: 262px;
+  height: 20px;
+}
+
+#tick {
+  width: 16px;
+  height: 20px;
+}
+
+#saved {
+  left: 22px;
+  top: 2px;
+  width: 238px;
+  height: 17px;
+}
+
+#folder {
+  left: 280px;
+  top: 302px;
+  width: 114px;
+  height: 28px;
+}
+
+.heading {
+  left: 408px;
+  width: 200px;
+  height: 17px;
+  color: #397a91;
+}
+
+.row {
+  left: 408px;
+  width: 200px;
+  height: 20px;
+}
+
+.mark {
+  top: 2px;
+  width: 17px;
+  height: 17px;
+}
+
+.text {
+  left: 22px;
+  top: 2px;
+  width: 176px;
+  height: 17px;
+}
+
+#who {
+  top: 10px;
+}
+
+#how {
+  top: 120px;
+}
+
+#layer_all {
+  top: 30px;
+}
+
+#layer_room {
+  top: 51px;
+}
+
+#layer_avatars {
+  top: 72px;
+}
+
+#layer_me {
+  top: 93px;
+}
+
+#has_me {
+  top: 140px;
+}
+
+#has_shadows {
+  top: 161px;
+}
+
+#has_background {
+  top: 182px;
+}
+
+#is_view {
+  top: 203px;
+}
+
+#is_cropped {
+  top: 224px;
+}
+
+#again {
+  left: 404px;
+  top: 302px;
+  width: 98px;
+  height: 28px;
+}
+
+#save {
+  left: 508px;
+  top: 302px;
+  width: 100px;
+  height: 28px;
+}
+</style>

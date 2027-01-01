@@ -447,9 +447,16 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ### Saving pictures tells what happened
 
-- **Here**: a notice tells when a photo of the camera or a `:screenshot` is saved, or why it could not be. The file of
-  `:screenshot` is named by its date only.
+- **Here**: a notice tells when a photo of the camera or a `:screenshot` is saved and in which folder, or why it could not be. A
+  click on it opens the folder. The file of `:screenshot` is named by its date only.
 - **Reference**: it says nothing, and adds the name of the room to the file.
+
+### A window for the screenshots
+
+- **Here**: `:screenshot` alone opens a window with the picture as it will be saved, where the player chooses what appears, takes
+  it again and saves it. `:ss`, and `:screenshot` with options, save it at once.
+- **Reference**: both save it at once, and the options are only written in the command.
+- **Code**: `game_chat::screenshot::window`.
 
 ## Avatars and menus
 

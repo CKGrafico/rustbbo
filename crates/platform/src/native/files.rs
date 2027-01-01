@@ -10,7 +10,7 @@ pub fn read(path: &str) -> io::Result<Vec<u8>> {
     fs::read(path)
 }
 
-fn downloads() -> Option<PathBuf> {
+pub fn downloads() -> Option<PathBuf> {
     HOME.iter().find_map(std::env::var_os).map(|home| Path::new(&home).join(DOWNLOADS)).filter(|folder| folder.is_dir())
 }
 

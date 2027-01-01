@@ -36,6 +36,13 @@ pub struct Options {
     pub crops: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Purpose {
+    #[default]
+    Save,
+    Show,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Cast {
     pub avatars: Vec<i32>,
@@ -196,18 +203,23 @@ enum Stage {
 #[derive(Default)]
 pub struct Screenshots {
     stage: Stage,
+    purpose: Purpose,
 }
 
 impl Screenshots {
-    pub fn aim(&mut self, options: Options, cast: Cast) {
+    pub fn aim(&mut self, options: Options, cast: Cast, purpose: Purpose) {
         self.stage = Stage::Aimed(options, cast);
+        self.purpose = purpose;
     }
 
     pub fn is_exposing(&self) -> bool {
         matches!(self.stage, Stage::Aimed(..) | Stage::Collected(_))
     }
 
-    pub fn take(&mut self) -> Option<Result<Negative, Refusal>> {
+    pub fn take(&mut self, purpose: Purpose) -> Option<Result<Negative, Refusal>> {
+        if self.purpose != purpose {
+            return None;
+        }
         match std::mem::take(&mut self.stage) {
             Stage::Done(result) => Some(result),
             other => {
@@ -312,6 +324,14 @@ mod tests {
         assert_eq!(cast().visibility(&options, Some(OTHER), SHADOW), Visibility::Measured);
         assert_eq!(cast().visibility(&options, Some(OTHER), BODY), Visibility::Drawn);
         assert_eq!(cast().visibility(&options, Some(Owner::ScreenOnly), BODY), Visibility::Left);
+    }
+
+    #[test]
+    fn a_screenshot_is_only_given_to_who_asked_for_it() {
+        let mut screenshots = Screenshots { stage: Stage::Done(Err(Refusal::Lost)), purpose: Purpose::Show };
+        assert!(screenshots.take(Purpose::Save).is_none());
+        assert!(matches!(screenshots.take(Purpose::Show), Some(Err(Refusal::Lost))));
+        assert!(screenshots.take(Purpose::Show).is_none());
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use js_sys::{Array, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
@@ -18,6 +18,10 @@ fn offer(name: &str, bytes: &[u8]) -> Result<(), JsValue> {
     link.set_download(name);
     link.click();
     Url::revoke_object_url(&url)
+}
+
+pub fn downloads() -> Option<PathBuf> {
+    None
 }
 
 pub fn save_download(name: &str, bytes: &[u8]) -> io::Result<String> {

@@ -19,6 +19,7 @@ pub enum Command {
     Mirror,
     Shake,
     Screenshot(Options),
+    ScreenshotWindow,
     Fullscreen,
     FrameRate(u32),
     ToggleStats,
@@ -185,6 +186,7 @@ pub fn parse(text: &str, caller: &Caller) -> Option<Command> {
         ":playtest" => Command::PlayTest,
         ":floor" | ":bcfloor" => Command::FloorPlanEditor,
         ":csmm" if caller.employee => Command::SnowWarResync,
+        ":screenshot" if text.split_whitespace().nth(1).is_none() => Command::ScreenshotWindow,
         ":ss" | ":screenshot" => Command::Screenshot(screenshot(text)),
         ":lang" => Command::Language(arg.to_owned()),
         ":news" if caller.news => Command::Nothing,
@@ -279,6 +281,13 @@ mod tests {
         assert_eq!(parse(":csmm", &Caller { employee: true, ..Caller::default() }), Some(Command::SnowWarResync));
         assert_eq!(parse(":news", &Caller { news: true, ..Caller::default() }), Some(Command::Nothing));
         assert_eq!(guest(":lang ES"), Some(Command::Language("ES".into())));
+    }
+
+    #[test]
+    fn the_whole_name_alone_opens_the_window_of_the_screenshots() {
+        assert_eq!(guest(":screenshot"), Some(Command::ScreenshotWindow));
+        assert_eq!(guest(":Screenshot  "), Some(Command::ScreenshotWindow));
+        assert_eq!(guest(":screenshot  me"), Some(Command::Screenshot(Options { layer: Layer::Me, ..Options::default() })));
     }
 
     #[test]
