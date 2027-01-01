@@ -22,6 +22,7 @@ pub const ENUMS: &[Choices] = &[
     Door::LISTED,
     Expression::LISTED,
     FloorChange::LISTED,
+    FurniKind::LISTED,
     Gender::LISTED,
     GroupDoor::LISTED,
     GroupRole::LISTED,

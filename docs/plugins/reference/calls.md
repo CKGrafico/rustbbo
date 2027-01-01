@@ -166,6 +166,8 @@ The furni of the room.
 | `Furniture.carried_spot() -> Option<CarriedSpot>` | Where the furni that goes with the pointer would be left now, to place it or to move it. Nothing when there is none or it is not shown in the room. |  |
 | `Furniture.spot(id: FurniId) -> Option<FurniSpot>` | Where one is, on the floor or on a wall. `furni.spot()` does the same. |  |
 | `Furniture.recolor_alike(id: FurniId, alike: Alike, color: Color)` | Paints together all the furni of the room that are like one, when you have rights. Be careful: it also paints those that somebody placed for something else. `furni.recolor_alike(Alike::Color, color)` does the same. | [furni](permissions.md#furni) |
+| `Furniture.classes(kind: FurniKind) -> Vec<FurniClass>` | Every class of a kind of furni, such as all the clothes or all the trophies of the hotel. |  |
+| `Furniture.details(codes: &[String]) -> Vec<Option<FurniDetails>>` | What the hotel says of several classes, by their code and in the same order. `class.details()` does the same with one. Each call looks through every furni of the hotel, so for many it is much faster to ask for all of them at once. |  |
 
 ## Groups
 
