@@ -66,7 +66,8 @@ chat = { en = "To start when somebody says that there is tea" }
 
 [Writing the texts of the interface](../writing.md) helps with the description, the settings and the notices of your plugin.
 
-`cargo plugin shot --to pictures/window.png` takes a picture. The day of each version is written when it is published.
+`cargo plugin shot --to pictures/1-window.png` takes a picture of the window, and `cargo plugin shot --clean` one of the room and
+the plugin [without the rest of the client](trying.md#a-picture). The day of each version is written when it is published.
 
 You do not write how it is used: its page says it from your windows, keys, commands and menus, with the `///` line of each
 method.

@@ -32,7 +32,8 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--client-assets <url>` | client bundles: a classic-js release `…/generated` URL on the Habbo CDN (default the current release) or a local unpacked folder |
 | `--deeplink "habbo://hab?server=hhes&token=…"` | log in with a login link of the website; with the button `Use as default client` of the login screen the system opens those links with this client, and gives them back to the program that had them when you stop using it |
 | `--folder <path>` | work in that folder (used by the links) |
-| `--demo` | start a local hotel that speaks the real protocol |
+| `--demo` | start a local hotel that speaks the real protocol. The windows with news of the client stay closed; `--news` opens them |
+| `--without-interface` | only the room, its windows and the plugins, for clean pictures |
 | `--login` | open the login screen even in `--demo` (any well-formed invented ticket enters the demo hotel) |
 | `--snapshot <png> [--seconds n] [--size w,h] [--scale percent] [--walk x,y] [--say text]` | render headless, as in a system with that scale |
 | `--open <icon> [--click x,y] [--press x,y] [--move x,y] [--release x,y] [--type text]` | snapshot script: open a toolbar window, then click, drag and type in order |
