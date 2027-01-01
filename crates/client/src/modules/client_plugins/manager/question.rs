@@ -402,6 +402,7 @@ mod tests {
             does: english("Posts each message in a channel"),
             methods: methods.to_vec(),
             headers: headers.iter().map(|&header| header.to_owned()).collect(),
+            ..Reason::default()
         };
         bot.about.permissions.insert("web".into(), web(&[], &[]));
         shelf.accept("night-light", &bot.wants(), std::path::Path::new("night-light.plugin"));

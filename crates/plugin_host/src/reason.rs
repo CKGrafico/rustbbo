@@ -1,4 +1,5 @@
 use plugins::api::Method;
+use plugins::hosts;
 use plugins::permission::Permission;
 use plugins::requests::{self, Network, method_name};
 use serde::{Deserialize, Serialize};
@@ -8,6 +9,7 @@ use crate::about::{About, AboutError, Shape, Texts, check_count, check_texts, is
 const LONGEST_WHY: usize = 120;
 const LONGEST_DOES: usize = 300;
 const MOST_HOSTS: usize = 20;
+const MOST_LOCAL: usize = 10;
 const MOST_PERMISSIONS: usize = 100;
 const LONGEST_NAME: usize = 40;
 const DOTS: [char; 5] = ['.', '．', '。', '｡', '․'];
@@ -19,6 +21,8 @@ pub struct Reason {
     pub why: Texts,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosts: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub local: Vec<String>,
     #[serde(default, skip_serializing_if = "Texts::is_empty")]
     pub does: Texts,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -51,6 +55,7 @@ impl Reason {
         }
         let only_web = [
             ("hosts", self.hosts.is_empty()),
+            ("local", self.local.is_empty()),
             ("does", self.does.is_empty()),
             ("methods", self.methods.is_empty()),
             ("headers", self.headers.is_empty()),
@@ -63,6 +68,10 @@ impl Reason {
         check_count("hosts", self.hosts.len(), MOST_HOSTS)?;
         if let Some(host) = self.hosts.iter().find(|host| !is_host(host)) {
             return Err(AboutError::Host(host.clone()));
+        }
+        check_count("local", self.local.len(), MOST_LOCAL)?;
+        if let Some(origin) = self.local.iter().find(|origin| !hosts::is_local_origin(origin)) {
+            return Err(AboutError::Local(origin.clone()));
         }
         check_count("headers", self.headers.len(), requests::MOST_HEADERS)?;
         let is_wrong = |header: &&String| !requests::is_header_name(header) || requests::is_forbidden_header(header);
@@ -95,9 +104,13 @@ impl About {
         self.web().map(|web| web.hosts.as_slice()).unwrap_or_default()
     }
 
+    pub fn local(&self) -> &[String] {
+        self.web().map(|web| web.local.as_slice()).unwrap_or_default()
+    }
+
     pub fn network(&self) -> Network {
         let Some(web) = self.web() else { return Network::default() };
-        Network::declared(web.hosts.clone(), web.methods.clone(), web.headers.clone())
+        Network::declared(web.hosts.clone(), web.local.clone(), web.methods.clone(), web.headers.clone())
     }
 
     pub fn why(&self, permission: Permission, language: &str) -> Option<&str> {
@@ -177,6 +190,24 @@ mod tests {
         assert_eq!(with("furni", methods).check(), Err(AboutError::OnlyWeb("furni".into(), "methods")));
         let headers = Reason { headers: vec!["Authorization".into()], ..Reason::default() };
         assert_eq!(with("speak", headers).check(), Err(AboutError::OnlyWeb("speak".into(), "headers")));
+        let local = Reason { local: vec!["http://localhost:11434".into()], ..Reason::default() };
+        assert_eq!((with("web", local.clone()).check(), with("web", local.clone()).local().len()), (Ok(()), 1));
+        assert_eq!(with("speak", local).check(), Err(AboutError::OnlyWeb("speak".into(), "local")));
+        let near = Reason { local: vec!["http://localhost".into()], ..Reason::default() };
+        assert_eq!(with("web", near).check(), Err(AboutError::Local("http://localhost".into())));
+        let far = Reason { local: vec!["http://192.168.1.5:11434".into()], ..Reason::default() };
+        assert_eq!(with("web", far).check(), Err(AboutError::Local("http://192.168.1.5:11434".into())));
+        let bot = Reason {
+            hosts: vec!["example.com".into()],
+            local: vec!["http://localhost:11434".into()],
+            methods: vec![Method::Get],
+            ..Reason::default()
+        };
+        let about = with("web", bot);
+        assert_eq!(
+            (about.hosts(), about.local(), about.network().local.as_slice()),
+            (&["example.com".to_owned()][..], &["http://localhost:11434".to_owned()][..], &["http://localhost:11434".to_owned()][..])
+        );
     }
 
     #[test]
@@ -194,7 +225,7 @@ mod tests {
         let about = with("web", bot);
         assert_eq!(
             about.network(),
-            Network::declared(about.hosts().to_vec(), vec![Method::Get, Method::Delete], vec!["Authorization".into()])
+            Network::declared(about.hosts().to_vec(), Vec::new(), vec![Method::Get, Method::Delete], vec!["Authorization".into()])
         );
         assert_eq!((about.does("es"), saying("walk", "a").does("en")), (Some("Posts each message in a channel of your server"), None));
         assert_eq!(checked(web("See example.com", &[], &[])), Err(AboutError::Link("example.com".into())));

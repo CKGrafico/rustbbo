@@ -221,16 +221,23 @@ impl<'a> Sight<'a> {
             return None;
         }
         let hosts = if network.hosts.is_empty() { about.hosts() } else { &network.hosts };
+        let local = if network.local.is_empty() { about.local() } else { &network.local };
         let named: Vec<String> = hosts
             .iter()
             .map(|host| if fresh.hosts.contains(host) { format!("{host} ({})", texts.can_do_new) } else { host.clone() })
             .collect();
-        let head = if hosts.is_empty() {
+        let named_local: Vec<String> = local
+            .iter()
+            .map(|origin| if fresh.local.contains(origin) { format!("{origin} ({})", texts.can_do_new) } else { origin.clone() })
+            .collect();
+        let head = if hosts.is_empty() && !local.is_empty() {
+            texts.web_local.fill_param("hosts", &named_local.join(", "))
+        } else if hosts.is_empty() {
             texts.permission(Permission::Web).to_owned()
         } else {
             texts.web_hosts.fill_param("hosts", &named.join(", "))
         };
-        let is_new_host = !fresh.hosts.is_empty();
+        let is_new_host = !fresh.hosts.is_empty() || !fresh.local.is_empty();
         let ways: [(&[Method], &str); 3] = [
             (&METHODS, texts.web_tells),
             (&[Method::Post, Method::Put, Method::Patch], texts.web_writes),
@@ -241,14 +248,19 @@ impl<'a> Sight<'a> {
             let mood = if is_new && mood == Mood::Calm { Mood::News } else { mood };
             shown.then(|| (self.marked(text, is_new && !only_new), mood))
         };
-        let mut lines: Vec<(String, Mood)> = ways
-            .into_iter()
-            .filter_map(|(methods, text)| {
-                let used: Vec<&Method> = methods.iter().filter(|method| network.methods.contains(method)).collect();
-                let is_new = !used.is_empty() && used.iter().all(|method| fresh.methods.contains(method));
-                line(text, is_new, Mood::Calm).filter(|_| !used.is_empty())
-            })
-            .collect();
+        let mut lines: Vec<(String, Mood)> = Vec::new();
+        if !hosts.is_empty() && !local.is_empty() {
+            let is_new = !fresh.local.is_empty();
+            if !only_new || is_new {
+                let text = texts.web_local.fill_param("hosts", &named_local.join(", "));
+                lines.push((self.marked(&text, is_new && !only_new), if is_new { Mood::News } else { Mood::Calm }));
+            }
+        }
+        lines.extend(ways.into_iter().filter_map(|(methods, text)| {
+            let used: Vec<&Method> = methods.iter().filter(|method| network.methods.contains(method)).collect();
+            let is_new = !used.is_empty() && used.iter().all(|method| fresh.methods.contains(method));
+            line(text, is_new, Mood::Calm).filter(|_| !used.is_empty())
+        }));
         if !network.headers.is_empty() {
             lines.extend(line(texts.web_signs_in, !fresh.headers.is_empty() || is_new_host, Mood::Danger));
         }
@@ -270,7 +282,7 @@ impl<'a> Sight<'a> {
 
     pub fn new_asks(&self, about: &About, all: &Wants, new: &Wants) -> Vec<Ask> {
         let mut asks = self.permission_asks(about, new, &Wants::default());
-        let has_new_hosts = !new.network.hosts.is_empty();
+        let has_new_hosts = !new.network.hosts.is_empty() || !new.network.local.is_empty();
         let web = if new.network.is_empty() && !new.permissions.contains(&Permission::Web) {
             None
         } else {
@@ -352,7 +364,14 @@ mod tests {
             if text.is_empty() { plugin_host::Texts::new() } else { [("en".to_owned(), text.to_owned())].into() }
         };
         let names = |names: &[&str]| names.iter().map(|&name| name.to_owned()).collect();
-        Reason { why: texts(why), hosts: names(hosts), does: texts(does), methods: methods.to_vec(), headers: names(headers) }
+        Reason {
+            why: texts(why),
+            hosts: names(hosts),
+            local: Vec::new(),
+            does: texts(does),
+            methods: methods.to_vec(),
+            headers: names(headers),
+        }
     }
 
     fn holding(summary: &Summary) -> Shelf {
@@ -403,8 +422,10 @@ mod tests {
         let worry = "The author does not say why it connects to the internet or what it does there".to_owned();
         assert_eq!((ask.lines.len(), &ask.lines[2], ask.said.len()), (3, &(worry, Mood::Worry), 0));
         let hosts = vec!["api.example.com".into(), "example.com".into()];
-        let more =
-            Wants { network: Network::declared(hosts, vec![Method::Get, Method::Post, Method::Delete], Vec::new()), ..prices.wants() };
+        let more = Wants {
+            network: Network::declared(hosts, Vec::new(), vec![Method::Get, Method::Post, Method::Delete], Vec::new()),
+            ..prices.wants()
+        };
         let new = more.beyond(&prices.wants());
         let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &more, &new, false)).expect("the web");
         assert_eq!((ask.text.as_str(), ask.mood), ("· Connect to the internet, only to: api.example.com (New), example.com", Mood::News));
@@ -412,6 +433,51 @@ mod tests {
         let page = with_sight(&shelf, |sight| shown_at(sight, "prices", Tab::Permissions));
         assert!(!page.contains("\"title\", \"Permissions\"") && page.contains("On the internet"), "nothing else to tell: {page}");
         assert!(with_sight(&shelf, |sight| sight.web_ask(&prices.about, &Wants::default(), &Wants::default(), false)).is_none());
+    }
+
+    #[test]
+    fn a_program_on_this_computer_is_told_in_its_own_line() {
+        let mut agent = summary("agent", &[Permission::Web]);
+        let texts = |text: &str| -> plugin_host::Texts { [("en".to_owned(), text.to_owned())].into() };
+        let reason = Reason {
+            why: texts("To ask a local model"),
+            local: vec!["http://localhost:11434".into()],
+            does: texts("Sends your messages to the model on this computer"),
+            methods: vec![Method::Get, Method::Post],
+            ..Reason::default()
+        };
+        agent.about.permissions.insert("web".into(), reason);
+        let shelf = holding(&agent);
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&agent.about, &agent.wants(), &Wants::default(), false)).expect("the web");
+        assert_eq!(ask.text, "· Connect to a program on this computer: http://localhost:11434");
+        assert_eq!(
+            ask.lines[0],
+            ("· Read pages of these sites and send them what it can see, such as what is said in the room".to_owned(), Mood::Calm)
+        );
+        let more = Wants {
+            network: Network {
+                local: vec!["http://localhost:11434".into(), "http://127.0.0.1:3456".into()],
+                ..agent.wants().network
+            },
+            ..agent.wants()
+        };
+        let new = more.beyond(&agent.wants());
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&agent.about, &more, &new, false)).expect("the web");
+        assert_eq!(ask.text, "· Connect to a program on this computer: http://localhost:11434, http://127.0.0.1:3456 (New)");
+        assert_eq!(ask.mood, Mood::News);
+        let asks = with_sight(&shelf, |sight| sight.asks(&agent.about, &more, &new));
+        assert!(asks.iter().any(|ask| ask.text.contains("http://127.0.0.1:3456 (New)")), "{asks:?}");
+        let fresh = with_sight(&shelf, |sight| sight.new_asks(&agent.about, &more, &new));
+        assert!(fresh.iter().any(|ask| ask.text.contains("http://127.0.0.1:3456 (New)")), "{fresh:?}");
+        let both = Reason {
+            hosts: vec!["example.com".into()],
+            ..agent.about.permissions["web"].clone()
+        };
+        agent.about.permissions.insert("web".into(), both);
+        let shelf = holding(&agent);
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&agent.about, &agent.wants(), &Wants::default(), false)).expect("the web");
+        assert_eq!(ask.text, "· Connect to the internet, only to: example.com");
+        assert_eq!(ask.lines[0].0, "· Connect to a program on this computer: http://localhost:11434");
     }
 
     #[test]

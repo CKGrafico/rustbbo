@@ -226,7 +226,7 @@ mod tests {
         let offers = listing::read(1, &index(&[listed("night-light", r#""speak":{}"#, b"x")])).expect("a list").offers;
         let wants = |permissions: &[Permission], hosts: &[&str]| Wants {
             permissions: permissions.to_vec(),
-            network: Network::declared(hosts.iter().map(|&host| host.into()).collect(), Vec::new(), Vec::new()),
+            network: Network::declared(hosts.iter().map(|&host| host.into()).collect(), Vec::new(), Vec::new(), Vec::new()),
         };
         assert!(is_offered(&offers[0], "night-light", &wants(&[Permission::Speak], &[])));
         assert!(is_offered(&offers[0], "night-light", &wants(&[], &[])));

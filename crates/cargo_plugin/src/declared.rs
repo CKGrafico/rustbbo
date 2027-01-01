@@ -16,6 +16,7 @@ const OF_ONE: &str = "[package.metadata.plugin.permissions.";
 const WEB: &str = "[package.metadata.plugin.permissions.web]";
 const MANIFEST: &str = "Cargo.toml";
 const HOSTS: &str = "hosts";
+const LOCAL: &str = "local";
 const DOES: &str = "does";
 const METHODS_FIELD: &str = "methods";
 const HEADERS: &str = "headers";
@@ -129,6 +130,8 @@ fn reason(name: &str, value: &Value) -> Result<Reason, String> {
         match (key.as_str(), value) {
             (HOSTS, Value::Array(hosts)) if hosts.iter().all(Value::is_str) => reason.hosts = names(hosts).unwrap_or_default(),
             (HOSTS, _) => return Err(format!("the hosts of {name} are a list: {HOSTS} = [\"example.com\"]")),
+            (LOCAL, Value::Array(local)) if local.iter().all(Value::is_str) => reason.local = names(local).unwrap_or_default(),
+            (LOCAL, _) => return Err(format!("the local of {name} is a list: {LOCAL} = [\"http://localhost:11434\"]")),
             (DOES, does) => reason.does = does_of(name, does)?,
             (METHODS_FIELD, Value::Array(methods)) if methods.iter().all(Value::is_str) => {
                 reason.methods = names(methods).unwrap_or_default().iter().map(|method| method_of(method)).collect::<Result<_, _>>()?;
@@ -141,7 +144,7 @@ fn reason(name: &str, value: &Value) -> Result<Reason, String> {
             }
             (language, _) if LANGUAGES.contains(&language) => return Err(format!("the reason of {name} is a text: write {example}")),
             _ if name == Permission::Web.name() => {
-                let known = [HOSTS, METHODS_FIELD, HEADERS, DOES].join(", ");
+                let known = [HOSTS, LOCAL, METHODS_FIELD, HEADERS, DOES].join(", ");
                 return Err(format!(
                     "{name} has something called {key}. It has {known} and the reason in each language: {}",
                     LANGUAGES.join(", ")
@@ -164,13 +167,21 @@ fn is_unsaid(texts: &Texts) -> bool {
     texts.get(MAIN_LANGUAGE).is_none_or(|text| !text.chars().any(char::is_alphabetic))
 }
 
-fn entry(permission: Permission, hosts: &[String]) -> String {
+fn entry(permission: Permission, hosts: &[String], local: &[String]) -> String {
     let name = permission.name();
     if permission != Permission::Web {
         return format!("{name} = true");
     }
-    let hosts: Vec<&str> = if hosts.is_empty() { vec!["example.com"] } else { hosts.iter().map(String::as_str).collect() };
-    format!("{name} = {{ {HOSTS} = [{}], {MAIN_LANGUAGE} = \"{BLANK}\", {DOES} = {{ {MAIN_LANGUAGE} = \"{BLANK}\" }} }}", quoted(&hosts))
+    let mut fields = Vec::new();
+    if !hosts.is_empty() || local.is_empty() {
+        let hosts: Vec<&str> = if hosts.is_empty() { vec!["example.com"] } else { hosts.iter().map(String::as_str).collect() };
+        fields.push(format!("{HOSTS} = [{}]", quoted(&hosts)));
+    }
+    if !local.is_empty() {
+        let local: Vec<&str> = local.iter().map(String::as_str).collect();
+        fields.push(format!("{LOCAL} = [{}]", quoted(&local)));
+    }
+    format!("{name} = {{ {}, {MAIN_LANGUAGE} = \"{BLANK}\", {DOES} = {{ {MAIN_LANGUAGE} = \"{BLANK}\" }} }}", fields.join(", "))
 }
 
 impl Declared {
@@ -214,9 +225,10 @@ impl Declared {
         if Permission::of(name).is_none() {
             return self.blame(Some(name), unknown(name));
         }
-        let is_web_without_hosts = name == Permission::Web.name() && reason.as_ref().is_ok_and(|reason| reason.hosts.is_empty());
+        let is_web_without_hosts = name == Permission::Web.name()
+            && reason.as_ref().is_ok_and(|reason| reason.hosts.is_empty() && reason.local.is_empty());
         if is_web_without_hosts {
-            let entry = entry(Permission::Web, &[]);
+            let entry = entry(Permission::Web, &[], &[]);
             self.blame(
                 Some(name),
                 format!("say which pages {name} asks for: write {entry} under {TABLE}, with the rest of the permissions"),
@@ -279,8 +291,8 @@ impl Declared {
         found.map_or(first, |(at, _)| at)
     }
 
-    fn correction(&self, used: &[Permission], missing: &[Permission], hosts: &[String]) -> String {
-        let entries = |permissions: &[Permission]| permissions.iter().map(|&one| entry(one, hosts)).collect::<Vec<_>>();
+    fn correction(&self, used: &[Permission], missing: &[Permission], hosts: &[String], local: &[String]) -> String {
+        let entries = |permissions: &[Permission]| permissions.iter().map(|&one| entry(one, hosts, local)).collect::<Vec<_>>();
         match self.form {
             Form::Table => format!("under {TABLE}, write:\n{}", entries(missing).join("\n")),
             Form::InlineTable => format!("inside of {FIELD} = {{ … }}, write: {}", entries(missing).join(", ")),
@@ -296,14 +308,14 @@ impl Declared {
         format!("{FIELD} = [{}]", quoted(&used.iter().map(|permission| permission.name()).collect::<Vec<_>>()))
     }
 
-    pub fn compare(&self, permissions: &Permissions, used: &[Permission], uses: &Uses, hosts: &[String]) -> Agreement {
+    pub fn compare(&self, permissions: &Permissions, used: &[Permission], uses: &Uses, hosts: &[String], local: &[String]) -> Agreement {
         let mut used = used.to_vec();
         used.sort_by_key(|permission| permission.name());
         let missing: Vec<Permission> = used.iter().copied().filter(|one| !permissions.contains_key(one.name())).collect();
         let mut agreement = Agreement::default();
         if !missing.is_empty() {
             let names: Vec<&str> = missing.iter().map(|permission| permission.name()).collect();
-            let message = format!("it uses {}, and does not say so: {}", told(&names), self.correction(&used, &missing, hosts));
+            let message = format!("it uses {}, and does not say so: {}", told(&names), self.correction(&used, &missing, hosts, local));
             agreement.missing.push(self.mistake(None, message));
         }
         agreement.missing.extend(missing.iter().map(|&permission| {
@@ -351,10 +363,15 @@ mod tests {
     }
 
     fn compared(own: &str, used: &[Permission], hosts: &[&str]) -> [Vec<String>; 2] {
+        compared_at(own, used, hosts, &[])
+    }
+
+    fn compared_at(own: &str, used: &[Permission], hosts: &[&str], local: &[&str]) -> [Vec<String>; 2] {
         let (declared, permissions) = read(own);
         let uses = Uses::from_code("fn go() {\n    Me.walk((1, 2));\n}");
         let hosts: Vec<String> = hosts.iter().map(|&host| host.to_owned()).collect();
-        let Agreement { missing, unused } = declared.compare(&permissions, used, &uses, &hosts);
+        let local: Vec<String> = local.iter().map(|&origin| origin.to_owned()).collect();
+        let Agreement { missing, unused } = declared.compare(&permissions, used, &uses, &hosts, &local);
         [missing, unused].map(|found| found.iter().map(ToString::to_string).collect())
     }
 
@@ -411,7 +428,10 @@ mod tests {
             ("web = { hosts = [\"example.com\"], methods = \"GET\" }", "methods = [\"GET\", \"POST\"]"),
             ("web = { hosts = [\"example.com\"], headers = [\"Accept\"] }", "every request may write Accept"),
             ("web = { hosts = [\"example.com\"], headers = [\"Cookie\"] }", "Cookie is not a header that a plugin can write"),
-            ("web = { hosts = [\"example.com\"], why = \"To read\" }", "It has hosts, methods, headers, does and the reason"),
+            ("web = { hosts = [\"example.com\"], why = \"To read\" }", "It has hosts, local, methods, headers, does and the reason"),
+            ("web = { local = \"http://localhost:11434\" }", "the local of web is a list"),
+            ("web = { local = [\"http://192.168.1.5:11434\"] }", "is not the address of a program on this computer"),
+            ("web = { local = [\"http://localhost:11434\"] }", "in your words, why it needs the internet and what it does there: inside web = { … }"),
         ] {
             let found = table(line);
             assert!(found.len() <= 2 && found.iter().any(|flaw| flaw.contains(told)), "{line}: {found:?}");
@@ -447,6 +467,27 @@ mod tests {
         assert!(read(&format!("\n{}", section.replace(BLANK, "Words of the author"))).0.flaws.is_empty(), "what it says is right");
         let blank = read(&format!("\n{section}")).0.flaws;
         assert!(blank.len() == 1 && blank[0].to_string().contains("in place of …"), "the blanks are not words: {blank:?}");
+    }
+
+    #[test]
+    fn the_web_can_say_the_programs_of_this_computer_it_asks() {
+        let section = "\n[package.metadata.plugin.permissions.web]\nlocal = [\"http://localhost:11434\"]\n\
+                       en = \"To ask a local model\"\ndoes = { en = \"Sends your messages to the model on this computer\" }";
+        let (declared, permissions) = read(section);
+        assert_eq!(declared.flaws, Vec::new());
+        assert_eq!(permissions["web"].local, ["http://localhost:11434"]);
+        assert_eq!(permissions["web"].hosts, Vec::<String>::new());
+        let [missing, _] = compared_at("permissions = [\"chat\"]", &[Permission::Chat, Permission::Web], &[], &["http://localhost:11434"]);
+        let expected = "web = { local = [\"http://localhost:11434\"], en = \"…\", does = { en = \"…\" } }";
+        assert!(missing[0].ends_with(expected), "{missing:?}");
+        let [missing, _] = compared_at(
+            "permissions = [\"chat\"]",
+            &[Permission::Chat, Permission::Web],
+            &["example.com"],
+            &["http://localhost:11434"],
+        );
+        let expected = "web = { hosts = [\"example.com\"], local = [\"http://localhost:11434\"], en = \"…\", does = { en = \"…\" } }";
+        assert!(missing[0].ends_with(expected), "{missing:?}");
     }
 
     #[test]

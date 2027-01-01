@@ -62,6 +62,7 @@ pub const TEXTS: Texts = Texts {
     why: "Volgens de maker: %why%",
     internet: "Op internet",
     web_hosts: "Verbinding maken met internet, alleen met: %hosts%",
+    web_local: "Verbinding maken met een programma op deze computer: %hosts%",
     web_tells: "Pagina's van deze sites lezen en ze sturen wat hij kan zien, zoals wat er in de kamer gezegd wordt",
     web_writes: "Dingen op deze sites maken en wijzigen",
     web_deletes: "Dingen op deze sites verwijderen",

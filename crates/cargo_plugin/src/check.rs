@@ -107,9 +107,19 @@ fn lints(project: &Project) -> Result<Verdict, Trouble> {
 fn addresses(project: &Project, source: &Source) -> Vec<Mistake> {
     let refused = source.addresses.iter().filter_map(|Text { text, file, line }| {
         let changes = text.split(HOLES).next().unwrap_or_default();
-        let is_host_known = changes == text || hosts::host_of(changes).is_ok_and(|host| changes.len() > host.len() + hosts::SCHEME.len());
-        let is_missing_the_web = !project.about.permissions.contains_key(Permission::Web.name()) && hosts::host_of(changes).is_ok();
-        let why = (is_host_known && !is_missing_the_web).then(|| hosts::refusal(changes, project.about.hosts())).flatten()?;
+        let local = hosts::local_origin(changes);
+        let is_host_known = local.is_some()
+            || changes == text
+            || hosts::host_of(changes).is_ok_and(|host| changes.len() > host.len() + hosts::SCHEME.len());
+        let is_missing_the_web = !project.about.permissions.contains_key(Permission::Web.name())
+            && (local.is_some() || hosts::host_of(changes).is_ok());
+        let why = if !is_host_known || is_missing_the_web {
+            None
+        } else if local.is_some() {
+            hosts::local_refusal(changes, project.about.local())
+        } else {
+            hosts::refusal(changes, project.about.hosts())
+        }?;
         Some(Mistake { message: format!("it cannot ask for {text}: {why}"), file: file.clone(), line: *line, matter: Matter::Pages })
     });
     refused.collect()
@@ -133,6 +143,24 @@ fn named_hosts(source: &Source) -> Vec<String> {
 fn idle_hosts(project: &Project, source: &Source) -> Vec<String> {
     let idle = project.about.hosts().iter().filter(|host| !source.known.iter().any(|text| text.contains(host.as_str())));
     idle.map(|host| format!("nothing in the code names {host}: take it out of the hosts of web if it is not asked for")).collect()
+}
+
+fn named_local(source: &Source) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for Text { text, .. } in &source.addresses {
+        let known = text.split(HOLES).next().unwrap_or_default();
+        let Some(origin) = hosts::local_origin(known) else { continue };
+        let is_whole = known == text || known.as_bytes().get(origin.len()) == Some(&b'/');
+        if is_whole && !found.iter().any(|other| other == origin) {
+            found.push(origin.to_owned());
+        }
+    }
+    found
+}
+
+fn idle_local(project: &Project, source: &Source) -> Vec<String> {
+    let idle = project.about.local().iter().filter(|origin| !source.known.iter().any(|text| text.contains(origin.as_str())));
+    idle.map(|origin| format!("nothing in the code names {origin}: take it out of the local of web if it is not asked for")).collect()
 }
 
 fn ways(project: &Project, source: &Source) -> Vec<Mistake> {
@@ -166,7 +194,13 @@ fn idle_ways(project: &Project, source: &Source) -> Vec<String> {
 }
 
 fn agreement(project: &Project, machine: &Machine, source: &Source) -> Agreement {
-    project.declared.compare(&project.about.permissions, machine.permissions(), &Uses::of(&project.folder), &named_hosts(source))
+    project.declared.compare(
+        &project.about.permissions,
+        machine.permissions(),
+        &Uses::of(&project.folder),
+        &named_hosts(source),
+        &named_local(source),
+    )
 }
 
 pub fn findings(project: &Project, program: &[u8]) -> Findings {
@@ -253,6 +287,7 @@ pub fn report(project: &Project) -> Result<(), Trouble> {
     let Findings { wrong, doubts } = in_files(project, &source);
     doubts.iter().for_each(note);
     idle_hosts(project, &source).iter().for_each(note);
+    idle_local(project, &source).iter().for_each(note);
     idle_ways(project, &source).iter().for_each(note);
     closed(&machine.description().actions, &source).iter().for_each(note);
     let mut mistakes = mistakes(&package, &machine);
@@ -283,7 +318,10 @@ pub fn report(project: &Project) -> Result<(), Trouble> {
     for host in &network.hosts {
         println!("  it asks for pages of {host}");
     }
-    if !network.hosts.is_empty() {
+    for origin in &network.local {
+        println!("  it asks for a program on this computer at {origin}");
+    }
+    if !network.hosts.is_empty() || !network.local.is_empty() {
         println!("  with {}", network.methods.iter().map(|&method| method_name(method)).collect::<Vec<_>>().join(", "));
     }
     if !network.headers.is_empty() {
@@ -346,6 +384,38 @@ mod tests {
         assert_eq!(idle_hosts(&project, &Source::from_code("fn a() {}")).len(), 1);
         project.about.permissions.clear();
         assert_eq!(addresses(&project, &Source::from_code(code)).len(), 1, "that the web is missing is told once, with all its hosts");
+    }
+
+    #[test]
+    fn an_address_of_a_program_on_this_computer_is_said_in_local() {
+        let about = r#"{"id":"agent","version":"1.0.0","name":{},"permissions":{"web":{"local":["http://localhost:11434"]}}}"#;
+        let mut project =
+            Project { folder: Default::default(), about: serde_json::from_str(about).expect("a plugin"), declared: Default::default() };
+        let code = r#"fn ask() {
+            Web.ask("http://localhost:11434/v1/models");
+            Web.ask(&format!("http://127.0.0.1:3456/v1/chat/{id}"));
+            Web.ask("http://localhost:80/v1");
+            Web.ask("https://example.com");
+        }"#;
+        let source = Source::from_code(code);
+        let found: Vec<String> = addresses(&project, &source).iter().map(ToString::to_string).collect();
+        assert_eq!(
+            found,
+            [
+                "src/lib.rs, line 3: it cannot ask for http://127.0.0.1:3456/v1/chat/{id}: add \"http://127.0.0.1:3456\" to the local of web in Cargo.toml",
+                "src/lib.rs, line 4: it cannot ask for http://localhost:80/v1: add \"http://localhost:80\" to the local of web in Cargo.toml",
+                "src/lib.rs, line 5: it cannot ask for https://example.com: write web = { hosts = [\"example.com\"] } among the permissions of Cargo.toml",
+            ]
+        );
+        assert_eq!(named_local(&source), ["http://localhost:11434", "http://127.0.0.1:3456", "http://localhost:80"]);
+        assert!(idle_local(&project, &source).is_empty());
+        let other = r#"{"id":"agent","version":"1.0.0","name":{},"permissions":{"web":{"local":["http://127.0.0.1:8080"]}}}"#;
+        let other =
+            Project { folder: Default::default(), about: serde_json::from_str(other).expect("a plugin"), declared: Default::default() };
+        let idle = idle_local(&other, &source);
+        assert!(idle.len() == 1 && idle[0].contains("nothing in the code names http://127.0.0.1:8080"), "{idle:?}");
+        project.about.permissions.clear();
+        assert!(addresses(&project, &source).is_empty(), "a missing web is told with the permissions");
     }
 
     #[test]

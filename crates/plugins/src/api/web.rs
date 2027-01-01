@@ -14,8 +14,9 @@ pub trait Sent: Serialize {}
 #[diagnostic::do_not_recommend]
 impl<T: Serialize + ?Sized> Sent for T {}
 
-/// Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`, and only with
-/// the methods and headers it lists there.
+/// Pages of the internet and programs on this computer. Only the hosts written in `hosts` of the permission `web` of its
+/// `Cargo.toml`, with `https`, and the loopback origins written in `local` of the same permission, and only with the methods and
+/// headers it lists there.
 #[plugin_macros::calls(Web)]
 pub trait WebHost {
     /// Asks for a page. What it answers arrives in the event `web_page`.

@@ -43,6 +43,7 @@ save a file.
 | it only has the texts a new plugin comes with | `texts/es.json` is still the one of the example. Translate yours in it, or delete it |
 | nothing opens the window … | it has no other place over it and no line of the code opens it. See [below](#my-window-does-not-open) |
 | it cannot ask for …: add "api.example.com" to the hosts of web in Cargo.toml | a plugin only asks the [hosts it says](web.md#reading-a-page) |
+| it cannot ask for …: add "http://localhost:11434" to the local of web in Cargo.toml | a plugin only talks with the [programs on this computer](web.md#a-program-on-this-computer) it says |
 | web has to tell the player, in your words, why it needs the internet and what it does there | the player reads both before installing: write them in the [section of web](web.md#reading-a-page), in place of … |
 | it sends DELETE requests: write methods = […] in the web of Cargo.toml | a plugin only uses the [methods it lists](web.md#a-whole-request); without `methods`, `GET` and `POST` |
 | it writes the header Authorization: add "Authorization" to the headers of web in Cargo.toml | a request only writes the [headers its web lists](web.md#a-whole-request), besides `Accept`, `User-Agent` and the other three that go always |

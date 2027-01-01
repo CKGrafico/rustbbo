@@ -62,6 +62,7 @@ pub const TEXTS: Texts = Texts {
     why: "Laut Autor: %why%",
     internet: "Im Internet",
     web_hosts: "Sich mit dem Internet verbinden, nur mit: %hosts%",
+    web_local: "Mit einem Programm auf diesem Computer verbinden: %hosts%",
     web_tells: "Seiten dieser Websites lesen und ihnen senden, was es sieht, zum Beispiel was im Raum gesagt wird",
     web_writes: "Dinge auf diesen Websites anlegen und ändern",
     web_deletes: "Auf diesen Websites Dinge löschen",

@@ -113,6 +113,8 @@ pub enum AboutError {
     Id,
     #[error("{0} is not the name of a host")]
     Host(String),
+    #[error("{0} is not the address of a program on this computer: write it as http://localhost:11434")]
+    Local(String),
     #[error("{0:?} is not the name of a permission")]
     Permission(String),
     #[error("{0} has {1}, and only web has them")]

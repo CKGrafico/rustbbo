@@ -42,6 +42,7 @@ pub struct Record {
     pub on: bool,
     accepted: Vec<String>,
     hosts: Vec<String>,
+    local: Vec<String>,
     methods: Vec<String>,
     headers: Vec<String>,
     pub keys: BTreeMap<String, String>,
@@ -68,6 +69,7 @@ impl Record {
         self.file = name_of(path).map(str::to_owned);
         self.accepted = wants.permissions.iter().map(|permission| permission.name().to_owned()).collect();
         self.hosts.clone_from(&wants.network.hosts);
+        self.local.clone_from(&wants.network.local);
         self.methods = wants.network.methods.iter().map(|&method| method_name(method).to_owned()).collect();
         self.headers.clone_from(&wants.network.headers);
     }
@@ -85,7 +87,7 @@ impl Record {
     pub fn accepted(&self) -> Wants {
         let permissions = self.accepted.iter().filter_map(|name| Permission::of(name)).collect();
         let methods = self.methods.iter().filter_map(|name| method_named(name)).collect();
-        Wants { permissions, network: Network::declared(self.hosts.clone(), methods, self.headers.clone()) }
+        Wants { permissions, network: Network::declared(self.hosts.clone(), self.local.clone(), methods, self.headers.clone()) }
     }
 }
 
@@ -232,7 +234,7 @@ mod tests {
     }
 
     fn accepted(records: &mut Records, id: &str) {
-        let network = Network::declared(vec!["example.com".into()], Vec::new(), Vec::new());
+        let network = Network::declared(vec!["example.com".into()], Vec::new(), Vec::new(), Vec::new());
         let wants = Wants { permissions: vec![Permission::Speak], network };
         records.plugins.entry(id.to_owned()).or_default().accept(&wants, Path::new("night-light.plugin"));
     }
@@ -241,7 +243,12 @@ mod tests {
     fn the_methods_and_headers_accepted_are_kept_and_an_older_choice_reads_and_sends() {
         let older: Record = serde_json::from_str(r#"{"on":true,"accepted":["web"],"hosts":["example.com"]}"#).expect("a record");
         assert_eq!(older.accepted().network.methods, PLAIN_METHODS, "nothing is asked again after the client is updated");
-        let network = Network::declared(vec!["example.com".into()], vec![Method::Get, Method::Delete], vec!["Authorization".into()]);
+        let network = Network::declared(
+            vec!["example.com".into()],
+            vec!["http://localhost:11434".into()],
+            vec![Method::Get, Method::Delete],
+            vec!["Authorization".into()],
+        );
         let bot = Wants { permissions: vec![Permission::Web], network };
         let mut record = Record::default();
         record.accept(&bot, Path::new("bot.plugin"));

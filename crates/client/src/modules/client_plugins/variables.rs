@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use assets::gamedata::Variables;
 use assets::replacements::Values;
 
+use plugins::requests::Network;
+
 use super::Plugins;
 use crate::host::{Ctx, Event};
 
@@ -34,14 +36,16 @@ fn hosts_in(value: &str) -> BTreeSet<String> {
     hosts
 }
 
-fn refusal(variables: &Variables, own: &Values, declared: &[String]) -> Option<String> {
+fn refusal(variables: &Variables, own: &Values, network: &Network) -> Option<String> {
     let hosts: BTreeSet<String> = own.values().flat_map(|value| hosts_in(&variables.expand(value))).collect();
     let is_of_the_hotel = |host: &str| variables.own_values().any(|value| value.contains("//") && hosts_in(value).contains(host));
-    let stranger = hosts.into_iter().find(|host| host.is_empty() || !declared.contains(host) && !is_of_the_hotel(host))?;
+    let is_local = |host: &str| network.local.iter().any(|origin| hosts_in(origin).contains(host));
+    let stranger =
+        hosts.into_iter().find(|host| host.is_empty() || !network.hosts.contains(host) && !is_local(host) && !is_of_the_hotel(host))?;
     Some(if stranger.is_empty() {
         "the address has no host".to_owned()
     } else {
-        format!("the hotel does not use {stranger}: add it to the hosts of web in Cargo.toml")
+        format!("the hotel does not use {stranger}: add it to the hosts or local of web in Cargo.toml")
     })
 }
 
@@ -74,7 +78,7 @@ impl Plugins {
         let is_changed = self.share_variables(ctx);
         let plugin = &self.running[index];
         let variables = ctx.state.boot.as_ref().map(|boot| &boot.gamedata.variables);
-        match variables.and_then(|variables| refusal(variables, &plugin.variables, &plugin.reach().network.hosts)) {
+        match variables.and_then(|variables| refusal(variables, &plugin.variables, &plugin.reach().network)) {
             None => self.are_variables_new |= is_changed,
             Some(why) => {
                 put(&mut self.running[index].variables, &name, before);
@@ -117,7 +121,8 @@ mod tests {
         let own: Values = own.iter().map(|&(name, value)| (name.to_owned(), value.to_owned())).collect();
         variables.replace(own.clone());
         let declared: Vec<String> = declared.iter().map(|&host| host.to_owned()).collect();
-        refusal(variables, &own, &declared).is_some()
+        let network = Network::declared(declared, Vec::new(), Vec::new(), Vec::new());
+        refusal(variables, &own, &network).is_some()
     }
 
     #[test]
@@ -139,6 +144,11 @@ mod tests {
             assert!(refused(&variables, &[("a", value)], &[]), "{value}");
         }
         assert!(!refused(&variables, &[("a", "https://other.example/x")], &["other.example"]));
+        let local = Network::declared(Vec::new(), vec!["http://localhost:11434".to_owned()], Vec::new(), Vec::new());
+        let own: Values = [("a".to_owned(), "http://localhost:11434/v1".to_owned())].into();
+        assert_eq!(refusal(&variables, &own, &local), None);
+        let other: Values = [("a".to_owned(), "http://localhost:11434/v1".to_owned())].into();
+        assert!(refusal(&variables, &other, &Network::default()).is_some());
     }
 
     #[test]

@@ -153,6 +153,8 @@ fn shape_refusal(request: &Request) -> Option<String> {
 pub struct Network {
     /// The hosts it reaches.
     pub hosts: Vec<String>,
+    /// The programs on this computer it reaches, by their origin.
+    pub local: Vec<String>,
     /// What it may do with their pages.
     pub methods: Vec<Method>,
     /// The headers it may write besides those every request may.
@@ -160,15 +162,15 @@ pub struct Network {
 }
 
 impl Network {
-    /// What a plugin may do with the hosts, methods and headers of its `Cargo.toml`: without methods, `GET` and `POST`.
-    pub fn declared(hosts: Vec<String>, methods: Vec<Method>, headers: Vec<String>) -> Self {
-        let methods = if methods.is_empty() && !hosts.is_empty() { PLAIN_METHODS.to_vec() } else { methods };
-        Self { hosts, methods, headers }
+    /// What a plugin may do with the hosts, local origins, methods and headers of its `Cargo.toml`: without methods, `GET` and `POST`.
+    pub fn declared(hosts: Vec<String>, local: Vec<String>, methods: Vec<Method>, headers: Vec<String>) -> Self {
+        let methods = if methods.is_empty() && !(hosts.is_empty() && local.is_empty()) { PLAIN_METHODS.to_vec() } else { methods };
+        Self { hosts, local, methods, headers }
     }
 
     /// Whether it reaches nothing.
     pub fn is_empty(&self) -> bool {
-        self.hosts.is_empty() && self.methods.is_empty() && self.headers.is_empty()
+        self.hosts.is_empty() && self.local.is_empty() && self.methods.is_empty() && self.headers.is_empty()
     }
 
     fn lists_header(&self, name: &str) -> bool {
@@ -195,7 +197,12 @@ impl Network {
 
     /// Why the plugin cannot do this to an address, and what to write in `Cargo.toml`.
     pub fn refusal(&self, method: Method, address: &str) -> Option<String> {
-        hosts::refusal(address, &self.hosts).or_else(|| self.method_refusal(method))
+        let pages = if hosts::local_origin(address).is_some() {
+            hosts::local_refusal(address, &self.local)
+        } else {
+            hosts::refusal(address, &self.hosts)
+        };
+        pages.or_else(|| self.method_refusal(method))
     }
 
     /// Why a whole request cannot leave, and what to change. Its address is checked as it travels, with the query in it.
@@ -209,6 +216,7 @@ impl Network {
     pub fn beyond(&self, known: &Self) -> Self {
         Self {
             hosts: self.hosts.iter().filter(|host| !known.hosts.contains(host)).cloned().collect(),
+            local: self.local.iter().filter(|origin| !known.local.contains(origin)).cloned().collect(),
             methods: self.methods.iter().copied().filter(|method| !known.methods.contains(method)).collect(),
             headers: self.headers.iter().filter(|header| !known.lists_header(header)).cloned().collect(),
         }
@@ -226,7 +234,12 @@ mod tests {
     use crate::limits::LONGEST_ADDRESS;
 
     fn network(methods: &[Method], headers: &[&str]) -> Network {
-        Network::declared(vec!["example.com".to_owned()], methods.to_vec(), headers.iter().map(|&header| header.to_owned()).collect())
+        Network::declared(
+            vec!["example.com".to_owned()],
+            Vec::new(),
+            methods.to_vec(),
+            headers.iter().map(|&header| header.to_owned()).collect(),
+        )
     }
 
     #[test]
@@ -300,7 +313,19 @@ mod tests {
         assert_eq!(bot.request_refusal(&key).as_deref(), Some("add \"X-Api-Key\" to the headers of web in Cargo.toml"));
         let cookie = network(&[], &["Cookie"]).request_refusal(&Request::get("https://example.com").header("Cookie", "a=b"));
         assert!(cookie.is_some_and(|why| why.contains("can never write the header Cookie")));
-        assert!(Network::declared(Vec::new(), Vec::new(), Vec::new()).is_empty());
+        assert!(Network::declared(Vec::new(), Vec::new(), Vec::new(), Vec::new()).is_empty());
+        let local = Network::declared(
+            Vec::new(),
+            vec!["http://localhost:11434".to_owned()],
+            Vec::new(),
+            Vec::new(),
+        );
+        assert_eq!(local.refusal(Method::Get, "http://localhost:11434/v1/chat/completions"), None);
+        assert_eq!(local.refusal(Method::Get, "http://localhost:1234/v1"), {
+            Some("add \"http://localhost:1234\" to the local of web in Cargo.toml".to_owned())
+        });
+        assert!(local.refusal(Method::Get, "https://example.com").is_some(), "a local origin does not open the internet");
+        assert_eq!(local.methods.as_slice(), PLAIN_METHODS.as_slice());
     }
 
     #[test]
@@ -308,10 +333,14 @@ mod tests {
         let had = network(&[], &["authorization"]);
         let now = Network {
             hosts: vec!["example.com".into(), "api.example.com".into()],
+            local: vec!["http://localhost:11434".into()],
             ..network(&[Method::Get, Method::Delete], &["Authorization"])
         };
         let new = now.beyond(&had);
-        assert_eq!((new.hosts, new.methods, new.headers), (vec!["api.example.com".to_owned()], vec![Method::Delete], Vec::new()));
+        assert_eq!(
+            (new.hosts, new.local, new.methods, new.headers),
+            (vec!["api.example.com".to_owned()], vec!["http://localhost:11434".to_owned()], vec![Method::Delete], Vec::new())
+        );
         assert!(now.covers(&network(&[Method::Get], &["AUTHORIZATION"])) && !had.covers(&now) && had.covers(&Network::default()));
     }
 }

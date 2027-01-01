@@ -79,14 +79,19 @@ mod tests {
     use crate::modules::game_chat::commands::KNOWN;
 
     fn reach(permissions: &[Permission], hosts: &[&str]) -> Reach {
-        let network = Network::declared(hosts.iter().map(|&host| host.into()).collect(), Vec::new(), Vec::new());
+        let network = Network::declared(hosts.iter().map(|&host| host.into()).collect(), Vec::new(), Vec::new(), Vec::new());
         Reach { permissions: permissions.to_vec(), network }
     }
 
     #[test]
     fn a_command_never_reaches_more_of_the_internet_than_the_plugin_that_writes_it() {
         let commands = Commands::default();
-        let bot = Network::declared(vec!["example.com".into()], vec![Method::Get, Method::Delete], vec!["Authorization".into()]);
+        let bot = Network::declared(
+            vec!["example.com".into()],
+            Vec::new(),
+            vec![Method::Get, Method::Delete],
+            vec!["Authorization".into()],
+        );
         commands.set([("clear".into(), Reach { permissions: vec![Permission::Web], network: bot.clone() })]);
         let plain = reach(&[Permission::Web], &["example.com"]);
         assert!(!commands.admit(":clear", &plain), "it would delete and sign in");

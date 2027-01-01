@@ -81,20 +81,40 @@ impl Resolver for PublicResolver {
     }
 }
 
+#[derive(Debug, Default)]
+struct LocalResolver(DefaultResolver);
+
+impl Resolver for LocalResolver {
+    fn resolve(&self, uri: &Uri, config: &Config, timeout: NextTimeout) -> Result<ResolvedSocketAddrs, ureq::Error> {
+        let found = self.0.resolve(uri, config, timeout)?;
+        let mut local = self.empty();
+        found.iter().filter(|address| address.ip().is_loopback()).for_each(|address| local.push(*address));
+        if local.is_empty() { Err(ureq::Error::HostNotFound) } else { Ok(local) }
+    }
+}
+
+fn is_loopback(url: &str) -> bool {
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).unwrap_or_default();
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let Some((host, _)) = authority.rsplit_once(':') else { return false };
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "[::1]"
+}
+
 #[derive(Debug, Clone)]
 pub struct Stranger {
     agent: ureq::Agent,
+    local: ureq::Agent,
 }
 
 impl Default for Stranger {
     fn default() -> Self {
-        let config = trust::agent()
-            .timeout_global(Some(STRANGER_TIMEOUT))
-            .https_only(true)
-            .max_redirects(0)
-            .user_agent("")
-            .build();
-        Self { agent: ureq::Agent::with_parts(config, DefaultConnector::default(), PublicResolver::default()) }
+        let config = |https_only: bool| {
+            trust::agent().timeout_global(Some(STRANGER_TIMEOUT)).https_only(https_only).max_redirects(0).user_agent("").build()
+        };
+        Self {
+            agent: ureq::Agent::with_parts(config(true), DefaultConnector::default(), PublicResolver::default()),
+            local: ureq::Agent::with_parts(config(false), DefaultConnector::default(), LocalResolver::default()),
+        }
     }
 }
 
@@ -119,7 +139,7 @@ fn reply(response: ureq::http::Response<ureq::Body>, largest: u64) -> Result<Rep
 impl Stranger {
     pub async fn request(&self, call: &Call, largest: u64) -> Result<Reply, RequestError> {
         let Call { method, url, headers, body } = call;
-        let agent = &self.agent;
+        let agent = if is_loopback(url) { &self.local } else { &self.agent };
         let response = match method {
             Method::Get => with_headers(agent.get(url), headers).call(),
             Method::Delete => with_headers(agent.delete(url), headers).call(),
@@ -131,9 +151,10 @@ impl Stranger {
     }
 
     pub async fn ask(&self, url: &str, json: Option<&str>, largest: u64) -> Result<Vec<u8>, RequestError> {
+        let agent = if is_loopback(url) { &self.local } else { &self.agent };
         let response = match json {
-            Some(json) => self.agent.post(url).header("Content-Type", "application/json").send(json),
-            None => self.agent.get(url).call(),
+            Some(json) => agent.post(url).header("Content-Type", "application/json").send(json),
+            None => agent.get(url).call(),
         };
         let response = response.map_err(failure)?;
         if response.status().is_success() { body_within(response, largest) } else { Err(RequestError::Status(response.status().as_u16())) }
@@ -223,27 +244,40 @@ mod tests {
     }
 
     #[test]
-    fn every_method_keeps_away_from_this_computer() {
-        let port = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
-        let url = format!("https://localhost:{}/", port.local_addr().expect("its address").port());
-        for method in [Method::Get, Method::Post, Method::Put, Method::Patch, Method::Delete] {
-            let headers = vec![("Authorization".to_owned(), "Bot x".to_owned())];
-            let call = Call { method, url: url.clone(), headers, body: b"{}".to_vec() };
-            let answer = pollster::block_on(Stranger::default().request(&call, 10));
-            let is_refused = matches!(&answer, Err(RequestError::Transport(why)) if *why == ureq::Error::HostNotFound.to_string());
-            assert!(is_refused, "{method:?} {answer:?}");
+    fn the_loopback_names_of_a_program_are_known() {
+        for url in [
+            "http://localhost:11434/v1",
+            "https://localhost:443/",
+            "http://127.0.0.1:3456",
+            "https://[::1]:8080/a",
+            "http://LOCALHOST:80",
+        ] {
+            assert!(is_loopback(url), "{url}");
         }
-        port.set_nonblocking(true).expect("a listener");
-        assert!(port.accept().is_err(), "nobody knocked");
+        for url in ["https://example.com", "http://localhost", "http://localhost.example:11434", "http://192.168.1.5:11434"] {
+            assert!(!is_loopback(url), "{url}");
+        }
     }
 
     #[test]
-    fn a_name_that_leads_to_this_computer_is_not_found() {
+    fn a_program_on_this_computer_answers_on_loopback() {
         let port = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
-        let address = format!("https://localhost:{}/", port.local_addr().expect("its address").port());
+        let address = format!("http://127.0.0.1:{}/v1/models", port.local_addr().expect("its address").port());
+        let answering = std::thread::spawn(move || {
+            let (mut stream, _) = port.accept().expect("a connection");
+            let mut asked = [0u8; 512];
+            let _ = std::io::Read::read(&mut stream, &mut asked);
+            std::io::Write::write_all(&mut stream, b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+                .expect("a reply");
+        });
         let answer = pollster::block_on(Stranger::default().ask(&address, None, 10));
-        assert!(matches!(&answer, Err(RequestError::Transport(why)) if *why == ureq::Error::HostNotFound.to_string()), "{answer:?}");
-        port.set_nonblocking(true).expect("a listener");
-        assert!(port.accept().is_err(), "nobody knocked");
+        answering.join().expect("the server");
+        assert_eq!(answer.expect("an answer"), b"ok");
+    }
+
+    #[test]
+    fn the_internet_is_not_asked_on_plain_http() {
+        let answer = pollster::block_on(Stranger::default().ask("http://example.com/", None, 10));
+        assert!(answer.is_err(), "{answer:?}");
     }
 }

@@ -115,6 +115,28 @@ mod tests {
 }
 ```
 
+## A program on this computer
+
+A plugin can also talk to a program running on the computer of the player, such as a local model or a bridge to a command-line
+one. It says which ones in the same `web` section, with `local`:
+
+```toml
+[package.metadata.plugin.permissions.web]
+local = ["http://localhost:11434"]
+methods = ["GET", "POST"]
+en = "To ask a local model for room designs"
+does = { en = "Sends your messages to the model running on this computer" }
+```
+
+Each entry is an origin, written whole: `http` or `https`, one of the loopback names `localhost`, `127.0.0.1` or `[::1]`, and the
+port. `http://localhost` or `http://localhost:11434/v1` are refused with what to write instead. Think of it as `hosts` for the
+programs of this computer: a plugin that only asks a local program needs no `hosts`, and one that only asks the internet needs no
+`local`. Everything else in the section (the reason, `does`, `methods` and `headers`) works the same for both.
+
+`cargo plugin check` compares the addresses in the code with `local`: a missing origin is told with the exact entry to add, and an
+origin that nothing in the code names is told too. In a test, `client.page_replies("http://localhost:11434/v1/chat/completions",
+reply)` answers a local request as it does any other.
+
 ## Sending something
 
 ```rust
@@ -190,6 +212,7 @@ yours after them:
 | Your section has | The player reads |
 |---|---|
 | `hosts` | Connect to the internet, only to: example.com |
+| `local` | Connect to a program on this computer: http://localhost:11434 |
 | any method | · Read pages of these sites and send them what it can see, such as what is said in the room |
 | `POST`, `PUT` or `PATCH` | · Create and change things on these sites |
 | `DELETE` | · Delete things on these sites |
@@ -242,11 +265,12 @@ impl Bot {
 
 ## What is allowed
 
-- Only `https`, and only the hosts you wrote. `example.com` does not include `www.example.com`: write both. When one is
-  missing, `cargo plugin check` says which one to add, and so does the terminal when the plugin asks for it.
+- For `hosts`: only `https`, and only the hosts you wrote. `example.com` does not include `www.example.com`: write both. When
+  one is missing, `cargo plugin check` says which one to add, and so does the terminal when the plugin asks for it.
+- For `local`: only the loopback origins you wrote, with their scheme, loopback name and port. The connection is only made to a
+  loopback address, never to another computer of the network. `hosts` never reaches this computer, and `local` never reaches the
+  internet.
 - Only the methods and headers you wrote, as above.
-- Not the computer of the player, nor what is at home with it: `localhost`, `127.0.0.1` or `192.168.1.1` never answer, although
-  you write them in `hosts`. To talk with a program of yours, put it on a page of the internet.
 - In the Chrome version, only the pages that let other sites read them (with CORS), because the browser decides it. What works in
   the native client may fail there with an answer that did not arrive. `Web.request` works there as well; a page also has to
   allow its method and its headers, such as `Authorization`, and a reply only has the headers the page lets other sites read.

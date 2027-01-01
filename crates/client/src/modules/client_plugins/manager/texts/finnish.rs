@@ -62,6 +62,7 @@ pub const TEXTS: Texts = Texts {
     why: "Tekijän mukaan: %why%",
     internet: "Internetissä",
     web_hosts: "Muodostaa yhteyden internetiin, vain näihin: %hosts%",
+    web_local: "Muodostaa yhteyden tämän tietokoneen ohjelmaan: %hosts%",
     web_tells: "Lukea näiden sivustojen sivuja ja lähettää niille, mitä se näkee, kuten mitä huoneessa sanotaan",
     web_writes: "Luoda ja muuttaa asioita näillä sivustoilla",
     web_deletes: "Poistaa asioita näiltä sivustoilta",

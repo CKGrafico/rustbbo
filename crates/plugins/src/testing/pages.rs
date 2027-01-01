@@ -8,6 +8,7 @@ use crate::requests::{Network, method_named};
 
 const PLUGIN: &str = "[package.metadata.plugin";
 const HOSTS: &str = "hosts";
+const LOCAL: &str = "local";
 const METHODS: &str = "methods";
 const HEADERS: &str = "headers";
 
@@ -24,10 +25,12 @@ fn declared(manifest: &str) -> Option<Network> {
     let text = lines.join("\n");
     let mut own = text.split("\n[").map(|section| format!("[{section}")).filter(|section| section.starts_with(PLUGIN)).peekable();
     own.peek()?;
-    let Some(web) = own.find(|section| list_in(section, HOSTS).is_some()) else { return Some(Network::default()) };
+    let Some(web) = own.find(|section| list_in(section, HOSTS).is_some() || list_in(section, LOCAL).is_some()) else {
+        return Some(Network::default());
+    };
     let list = |key: &str| list_in(&web, key).unwrap_or_default();
     let methods = list(METHODS).iter().filter_map(|name| method_named(name)).collect();
-    Some(Network::declared(list(HOSTS), methods, list(HEADERS)))
+    Some(Network::declared(list(HOSTS), list(LOCAL), methods, list(HEADERS)))
 }
 
 impl World {
@@ -146,5 +149,16 @@ mod tests {
         refused(Request::get("https://b.com").text("x"), "sends nothing");
         refused(Request::delete("https://b.com/1"), "methods = [\"GET\", \"POST\", \"DELETE\"]");
         refused(Request::get("https://b.com").header("Authorization", "Bot x"), "add \"Authorization\" to the headers");
+    }
+
+    #[test]
+    fn a_program_on_this_computer_is_read_from_the_manifest() {
+        let section = "\n[package.metadata.plugin.permissions]\nweb = { local = [\"http://localhost:11434\"], en = \"Local\", does = { en = \"Asks a local model\" } }";
+        let network = declared(&manifest(section)).expect("a plugin");
+        assert_eq!(network.local, ["http://localhost:11434"]);
+        assert_eq!(network.request_refusal(&Request::get("http://localhost:11434/v1/models")), None);
+        let refused = network.request_refusal(&Request::post("http://127.0.0.1:3456/v1"));
+        assert!(refused.as_deref().is_some_and(|why| why.contains("add \"http://127.0.0.1:3456\" to the local")), "{refused:?}");
+        assert!(network.request_refusal(&Request::get("https://example.com")).is_some());
     }
 }

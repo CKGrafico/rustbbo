@@ -30,13 +30,13 @@ pub struct Activity {
 
 impl Activity {
     fn left(&mut self, address: &str, now: f64) {
-        let Ok(host) = hosts::host_of(address) else { return };
-        match self.hosts.iter_mut().find(|(known, _)| known == host) {
+        let Some(host) = hosts::place(address) else { return };
+        match self.hosts.iter_mut().find(|(known, _)| known.as_str() == host) {
             Some((_, count)) => *count = count.saturating_add(1),
             None => self.hosts.push((host.to_owned(), 1)),
         }
         match &mut self.last {
-            Some((last, at)) if last == host => *at = now,
+            Some((last, at)) if last.as_str() == host => *at = now,
             _ => self.last = Some((host.to_owned(), now)),
         }
     }
@@ -220,7 +220,7 @@ mod tests {
     use super::*;
 
     fn reading(methods: &[Method]) -> Network {
-        Network::declared(vec!["example.com".to_owned()], methods.to_vec(), Vec::new())
+        Network::declared(vec!["example.com".to_owned()], Vec::new(), methods.to_vec(), Vec::new())
     }
 
     #[test]
@@ -244,6 +244,9 @@ mod tests {
             assert!(refusal(address).is_some(), "{address}");
         }
         assert!(Network::default().refusal(Method::Get, "https://example.com").is_some());
+        let local = Network::declared(Vec::new(), vec!["http://127.0.0.1:3456".to_owned()], Vec::new(), Vec::new());
+        assert_eq!(local.refusal(Method::Get, "http://127.0.0.1:3456/v1/models"), None);
+        assert!(local.refusal(Method::Get, "http://127.0.0.1:11434/v1").is_some_and(|why| why.contains("to the local of web")));
     }
 
     #[test]
@@ -261,12 +264,21 @@ mod tests {
     #[test]
     fn the_requests_that_leave_are_counted_by_host() {
         let mut activity = Activity::default();
-        for (address, now) in [("https://example.com/api/a", 1.0), ("https://api.example.com/b", 2.0), ("https://example.com/c", 3.0)] {
+        for (address, now) in [
+            ("https://example.com/api/a", 1.0),
+            ("https://api.example.com/b", 2.0),
+            ("http://localhost:11434/v1/chat", 2.5),
+            ("https://example.com/c", 3.0),
+        ] {
             activity.left(address, now);
         }
         activity.left("not an address", 4.0);
-        let hosts = [("example.com".to_owned(), 2), ("api.example.com".to_owned(), 1)];
-        assert_eq!((activity.count(), activity.hosts(), activity.last()), (3, hosts.as_slice(), Some(("example.com", 3.0))));
+        let hosts = [
+            ("example.com".to_owned(), 2),
+            ("api.example.com".to_owned(), 1),
+            ("http://localhost:11434".to_owned(), 1),
+        ];
+        assert_eq!((activity.count(), activity.hosts(), activity.last()), (4, hosts.as_slice(), Some(("example.com", 3.0))));
     }
 
     #[test]

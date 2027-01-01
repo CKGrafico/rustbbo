@@ -53,8 +53,9 @@ does = { en = "Reads the prices of the day from example.com" }
 ```
 
 Here the reason is required, and so is `does`. The player reads the hosts, what the plugin may do with them and both lines of
-yours, and the client refuses any other host, and any method or header the section does not list. [The web](web.md) tells the
-rest.
+yours, and the client refuses any other host, and any method or header the section does not list. A program on the computer of the
+player goes in `local = ["http://localhost:11434"]` of the same section, with the same rules, only for loopback origins.
+[The web](web.md) tells the rest.
 
 ### Where a permission comes from
 

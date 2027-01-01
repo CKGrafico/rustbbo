@@ -218,7 +218,7 @@ impl Sight<'_> {
 
     fn activity(&self, about: &About, running: Option<&Running>) -> Option<Element> {
         let texts = self.texts;
-        let activity = running.filter(|_| !about.hosts().is_empty())?.activity();
+        let activity = running.filter(|_| !about.hosts().is_empty() || !about.local().is_empty())?.activity();
         let mut words = Words::titled(&texts.requests.fill_param("count", &activity.count().to_string()));
         if let Some((host, at)) = activity.last() {
             let when = ago(texts, self.now - at);

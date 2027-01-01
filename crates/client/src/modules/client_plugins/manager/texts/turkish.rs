@@ -62,6 +62,7 @@ pub const TEXTS: Texts = Texts {
     why: "Yapımcısına göre: %why%",
     internet: "İnternette",
     web_hosts: "İnternete bağlanmak, yalnızca şunlara: %hosts%",
+    web_local: "Bu bilgisayardaki bir programa bağlanmak: %hosts%",
     web_tells: "Bu sitelerden sayfa okumak ve onlara görebildiklerini göndermek, örneğin odada söylenenleri",
     web_writes: "Bu sitelerde bir şeyler oluşturmak ve değiştirmek",
     web_deletes: "Bu sitelerde bir şeyler silmek",
