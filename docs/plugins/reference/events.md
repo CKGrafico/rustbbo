@@ -34,6 +34,8 @@ Every method you can write in `#[events] impl Events for …`. With `&mut` it ha
 
 **Pets**: [pet_care](#pet_care), [pet_orders](#pet_orders)
 
+**Plugins**: [plugin_message](#plugin_message)
+
 **Pointer**: [click](#click), [double_click](#double_click), [right_click](#right_click), [hover](#hover), [key_pressed](#key_pressed), [key_released](#key_released)
 
 **Progress**: [achievements](#achievements), [quests](#quests), [daily_tasks](#daily_tasks), [achievement_unlocked](#achievement_unlocked), [quest_advanced](#quest_advanced), [quest_completed](#quest_completed), [task_advanced](#task_advanced), [track_advanced](#track_advanced), [prize_won](#prize_won)
@@ -1090,6 +1092,22 @@ The orders of a pet arrived, after `pet.ask_orders()`.
 | `id: i32` | The number of the pet. |
 | `known: Vec<PetOrder>` | The ones it already obeys. |
 | `to_learn: Vec<PetOrder>` | The ones it will learn with more level. |
+
+## Plugins events
+
+### plugin_message
+
+```
+fn plugin_message(&mut self, message: &PluginMessage)
+```
+
+Another plugin sent this message with `Plugins.post`. Permission: [plugins](permissions.md#plugins).
+
+| Field | What it is |
+|---|---|
+| `from: String` | The identifier of the plugin that sent it. |
+| `topic: String` | What it is about: 1 to 64 letters of `a-z`, `0-9`, `_`, `.` or `-`. |
+| `payload: String` | Its data, up to 4096 bytes of UTF-8. |
 
 ## Pointer events
 

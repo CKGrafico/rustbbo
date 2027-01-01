@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "Usar, mover e recolher mobis em seu nome",
         travel: "Levar você a outros quartos",
         automation: "Repetir sozinho ações em seu nome, como falar ou usar mobis, mesmo quando você não está",
+        plugins: "Ver, executar os comandos e abrir as janelas de outros plugins e trocar mensagens com eles",
     },
 };

@@ -148,6 +148,7 @@ impl Engine {
             chat_dress: Default::default(),
             chat_history: Default::default(),
             added_commands: Vec::new(),
+            plugin_peers: Vec::new(),
             preferences: Default::default(),
             hotel: Default::default(),
             phone: Default::default(),

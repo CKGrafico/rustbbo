@@ -233,3 +233,11 @@ Calls: [`Clock.automate`](calls.md#clock).
 Change the floor of the rooms where you may, for everybody, only when you click something in its window.
 
 Calls: [`FloorEditor.save`](calls.md#flooreditor).
+
+## plugins
+
+See, run the commands of and open the windows of other plugins, and exchange messages with them.
+
+Calls: [`Plugins.invoke`](calls.md#plugins), [`Plugins.open`](calls.md#plugins), [`Plugins.post`](calls.md#plugins).
+
+Events: [plugin_message](events.md#plugin_message).

@@ -16,6 +16,7 @@ mod happenings;
 mod hostile;
 mod images;
 mod interface;
+mod interop;
 mod kept;
 mod labels;
 pub mod manager;
@@ -298,6 +299,9 @@ impl Module<Client> for Plugins {
         }
         self.measure(ctx, now);
         self.manager.update(ctx, Shown { shelf: &self.shelf, shop: &self.shop, running: &self.running });
+        for plugin in &mut self.running {
+            plugin.reset_invocations();
+        }
         self.tell_happened(ctx);
         self.show_texts(ctx);
         self.follow_writing(ctx);
@@ -333,6 +337,9 @@ impl Module<Client> for Plugins {
             }
             Event::FileDropped(path) if handed::is_plugin(path) => self.files.take(path.clone(), manager::language(ctx.state).tag()),
             Event::Dismissed(ConfirmAction::VisitPage) | Event::ConfirmWithdrawn(ConfirmAction::VisitPage) => self.visit = None,
+            Event::PluginInvoke { plugin, command, words, depth } => self.invoked(ctx, plugin, command, words, *depth),
+            Event::PluginOpen { plugin, window } => self.open_named(ctx, plugin, window),
+            Event::PluginPost { from, topic, payload } => self.posted(ctx, from, topic, payload),
             _ => {}
         }
         self.follow_interface(ctx, event);

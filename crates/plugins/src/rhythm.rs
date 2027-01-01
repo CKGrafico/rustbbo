@@ -28,8 +28,12 @@ impl Rhythm {
     }
 
     pub fn allows(self, call: &Call) -> bool {
-        self != Self::Repeated || call.is_read() || is_only_seen(call) || !call.permission().is_some_and(acts)
+        self != Self::Repeated || is_read_only(call) || is_only_seen(call) || !call.permission().is_some_and(acts)
     }
+}
+
+fn is_read_only(call: &Call) -> bool {
+    call.is_read() && !matches!(call, Call::Plugins(_))
 }
 
 fn is_only_seen(call: &Call) -> bool {
@@ -38,7 +42,7 @@ fn is_only_seen(call: &Call) -> bool {
 
 fn acts(permission: Permission) -> bool {
     use Permission::{
-        Click, Friends, Furni, Groups, Interact, Look, Messages, Moderate, Packets, Quests, RoomSettings, Speak, Trade, Travel,
+        Click, Friends, Furni, Groups, Interact, Look, Messages, Moderate, Packets, Plugins, Quests, RoomSettings, Speak, Trade, Travel,
         UseInventory, Walk, Wired,
     };
     matches!(
@@ -52,6 +56,7 @@ fn acts(permission: Permission) -> bool {
             | Messages
             | Moderate
             | Packets
+            | Plugins
             | Quests
             | RoomSettings
             | Speak

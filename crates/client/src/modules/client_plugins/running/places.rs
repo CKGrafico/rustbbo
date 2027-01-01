@@ -1,4 +1,5 @@
 use plugins::actions::{Action, Place};
+use plugins::api::PluginCommand;
 use plugins::keys::Shortcut;
 
 use super::Running;
@@ -17,6 +18,21 @@ impl Running {
 
     pub fn action(&self, action: usize) -> Option<&Action> {
         self.machine.description().actions.get(action)
+    }
+
+    pub fn windows_titled(&self) -> Vec<(usize, String)> {
+        self.machine
+            .description()
+            .actions
+            .iter()
+            .enumerate()
+            .flat_map(|(action, info)| {
+                info.places.iter().filter_map(move |place| match place {
+                    Place::Window { title, .. } => Some((action, self.cover.phrases().say(title))),
+                    _ => None,
+                })
+            })
+            .collect()
     }
 
     pub fn windows(&self) -> impl Iterator<Item = (usize, &str)> + Clone {
@@ -48,6 +64,21 @@ impl Running {
                 (0..self.actions().len()).filter_map(|action| Some((action, Some(place(action, &is_command)?)))).collect()
             }
         }
+    }
+
+    pub fn command_list(&self) -> Vec<PluginCommand> {
+        let say = |text: &str| self.cover.phrases().say(text);
+        let mut commands = Vec::new();
+        for action in self.machine.description().actions.iter() {
+            let Some(usage) = action.usage(say) else { continue };
+            let help = say(&action.help);
+            for place in action.places.iter() {
+                if let Place::Command(name) = place {
+                    commands.push(PluginCommand { name: name.to_string(), help: help.clone(), usage: usage.clone() });
+                }
+            }
+        }
+        commands
     }
 
     pub fn commands(&self) -> impl Iterator<Item = (&str, String)> {

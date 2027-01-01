@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "In jouw naam meubi's gebruiken, verplaatsen en oppakken",
         travel: "Je naar andere kamers brengen",
         automation: "Uit zichzelf dingen in jouw naam herhalen, zoals praten of meubi's gebruiken, ook als je weg bent",
+        plugins: "Andere plugins zien, hun opdrachten uitvoeren en hun vensters openen en berichten met hen uitwisselen",
     },
 };

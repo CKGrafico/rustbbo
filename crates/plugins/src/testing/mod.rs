@@ -31,6 +31,7 @@ mod pages;
 mod patience;
 mod people;
 mod places;
+mod plugins;
 mod shown;
 mod steps;
 mod verdict;

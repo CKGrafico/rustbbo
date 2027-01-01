@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "Käyttää, siirtää ja poimia huonekaluja nimissäsi",
         travel: "Viedä sinut muihin huoneisiin",
         automation: "Toistaa itsestään asioita nimissäsi, kuten puhua tai käyttää huonekaluja, myös kun olet poissa",
+        plugins: "Nähdä ja suorittaa muiden lisäosien komennot, avata niiden ikkunat ja vaihtaa viestejä niiden kanssa",
     },
 };

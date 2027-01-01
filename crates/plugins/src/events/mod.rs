@@ -16,6 +16,7 @@ mod notifications;
 mod packed;
 mod packets;
 mod pets;
+mod plugins;
 mod pointer;
 mod progress;
 mod quiz;
@@ -50,6 +51,7 @@ pub use self::notifications::{
 };
 pub use self::packets::{PacketIn, PacketOut};
 pub use self::pets::{PetCare, PetOrders};
+pub use self::plugins::PluginMessage;
 pub use self::pointer::{Click, DoubleClick, Hover, KeyPress, KeyRelease, RightClick};
 pub use self::progress::{
     AchievementUnlocked, Achievements, DailyTasks, PrizeWon, QuestAdvanced, QuestCompleted, Quests, TaskAdvanced, TrackAdvanced,
@@ -572,4 +574,8 @@ pub trait Events: OnlyOneEventsForEachStruct {
 
     /// The looks that are worn the most arrived, after `Looks.ask_featured()`.
     fn featured_looks(&mut self, featured: &FeaturedLooks) {}
+
+    /// Another plugin sent this message with `Plugins.post`.
+    #[needs(Plugins)]
+    fn plugin_message(&mut self, message: &PluginMessage) {}
 }

@@ -4,14 +4,15 @@ use std::time::Duration;
 use super::calendar;
 use super::steps::DOOR;
 use crate::api::{
-    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, FloorEditorCall, FloorPlan, Friend, FriendRequest, FriendsCall, FurnitureCall,
-    HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
-    RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
-    WiredOwner, WiredValue,
+    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, FloorEditorCall, FloorPlan,
+    Friend, FriendRequest, FriendsCall, FurnitureCall, HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself,
+    NotificationsCall, PastLine, PluginInfo, PluginsCall, PointerCall, PurseCall, RandomCall, RoomCall, RoomRights, SceneryCall,
+    SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall, WiredOwner, WiredValue,
 };
 use crate::belongings::{Carried, Currency, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
 use crate::bubbles::{Bubble, Voice};
-use crate::events::Speech;
+use crate::color::Color;
+use crate::events::{PluginMessage, Speech};
 use crate::files;
 use crate::guest::native::Reply;
 use crate::keys::Modifier;
@@ -19,7 +20,6 @@ use crate::limits::{LONGEST_MOTTO, LONGEST_SPEECH, MOST_CALLS, MOST_TIMERS, SHOR
 use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
 use crate::rhythm::{self, Rhythm};
-use crate::color::Color;
 use crate::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniShape, FurniSpot, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
@@ -122,6 +122,12 @@ pub struct World {
     pub held: Held,
     /// The windows of the client that are open.
     pub open_pages: Vec<Page>,
+    /// The other plugins that are running, with their commands and windows.
+    pub plugins: Vec<PluginInfo>,
+    /// The messages the plugin sent with `Plugins.post`.
+    pub plugin_messages: Vec<PluginMessage>,
+    /// The calls other plugins answer, with their words.
+    pub plugin_calls: Vec<(String, String, String)>,
     /// The windows of the client that the plugin made larger or smaller.
     pub page_sizes: BTreeMap<Page, (u32, u32)>,
     /// What is drawn in the editor of the floor, while it is open.
@@ -196,6 +202,9 @@ impl Default for World {
             selected: None,
             held: Held::default(),
             open_pages: Vec::new(),
+            plugins: Vec::new(),
+            plugin_messages: Vec::new(),
+            plugin_calls: Vec::new(),
             page_sizes: BTreeMap::new(),
             floor_plan: None,
             settings: Vec::new(),
@@ -333,6 +342,11 @@ impl World {
     /// # Errors
     /// Why it cannot be answered, for whoever writes the test.
     pub fn answer(&mut self, call: Call) -> Reply {
+        let plugin_reply = match &call {
+            Call::Plugins(PluginsCall::Invoke { plugin, command, words }) => Some(self.plugin_invoked(plugin, command, words)),
+            Call::Plugins(PluginsCall::Open { plugin, window }) => Some(self.plugin_opened(plugin, window)),
+            _ => None,
+        };
         if let Capture::On { calls, reply } = &mut self.capture {
             if let Some(reply) = reply {
                 calls.push(call);
@@ -341,6 +355,10 @@ impl World {
             if is_placed(&call) {
                 calls.push(call);
                 return Ok(wire::encode(&0u32));
+            }
+            if let Some(answer) = plugin_reply {
+                calls.push(call);
+                return Ok(wire::encode(&answer));
             }
             if !call.is_read() {
                 calls.push(call);
@@ -372,10 +390,24 @@ impl World {
             }
             return Ok(wire::encode(&()));
         }
-        reply.ok_or_else(|| {
+        let reply = reply.ok_or_else(|| {
             let call = call.written();
             format!("the pretend client does not know the answer to `{call}`: say it before with `client.when(|| {call}, …)`")
-        })
+        })?;
+        if plugin_reply.is_some() {
+            let call = self.translated(call);
+            self.done.push(call);
+        }
+        Ok(reply)
+    }
+
+    fn plugin_invoked(&self, plugin: &str, command: &str, words: &str) -> bool {
+        self.plugin_calls.iter().any(|(id, name, said)| id == plugin && name == command && said == words)
+            || self.plugins.iter().any(|info| info.id == plugin && info.commands.iter().any(|known| known.name == command))
+    }
+
+    fn plugin_opened(&self, plugin: &str, window: &str) -> bool {
+        self.plugins.iter().any(|info| info.id == plugin && info.windows.iter().any(|known| known == window))
     }
 
     fn known(&mut self, call: &Call) -> Option<Vec<u8>> {
@@ -448,6 +480,9 @@ impl World {
             }
             Call::Me(MeCall::User {}) => wire::encode(&Some(&*self.me())),
             Call::Me(MeCall::About {}) => wire::encode(&Some(self.myself())),
+            Call::Plugins(PluginsCall::Installed {}) => wire::encode(&self.plugins),
+            Call::Plugins(PluginsCall::Invoke { plugin, command, words }) => wire::encode(&self.plugin_invoked(plugin, command, words)),
+            Call::Plugins(PluginsCall::Open { plugin, window }) => wire::encode(&self.plugin_opened(plugin, window)),
             Call::Pointer(PointerCall::Target {}) => wire::encode(&Target::Nothing),
             Call::Pointer(PointerCall::Tile {}) => wire::encode(&None::<Tile>),
             Call::Pointer(PointerCall::Held {}) => wire::encode(&self.held),
@@ -485,6 +520,10 @@ impl World {
             Call::Sounds(SoundsCall::Volume { .. }) => wire::encode(&100u32),
             Call::Storage(StorageCall::ReadBytes { name }) => wire::encode(&self.kept.get(name)),
             Call::Storage(StorageCall::Names {}) => wire::encode(&self.kept.keys().collect::<Vec<_>>()),
+            Call::Plugins(PluginsCall::Post { topic, payload }) => {
+                self.plugin_messages.push(PluginMessage { from: "me".to_owned(), topic: topic.clone(), payload: payload.clone() });
+                wire::encode(&())
+            }
             Call::Storage(StorageCall::WriteBytes { name, bytes }) => {
                 let refusal = files::refusal(&self.kept, name, bytes.len());
                 let is_written = refusal.is_none();

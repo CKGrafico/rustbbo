@@ -20,6 +20,7 @@ mod my_room;
 mod navigator;
 mod notifications;
 mod packets;
+mod peers;
 mod pets;
 mod progress;
 mod purse;

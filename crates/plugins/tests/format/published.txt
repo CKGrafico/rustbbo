@@ -1,4 +1,4 @@
-1.7.1 1 13
+1.7.1 1 14
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -180,6 +180,7 @@ Asked Call[38] Client(ClientCall)
 Asked Call[39] FloorEditor(FloorEditorCall)
 Asked Call[3] Clipboard(ClipboardCall)
 Asked Call[40] FriendBar(FriendBarCall)
+Asked Call[41] Plugins(PluginsCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
 Asked Call[6] Console(ConsoleCall)
@@ -333,6 +334,7 @@ Asked EventKind[125] WebReply
 Asked EventKind[126] FriendBarClicked
 Asked EventKind[127] CollectibleLooks
 Asked EventKind[128] FeaturedLooks
+Asked EventKind[129] PluginMessage
 Asked EventKind[12] RightClick
 Asked EventKind[13] Hover
 Asked EventKind[14] KeyPressed
@@ -2148,6 +2150,10 @@ Asked Place[6] Tab { at: Page, label: text }
 Asked Place[7] Settings
 Asked Place[8] Panel { at: Panel, label: text }
 Asked Place[9] Overlay
+Asked PluginsCall[0] Installed {  }
+Asked PluginsCall[1] Invoke { plugin: text, command: text, words: text }
+Asked PluginsCall[2] Open { plugin: text, window: text }
+Asked PluginsCall[3] Post { topic: text, payload: text }
 Asked Point { x: i32, y: i32 }
 Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
@@ -2455,6 +2461,7 @@ Asked permission moderate
 Asked permission moderator_alerts
 Asked permission navigator
 Asked permission packets
+Asked permission plugins
 Asked permission progress
 Asked permission purse
 Asked permission quests
@@ -2895,6 +2902,7 @@ Heard PetOrders { id: i32, known: [PetOrder], to_learn: [PetOrder] }
 Heard PhotoTaken { photos: u32, is_full: bool }
 Heard PickUpFurni { furni: Furni, cancelled: bool }
 Heard PlaceFurni { class: ?FurniClass, tile: ?Tile, direction: Direction, cancelled: bool }
+Heard PluginMessage { from: text, topic: text, payload: text }
 Heard PollOffer { title: text, summary: text, cancelled: bool }
 Heard Pose[0] Stand
 Heard Pose[1] Walk
@@ -3161,6 +3169,7 @@ Heard pet_orders -> PetOrders
 Heard photo_taken -> PhotoTaken
 Heard pick_up_furni -> PickUpFurni
 Heard place_furni -> PlaceFurni
+Heard plugin_message -> PluginMessage
 Heard poll_offered -> PollOffer
 Heard private_message -> PrivateMessage
 Heard prize_won -> PrizeWon
@@ -3455,6 +3464,7 @@ Told EventKind[125] WebReply
 Told EventKind[126] FriendBarClicked
 Told EventKind[127] CollectibleLooks
 Told EventKind[128] FeaturedLooks
+Told EventKind[129] PluginMessage
 Told EventKind[12] RightClick
 Told EventKind[13] Hover
 Told EventKind[14] KeyPressed
@@ -3774,6 +3784,12 @@ Told Pets.ask_orders -> ()
 Told Pets.order -> ()
 Told Pets.scratch -> ()
 Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
+Told PluginCommand { name: text, help: text, usage: text }
+Told PluginInfo { id: text, name: text, version: text, author: text, description: text, category: text, commands: [PluginCommand], windows: [text] }
+Told Plugins.installed -> [PluginInfo]
+Told Plugins.invoke -> bool
+Told Plugins.open -> bool
+Told Plugins.post -> ()
 Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
 Told Pointer.held -> Held

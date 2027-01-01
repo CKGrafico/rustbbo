@@ -133,6 +133,8 @@ impl Running {
             automation: Automation::of(machine.additions()),
             reach: Reach { permissions: machine.permissions().to_vec(), network: package.about.network() },
             commands: shared.commands,
+            invoke_depth: 0,
+            invocations: 0,
         };
         Ok(Self {
             kept,
@@ -324,6 +326,14 @@ impl Running {
 
     pub fn reach(&self) -> &Reach {
         &self.kept.reach
+    }
+
+    pub fn set_invoke_depth(&mut self, depth: u8) {
+        self.kept.invoke_depth = depth;
+    }
+
+    pub fn reset_invocations(&mut self) {
+        self.kept.invocations = 0;
     }
 
     fn touched(&mut self, ctx: &Ctx) {

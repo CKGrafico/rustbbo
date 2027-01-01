@@ -90,6 +90,9 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `open_on(view: Opener, target: impl Thing) -> Window` | Selects a user or a furni, by its name, and gives the panel of the plugin about it. |
 | `is_open(view: Opener) -> bool` | Whether a window of the plugin is open. |
 | `close(view: Opener)` | Closes a window of the plugin, as the user does. |
+| `has_plugin(plugin: PluginInfo)` | Another plugin that is running, with its commands and windows. |
+| `plugin_call(plugin: &str, command: &str, words: &str)` | Another plugin answers this call, so `Plugins.invoke(plugin, command, words)` returns true. |
+| `plugin_messages() -> Vec<PluginMessage>` | The messages the plugin sent with `Plugins.post`. |
 | `walks(name: &str, tile: impl Into<Tile>)` | Somebody of the room, or you with your name, walks to a tile and stops there. |
 | `poses(name: &str, pose: Pose)` | Somebody of the room sits down, lies down or stands up: `client.poses("Pip", Pose::Sit)`. |
 | `holds_sign(name: &str, sign: Sign)` | Somebody of the room holds a sign up. |

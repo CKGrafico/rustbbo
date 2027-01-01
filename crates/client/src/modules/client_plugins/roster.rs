@@ -10,7 +10,7 @@ use super::renewal::name_of;
 use super::routes::Routes;
 use super::running::{Running, Shared};
 use super::store::Saved;
-use super::{Plugins, changes};
+use super::{Plugins, changes, manager};
 use crate::host::Ctx;
 use crate::modules::client_demo::rehearsal::TERMINAL;
 use crate::modules::game_chat::commands::Added;
@@ -87,6 +87,22 @@ impl Plugins {
             plugin.commands().map(move |(name, help)| Added { name: name.into(), description: help, owner: owner.clone() })
         });
         ctx.state.added_commands = commands.collect();
+        let language = manager::language(ctx.state).tag();
+        ctx.state.plugin_peers = self
+            .running
+            .iter()
+            .filter(|plugin| plugin.is_well())
+            .map(|plugin| plugins::api::PluginInfo {
+                id: plugin.about().id.clone(),
+                name: plugin.about().name_in(language).to_owned(),
+                version: plugin.about().version.clone(),
+                author: plugin.about().authors.join(", "),
+                description: plugin_host::told(&plugin.about().description, language).to_owned(),
+                category: plugin.about().category.map(|category| category.name().to_owned()).unwrap_or_default(),
+                commands: plugin.command_list(),
+                windows: plugin.windows_titled().into_iter().map(|(_, title)| title).collect(),
+            })
+            .collect();
     }
 
     pub(super) fn settle(&self, ctx: &mut Ctx) {

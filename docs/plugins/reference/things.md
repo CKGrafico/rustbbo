@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniSpot](#furnispot) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Scrollbar](#scrollbar) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Side](#side) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Style](#style) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [WallSpot](#wallspot) · [Whole](#whole) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniSpot](#furnispot) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [PluginCommand](#plugincommand) · [PluginInfo](#plugininfo) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Scrollbar](#scrollbar) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Side](#side) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Style](#style) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [WallSpot](#wallspot) · [Whole](#whole) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -1023,6 +1023,31 @@ The tab of a friend, or those of the rest, just placed.
 |---|---|
 | `color(color: Color) -> Self` | Paints it with a colour. |
 | `frame(color: Color) -> Self` | Puts a frame of a colour round it. The tabs together with the same one share it. |
+
+## PluginCommand
+
+One command of another plugin.
+
+| Field | What it is |
+|---|---|
+| `name: String` | How it is written after the colon, such as `"sort"`. |
+| `help: String` | What it does. |
+| `usage: String` | How it is written with its arguments, such as `:sort <words>`. |
+
+## PluginInfo
+
+A plugin that is running, with what another plugin can discover and use of it.
+
+| Field | What it is |
+|---|---|
+| `id: String` | Its identifier in the package, such as `"robosort"`. |
+| `name: String` | Its name in the language of the player. |
+| `version: String` | Its version. |
+| `author: String` | Its authors, joined by commas. |
+| `description: String` | What it does, in the language of the player: the short description of its package. |
+| `category: String` | What it is for, such as `"building"`, or empty when it does not say. |
+| `commands: Vec<PluginCommand>` | The commands it listens to, with what each one does and how it is written. |
+| `windows: Vec<String>` | The titles of the windows it opens. |
 
 ## Point
 

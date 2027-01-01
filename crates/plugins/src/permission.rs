@@ -123,4 +123,6 @@ permissions! {
     Automation = "automation",
     /// Change the floor of the rooms where you may, for everybody, only when you click something in its window.
     Floor = "floor",
+    /// See, run the commands of and open the windows of other plugins, and exchange messages with them.
+    Plugins = "plugins",
 }

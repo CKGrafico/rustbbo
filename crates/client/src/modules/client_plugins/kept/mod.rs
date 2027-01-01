@@ -40,4 +40,6 @@ pub struct Kept {
     pub automation: Automation,
     pub reach: Reach,
     pub commands: Commands,
+    pub invoke_depth: u8,
+    pub invocations: u32,
 }

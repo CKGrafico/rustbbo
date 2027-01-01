@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every call, by area. An area is a part of the client: write its name, a dot, and the editor lists the rest. A call with `->` answers at once. One without it is an order. `impl ToString` takes a text, a `format!(…)` or a number, and `impl Into<Tile>` a `Tile` or its two numbers: `(4, 7)`.
 
-[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar)
+[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar) · [Plugins](#plugins)
 
 ## Avatar
 
@@ -644,3 +644,14 @@ The bar with your friends, at the bottom. Everything goes back to how it was whe
 |---|---|---|
 | `FriendBar.arrange(plan: impl FnOnce(&mut BarPlan))` | Decides which tabs the bar has and in which order: `FriendBar.arrange(\|bar\| { bar.friend(best); bar.rest(); });`. Call it again when something changes. With nothing inside, the bar is as always. No friend is lost: those you do not place and no tab holds go at the end. When two plugins arrange it, the one that did it last is seen, and the other one comes back when it stops. | [friends](permissions.md#friends) |
 | `FriendBar.set_tabs(tabs: &[BarTab])` | What `FriendBar.arrange(…)` does, with the tabs already made. | [friends](permissions.md#friends) |
+
+## Plugins
+
+Other plugins of the player.
+
+| Call | What it does | Permission |
+|---|---|---|
+| `Plugins.installed() -> Vec<PluginInfo>` | The plugins that are running, with what they do: their description, commands, usage and windows. |  |
+| `Plugins.invoke(plugin: impl ToString, command: impl ToString, words: impl ToString) -> bool` | Runs the command `command` of another plugin, as if the player had written `:command words`. | [plugins](permissions.md#plugins) |
+| `Plugins.open(plugin: impl ToString, window: impl ToString) -> bool` | Opens a window of another plugin by its title. | [plugins](permissions.md#plugins) |
+| `Plugins.post(topic: impl ToString, payload: impl ToString)` | Sends a message to every running plugin that may hear it, with this topic and data. | [plugins](permissions.md#plugins) |

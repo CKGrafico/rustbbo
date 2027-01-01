@@ -104,6 +104,7 @@ pub struct State {
     pub chat_dress: crate::chat::dress::ChatDress,
     pub chat_history: crate::modules::game_chat::history::HistoryBuffer,
     pub added_commands: Vec<crate::modules::game_chat::commands::Added>,
+    pub plugin_peers: Vec<plugins::api::PluginInfo>,
     pub sent_lines: crate::chat::lag::SentLines,
     pub exit: Option<Exit>,
     pub raise_window: bool,
