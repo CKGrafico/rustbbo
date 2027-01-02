@@ -270,6 +270,16 @@ fn an_item_has_its_controls_and_can_be_clicked_whole() {
 }
 
 #[test]
+fn an_item_can_show_the_cached_icon_of_an_installed_plugin() {
+    let mut memory = Memory::default();
+    let shown = Ui::draw(&mut memory, None, |ui| {
+        ui.item("Furni price", |_| {}).icon(Icon::plugin("furni-price"));
+    });
+    let Kind::Item { look, .. } = &shown[0].kind else { panic!("no item") };
+    assert_eq!(look.picture, Some(SlotPicture::Image(Image::plugin("furni-price"))));
+}
+
+#[test]
 fn a_line_under_a_control_does_not_take_anything_from_it() {
     let (mut memory, mut name) = (Memory::default(), "Garden".to_owned());
     let shown = Ui::draw(&mut memory, touch(0, Change::Text("Cafe".into())), |ui| {

@@ -35,6 +35,10 @@ impl Image {
     pub fn file(&self) -> &str {
         &self.0
     }
+
+    pub(crate) fn plugin(id: impl ToString) -> Self {
+        Self(Cow::Owned(format!("plugin_icon/{}", id.to_string())))
+    }
 }
 
 /// Something a view shows. The number names it when the user touches it.

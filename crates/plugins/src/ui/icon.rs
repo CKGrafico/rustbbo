@@ -28,6 +28,11 @@ impl Icon {
     pub fn badge(code: impl ToString) -> Self {
         Self::Badge(code.to_string())
     }
+
+    /// The cached icon of an installed plugin, by its identifier.
+    pub fn plugin(id: impl ToString) -> Self {
+        Self::Image(Image::plugin(id))
+    }
 }
 
 impl From<Image> for Icon {

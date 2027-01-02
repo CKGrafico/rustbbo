@@ -119,6 +119,9 @@ impl Plugins {
     pub(super) fn keep_icons(&self, ctx: &mut Ctx) {
         self.keep_friend_bar_icons(ctx);
         self.keep_menu_icons(ctx);
+        for plugin in &self.running {
+            plugin.cover().images().keep_in_bar(&mut ctx.state.assets, plugin.cover().package());
+        }
         for index in 0..ctx.state.additions.toolbar.icons().len() {
             let (plugin, action) = numbered(ctx.state.additions.toolbar.icons()[index].id);
             let Some(plugin) = self.running.get(plugin) else { continue };

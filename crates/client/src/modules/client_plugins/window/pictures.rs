@@ -12,6 +12,7 @@ use render::{Clip, Quad, TexRect};
 use super::avatars::{AvatarPlace, Avatars, Moment};
 use super::names::Name;
 use super::page::STRANGE;
+use crate::additions::PLUGINS_ICON;
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::Compositions;
@@ -48,6 +49,7 @@ pub enum Subject<'t> {
     Furni(Cow<'t, str>, Option<Color>),
     FurniView(Cow<'t, str>, plugins::room::FurniLook, Side),
     Badge(Cow<'t, str>),
+    PluginIcon(Cow<'t, str>),
     Centred(Cow<'t, str>),
     SmallHead(Cow<'t, str>),
     Face(Cow<'t, str>),
@@ -127,6 +129,12 @@ impl Painter {
                 let icon = plugin.images().owner(&mut state.assets, plugin.package());
                 let icon = icon.or_else(|| state.assets.image(ANYBODY, || boot.content.ui.url(ANYBODY)));
                 out.extend(icon.map(|image| centred_image(image, [OWNER_SIDE as f32 / 2.0; 2])));
+            }
+            Subject::PluginIcon(id) => {
+                let icon = state.assets.peek_image(&format!("plugin_icon/{id}"))
+                    .or_else(|| state.assets.peek_image(&format!("plugin_bar/{id}")))
+                    .or_else(|| state.assets.image(PLUGINS_ICON, || boot.content.ui.url(PLUGINS_ICON)));
+                out.extend(icon.map(|image| centred_image(image, [half, half])));
             }
             Subject::Avatar { figure, facing, is_head } => {
                 let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
@@ -236,7 +244,10 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
 
 fn small(picture: SlotPicture, color: Option<Color>) -> Subject<'static> {
     match picture {
-        SlotPicture::Image(image) => Subject::Centred(image.file().to_owned().into()),
+        SlotPicture::Image(image) => image.file().strip_prefix("plugin_icon/").map_or_else(
+            || Subject::Centred(image.file().to_owned().into()),
+            |id| Subject::PluginIcon(id.to_owned().into()),
+        ),
         SlotPicture::Furni(class) => Subject::Furni(class.into(), color),
         SlotPicture::FurniView(class, look) => Subject::FurniView(class.into(), look, Side::Half),
         SlotPicture::Badge(code) => Subject::Badge(code.into()),
@@ -317,6 +328,12 @@ mod tests {
 
     use super::*;
     use crate::engine::compose::ImageKey;
+
+    #[test]
+    fn plugin_icon_images_use_the_cached_icon_id() {
+        let subject = small(SlotPicture::Image(plugins::ui::Image::own("plugin_icon/furni-price")), None);
+        assert_eq!(subject, Subject::PluginIcon("furni-price".into()));
+    }
 
     fn avatar(size: AvatarSize, quads: Vec<Quad>) -> Picture {
         let subject = Subject::PosedAvatar { figure: "hd-180-1".into(), facing: Direction::South, size, pose: AvatarPose::default() };

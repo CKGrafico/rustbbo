@@ -229,8 +229,8 @@ impl Manager {
         self.icons.show(&mut state.assets, id, png);
     }
 
-    pub fn show_offers(&mut self, state: &mut State, shelf: &Shelf, offers: &[Offer]) {
-        for offer in offers.iter().filter(|offer| shelf.find(&offer.about.id).is_none()) {
+    pub fn show_offers(&mut self, state: &mut State, _shelf: &Shelf, offers: &[Offer]) {
+        for offer in offers {
             self.icons.show(&mut state.assets, &offer.about.id, offer.icon.as_deref());
         }
     }
