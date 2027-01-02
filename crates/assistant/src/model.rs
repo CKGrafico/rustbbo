@@ -15,6 +15,7 @@ pub enum Provider {
     Compatible,
     ThisComputer,
     ClaudeCode,
+    OpenCode,
 }
 
 impl Provider {
@@ -91,7 +92,7 @@ impl Model {
         let secure = address.strip_prefix(SECURE);
         let rest = match self.provider {
             Provider::Anthropic | Provider::ClaudeCode => return Ok(String::new()),
-            Provider::Compatible => secure.filter(|rest| !authority(rest).is_empty()).ok_or(AddressFault::NotSecure)?,
+            Provider::Compatible | Provider::OpenCode => secure.filter(|rest| !authority(rest).is_empty()).ok_or(AddressFault::NotSecure)?,
             Provider::ThisComputer => {
                 let rest = secure.or_else(|| address.strip_prefix(PLAIN));
                 rest.filter(|rest| is_loopback(authority(rest))).ok_or(AddressFault::NotThisComputer)?

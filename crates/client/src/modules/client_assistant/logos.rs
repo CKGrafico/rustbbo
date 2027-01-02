@@ -9,7 +9,7 @@ fn png(service: Service) -> &'static [u8] {
         Service::OpenAi => include_bytes!("logos/open_ai.png"),
         Service::Google => include_bytes!("logos/google.png"),
         Service::OpenRouter => include_bytes!("logos/open_router.png"),
-        Service::OpenCode => include_bytes!("logos/open_code.png"),
+        Service::OpenCode | Service::OpenCodeGo => include_bytes!("logos/open_code.png"),
         Service::DeepSeek => include_bytes!("logos/deep_seek.png"),
         Service::Groq => include_bytes!("logos/groq.png"),
         Service::Mistral => include_bytes!("logos/mistral.png"),

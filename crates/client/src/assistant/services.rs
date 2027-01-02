@@ -11,6 +11,7 @@ pub enum Service {
     Google,
     OpenRouter,
     OpenCode,
+    OpenCodeGo,
     DeepSeek,
     Groq,
     Mistral,
@@ -29,12 +30,13 @@ pub enum KeyNeed {
 }
 
 impl Service {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Anthropic,
         Self::OpenAi,
         Self::Google,
         Self::OpenRouter,
         Self::OpenCode,
+        Self::OpenCodeGo,
         Self::DeepSeek,
         Self::Groq,
         Self::Mistral,
@@ -52,6 +54,7 @@ impl Service {
             Self::Google => "google",
             Self::OpenRouter => "open_router",
             Self::OpenCode => "open_code",
+            Self::OpenCodeGo => "open_code_go",
             Self::DeepSeek => "deep_seek",
             Self::Groq => "groq",
             Self::Mistral => "mistral",
@@ -82,6 +85,7 @@ impl Service {
             Self::Google => "Google Gemini",
             Self::OpenRouter => "OpenRouter",
             Self::OpenCode => "OpenCode",
+            Self::OpenCodeGo => "OpenCode Go",
             Self::DeepSeek => "DeepSeek",
             Self::Groq => "Groq",
             Self::Mistral => "Mistral",
@@ -98,6 +102,7 @@ impl Service {
             Self::Anthropic => Provider::Anthropic,
             Self::ClaudeCode => Provider::ClaudeCode,
             Self::Ollama | Self::LmStudio => Provider::ThisComputer,
+            Self::OpenCode | Self::OpenCodeGo => Provider::OpenCode,
             _ => Provider::Compatible,
         }
     }
@@ -112,7 +117,8 @@ impl Service {
             Self::OpenAi => "https://api.openai.com/v1",
             Self::Google => "https://generativelanguage.googleapis.com/v1beta/openai",
             Self::OpenRouter => "https://openrouter.ai/api/v1",
-            Self::OpenCode => "https://opencode.ai/zen/v1",
+            Self::OpenCode => "https://opencode.ai/inference/openai/v1",
+            Self::OpenCodeGo => "https://opencode.ai/inference/go/openai/v1",
             Self::DeepSeek => "https://api.deepseek.com/v1",
             Self::Groq => "https://api.groq.com/openai/v1",
             Self::Mistral => "https://api.mistral.ai/v1",
@@ -140,7 +146,7 @@ impl Service {
             Self::OpenAi => Some("https://platform.openai.com/api-keys"),
             Self::Google => Some("https://aistudio.google.com/apikey"),
             Self::OpenRouter => Some("https://openrouter.ai/keys"),
-            Self::OpenCode => Some("https://opencode.ai/auth"),
+            Self::OpenCode | Self::OpenCodeGo => Some("https://opencode.ai/auth"),
             Self::DeepSeek => Some("https://platform.deepseek.com/api_keys"),
             Self::Groq => Some("https://console.groq.com/keys"),
             Self::Mistral => Some("https://console.mistral.ai/api-keys"),
@@ -165,5 +171,13 @@ mod tests {
             assert_eq!(model.base().is_ok(), service != Service::Compatible, "{service:?}");
             assert_eq!(service.key_page().is_some(), service.key() == KeyNeed::Needed, "{service:?}");
         }
+    }
+
+    #[test]
+    fn open_code_go_uses_the_go_gateway() {
+        assert_eq!(Service::OpenCodeGo.address(), "https://opencode.ai/inference/go/openai/v1");
+        assert_eq!(Service::OpenCode.address(), "https://opencode.ai/inference/openai/v1");
+        assert_eq!(Service::OpenCodeGo.provider(), Provider::OpenCode);
+        assert_eq!(Service::OpenCode.provider(), Provider::OpenCode);
     }
 }

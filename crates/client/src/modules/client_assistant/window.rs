@@ -27,8 +27,8 @@ const MOST_ROWS: usize = 150;
 const CONNECTING_TOP: i32 = 62;
 const CHOOSING_TOP: i32 = 58;
 const WAYS: i32 = 36;
-const MODELS_BACK_HEIGHT: i32 = 182;
-const MODELS_HEIGHT: i32 = 172;
+const MODELS_BACK_HEIGHT: i32 = 208;
+const MODELS_HEIGHT: i32 = 198;
 const CHOSEN_WAY: u32 = 0xc3d8df;
 const OTHER_WAY: u32 = 0xffffff;
 

@@ -19,6 +19,7 @@ pub struct Question {
     pub tools: Arc<[Tool]>,
     pub entries: Vec<Arc<Entry>>,
     pub session: Session,
+    pub session_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +63,7 @@ pub struct Conversation {
     steps: u32,
     note: String,
     session: Session,
+    session_id: String,
     is_busy: bool,
 }
 
@@ -113,6 +115,7 @@ impl Conversation {
             steps: 0,
             note: String::new(),
             session: Session::default(),
+            session_id: crate::session::new_id(),
             is_busy: false,
         }
     }
@@ -139,6 +142,7 @@ impl Conversation {
             tools: Arc::clone(&self.tools),
             entries: self.entries.clone(),
             session: self.session.clone(),
+            session_id: self.session_id.clone(),
         }
     }
 
