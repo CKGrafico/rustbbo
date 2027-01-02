@@ -37,6 +37,8 @@ pub struct Job {
     pub asked: Asked,
     pub cause: Cause,
     pub(super) rhythm: Option<Rhythm>,
+    pub(super) plugin_chain: Option<Vec<String>>,
+    pub(crate) plugin_request_id: Option<u64>,
     pub(super) clicked: Clicked,
     pub opens: bool,
     pub(super) took: Duration,
@@ -44,7 +46,16 @@ pub struct Job {
 
 impl Job {
     fn of(asked: Asked, cause: Cause) -> Self {
-        Self { asked, cause, rhythm: None, clicked: Clicked::Nowhere, opens: false, took: Duration::ZERO }
+        Self {
+            asked,
+            cause,
+            rhythm: None,
+            plugin_chain: None,
+            plugin_request_id: None,
+            clicked: Clicked::Nowhere,
+            opens: false,
+            took: Duration::ZERO,
+        }
     }
 
     pub(super) fn new(input: Input, cause: Cause) -> Self {
@@ -61,6 +72,14 @@ impl Job {
 
     pub(super) fn in_rhythm(self, rhythm: Option<Rhythm>) -> Self {
         Self { rhythm, ..self }
+    }
+
+    pub(super) fn for_plugin_request(self, request_id: u64, plugin_chain: Vec<String>) -> Self {
+        Self { plugin_chain: Some(plugin_chain), plugin_request_id: Some(request_id), ..self }
+    }
+
+    pub(super) fn in_plugin_chain(self, plugin_chain: Vec<String>) -> Self {
+        Self { plugin_chain: Some(plugin_chain), ..self }
     }
 
     pub(super) fn plain(&self) -> Option<&Input> {
@@ -138,6 +157,10 @@ pub struct Work {
 }
 
 impl Work {
+    pub fn pending_count(&self) -> usize {
+        usize::from(self.current.is_some()) + self.waiting.len()
+    }
+
     pub fn is_busy(&self) -> bool {
         self.current.is_some() || !self.waiting.is_empty()
     }
@@ -268,6 +291,10 @@ impl Running {
         (self.kept.rhythm, self.kept.is_clicked) = (job.rhythm, job.clicked == Clicked::Inside);
         let starts = matches!(job.plain(), Some(Input::Start { .. }));
         let (start, before) = (Instant::now(), self.spent);
+        let previous_chain = job
+            .plugin_chain
+            .as_ref()
+            .map(|chain| std::mem::replace(&mut ctx.state.plugin_tools.chain, chain.clone()));
         let mut desk = Desk::new(ctx, self.cover.package(), self.cover.phrases(), &mut self.kept);
         let mut client = |call| if starts { Vec::new() } else { desk.answer(call) };
         let mut is_over = || start.elapsed() >= lasts;
@@ -276,7 +303,11 @@ impl Running {
             Asked::Plain(input) => self.machine.begin(input, &mut client, &mut is_over),
             Asked::Steps(input) => self.machine.begin(input, &mut client, &mut is_over),
         };
-        let wishes = desk.wishes;
+        let wishes = std::mem::take(&mut desk.wishes);
+        drop(desk);
+        if let Some(previous_chain) = previous_chain {
+            ctx.state.plugin_tools.chain = previous_chain;
+        }
         if self.kept.is_clicked {
             self.kept.is_clicked = false;
         } else {

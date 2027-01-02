@@ -234,6 +234,7 @@ impl<'p> Reader<'p> {
                 let number = self.control(widget, ControlAction::Fixed(Change::Clicked), label.clone(), true);
                 self.line(format!("[{number}] switch \"{label}\" {}{}", if *is_on { "on" } else { "off" }, self.disabled(widget)));
             }
+            Kind::Input { is_secret: true, .. } => {}
             Kind::Input { label, value, placeholder, .. } => {
                 let label = self.name_or_tip(label, widget, if placeholder.trim().is_empty() { tip } else { placeholder });
                 let number = self.control(widget, ControlAction::Write, label.clone(), true);
@@ -386,4 +387,32 @@ pub fn read(widgets: &[Widget], phrases: &Phrases) -> Read {
         reader.lines.pop();
     }
     Read { text: reader.lines.join("\n"), controls: reader.controls }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secret_inputs_are_neither_readable_nor_touchable() {
+        let input = |id, is_secret| {
+            Widget::new(
+                id,
+                Kind::Input {
+                    label: if is_secret { "Password" } else { "Name" }.into(),
+                    value: if is_secret { "private value" } else { "visible value" }.into(),
+                    placeholder: String::new(),
+                    longest: 100,
+                    lines: 1,
+                    is_secret,
+                },
+            )
+        };
+        let result = read(&[input(1, true), input(2, false)], &Phrases::default());
+        assert!(!result.text.contains("private value"));
+        assert!(!result.text.contains("Password"));
+        assert!(result.text.contains("visible value"));
+        assert_eq!(result.controls.len(), 1);
+        assert_eq!(result.controls[0].id, 2);
+    }
 }

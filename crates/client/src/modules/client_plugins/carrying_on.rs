@@ -30,6 +30,14 @@ impl Plugins {
         let (finished, wishes) = self.running[index].take_news();
         let has_done_something = finished.iter().any(|done| !matches!(done.output, Output::View(_) | Output::Overlay(_)));
         for Finished { job, output } in finished {
+            if let Some(request_id) = job.plugin_request_id {
+                let output = match output {
+                    Output::View(widgets) => Output::View(self.running[index].polished(widgets)),
+                    output => output,
+                };
+                ctx.state.plugin_tools.complete(request_id, output);
+                continue;
+            }
             match (job.asked, output) {
                 (Asked::Plain(Input::Act { action, given, replies }), output) => {
                     let question = self.running[index].question(ctx, action as usize, (given, replies), &output);

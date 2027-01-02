@@ -1,5 +1,5 @@
 use super::Told;
-use crate::api::Plugins;
+use crate::api::{PluginChange, PluginPlaceKind, PluginSearch, Plugins};
 
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(20);
 
@@ -17,7 +17,8 @@ fn answer(answer: crate::api::PluginAnswer) -> Told {
 
 pub(super) fn search(words: String) -> Told {
     let found = Plugins.search(&words);
-    if !found.ready {
+    let has_installed_matches = !found.actions.is_empty();
+    if should_wait(&found) {
         let now = crate::api::Clock.open_for();
         let asked = ASKED.get().unwrap_or(now);
         if now.saturating_sub(asked) < PATIENCE {
@@ -35,18 +36,17 @@ pub(super) fn search(words: String) -> Told {
             let places: Vec<String> = action
                 .places
                 .iter()
-                .map(|place| match place.kind.as_str() {
-                    "command" => format!("command :{}", place.name),
-                    "menu" => {
-                        format!("menu \"{}\"{}", place.name, place.target.as_ref().map(|target| format!(" ({target})")).unwrap_or_default())
+                .map(|place| match place.kind {
+                    PluginPlaceKind::Command => format!("command :{}", place.name),
+                    PluginPlaceKind::Menu => {
+                        format!("menu \"{}\"{}", place.name, place.target.map_or_else(String::new, |target| format!(" ({})", target.as_text())))
                     }
-                    "window" => format!("window \"{}\"", place.name),
-                    "panel" => format!(
+                    PluginPlaceKind::Window => format!("window \"{}\"", place.name),
+                    PluginPlaceKind::Panel => format!(
                         "panel \"{}\"{}",
                         place.name,
-                        place.target.as_ref().map(|target| format!(" ({target})")).unwrap_or_default()
+                        place.target.map_or_else(String::new, |target| format!(" ({})", target.as_text()))
                     ),
-                    other => format!("{other} {}", place.name),
                 })
                 .collect();
             let parameters: Vec<String> = action
@@ -83,11 +83,19 @@ pub(super) fn search(words: String) -> Told {
             ));
         }
     }
+    if !found.ready && has_installed_matches {
+        lines.push(String::new());
+        lines.push("The shop list is still loading; these installed-plugin matches are available now.".to_owned());
+    }
     if lines.is_empty() {
         Told::Fine(format!("No installed plugin action or shop plugin matches \"{words}\"."))
     } else {
         Told::Fine(lines.join("\n"))
     }
+}
+
+fn should_wait(found: &PluginSearch) -> bool {
+    !found.ready && found.actions.is_empty()
 }
 
 pub(super) fn run(plugin: String, action: String, words: Option<String>) -> Told {
@@ -102,5 +110,42 @@ pub(super) fn read(plugin: String, action: String, given: Option<String>) -> Tol
 
 pub(super) fn touch(plugin: String, action: String, given: Option<String>, control: u32, change: String) -> Told {
     let given = given.unwrap_or_default();
-    answer(Plugins.touch(&plugin, &action, &given, control, &change))
+    let change = match PluginChange::parse(&change) {
+        Ok(change) => change,
+        Err(why) => return Told::Wrong(why),
+    };
+    answer(Plugins.touch(&plugin, &action, &given, control, change))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{PluginAction, PluginPlace, PluginSearch};
+
+    #[test]
+    fn installed_matches_are_available_while_the_shop_is_loading() {
+        let found = PluginSearch {
+            ready: false,
+            actions: vec![PluginAction {
+                plugin: "furni-price".to_owned(),
+                plugin_name: "Furni price".to_owned(),
+                action: "quote".to_owned(),
+                help: "Shows a furni price".to_owned(),
+                places: vec![PluginPlace { kind: PluginPlaceKind::Command, name: "price".to_owned(), target: None }],
+                parameters: Vec::new(),
+            }],
+            offers: Vec::new(),
+        };
+        assert!(!should_wait(&found));
+        assert!(should_wait(&PluginSearch { actions: Vec::new(), ..found }));
+    }
+
+    #[test]
+    fn touch_changes_are_typed_before_they_reach_the_client() {
+        assert_eq!(PluginChange::parse("click"), Ok(PluginChange::Click));
+        assert_eq!(PluginChange::parse("write Harbor"), Ok(PluginChange::Write("Harbor".to_owned())));
+        assert_eq!(PluginChange::parse("pick 2"), Ok(PluginChange::Pick(2)));
+        assert_eq!(PluginChange::parse("slide 0.5"), Ok(PluginChange::Slide(0.5)));
+        assert!(PluginChange::parse("pick second").is_err());
+    }
 }

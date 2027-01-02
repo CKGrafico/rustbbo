@@ -252,8 +252,8 @@ impl Running {
     pub fn errands(&mut self, ctx: &mut Ctx, now: f64) -> Vec<Wish> {
         let mut wishes = Vec::new();
         self.follow(Cause::Clock);
-        for (number, rhythm) in self.kept.errands.due(now) {
-            let job = Job::new(Input::Wake { number }, Cause::Clock).in_rhythm(Some(rhythm));
+        for (number, rhythm, plugin_chain) in self.kept.errands.due(now) {
+            let job = Job::new(Input::Wake { number }, Cause::Clock).in_rhythm(Some(rhythm)).in_plugin_chain(plugin_chain);
             wishes.extend(self.attempt(ctx, job, Haste::Later).1);
         }
         for page in self.kept.errands.pages() {
@@ -324,7 +324,10 @@ impl Running {
     pub fn hear_by(&mut self, ctx: &mut Ctx, event: &Event, cause: Cause) -> (Option<Event>, Vec<Wish>) {
         self.follow(cause);
         let haste = if event.kind().can_be_changed() { Haste::Now } else { Haste::Later };
-        let (output, wishes) = self.attempt(ctx, Job::new(Input::Hear(event.clone()), cause), haste);
+        let chain = ctx.state.plugin_tools.chain.clone();
+        let job = Job::new(Input::Hear(event.clone()), cause);
+        let job = if chain.is_empty() { job } else { job.in_plugin_chain(chain) };
+        let (output, wishes) = self.attempt(ctx, job, haste);
         let Some(Output::Heard(answer)) = output else { return (None, wishes) };
         let is_admitted = match (event, &answer) {
             (Event::Speak(before), Event::Speak(after)) => {
@@ -345,7 +348,10 @@ impl Running {
         for moves in moves.chunks(MOST_STEPS) {
             if self.is_well() {
                 let steps = Packed::steps(&self.kept.crowd.tell(moves));
-                wishes.extend(self.attempt(ctx, Job::steps(steps), Haste::Later).1);
+                let chain = ctx.state.plugin_tools.chain.clone();
+                let job = Job::steps(steps);
+                let job = if chain.is_empty() { job } else { job.in_plugin_chain(chain) };
+                wishes.extend(self.attempt(ctx, job, Haste::Later).1);
             }
         }
         wishes
@@ -458,16 +464,22 @@ impl Running {
         widgets
     }
 
-    pub fn act_for_tool(&mut self, ctx: &mut Ctx, action: usize, given: Argument) -> (Option<Output>, Vec<Wish>) {
+    pub fn act_for_tool(
+        &mut self,
+        ctx: &mut Ctx,
+        action: usize,
+        given: Argument,
+        request_id: u64,
+        chain: &[String],
+    ) -> (Option<Output>, Vec<Wish>) {
         if !self.is_well() {
             return (None, Vec::new());
         }
         self.follow(Cause::Clock);
         (self.kept.is_clicked, self.kept.has_left_out) = (false, false);
         let input = Input::Act { action: action as u32, given, replies: Replies::default() };
-        let (output, wishes) = self.ask_in(ctx, &input, Some(Rhythm::Once));
-        self.touched(ctx);
-        (output, wishes)
+        let job = Job::new(input, Cause::Clock).in_rhythm(Some(Rhythm::Once)).for_plugin_request(request_id, chain.to_vec());
+        self.attempt(ctx, job, Haste::Later)
     }
 
     pub fn view_for_tool(
@@ -476,29 +488,30 @@ impl Running {
         action: usize,
         given: Argument,
         touch: Option<Touch>,
+        request_id: u64,
+        chain: &[String],
     ) -> (Option<Vec<Widget>>, Vec<Wish>) {
         if !self.is_well() {
             return (None, Vec::new());
         }
-        if touch.is_some() {
-            self.touched(ctx);
+        if let Some(widgets) = self.work.take_ready(action, &given) {
+            return (Some(self.polished(widgets)), Vec::new());
         }
         self.follow(Cause::Clock);
         (self.kept.is_clicked, self.kept.has_drawn_the_floor) = (false, false);
-        let (output, wishes) = self.ask_in(ctx, &Input::View { action: action as u32, given, touch }, Some(Rhythm::Once));
-        let Some(Output::View(mut widgets)) = output else { return (None, wishes) };
-        let start = Instant::now();
-        tidy(&mut widgets);
-        if self.machine.additions() < TOLD_PICTURES {
-            touch_pictures(&mut widgets);
-        }
-        self.cover.phrases().translate(&mut widgets);
-        self.count(start.elapsed());
-        (Some(widgets), wishes)
+        let clicked = Clicked::by(touch.as_ref());
+        let job = Job {
+            cause: Cause::Clock,
+            clicked,
+            ..Job::new(Input::View { action: action as u32, given, touch }, Cause::Clock)
+                .in_rhythm(Some(Rhythm::Once))
+                    .for_plugin_request(request_id, chain.to_vec())
+        };
+        self.see(ctx, job, Haste::Later)
     }
 
     pub fn pending_work(&self) -> usize {
-        self.kept.errands.pending_count()
+        self.kept.errands.pending_count() + self.work.pending_count()
     }
 
     pub fn offer(&mut self, ctx: &mut Ctx, action: usize, place: usize, given: Argument) -> Offer {

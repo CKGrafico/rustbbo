@@ -72,7 +72,10 @@ pub use self::navigator::{Navigator, NavigatorHost};
 pub use self::notifications::{NotificationKind, NotificationPicture, Notifications, NotificationsHost};
 pub use self::packets::{Packets, PacketsHost};
 pub use self::pets::{PetOrder, Pets, PetsHost};
-pub use self::plugins::{PluginAction, PluginAnswer, PluginOffer, PluginParameter, PluginPlace, PluginSearch, Plugins, PluginsHost};
+pub use self::plugins::{
+    PluginAction, PluginAnswer, PluginChange, PluginOffer, PluginParameter, PluginPlace, PluginPlaceKind, PluginSearch, PluginTarget, Plugins,
+    PluginsHost,
+};
 pub use self::pointer::{Pointer, PointerHost};
 pub use self::progress::{Progress, ProgressHost};
 pub use self::purse::{Purse, PurseHost};

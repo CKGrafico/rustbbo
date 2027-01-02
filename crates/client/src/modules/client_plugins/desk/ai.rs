@@ -19,7 +19,12 @@ impl AiHost for Desk<'_, '_> {
     fn say(&mut self, talk: &Talk) {
         let plugin = self.package.about.id.clone();
         let now = self.ctx.time();
-        self.kept.talks.say(talk, self.ctx.state.assistant.chosen(&plugin, talk.model.as_deref()), now);
+        self.kept.talks.say_in_chain(
+            talk,
+            self.ctx.state.assistant.chosen(&plugin, talk.model.as_deref()),
+            now,
+            self.ctx.state.plugin_tools.chain.clone(),
+        );
     }
 
     fn let_act(&mut self, talk: &str) {

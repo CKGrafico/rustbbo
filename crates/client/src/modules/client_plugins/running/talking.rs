@@ -28,7 +28,12 @@ impl Running {
 
     pub fn say_talk(&mut self, ctx: &mut Ctx, talk: &plugins::api::Talk) {
         let now = ctx.time();
-        self.kept.talks.say(talk, ctx.state.assistant.chosen(&self.cover.about().id, talk.model.as_deref()), now);
+        self.kept.talks.say_in_chain(
+            talk,
+            ctx.state.assistant.chosen(&self.cover.about().id, talk.model.as_deref()),
+            now,
+            ctx.state.plugin_tools.chain.clone(),
+        );
     }
 
     pub(super) fn converse(&mut self, ctx: &mut Ctx) -> Vec<Wish> {

@@ -52,7 +52,7 @@ impl ClockHost for Desk<'_, '_> {
 
     fn wake(&mut self, number: u32, wait: Duration, again: Again) {
         let rhythm = Rhythm::of(self.kept.rhythm, again);
-        self.kept.errands.wake(self.ctx.time(), (number, rhythm), wait, again);
+        self.kept.errands.wake(self.ctx.time(), (number, rhythm), wait, again, self.ctx.state.plugin_tools.chain.clone());
     }
 
     fn forget(&mut self, number: u32) {
@@ -60,7 +60,13 @@ impl ClockHost for Desk<'_, '_> {
     }
 
     fn automate(&mut self, number: u32, period: Duration) {
-        self.kept.errands.wake(self.ctx.time(), (number, Rhythm::Automated), period, Again::Always);
+        self.kept.errands.wake(
+            self.ctx.time(),
+            (number, Rhythm::Automated),
+            period,
+            Again::Always,
+            self.ctx.state.plugin_tools.chain.clone(),
+        );
     }
 }
 

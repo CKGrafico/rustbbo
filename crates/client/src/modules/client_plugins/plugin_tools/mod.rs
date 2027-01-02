@@ -1,7 +1,7 @@
 mod view;
 
 use plugins::actions::{Action, Argument, Asks, Menu, Panel, Place};
-use plugins::api::{PluginAction, PluginAnswer, PluginParameter, PluginPlace};
+use plugins::api::{PluginAction, PluginAnswer, PluginParameter, PluginPlace, PluginPlaceKind, PluginTarget};
 use plugins::room::{Furni as PluginFurni, FurniId};
 use plugins::ui::{Touch, Widget};
 
@@ -45,6 +45,7 @@ enum Waiting {
 }
 
 struct Request {
+    id: u64,
     caller: String,
     call: Call,
     chain: Vec<String>,
@@ -53,16 +54,18 @@ struct Request {
     outputs: Vec<String>,
     phase: Phase,
     progress: String,
+    completed: Option<plugins::message::Output>,
 }
 
 #[derive(Default)]
 pub struct ToolBox {
-    chain: Vec<String>,
+    pub(super) chain: Vec<String>,
     pub actions: Vec<PluginAction>,
     pub wants_shop: bool,
     requests: Vec<Request>,
     collecting: Option<(String, Vec<String>)>,
     blocked: Vec<String>,
+    next_request_id: u64,
 }
 
 impl ToolBox {
@@ -86,12 +89,13 @@ impl ToolBox {
             }
             return PluginAnswer::Waiting(self.requests[position].progress.clone());
         }
-        self.requests.retain(|request| !(request.caller == caller && !matches!(request.phase, Phase::Ready(_))));
         let mut chain = self.chain.clone();
         if chain.last().map(String::as_str) != Some(caller) {
             chain.push(caller.to_owned());
         }
+        self.next_request_id = self.next_request_id.wrapping_add(1);
         self.requests.push(Request {
+            id: self.next_request_id,
             caller: caller.to_owned(),
             call,
             chain,
@@ -100,8 +104,15 @@ impl ToolBox {
             outputs: Vec::new(),
             phase: Phase::Queued,
             progress: "waiting for the plugin".to_owned(),
+            completed: None,
         });
         PluginAnswer::Waiting("waiting for the plugin".to_owned())
+    }
+
+    pub fn complete(&mut self, request_id: u64, output: plugins::message::Output) {
+        if let Some(request) = self.requests.iter_mut().find(|request| request.id == request_id) {
+            request.completed = Some(output);
+        }
     }
 
     pub fn record_output(&mut self, plugin: &str, text: &str) {
@@ -182,6 +193,10 @@ impl Plugins {
             request.phase = Phase::Ready(PluginAnswer::Wrong(format!("there is no installed plugin called \"{plugin}\"")));
             return;
         };
+        if !self.running[index].is_well() {
+            request.phase = Phase::Ready(PluginAnswer::Wrong(format!("not done: the plugin {plugin} stopped or failed")));
+            return;
+        }
         let target = self.running[index].about().id.clone();
         if request.chain.iter().any(|known| known.eq_ignore_ascii_case(&target)) {
             request.phase = Phase::Ready(PluginAnswer::Wrong(format!("the chain cannot use {target} again")));
@@ -210,7 +225,7 @@ impl Plugins {
                         chain.push(target.clone());
                         let previous = std::mem::replace(&mut ctx.state.plugin_tools.chain, chain);
                         ctx.state.plugin_tools.start_collecting(&target);
-                        self.toggle(ctx, index, action_index, given);
+                        self.open(ctx, index, action_index, given);
                         let (outputs, blocked) = ctx.state.plugin_tools.take_collected();
                         ctx.state.plugin_tools.chain = previous;
                         if !blocked.is_empty() {
@@ -225,10 +240,10 @@ impl Plugins {
                     let baseline = self.pending_work(ctx, &target);
                     let mut chain = request.chain.clone();
                     chain.push(target.clone());
-                    let previous = std::mem::replace(&mut ctx.state.plugin_tools.chain, chain);
+                    let previous = std::mem::replace(&mut ctx.state.plugin_tools.chain, chain.clone());
                     let mark = ctx.bus.mark();
                     ctx.state.plugin_tools.start_collecting(&target);
-                    let (output, wishes) = self.running[index].act_for_tool(ctx, action_index, given.clone());
+                    let (output, wishes) = self.running[index].act_for_tool(ctx, action_index, given.clone(), request.id, &chain);
                     let (outputs, blocked) = ctx.state.plugin_tools.take_collected();
                     ctx.state.plugin_tools.chain = previous;
                     request.outputs.extend(outputs);
@@ -303,7 +318,8 @@ impl Plugins {
                     let baseline = self.pending_work(ctx, &target);
                     let mut chain = request.chain.clone();
                     chain.push(target.clone());
-                    let (widgets, outputs, question, blocked) = self.tool_view(ctx, index, action_index, &given, None, &chain, &target);
+                    let (widgets, outputs, question, blocked) =
+                        self.tool_view(ctx, index, action_index, &given, None, request.id, &chain, &target);
                     request.outputs.extend(outputs);
                     if !blocked.is_empty() {
                         request.phase = Phase::Ready(PluginAnswer::Wrong(format!("not done: {}", blocked.join("; "))));
@@ -347,7 +363,8 @@ impl Plugins {
                     let baseline = self.pending_work(ctx, &target);
                     let mut chain = request.chain.clone();
                     chain.push(target.clone());
-                    let (widgets, outputs, question, blocked) = self.tool_view(ctx, index, action_index, &given, None, &chain, &target);
+                    let (widgets, outputs, question, blocked) =
+                        self.tool_view(ctx, index, action_index, &given, None, request.id, &chain, &target);
                     request.outputs.extend(outputs);
                     if !blocked.is_empty() {
                         request.phase = Phase::Ready(PluginAnswer::Wrong(format!("not done: {}", blocked.join("; "))));
@@ -381,7 +398,7 @@ impl Plugins {
                     let touch = Touch { id: found.id, change };
                     let baseline_after = self.pending_work(ctx, &target);
                     let (widgets, outputs, question, blocked) =
-                        self.tool_view(ctx, index, action_index, &given, Some(touch), &chain, &target);
+                        self.tool_view(ctx, index, action_index, &given, Some(touch), request.id, &chain, &target);
                     request.outputs.extend(outputs);
                     if !blocked.is_empty() {
                         request.phase = Phase::Ready(PluginAnswer::Wrong(format!("not done: {}", blocked.join("; "))));
@@ -422,6 +439,22 @@ impl Plugins {
             request.phase = Phase::Ready(PluginAnswer::Wrong(format!("the plugin {plugin} stopped")));
             return;
         };
+        if !self.running[index].is_well() {
+            request.phase = Phase::Ready(PluginAnswer::Wrong(format!("not done: the plugin {plugin} stopped or failed")));
+            return;
+        }
+        if let Some(output) = request.completed.take() {
+            request.phase = match (action, output) {
+                (None, plugins::message::Output::Done) => Phase::Ready(PluginAnswer::Done(join("Done", &request.outputs))),
+                (None, _) => Phase::Ready(PluginAnswer::Wrong("not done: the plugin did not complete the action".to_owned())),
+                (Some(_), plugins::message::Output::View(widgets)) => {
+                    let (text, _) = render_view(self, index, Some(&widgets));
+                    Phase::Ready(PluginAnswer::Done(join(&text, &request.outputs)))
+                }
+                (Some(_), _) => Phase::Ready(PluginAnswer::Wrong("not done: the plugin did not return its window".to_owned())),
+            };
+            return;
+        }
         let busy = self.pending_work(ctx, &plugin) > baseline;
         let timed_out = now >= request.made + PATIENCE;
         if busy && !timed_out {
@@ -448,7 +481,8 @@ impl Plugins {
                 }
                 let mut chain = request.chain.clone();
                 chain.push(plugin.clone());
-                let (widgets, outputs, question, blocked) = self.tool_view(ctx, index, action_index, &given, None, &chain, &plugin);
+                let (widgets, outputs, question, blocked) =
+                    self.tool_view(ctx, index, action_index, &given, None, request.id, &chain, &plugin);
                 request.outputs.extend(outputs);
                 if !blocked.is_empty() {
                     request.phase = Phase::Ready(PluginAnswer::Wrong(format!("not done: {}", blocked.join("; "))));
@@ -481,13 +515,18 @@ impl Plugins {
         action: usize,
         given: &Argument,
         touch: Option<Touch>,
+        request_id: u64,
         chain: &[String],
         plugin: &str,
     ) -> (Option<Vec<Widget>>, Vec<String>, Option<String>, Vec<String>) {
         let previous = std::mem::replace(&mut ctx.state.plugin_tools.chain, chain.to_vec());
+        let mark = ctx.bus.mark();
         ctx.state.plugin_tools.start_collecting(plugin);
-        let (widgets, wishes) = self.running[index].view_for_tool(ctx, action, given.clone(), touch);
-        let (outputs, blocked) = ctx.state.plugin_tools.take_collected();
+        let (widgets, wishes) = self.running[index].view_for_tool(ctx, action, given.clone(), touch, request_id, chain);
+        let (outputs, mut blocked) = ctx.state.plugin_tools.take_collected();
+        if ctx.bus.events_since(mark).iter().any(|event| matches!(event, crate::host::Event::ConfirmPurchase { .. })) {
+            blocked.push("the player has to accept the purchase".to_owned());
+        }
         ctx.state.plugin_tools.chain = previous;
         let question = wishes.iter().find_map(wish_question);
         self.grant(ctx, index, wishes);
@@ -748,13 +787,13 @@ pub fn describe_action(running: &Running, action: &Action) -> Option<PluginActio
     let mut places = Vec::new();
     for place in action.places.iter() {
         match place {
-            Place::Command(name) => places.push(PluginPlace { kind: "command".to_owned(), name: name.to_string(), target: None }),
+            Place::Command(name) => places.push(PluginPlace { kind: PluginPlaceKind::Command, name: name.to_string(), target: None }),
             Place::Menu { at, label } => {
-                places.push(PluginPlace { kind: "menu".to_owned(), name: phrases.say(label), target: Some(menu_target(*at)) })
+                places.push(PluginPlace { kind: PluginPlaceKind::Menu, name: phrases.say(label), target: Some(menu_target(*at)) })
             }
-            Place::Window { title, .. } => places.push(PluginPlace { kind: "window".to_owned(), name: phrases.say(title), target: None }),
+            Place::Window { title, .. } => places.push(PluginPlace { kind: PluginPlaceKind::Window, name: phrases.say(title), target: None }),
             Place::Panel { at, label } => {
-                places.push(PluginPlace { kind: "panel".to_owned(), name: phrases.say(label), target: Some(panel_target(*at)) })
+                places.push(PluginPlace { kind: PluginPlaceKind::Panel, name: phrases.say(label), target: Some(panel_target(*at)) })
             }
             _ => {}
         }
@@ -781,28 +820,27 @@ pub fn describe_action(running: &Running, action: &Action) -> Option<PluginActio
     })
 }
 
-fn menu_target(menu: Menu) -> String {
+fn menu_target(menu: Menu) -> PluginTarget {
     match menu {
-        Menu::User => "user",
-        Menu::Me => "me",
-        Menu::Bot => "bot",
-        Menu::Pet => "pet",
-        Menu::Furni => "furni",
-        Menu::Friend => "friend",
-        _ => "other",
+        Menu::User => PluginTarget::User,
+        Menu::Me => PluginTarget::Me,
+        Menu::Bot => PluginTarget::Bot,
+        Menu::Pet => PluginTarget::Pet,
+        Menu::Furni => PluginTarget::Furni,
+        Menu::Friend => PluginTarget::Friend,
+        _ => PluginTarget::Other,
     }
-    .to_owned()
 }
 
-fn panel_target(panel: Panel) -> String {
+fn panel_target(panel: Panel) -> PluginTarget {
     match panel {
-        Panel::User => "user".to_owned(),
-        Panel::Furni => "furni".to_owned(),
-        Panel::Side => "side".to_owned(),
-        Panel::Pet => "pet".to_owned(),
-        Panel::Bot => "bot".to_owned(),
-        Panel::Bottom => "bottom".to_owned(),
-        _ => "other".to_owned(),
+        Panel::User => PluginTarget::User,
+        Panel::Furni => PluginTarget::Furni,
+        Panel::Side => PluginTarget::Side,
+        Panel::Pet => PluginTarget::Pet,
+        Panel::Bot => PluginTarget::Bot,
+        Panel::Bottom => PluginTarget::Bottom,
+        _ => PluginTarget::Other,
     }
 }
 
@@ -813,7 +851,7 @@ mod tests {
     use std::rc::Rc;
 
     use plugins::actions::{Action, Panel, Parameter, Place};
-    use plugins::api::{Again, Call as ApiCall, Clock, Notifications, PluginAnswer, Plugins};
+    use plugins::api::{Again, Call as ApiCall, Clock, Notifications, PluginAnswer, Plugins, Shop};
     use plugins::events::Event as Heard;
     use plugins::guest::native::with_client;
     use plugins::message::{Description, Output};
@@ -1035,6 +1073,42 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_plugin_is_not_reported_as_done() {
+        let script = Scripted {
+            actions: vec![command_action("builder", "build", "build")],
+            outputs: vec![Output::Done],
+            host_calls: Vec::new(),
+        };
+        let mut bench = Bench::machines(&[("builder", script.program())]);
+        bench.with(|plugins, _| plugins.running[0].fail());
+        let answer = resolve(
+            &mut bench,
+            "reader",
+            ToolCall::Run { plugin: "builder".into(), action: "build".into(), words: String::new() },
+            0.0,
+        );
+        assert!(matches!(answer, PluginAnswer::Wrong(_)), "{answer:?}");
+    }
+
+    #[test]
+    fn a_purchase_that_needs_the_player_is_not_reported_as_done() {
+        let purchase = call_of(wire::encode(&()), || Shop.ask_to_buy(7, 9));
+        let script = Scripted {
+            actions: vec![command_action("builder", "buy", "buy")],
+            outputs: vec![Output::Done],
+            host_calls: vec![(3, purchase)],
+        };
+        let mut bench = Bench::machines(&[("builder", script.program())]);
+        let answer = resolve(
+            &mut bench,
+            "reader",
+            ToolCall::Run { plugin: "builder".into(), action: "buy".into(), words: String::new() },
+            0.0,
+        );
+        assert!(matches!(answer, PluginAnswer::Wrong(ref why) if why.contains("player has to accept")), "{answer:?}");
+    }
+
+    #[test]
     fn what_arrives_later_is_waited_for_and_then_returned() {
         let wake = call_of(wire::encode(&()), || Clock.wake(1, std::time::Duration::from_millis(100), Again::Once));
         let script = Scripted {
@@ -1119,5 +1193,26 @@ mod tests {
         });
         let queued = looped.with(|_, ctx| ctx.state.plugin_tools.queued_for("second"));
         assert_eq!(queued, 0, "the chain cannot go back to the first");
+    }
+
+    #[test]
+    fn concurrent_requests_from_one_plugin_keep_both_results_separate() {
+        let mut bench = Bench::machines(&[]);
+        let (first, second, queued) = bench.with(|_, ctx| {
+            let first = ctx.state.plugin_tools.call(
+                "caller",
+                ToolCall::Read { plugin: "prices".into(), action: "Prices".into(), given: "Throne".into() },
+                0.0,
+            );
+            let second = ctx.state.plugin_tools.call(
+                "caller",
+                ToolCall::Read { plugin: "prices".into(), action: "Prices".into(), given: "Sofa".into() },
+                0.0,
+            );
+            (first, second, ctx.state.plugin_tools.queued_for("caller"))
+        });
+        assert!(matches!(first, PluginAnswer::Waiting(_)));
+        assert!(matches!(second, PluginAnswer::Waiting(_)));
+        assert_eq!(queued, 2);
     }
 }

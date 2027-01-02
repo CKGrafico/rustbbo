@@ -36,7 +36,8 @@ impl Running {
         if self.is_well() && self.tooling.as_ref().is_none_or(|tooling| tooling.wanted != *wanted) {
             self.tooling = Some(Tooling { wanted: wanted.clone(), progress: Progress::Working });
             let input = Input::Tool { name: wanted.call.name.clone(), given: wanted.call.given.clone() };
-            let (output, wished) = self.attempt(ctx, Job::new(input, Cause::Clock).in_rhythm(Some(wanted.rhythm)), Haste::Later);
+            let job = Job::new(input, Cause::Clock).in_rhythm(Some(wanted.rhythm)).in_plugin_chain(wanted.plugin_chain.clone());
+            let (output, wished) = self.attempt(ctx, job, Haste::Later);
             wishes = wished;
             if let Some(output) = output {
                 self.end_tool(output);

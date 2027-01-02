@@ -1,4 +1,4 @@
-use plugins::api::{PluginAction, PluginAnswer, PluginOffer, PluginSearch, PluginsHost};
+use plugins::api::{PluginAction, PluginAnswer, PluginChange, PluginOffer, PluginSearch, PluginsHost};
 use plugins::permission::Permission;
 use plugins::rhythm::Rhythm;
 
@@ -35,7 +35,12 @@ fn search_actions(actions: &[PluginAction], words: &str) -> Vec<PluginAction> {
     actions
         .iter()
         .filter(|action| {
-            let places: String = action.places.iter().map(|place| format!("{} {}", place.kind, place.name)).collect::<Vec<_>>().join(" ");
+            let places: String = action
+                .places
+                .iter()
+                .map(|place| format!("{} {} {}", place.kind.as_text(), place.name, place.target.map_or("", |target| target.as_text())))
+                .collect::<Vec<_>>()
+                .join(" ");
             let parameters: String =
                 action.parameters.iter().map(|parameter| format!("{} {}", parameter.name, parameter.kind)).collect::<Vec<_>>().join(" ");
             let haystack = format!("{} {} {} {} {} {}", action.plugin, action.plugin_name, action.action, action.help, places, parameters)
@@ -53,7 +58,7 @@ impl Desk<'_, '_> {
     }
 
     fn may_act_in_tools(&self) -> bool {
-        matches!(self.kept.rhythm, None | Some(Rhythm::Automated | Rhythm::Once))
+        may_act_in_tools(self.kept.rhythm)
     }
 
     fn tool_call(&mut self, call: Call, acts: bool) -> PluginAnswer {
@@ -67,6 +72,10 @@ impl Desk<'_, '_> {
         let now = self.ctx.time();
         self.ctx.state.plugin_tools.call(&caller, call, now)
     }
+}
+
+fn may_act_in_tools(rhythm: Option<Rhythm>) -> bool {
+    matches!(rhythm, None | Some(Rhythm::Automated | Rhythm::Once))
 }
 
 impl PluginsHost for Desk<'_, '_> {
@@ -92,14 +101,14 @@ impl PluginsHost for Desk<'_, '_> {
         self.tool_call(Call::Read { plugin: plugin.to_owned(), action: action.to_owned(), given: given.to_owned() }, false)
     }
 
-    fn touch(&mut self, plugin: &str, action: &str, given: &str, control: u32, change: &str) -> PluginAnswer {
+    fn touch(&mut self, plugin: &str, action: &str, given: &str, control: u32, change: PluginChange) -> PluginAnswer {
         self.tool_call(
             Call::Touch {
                 plugin: plugin.to_owned(),
                 action: action.to_owned(),
                 given: given.to_owned(),
                 control,
-                change: change.to_owned(),
+                change: change.as_text(),
             },
             true,
         )
@@ -109,7 +118,8 @@ impl PluginsHost for Desk<'_, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use plugins::api::{PluginParameter, PluginPlace};
+    use plugins::api::{PluginParameter, PluginPlace, PluginPlaceKind};
+    use plugins::rhythm::Rhythm;
 
     fn offer(id: &str, name: &str, description: &str, authors: &[&str]) -> PluginOffer {
         PluginOffer {
@@ -129,7 +139,7 @@ mod tests {
             plugin_name: plugin.to_owned(),
             action: action.to_owned(),
             help: help.to_owned(),
-            places: vec![PluginPlace { kind: "command".to_owned(), name: place.to_owned(), target: None }],
+            places: vec![PluginPlace { kind: PluginPlaceKind::Command, name: place.to_owned(), target: None }],
             parameters: vec![PluginParameter { name: "furni".to_owned(), kind: "a furni".to_owned(), is_optional: false }],
         }
     }
@@ -159,5 +169,13 @@ mod tests {
         assert_eq!(names("price"), ["show"]);
         assert_eq!(names("furni"), ["show", "sort"]);
         assert_eq!(names("nothing"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn asking_does_not_allow_actions_but_automating_does() {
+        assert!(may_act_in_tools(Some(Rhythm::Automated)));
+        assert!(may_act_in_tools(Some(Rhythm::Once)));
+        assert!(!may_act_in_tools(Some(Rhythm::Asked)));
+        assert!(!may_act_in_tools(Some(Rhythm::Repeated)));
     }
 }

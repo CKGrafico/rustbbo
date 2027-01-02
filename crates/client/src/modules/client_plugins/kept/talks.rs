@@ -20,6 +20,7 @@ struct Open {
     service: Option<Service>,
     since: f64,
     rhythm: Rhythm,
+    plugin_chain: Vec<String>,
     asked: u64,
     call: Option<ToolCall>,
     running: Option<Running>,
@@ -45,6 +46,7 @@ pub struct Wanted {
     pub asked: u64,
     pub call: ToolCall,
     pub rhythm: Rhythm,
+    pub plugin_chain: Vec<String>,
     pub note: String,
 }
 
@@ -137,6 +139,10 @@ impl Talks {
     }
 
     pub fn say(&mut self, talk: &Talk, chosen: Option<Chosen>, now: f64) {
+        self.say_in_chain(talk, chosen, now, Vec::new());
+    }
+
+    pub fn say_in_chain(&mut self, talk: &Talk, chosen: Option<Chosen>, now: f64, plugin_chain: Vec<String>) {
         let may_act = self.may_act.take().is_some_and(|name| name == talk.name);
         let Some(chosen) = chosen else { return self.finish(&talk.name, Ended::NobodyChosen) };
         if !self.open.contains_key(&talk.name) && self.open.len() >= MOST_TALKS {
@@ -149,6 +155,7 @@ impl Talks {
             service: None,
             since: 0.0,
             rhythm: Rhythm::Asked,
+            plugin_chain: Vec::new(),
             asked: 0,
             call: None,
             running: None,
@@ -158,6 +165,7 @@ impl Talks {
             self.left = Some(open.rhythm);
         }
         open.rhythm = if may_act { Rhythm::Automated } else { Rhythm::Asked };
+        open.plugin_chain = plugin_chain;
         open.shows_itself = talk.shows_itself;
         open.wanted.clone_from(&talk.model);
         open.call = None;
@@ -233,6 +241,7 @@ impl Talks {
                 asked: open.asked,
                 call: open.call.take()?,
                 rhythm: open.rhythm,
+                plugin_chain: open.plugin_chain.clone(),
                 note: open.conversation.note().to_owned(),
             })
         };
@@ -368,6 +377,20 @@ mod tests {
         assert_eq!(rhythms, [Rhythm::Asked, Rhythm::Automated]);
         talks.say(&Talk::new("").named("build").say("hello"), Some(Chosen::Rehearsal), 0.0);
         assert_eq!(talks.open["build"].rhythm, Rhythm::Asked, "it is asked for each time");
+    }
+
+    #[test]
+    fn a_plugin_ai_call_keeps_the_chain_that_started_it() {
+        let mut talks = Talks::default();
+        let mut talk = Talk::new("").say("go");
+        talk.tools.push(plugins::tools::ToolSpec { name: "go".into(), help: String::new(), schema: "{}".into() });
+        let chain = vec!["agent".to_owned(), "builder".to_owned()];
+
+        talks.say_in_chain(&talk, Some(Chosen::Rehearsal), 0.0, chain.clone());
+        wait(&mut talks);
+
+        let wanted = talks.calls(0.0).pop().expect("the AI asks to use its tool");
+        assert_eq!(wanted.plugin_chain, chain);
     }
 
     #[test]
