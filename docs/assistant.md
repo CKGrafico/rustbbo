@@ -111,7 +111,7 @@ The player connects as many services as they want, and each plugin can use a dif
 
 | Kind | Services | Address | Key |
 |---|---|---|---|
-| Of the internet | Anthropic, OpenAI, Google Gemini, OpenRouter, OpenCode, DeepSeek, Groq, Mistral, xAI | known by the client | needed |
+| Of the internet | Anthropic, OpenAI, Google Gemini, OpenRouter, OpenCode, OpenCode Go, DeepSeek, Groq, Mistral, xAI | known by the client | needed |
 | Compatible with OpenAI | any other | `https`, written by the player | if the service asks for it |
 | Of this computer | Ollama, LM Studio | loopback with its port, which can be changed | none |
 | Claude Code | the program `claude` that the player has installed | none | none: its own account |

@@ -26,16 +26,20 @@ pub enum Ability {
 async fn ask_compatible(model: &Model, key: &Key, question: &Question) -> Result<Turn, Trouble> {
     let base = model.base()?;
     let body = compatible::body(model.name.trim(), &base, question).to_string().into_bytes();
-    let call = Call { method: Method::Post, url: format!("{base}{TALK}"), headers: headers(key), body };
+    let call = Call { method: Method::Post, url: format!("{base}{TALK}"), headers: headers(model, key, Some(&question.session_id)), body };
     let mut turn = compatible::read(&carry(model.provider, &call, PATIENCE).await?, &base)?;
     turn.kept.by = model.provider;
     Ok(turn)
 }
 
-fn headers(key: &Key) -> Vec<(String, String)> {
+fn headers(model: &Model, key: &Key, session: Option<&str>) -> Vec<(String, String)> {
     let kind = ("Content-Type".to_owned(), "application/json".to_owned());
     let sign = (!key.is_empty()).then(|| ("Authorization".to_owned(), format!("Bearer {}", key.expose())));
-    [kind].into_iter().chain(sign).collect()
+    let session = (model.provider == Provider::OpenCode)
+        .then_some(session)
+        .flatten()
+        .map(|id| ("x-opencode-session".to_owned(), id.to_owned()));
+    [Some(kind), sign, session].into_iter().flatten().collect()
 }
 
 async fn carry(provider: Provider, call: &Call, patience: Duration) -> Result<Vec<u8>, Trouble> {
@@ -55,8 +59,8 @@ pub async fn models(model: &Model, key: &Key) -> Result<Vec<String>, Trouble> {
         Provider::Anthropic | Provider::ClaudeCode => return Err(Trouble::Unreachable(NOT_HERE.to_owned())),
         #[cfg(not(target_family = "wasm"))]
         Provider::ClaudeCode => return crate::claude_code::models((LOOK, LARGEST_ANSWER)).await,
-        Provider::Compatible | Provider::ThisComputer => {
-            let call = Call { method: Method::Get, url: format!("{}{MODELS}", model.base()?), headers: headers(key), body: Vec::new() };
+        Provider::Compatible | Provider::OpenCode | Provider::ThisComputer => {
+            let call = Call { method: Method::Get, url: format!("{}{MODELS}", model.base()?), headers: headers(model, key, None), body: Vec::new() };
             compatible::models(&carry(model.provider, &call, LOOK).await?)?
         }
     };
@@ -73,7 +77,7 @@ pub async fn ask(model: &Model, key: &Key, question: &Question) -> Result<Turn, 
         Provider::Anthropic | Provider::ClaudeCode => Err(Trouble::Unreachable(NOT_HERE.to_owned())),
         #[cfg(not(target_family = "wasm"))]
         Provider::ClaudeCode => crate::claude_code::ask(model.name.trim(), question, (PATIENCE, LARGEST_ANSWER)).await,
-        Provider::Compatible | Provider::ThisComputer => ask_compatible(model, key, question).await,
+        Provider::Compatible | Provider::OpenCode | Provider::ThisComputer => ask_compatible(model, key, question).await,
     }
 }
 
@@ -83,4 +87,21 @@ pub async fn try_out(model: &Model, key: &Key) -> Result<Ability, Trouble> {
     let question = Conversation::new("Use the tool `ready` once, and say nothing else.", vec![tool]).say("Are you ready?".to_owned());
     let turn = ask(model, key, &question).await?;
     Ok(if turn.calls.iter().any(|call| call.name == READY) { Ability::UsesTools } else { Ability::OnlyTalks })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn open_code_sends_its_session_and_others_do_not() {
+        let key = Key::new("k");
+        let model = |provider| Model { provider, address: "https://ai.example/v1".into(), name: "m".into() };
+        let open = headers(&model(Provider::OpenCode), &key, Some("ses_1"));
+        assert!(open.contains(&("x-opencode-session".into(), "ses_1".into())));
+        let usual = headers(&model(Provider::Compatible), &key, Some("ses_1"));
+        assert!(!usual.iter().any(|(name, _)| name == "x-opencode-session"));
+        let list = headers(&model(Provider::OpenCode), &key, None);
+        assert!(!list.iter().any(|(name, _)| name == "x-opencode-session"));
+    }
 }

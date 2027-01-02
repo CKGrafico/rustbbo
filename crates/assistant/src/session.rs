@@ -5,6 +5,12 @@ use std::sync::{Arc, Mutex};
 
 use platform::program::Opened;
 
+static NEXT_SESSION: AtomicU32 = AtomicU32::new(1);
+
+pub fn new_id() -> String {
+    format!("ses_{:x}_{:x}", platform::clock::unix_millis(), NEXT_SESSION.fetch_add(1, Ordering::Relaxed))
+}
+
 pub struct EmptyFolder(pub PathBuf);
 
 impl EmptyFolder {

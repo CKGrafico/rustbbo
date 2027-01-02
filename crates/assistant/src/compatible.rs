@@ -126,6 +126,7 @@ mod tests {
             tools: tools.into(),
             entries: entries.into_iter().map(Arc::new).collect(),
             session: Session::default(),
+            session_id: "ses_test".into(),
         }
     }
 
