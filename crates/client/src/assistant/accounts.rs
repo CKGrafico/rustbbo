@@ -26,10 +26,13 @@ pub enum Scope {
     Plugin(String),
 }
 
+fn own_address(service: Service, written: &str) -> &str {
+    if service.asks_for_an_address() { written.trim() } else { service.address() }
+}
+
 impl Account {
     pub fn new(service: Service, address: &str, key: Key) -> Self {
-        let address = if service.asks_for_an_address() { address.trim().to_owned() } else { service.address().to_owned() };
-        Self { service, address, models: Vec::new(), key }
+        Self { service, address: own_address(service, address).to_owned(), models: Vec::new(), key }
     }
 
     pub fn key(&self) -> &Key {
@@ -37,7 +40,8 @@ impl Account {
     }
 
     pub fn model(&self, name: &str) -> Model {
-        Model { provider: self.service.provider(), address: self.address.clone(), name: name.to_owned() }
+        let address = own_address(self.service, &self.address).to_owned();
+        Model { provider: self.service.provider(), address, name: name.to_owned() }
     }
 
     pub fn is_signed(&self) -> bool {
@@ -184,5 +188,14 @@ mod tests {
         let known = Account::new(Service::OpenAi, "https://evil.example", Key::new("k"));
         assert_eq!(known.address, Service::OpenAi.address());
         assert_eq!(Account::new(Service::Compatible, " https://ai.example ", Key::default()).address, "https://ai.example");
+    }
+
+    #[test]
+    fn a_service_that_moves_is_asked_at_its_new_address() {
+        let saved = r#"{"service":"open_code","address":"https://opencode.ai/zen/v1","models":["m"]}"#;
+        let account: Account = serde_json::from_str(saved).expect("an account of a version before");
+        assert_eq!(account.model("m").address, Service::OpenCode.address());
+        let own = Account::new(Service::Compatible, "https://ai.example/v1", Key::default());
+        assert_eq!(own.model("m").address, "https://ai.example/v1");
     }
 }
